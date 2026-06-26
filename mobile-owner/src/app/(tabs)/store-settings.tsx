@@ -399,7 +399,6 @@ export default function StoreSettingsScreen() {
     }
   };
 
-  // ─── Test WhatsApp Gateway Connection ───
   const handleTestFonnteConnection = async () => {
     setLoadingTest(true);
     try {
@@ -409,6 +408,7 @@ export default function StoreSettingsScreen() {
         {
           number: user?.phone || '081234567890',
           message: `Halo, ini adalah pesan uji dari aplikasi Owner InKasir POS. Integrasi WhatsApp Anda dengan InWhatsApp aktif dan bekerja dengan baik!`,
+          sessionId: user?.tenant_id ? `tenant_${user.tenant_id}` : 'superadmin',
         }
       );
 

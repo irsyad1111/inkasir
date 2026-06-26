@@ -442,6 +442,8 @@ class PosTransactionController extends Controller
             return response()->json(['message' => 'Modul WhatsApp (InWhatsApp) belum diaktifkan untuk toko Anda. Silakan aktifkan modul terlebih dahulu.'], 403);
         }
 
+        $settings = $tenant->settings ?? [];
+
         $phone = preg_replace('/\D/', '', $request->phone);
         if (str_starts_with($phone, '0')) {
             $phone = '62' . substr($phone, 1);
@@ -672,9 +674,11 @@ class PosTransactionController extends Controller
             $response = \Illuminate\Support\Facades\Http::withHeaders([
                 'Authorization' => $inwhatsappApiKey,
             ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'  => $phone,
-                'url'     => $imageUrl,
-                'message' => "Nota Pembayaran {$transaction->transaction_code}",
+                'number'    => $phone,
+                'url'       => $imageUrl,
+                'message'   => "Nota Pembayaran {$transaction->transaction_code}",
+                'delay'     => $settings['blast_delay'] ?? 5,
+                'sessionId' => 'tenant_' . $tenant->id,
             ]);
 
             if ($response->successful()) {

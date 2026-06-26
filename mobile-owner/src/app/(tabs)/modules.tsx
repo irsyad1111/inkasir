@@ -131,11 +131,13 @@ export default function ModulesScreen() {
     setLoadingTest(true);
     try {
       const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
+      const tId = storeSettings?.tenant_id || user?.tenant_id;
       const response = await api.post(
         `${inwhatsappUrl}/api/send?apiKey=inwhatsapp_secret`,
         {
           number: user?.phone || '081234567890',
           message: `Halo, ini adalah pesan uji dari aplikasi Owner InKasir POS. Integrasi WhatsApp Anda dengan InWhatsApp aktif dan bekerja dengan baik!`,
+          sessionId: tId ? `tenant_${tId}` : 'superadmin',
         }
       );
       if (response.data.status === 'success') {
