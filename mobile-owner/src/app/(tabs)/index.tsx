@@ -50,6 +50,20 @@ const formatDate = (isoString: string) => {
   }
 };
 
+const formatOnlyDate = (isoString: string) => {
+  try {
+    const date = new Date(isoString);
+    return date.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  } catch {
+    return isoString;
+  }
+};
+
+
 const getPaymentLabel = (method: string) => {
   const labels: Record<string, string> = {
     cash: 'Tunai',
@@ -206,6 +220,15 @@ export default function DashboardScreen() {
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // ─── Custom Staff Dashboard States ───
+  const [productStats, setProductStats] = useState({ total_products: 0, total_categories: 0 });
+  const [lowStocks, setLowStocks] = useState<any[]>([]);
+  const [poStats, setPoStats] = useState({ total_pos: 0, pending_pos: 0, recent: [] as any[] });
+  const [opnameCount, setOpnameCount] = useState(0);
+  const [employeeStats, setEmployeeStats] = useState({ total: 0, present_today: 0, recent_attendances: [] as any[] });
+  const [crmStats, setCrmStats] = useState({ total: 0, recent: [] as any[] });
+  const [ppobStats, setPpobStats] = useState({ balance: 0, total_tx: 0, recent: [] as any[] });
+
   // Mobile settings states
   const [tipsEnabled, setTipsEnabled] = useState('1');
   const [tipsText, setTipsText] = useState("Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.");
@@ -233,10 +256,18 @@ export default function DashboardScreen() {
   const navigation = useNavigation();
   const { fetchLowStockCount } = useInventoryStore();
 
-  const load = async () => {
-    const roleName = user?.role?.toLowerCase() || '';
-    const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any).roles?.[0] === 'owner' || (user as any).roles?.[0] === 'admin';
+  const roleName = user?.role?.toLowerCase() || '';
+  const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
+  const userPerms = user?.permissions || [];
+  const hasReportView = userPerms.includes('report_view') || isOwnerOrAdmin;
 
+  const hasProductAccess = userPerms.includes('product_view') || userPerms.includes('category_manage');
+  const hasInventoryAccess = userPerms.includes('inventory_view') || userPerms.includes('opname_view');
+  const hasEmployeeAccess = userPerms.includes('employee_view');
+  const hasCrmAccess = userPerms.includes('crm_view') || userPerms.includes('loyalty_view');
+  const hasPpobAccess = userPerms.includes('ppob_view');
+
+  const load = async () => {
     try {
       // Cek lisensi secara real-time (Hanya untuk Owner atau Admin)
       
@@ -259,9 +290,6 @@ export default function DashboardScreen() {
         }
       }
 
-      // Karyawan mungkin tidak memiliki hak akses untuk melihat ringkasan transaksi
-      const hasReportView = user?.permissions?.includes('report_view') || isOwnerOrAdmin;
-      
       if (hasReportView) {
         const today = new Date();
         let startDate = today.toISOString().split('T')[0];
@@ -287,6 +315,95 @@ export default function DashboardScreen() {
           growth_percent: 0,
         });
         setRecentTx([]);
+
+        // Fetch customized data based on permissions
+        if (hasProductAccess) {
+          try {
+            const [prodRes, catRes] = await Promise.all([
+              api.get('/admin/products', { params: { per_page: 1 } }),
+              api.get('/admin/categories')
+            ]);
+            setProductStats({
+              total_products: prodRes.data?.total || 0,
+              total_categories: catRes.data?.length || 0
+            });
+          } catch (e) {
+            console.log('Failed to load products stats', e);
+          }
+        }
+
+        if (hasProductAccess || hasInventoryAccess) {
+          try {
+            const lowRes = await api.get('/admin/inventory/reorder-suggestions');
+            setLowStocks(lowRes.data || []);
+          } catch (e) {
+            console.log('Failed to load low stocks', e);
+          }
+        }
+
+        if (hasInventoryAccess) {
+          try {
+            const [poRes, opnameRes] = await Promise.all([
+              api.get('/admin/purchase-orders', { params: { per_page: 5 } }),
+              api.get('/admin/stock-opnames', { params: { per_page: 1 } })
+            ]);
+            setPoStats({
+              total_pos: poRes.data?.total || 0,
+              pending_pos: poRes.data?.data?.filter((po: any) => po.status === 'pending').length || 0,
+              recent: poRes.data?.data || []
+            });
+            setOpnameCount(opnameRes.data?.total || 0);
+          } catch (e) {
+            console.log('Failed to load PO stats', e);
+          }
+        }
+
+        if (hasEmployeeAccess) {
+          try {
+            const [empRes, attRes] = await Promise.all([
+              api.get('/admin/employees', { params: { per_page: 1 } }),
+              api.get('/admin/attendances', { params: { per_page: 5 } })
+            ]);
+            setEmployeeStats({
+              total: empRes.data?.total || 0,
+              present_today: attRes.data?.data?.filter((a: any) => {
+                const todayStr = new Date().toLocaleDateString('en-CA');
+                return a.date === todayStr;
+              }).length || 0,
+              recent_attendances: attRes.data?.data || []
+            });
+          } catch (e) {
+            console.log('Failed to load employee stats', e);
+          }
+        }
+
+        if (hasCrmAccess) {
+          try {
+            const crmRes = await api.get('/admin/members', { params: { per_page: 5 } });
+            setCrmStats({
+              total: crmRes.data?.total || 0,
+              recent: crmRes.data?.data || []
+            });
+          } catch (e) {
+            console.log('Failed to load CRM stats', e);
+          }
+        }
+
+        if (hasPpobAccess) {
+          try {
+            const [balRes, txRes] = await Promise.all([
+              api.get('/admin/ppob/balance'),
+              api.get('/admin/ppob/transactions', { params: { per_page: 5 } })
+            ]);
+            setPpobStats({
+              balance: balRes.data?.balance || 0,
+              total_tx: txRes.data?.total || 0,
+              recent: txRes.data?.data || []
+            });
+          } catch (e) {
+            console.log('Failed to load PPOB stats', e);
+          }
+        }
       }
     } catch (e: any) {
       console.log('Failed loading dashboard summary:', e);
@@ -603,83 +720,195 @@ export default function DashboardScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BRAND]} tintColor={BRAND} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── REDESIGNED HERO SALES CARD ── */}
-        <View style={styles.heroCard}>
-          <Text style={styles.heroLabel}>TOTAL PENJUALAN HARI INI</Text>
-          <Text style={styles.heroAmount}>{formatCurrency(summary?.total_revenue ?? 0)}</Text>
+        {hasReportView ? (
+          <>
+            {/* ── REDESIGNED HERO SALES CARD ── */}
+            <View style={styles.heroCard}>
+              <Text style={styles.heroLabel}>TOTAL PENJUALAN HARI INI</Text>
+              <Text style={styles.heroAmount}>{formatCurrency(summary?.total_revenue ?? 0)}</Text>
 
-          <View style={styles.dividerLine} />
+              <View style={styles.dividerLine} />
 
-          <View style={styles.heroRow}>
-            <View style={styles.heroTxRow}>
-              <MaterialCommunityIcons name="receipt-text-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.heroTxText}>{summary?.total_transactions ?? 0} Transaksi</Text>
-            </View>
-            <View style={styles.heroBadge}>
-              <MaterialCommunityIcons name="trending-up" size={14} color="#FFFFFF" />
-              <Text style={styles.heroBadgeText}>{summary?.growth_percent ?? 12}%</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ── FILTER CABANG & PERIODE ── */}
-        <View style={{ paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
-          {/* Period pills */}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {([{ key: 'today', label: 'Hari Ini' }, { key: 'week', label: '7 Hari' }, { key: 'month', label: '30 Hari' }] as const).map(p => (
-              <TouchableOpacity
-                key={p.key}
-                onPress={() => { setDashPeriod(p.key); }}
-                style={{
-                  flex: 1, paddingVertical: 7, borderRadius: 20, alignItems: 'center',
-                  backgroundColor: dashPeriod === p.key ? BRAND : '#F5F5F5',
-                  borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent',
-                }}
-              >
-                <Text style={{ fontSize: 11, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
-                  {p.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Branch selector */}
-          {dashBranches.length > 1 && (
-            <View>
-              <TouchableOpacity
-                onPress={() => setBranchDropOpen(!branchDropOpen)}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <MaterialCommunityIcons name="storefront-outline" size={16} color={BRAND} />
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#2A1C15' }}>
-                    {selectedDashBranch === 'all' ? 'Semua Outlet' : dashBranches.find(b => String(b.id) === selectedDashBranch)?.name || 'Outlet'}
-                  </Text>
+              <View style={styles.heroRow}>
+                <View style={styles.heroTxRow}>
+                  <MaterialCommunityIcons name="receipt-text-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.heroTxText}>{summary?.total_transactions ?? 0} Transaksi</Text>
                 </View>
-                <MaterialCommunityIcons name={branchDropOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#8A7A71" />
-              </TouchableOpacity>
+                <View style={styles.heroBadge}>
+                  <MaterialCommunityIcons name="trending-up" size={14} color="#FFFFFF" />
+                  <Text style={styles.heroBadgeText}>{summary?.growth_percent ?? 12}%</Text>
+                </View>
+              </View>
+            </View>
 
-              {branchDropOpen && (
-                <View style={{ backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, marginTop: 4, overflow: 'hidden' }}>
-                  {[{ id: 'all', name: 'Semua Outlet' }, ...dashBranches].map(b => (
-                    <TouchableOpacity
-                      key={b.id}
-                      onPress={() => { setSelectedDashBranch(String(b.id)); setBranchDropOpen(false); }}
-                      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 0.8, borderBottomColor: '#F4EAE1', gap: 8 }}
-                    >
-                      <MaterialCommunityIcons
-                        name={String(b.id) === selectedDashBranch ? 'check-circle' : 'circle-outline'}
-                        size={16} color={String(b.id) === selectedDashBranch ? BRAND : '#D1D5DB'} />
-                      <Text style={{ fontSize: 13, fontWeight: String(b.id) === selectedDashBranch ? '800' : '600', color: String(b.id) === selectedDashBranch ? BRAND : '#2A1C15' }}>
-                        {b.name}
+            {/* ── FILTER CABANG & PERIODE ── */}
+            <View style={{ paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
+              {/* Period pills */}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {([{ key: 'today', label: 'Hari Ini' }, { key: 'week', label: '7 Hari' }, { key: 'month', label: '30 Hari' }] as const).map(p => (
+                  <TouchableOpacity
+                    key={p.key}
+                    onPress={() => { setDashPeriod(p.key); }}
+                    style={{
+                      flex: 1, paddingVertical: 7, borderRadius: 20, alignItems: 'center',
+                      backgroundColor: dashPeriod === p.key ? BRAND : '#F5F5F5',
+                      borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
+                      {p.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Branch selector */}
+              {dashBranches.length > 1 && (
+                <View>
+                  <TouchableOpacity
+                    onPress={() => setBranchDropOpen(!branchDropOpen)}
+                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <MaterialCommunityIcons name="storefront-outline" size={16} color={BRAND} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#2A1C15' }}>
+                        {selectedDashBranch === 'all' ? 'Semua Outlet' : dashBranches.find(b => String(b.id) === selectedDashBranch)?.name || 'Outlet'}
                       </Text>
-                    </TouchableOpacity>
-                  ))}
+                    </View>
+                    <MaterialCommunityIcons name={branchDropOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#8A7A71" />
+                  </TouchableOpacity>
+
+                  {branchDropOpen && (
+                    <View style={{ backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, marginTop: 4, overflow: 'hidden' }}>
+                      {[{ id: 'all', name: 'Semua Outlet' }, ...dashBranches].map(b => (
+                        <TouchableOpacity
+                          key={b.id}
+                          onPress={() => { setSelectedDashBranch(String(b.id)); setBranchDropOpen(false); }}
+                          style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 0.8, borderBottomColor: '#F4EAE1', gap: 8 }}
+                        >
+                          <MaterialCommunityIcons
+                            name={String(b.id) === selectedDashBranch ? 'check-circle' : 'circle-outline'}
+                            size={16} color={String(b.id) === selectedDashBranch ? BRAND : '#D1D5DB'} />
+                          <Text style={{ fontSize: 13, fontWeight: String(b.id) === selectedDashBranch ? '800' : '600', color: String(b.id) === selectedDashBranch ? BRAND : '#2A1C15' }}>
+                            {b.name}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
                 </View>
               )}
             </View>
-          )}
-        </View>
+          </>
+        ) : (
+          <>
+            {/* ── CUSTOM STAFF DASHBOARD WELCOME CARD ── */}
+            <View style={{
+              backgroundColor: '#fff',
+              borderRadius: 12,
+              borderWidth: 1.2,
+              borderColor: '#F4EAE1',
+              padding: 16,
+              marginBottom: 16,
+            }}>
+              <Text style={{ fontSize: 15, fontWeight: '900', color: BRAND }}>Dashboard Karyawan</Text>
+              <Text style={{ fontSize: 12, color: '#8A7A71', marginTop: 4, fontWeight: '600', lineHeight: 18 }}>
+                Selamat datang, {user?.name || 'Karyawan'}. Berikut adalah ringkasan modul kerja Anda.
+              </Text>
+            </View>
+
+            {/* ── CUSTOM STATISTICS GRID ── */}
+            <View style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              rowGap: 12,
+              marginBottom: 16,
+            }}>
+              {hasProductAccess && (
+                <>
+                  <View style={styles.customStatCard}>
+                    <View style={[styles.customStatIconWrap, { backgroundColor: '#FEF0ED' }]}>
+                      <MaterialCommunityIcons name="package-variant-closed" size={20} color={BRAND} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customStatLabel}>Total Produk</Text>
+                      <Text style={styles.customStatVal}>{productStats.total_products}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.customStatCard}>
+                    <View style={[styles.customStatIconWrap, { backgroundColor: '#FFF7ED' }]}>
+                      <MaterialCommunityIcons name="apps" size={20} color="#EA580C" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customStatLabel}>Total Kategori</Text>
+                      <Text style={styles.customStatVal}>{productStats.total_categories}</Text>
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {hasInventoryAccess && (
+                <>
+                  <View style={styles.customStatCard}>
+                    <View style={[styles.customStatIconWrap, { backgroundColor: '#FEFBEB' }]}>
+                      <MaterialCommunityIcons name="inbox-arrow-down" size={20} color="#D97706" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customStatLabel}>PO Pending</Text>
+                      <Text style={styles.customStatVal}>{poStats.pending_pos}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.customStatCard}>
+                    <View style={[styles.customStatIconWrap, { backgroundColor: '#F0FDF4' }]}>
+                      <MaterialCommunityIcons name="file-document-outline" size={20} color="#166534" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customStatLabel}>Total Opname</Text>
+                      <Text style={styles.customStatVal}>{opnameCount}</Text>
+                    </View>
+                  </View>
+                </>
+              )}
+
+              {hasEmployeeAccess && (
+                <View style={styles.customStatCard}>
+                  <View style={[styles.customStatIconWrap, { backgroundColor: '#EFF6FF' }]}>
+                    <MaterialCommunityIcons name="account-group" size={20} color="#1E40AF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.customStatLabel}>Total Karyawan</Text>
+                    <Text style={styles.customStatVal}>{employeeStats.total}</Text>
+                  </View>
+                </View>
+              )}
+
+              {hasCrmAccess && (
+                <View style={styles.customStatCard}>
+                  <View style={[styles.customStatIconWrap, { backgroundColor: '#FAF5FF' }]}>
+                    <MaterialCommunityIcons name="card-account-details-outline" size={20} color="#6B21A8" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.customStatLabel}>Pelanggan Member</Text>
+                    <Text style={styles.customStatVal}>{crmStats.total}</Text>
+                  </View>
+                </View>
+              )}
+
+              {hasPpobAccess && (
+                <View style={[styles.customStatCard, { width: '100%' }]}>
+                  <View style={[styles.customStatIconWrap, { backgroundColor: '#ECFEFF' }]}>
+                    <MaterialCommunityIcons name="wallet-outline" size={20} color="#0891B2" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.customStatLabel}>Saldo Deposit PPOB</Text>
+                    <Text style={styles.customStatVal}>{formatCurrency(ppobStats.balance)}</Text>
+                  </View>
+                </View>
+              )}
+            </View>
+          </>
+        )}
 
         {/* Quick Attendance Card for Employee */}
         {user?.role === 'employee' && attStatus?.require_attendance && (
@@ -753,65 +982,244 @@ export default function DashboardScreen() {
           ))}
         </View>
 
-        {/* ── REDESIGNED TRANSAKSI TERAKHIR ── */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>TRANSAKSI TERAKHIR</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/reports')}>
-            <Text style={styles.seeAll}>Lihat Semua</Text>
-          </TouchableOpacity>
-        </View>
+        {hasReportView ? (
+          <>
+            {/* ── REDESIGNED TRANSAKSI TERAKHIR ── */}
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>TRANSAKSI TERAKHIR</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/reports')}>
+                <Text style={styles.seeAll}>Lihat Semua</Text>
+              </TouchableOpacity>
+            </View>
 
-        {recentTx.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>Belum ada transaksi hari ini.</Text>
-          </View>
+            {recentTx.length === 0 ? (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyText}>Belum ada transaksi hari ini.</Text>
+              </View>
+            ) : (
+              recentTx.map((item: any) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.mockupCard}
+                  onPress={() => setSelectedTx(item)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.mockupCardPressable}>
+                    <View style={styles.mockupCardLeft}>
+                      <View style={styles.iconCircle}>
+                        <MaterialCommunityIcons name="receipt-text-outline" size={22} color={BRAND} />
+                      </View>
+                      <View style={styles.mockupDetails}>
+                        <Text style={styles.mockupName}>{item.transaction_code}</Text>
+                        <Text style={styles.mockupSku}>{formatDate(item.created_at)}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.mockupCardRight}>
+                      <Text style={[styles.mockupPrice, { color: BRAND }]}>{formatCurrency(item.total)}</Text>
+
+                      <View style={[styles.mockupStatusBadge, { backgroundColor: '#ECFDF5', marginTop: 4 }]}>
+                        <Text style={[styles.mockupStatusText, { color: '#10B981', fontSize: 8, textTransform: 'uppercase' }]}>
+                          SUKSES
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.cardFooterDivider} />
+
+                  <View style={styles.cardFooterRow}>
+                    <View style={styles.footerBadge}>
+                      <MaterialCommunityIcons name="storefront-outline" size={13} color="#8A7A71" />
+                      <Text style={styles.footerBadgeText}> {item.branch?.name || 'Cabang Utama'}</Text>
+                    </View>
+
+                    <View style={[styles.footerBadge, { backgroundColor: '#F0E5DE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }]}>
+                      <MaterialCommunityIcons name="credit-card-outline" size={13} color={BRAND} />
+                      <Text style={[styles.footerBadgeText, { color: BRAND, fontWeight: '800' }]}>
+                        {' '}{getPaymentLabel(item.payments?.[0]?.method || item.payment_method || 'cash')}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))
+            )}
+          </>
         ) : (
-          recentTx.map((item: any) => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.mockupCard}
-              onPress={() => setSelectedTx(item)}
-              activeOpacity={0.8}
-            >
-              <View style={styles.mockupCardPressable}>
-                <View style={styles.mockupCardLeft}>
-                  <View style={styles.iconCircle}>
-                    <MaterialCommunityIcons name="receipt-text-outline" size={22} color={BRAND} />
-                  </View>
-                  <View style={styles.mockupDetails}>
-                    <Text style={styles.mockupName}>{item.transaction_code}</Text>
-                    <Text style={styles.mockupSku}>{formatDate(item.created_at)}</Text>
-                  </View>
+          <>
+            {/* ── CUSTOM DETAIL LISTS BASED ON PERMISSIONS ── */}
+            {(hasProductAccess || hasInventoryAccess) && (
+              <View style={{ marginBottom: 20 }}>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>⚠️ PERINGATAN STOK KRITIS</Text>
                 </View>
-
-                <View style={styles.mockupCardRight}>
-                  <Text style={[styles.mockupPrice, { color: BRAND }]}>{formatCurrency(item.total)}</Text>
-
-                  <View style={[styles.mockupStatusBadge, { backgroundColor: '#ECFDF5', marginTop: 4 }]}>
-                    <Text style={[styles.mockupStatusText, { color: '#10B981', fontSize: 8, textTransform: 'uppercase' }]}>
-                      SUKSES
-                    </Text>
+                {lowStocks.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyText}>Stok semua produk aman.</Text>
                   </View>
-                </View>
+                ) : (
+                  lowStocks.slice(0, 5).map((item: any, idx: number) => (
+                    <View key={idx} style={styles.detailListItem}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.listItemTitle}>{item.product?.name}</Text>
+                        <Text style={styles.listItemSubtitle}>{item.branch?.name || 'Cabang Utama'}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={[styles.listItemValue, { color: '#EF4444' }]}>Stok: {item.quantity}</Text>
+                        <Text style={styles.listItemSubtitle}>Min: {item.min_stock}</Text>
+                      </View>
+                    </View>
+                  ))
+                )}
               </View>
+            )}
 
-              <View style={styles.cardFooterDivider} />
-
-              <View style={styles.cardFooterRow}>
-                <View style={styles.footerBadge}>
-                  <MaterialCommunityIcons name="storefront-outline" size={13} color="#8A7A71" />
-                  <Text style={styles.footerBadgeText}> {item.branch?.name || 'Cabang Utama'}</Text>
+            {hasInventoryAccess && (
+              <View style={{ marginBottom: 20 }}>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>📦 PURCHASE ORDERS TERBARU</Text>
+                  <TouchableOpacity onPress={() => router.push('/(tabs)/warehouse')}>
+                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  </TouchableOpacity>
                 </View>
-
-                <View style={[styles.footerBadge, { backgroundColor: '#F0E5DE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }]}>
-                  <MaterialCommunityIcons name="credit-card-outline" size={13} color={BRAND} />
-                  <Text style={[styles.footerBadgeText, { color: BRAND, fontWeight: '800' }]}>
-                    {' '}{getPaymentLabel(item.payments?.[0]?.method || item.payment_method || 'cash')}
-                  </Text>
-                </View>
+                {poStats.recent.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyText}>Tidak ada Purchase Order.</Text>
+                  </View>
+                ) : (
+                  poStats.recent.map((item: any, idx: number) => (
+                    <View key={idx} style={styles.detailListItem}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.listItemTitle}>{item.po_number}</Text>
+                        <Text style={styles.listItemSubtitle}>{formatOnlyDate(item.created_at)}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.listItemValue}>{formatCurrency(item.grand_total)}</Text>
+                        <View style={{
+                          backgroundColor: item.status === 'completed' ? '#DCFCE7' : '#FEE2E2',
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 4,
+                          marginTop: 4
+                        }}>
+                          <Text style={{ fontSize: 9, fontWeight: '700', color: item.status === 'completed' ? '#166534' : '#991B1B' }}>
+                            {item.status.toUpperCase()}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  ))
+                )}
               </View>
-            </TouchableOpacity>
-          ))
+            )}
+
+            {hasEmployeeAccess && (
+              <View style={{ marginBottom: 20 }}>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>📅 LOG ABSENSI KARYAWAN</Text>
+                  <TouchableOpacity onPress={() => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } })}>
+                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  </TouchableOpacity>
+                </View>
+                {employeeStats.recent_attendances.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyText}>Belum ada absensi hari ini.</Text>
+                  </View>
+                ) : (
+                  employeeStats.recent_attendances.map((item: any, idx: number) => (
+                    <View key={idx} style={styles.detailListItem}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.listItemTitle}>{item.employee?.name}</Text>
+                        <Text style={styles.listItemSubtitle}>{formatOnlyDate(item.date)}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.listItemValue}>Masuk: {item.clock_in || '-'}</Text>
+                        <View style={{
+                          backgroundColor: item.status === 'present' ? '#DCFCE7' : '#FEF3C7',
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 4,
+                          marginTop: 4
+                        }}>
+                          <Text style={{ fontSize: 9, fontWeight: '700', color: item.status === 'present' ? '#166534' : '#D97706' }}>
+                            {item.status.toUpperCase()}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {hasCrmAccess && (
+              <View style={{ marginBottom: 20 }}>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>👤 MEMBER BARU</Text>
+                  <TouchableOpacity onPress={() => router.push('/(tabs)/crm')}>
+                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  </TouchableOpacity>
+                </View>
+                {crmStats.recent.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyText}>Belum ada member terdaftar.</Text>
+                  </View>
+                ) : (
+                  crmStats.recent.map((item: any, idx: number) => (
+                    <View key={idx} style={styles.detailListItem}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.listItemTitle}>{item.name}</Text>
+                        <Text style={styles.listItemSubtitle}>{item.tier || 'Regular'}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.listItemValue}>Poin: {item.total_points}</Text>
+                        <Text style={styles.listItemSubtitle}>Spent: {formatCurrency(item.total_spent)}</Text>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+
+            {hasPpobAccess && (
+              <View style={{ marginBottom: 20 }}>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>📱 TRANSAKSI PPOB TERBARU</Text>
+                  <TouchableOpacity onPress={() => router.push('/(tabs)/ppob')}>
+                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  </TouchableOpacity>
+                </View>
+                {ppobStats.recent.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <Text style={styles.emptyText}>Belum ada transaksi PPOB terbaru.</Text>
+                  </View>
+                ) : (
+                  ppobStats.recent.map((item: any, idx: number) => (
+                    <View key={idx} style={styles.detailListItem}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.listItemTitle}>{item.product_name || 'Transaksi PPOB'}</Text>
+                        <Text style={styles.listItemSubtitle}>Pelanggan: {item.customer_no}</Text>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={styles.listItemValue}>{formatCurrency(item.price)}</Text>
+                        <View style={{
+                          backgroundColor: item.status === 'success' ? '#DCFCE7' : item.status === 'failed' ? '#FEE2E2' : '#FEF3C7',
+                          paddingHorizontal: 6,
+                          paddingVertical: 2,
+                          borderRadius: 4,
+                          marginTop: 4
+                        }}>
+                          <Text style={{ fontSize: 9, fontWeight: '700', color: item.status === 'success' ? '#166534' : item.status === 'failed' ? '#991B1B' : '#D97706' }}>
+                            {item.status.toUpperCase()}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            )}
+          </>
         )}
 
         {/* ── REDESIGNED TIPS HARI INI ── */}
@@ -2069,5 +2477,71 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  customStatCard: {
+    width: '48%',
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.02,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  customStatIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  customStatLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#8A7A71',
+  },
+  customStatVal: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#2A1C15',
+    marginTop: 2,
+  },
+  detailListItem: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.02,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  listItemTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#2A1C15',
+  },
+  listItemSubtitle: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#8A7A71',
+    marginTop: 2,
+  },
+  listItemValue: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#2A1C15',
   },
 });
