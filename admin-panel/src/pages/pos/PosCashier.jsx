@@ -18,7 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePosStore } from '../../store/posStore';
 import PosPrintReceipt from './PosPrintReceipt';
 import { useAntMessage, useAntModal } from '../../hooks/useAntMessage';
-import { getApiBaseURL, getStorageURL } from '../../store/authStore';
+import { useAuthStore, getApiBaseURL, getStorageURL } from '../../store/authStore';
 
 const { Text, Title } = Typography;
 
@@ -123,6 +123,7 @@ const getProviderDisplayName = (provider) => {
 
 export default function PosCashier() {
   const navigate = useNavigate();
+  const { user: authUser } = useAuthStore();
   const { posUser, posToken, register, setRegister, logoutPos } = usePosStore();
   const message = useAntMessage();
   const modal = useAntModal();
@@ -1086,7 +1087,12 @@ export default function PosCashier() {
 
           {/* Bottom sidebar content */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {(posUser?.roles?.includes('admin') || posUser?.roles?.includes('super_admin')) && (
+            {(authUser?.roles?.includes('admin') ||
+              authUser?.roles?.includes('super_admin') ||
+              authUser?.permissions?.some(p => p !== 'pos_access') ||
+              posUser?.roles?.includes('admin') ||
+              posUser?.roles?.includes('super_admin') ||
+              posUser?.permissions?.some(p => p !== 'pos_access')) && (
               <Button
                 type="primary"
                 icon={<HomeOutlined />}

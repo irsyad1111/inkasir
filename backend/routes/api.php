@@ -142,7 +142,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // ═══════════════════════════════════════════
     // TENANT ADMIN ROUTES
     // ═══════════════════════════════════════════
-    Route::middleware(['ensure.tenant.active', 'role:super_admin|admin|manager'])->prefix('admin')->group(function () {
+    Route::middleware(['ensure.tenant.active', 'check.admin.access'])->prefix('admin')->group(function () {
         // Master Data
         Route::get('branches/all', [\App\Http\Controllers\Api\Admin\BranchController::class, 'listAll']);
         Route::get('branches/{branch}/products', [\App\Http\Controllers\Api\Admin\BranchController::class, 'products']);

@@ -113,7 +113,8 @@ const RootRedirect = () => {
   if (user?.roles?.includes('super_admin')) {
     return <Navigate to="/superadmin/dashboard" replace />;
   }
-  if (user?.roles?.includes('admin')) {
+  const hasAdminPermissions = user?.permissions?.some(p => p !== 'pos_access');
+  if (user?.roles?.includes('admin') || hasAdminPermissions) {
     return <Navigate to="/admin/dashboard" replace />;
   }
   if (user?.roles?.includes('sales')) {
