@@ -21,6 +21,7 @@ import {
   ShoppingOutlined,
   BookOutlined,
   FileTextOutlined,
+  GithubOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -138,6 +139,7 @@ export default function SuperAdminLayout() {
     { key: '/superadmin/feature-guide', icon: <BookOutlined />, label: 'Panduan Detail Fitur' },
     { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
     { key: '/superadmin/blogs',     icon: <FileTextOutlined />,   label: 'Manajemen Blog' },
+    { key: '/superadmin/git-guide', icon: <GithubOutlined />,     label: 'Panduan Git & Update' },
     { key: '/superadmin/settings',  icon: <SettingOutlined />,    label: 'Pengaturan Sistem' },
   ];
 

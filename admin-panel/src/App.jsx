@@ -57,6 +57,7 @@ import OwnerMap from './pages/superadmin/OwnerMap';
 import ApiTransactionLogs from './pages/superadmin/ApiTransactionLogs';
 import FeatureGuide from './pages/superadmin/FeatureGuide';
 import BlogManagement from './pages/superadmin/BlogManagement';
+import GitGuide from './pages/superadmin/GitGuide';
 
 // Sales Pages
 import SalesDashboard from './pages/sales/SalesDashboard';
@@ -184,6 +185,7 @@ function App() {
             <Route path="feature-guide" element={<FeatureGuide />} />
             <Route path="notifications" element={<NotificationManagement />} />
             <Route path="blogs" element={<BlogManagement />} />
+            <Route path="git-guide" element={<GitGuide />} />
             <Route path="settings" element={<SuperAdminSettings />} />
             <Route path="profile" element={<Profile />} />
           </Route>
