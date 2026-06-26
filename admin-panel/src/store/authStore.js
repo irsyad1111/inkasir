@@ -3,13 +3,13 @@ import { persist } from 'zustand/middleware';
 import axios from 'axios';
 
 export const getApiBaseURL = () => {
-  return 'http://127.0.0.1:8000/api';
+  return 'https://backend.inkasir.com/api';
 };
 
 export const getStorageURL = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  return `http://127.0.0.1:8000/storage/${path}`;
+  return `https://backend.inkasir.com/storage/${path}`;
 };
 
 // Konfigurasi default axios

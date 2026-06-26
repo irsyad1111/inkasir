@@ -67,7 +67,7 @@ class StorefrontController extends Controller
 
         $hasInkasir = false;
         try {
-            $inkasirUrl = env('INKASIR_API_URL', 'http://127.0.0.1:8000');
+            $inkasirUrl = env('INKASIR_API_URL', 'https://backend.inkasir.com');
             $response = Http::timeout(3)->get(rtrim($inkasirUrl, '/') . '/api/public/check-tenant/' . $tenant->slug);
             if ($response->successful()) {
                 $hasInkasir = (bool) ($response->json()['exists'] ?? false);
@@ -728,7 +728,7 @@ class StorefrontController extends Controller
 
         // Push settings update back to InKasir backend
         try {
-            $inkasirUrl = env('INKASIR_API_URL') ?? 'http://127.0.0.1:8000';
+            $inkasirUrl = env('INKASIR_API_URL') ?? 'https://backend.inkasir.com';
             \Illuminate\Support\Facades\Http::timeout(3)->post(rtrim($inkasirUrl, '/') . '/api/internal/sync-settings', [
                 'tenant_id' => $tenant->id,
                 'settings'  => $tenant->settings,
@@ -968,7 +968,7 @@ class StorefrontController extends Controller
 
         // Sync to InKasir
         try {
-            $inkasirUrl = env('INKASIR_API_URL') ?? 'http://127.0.0.1:8000';
+            $inkasirUrl = env('INKASIR_API_URL') ?? 'https://backend.inkasir.com';
             \Illuminate\Support\Facades\Http::timeout(3)->post(rtrim($inkasirUrl, '/') . '/api/internal/sync-settings', [
                 'tenant_id' => $tenant->id,
                 'settings'  => $tenant->settings,
@@ -1065,7 +1065,7 @@ class StorefrontController extends Controller
     {
         $tenant = $this->resolveTenantAndModule($request);
 
-        $inkasirUrl = env('INKASIR_API_URL', 'http://127.0.0.1:8000');
+        $inkasirUrl = env('INKASIR_API_URL', 'https://backend.inkasir.com');
 
         try {
             $response = Http::timeout(25)->get(rtrim($inkasirUrl, '/') . '/api/public/pull-all-products', [

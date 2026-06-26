@@ -72,7 +72,7 @@ export default function ProductManagementScreen() {
   const [activeTab, setActiveTab] = useState<'products' | 'categories'>('products');
 
   // Dynamic Base URL Resolver for Storage Images
-  const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:8000');
+  const [baseUrl, setBaseUrl] = useState('https://backend.inkasir.com');
 
   // Lists
   const [products, setProducts] = useState<any[]>([]);

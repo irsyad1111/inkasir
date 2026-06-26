@@ -204,7 +204,7 @@ export default function CashierScreen() {
   const infoPadding = gridColumns >= 5 ? 4 : gridColumns >= 4 ? 6 : 8;
   const placeholderIconSize = gridColumns >= 5 ? 16 : gridColumns >= 4 ? 20 : 28;
 
-  const [baseUrl, setBaseUrl] = useState('http://127.0.0.1:8000');
+  const [baseUrl, setBaseUrl] = useState('https://backend.inkasir.com');
 
   // Cart & Transaction States
   const [cart, setCart] = useState<CartItem[]>([]);

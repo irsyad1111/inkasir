@@ -398,7 +398,7 @@ export default function StoreSettingsScreen() {
   const handleTestFonnteConnection = async () => {
     setLoadingTest(true);
     try {
-      const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'http://localhost:5001';
+      const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
       const response = await axios.post(
         `${inwhatsappUrl}/api/send?apiKey=inwhatsapp_secret`,
         {

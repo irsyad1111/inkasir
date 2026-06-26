@@ -130,7 +130,7 @@ export default function ModulesScreen() {
   const handleTestConnection = async () => {
     setLoadingTest(true);
     try {
-      const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'http://localhost:5001';
+      const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
       const response = await api.post(
         `${inwhatsappUrl}/api/send?apiKey=inwhatsapp_secret`,
         {
@@ -162,7 +162,7 @@ export default function ModulesScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'http://localhost:5001';
+              const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
               const tId = storeSettings?.tenant_id || user?.tenant_id;
               await api.post(`${inwhatsappUrl}/api/logout?apiKey=inwhatsapp_secret&sessionId=tenant_${tId}`);
               showAlert('Sukses', 'Berhasil logout sesi WhatsApp.');

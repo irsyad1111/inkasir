@@ -19,7 +19,7 @@ export default function ModuleSettings() {
   const [isActivateModalOpen, setIsActivateModalOpen] = useState(false);
   const [selectedCycle, setSelectedCycle] = useState('monthly');
   const [activating, setActivating] = useState(false);
-  const [inwhatsappUrl, setInwhatsappUrl] = useState('http://localhost:5001');
+  const [inwhatsappUrl, setInwhatsappUrl] = useState('https://inwhatsapp.inkasir.com');
   const [iframeKey, setIframeKey] = useState(Date.now());
 
   // Load modules and settings
@@ -163,7 +163,7 @@ export default function ModuleSettings() {
       onOk: async () => {
         try {
           const publicSettingsRes = await axios.get('/public/system-settings');
-          const inwhatsappUrl = publicSettingsRes.data.inwhatsapp_url || 'http://localhost:5001';
+          const inwhatsappUrl = publicSettingsRes.data.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
           
           await axios.post(`${inwhatsappUrl}/api/logout?apiKey=inwhatsapp_secret&sessionId=tenant_${tenantId}`);
           message.success('Berhasil logout sesi WhatsApp.');

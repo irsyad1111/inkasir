@@ -22,7 +22,7 @@ export default function SuperAdminSettings() {
   const [privacyVal, setPrivacyVal] = useState('');
 
   // WhatsApp Gateway connection states
-  const [inwhatsappUrl, setInwhatsappUrl] = useState('http://localhost:5001');
+  const [inwhatsappUrl, setInwhatsappUrl] = useState('https://inwhatsapp.inkasir.com');
   const [checkingConnection, setCheckingConnection] = useState(false);
   const [connectionInfo, setConnectionInfo] = useState(null);
   const [iframeKey, setIframeKey] = useState(Date.now());
@@ -837,7 +837,7 @@ export default function SuperAdminSettings() {
                                         { type: 'url', message: 'Format URL tidak valid!' }
                                       ]}
                                     >
-                                      <Input placeholder="Contoh: http://localhost:5001" size="large" />
+                                      <Input placeholder="Contoh: https://inwhatsapp.inkasir.com" size="large" />
                                     </Form.Item>
                                   </Col>
                                   <Col xs={24} md={12}>
