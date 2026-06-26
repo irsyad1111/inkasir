@@ -92,7 +92,8 @@ export default function ModuleSettings() {
     setActivating(true);
     try {
       const { data } = await axios.post(`/admin/modules/inwhatsapp/activate`, {
-        billing_cycle: selectedCycle
+        billing_cycle: selectedCycle,
+        frontend_url: window.location.origin
       });
       message.success(data.message || 'Modul InWhatsApp berhasil diaktifkan!');
       setIsActivateModalOpen(false);

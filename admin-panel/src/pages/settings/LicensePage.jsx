@@ -82,10 +82,15 @@ export default function LicensePage() {
     try {
       const { data } = await axios.get('/admin/license/payment-channels');
       const ch = data?.data ?? data ?? [];
-      setChannels(Array.isArray(ch) ? ch : []);
+      const formattedChannels = Array.isArray(ch) ? ch : [];
+      setChannels([
+        { code: '', name: 'Semua Metode Pembayaran', image: null },
+        ...formattedChannels
+      ]);
     } catch {
       // Fallback: tampilkan list manual sederhana
       setChannels([
+        { code: '', name: 'Semua Metode Pembayaran', image: null },
         { code: 'BC', name: 'BCA Virtual Account', image: null },
         { code: 'BR', name: 'BRI Virtual Account', image: null },
         { code: 'M2', name: 'Mandiri Virtual Account', image: null },
@@ -148,14 +153,14 @@ export default function LicensePage() {
   // ── Open payment modal ──────────────────────────────────────────
   const openPayModal = (plan) => {
     setSelectedPlan(plan);
-    setSelectedChannel(null);
+    setSelectedChannel('');
     setPayModalOpen(true);
     fetchChannels();
   };
 
   // ── Confirm upgrade payment ─────────────────────────────────────
   const confirmUpgrade = async () => {
-    if (!selectedChannel) {
+    if (selectedChannel === null || selectedChannel === undefined) {
       message.warning('Pilih metode pembayaran terlebih dahulu.');
       return;
     }
@@ -171,6 +176,7 @@ export default function LicensePage() {
         billing_cycle:  billingCycle,
         payment_method: selectedChannel,
         coupon_code:    couponDetails ? couponDetails.code : null,
+        frontend_url:   window.location.origin,
       });
 
       setPayModalOpen(false);

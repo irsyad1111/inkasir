@@ -217,8 +217,9 @@ class LicenseController extends Controller
         $data = $request->validate([
             'plan_id'        => 'required|exists:subscription_plans,id',
             'billing_cycle'  => 'required|in:monthly,yearly',
-            'payment_method' => 'required|string',
+            'payment_method' => 'nullable|string',
             'coupon_code'    => 'nullable|string|max:50',
+            'frontend_url'   => 'nullable|string|url',
         ]);
 
         $tenant  = \App\Models\Tenant::findOrFail($tenantId);
@@ -330,7 +331,7 @@ class LicenseController extends Controller
                 'phoneNumber'     => $tenant->phone ?? '',
                 'paymentMethod'   => $data['payment_method'] ?? '',
                 'callbackUrl'     => url('/api/payment/duitku/callback'),
-                'returnUrl'       => config('app.frontend_url', config('app.url')) . '/admin/settings/license',
+                'returnUrl'       => $this->getFrontendUrl($request) . '/admin/settings/license',
             ], $settings);
 
             $newSubscription->update(['payment_data' => $duitkuRes]);

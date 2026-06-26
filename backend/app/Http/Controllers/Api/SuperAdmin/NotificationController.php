@@ -82,8 +82,8 @@ class NotificationController extends Controller
                 ], 422);
             }
 
-            $success = $this->firebase->sendNotification($user->fcm_token, $title, $body, $extra);
-            if ($success) {
+            $result = $this->firebase->sendNotification($user->fcm_token, $title, $body, $extra);
+            if ($result['success']) {
                 // Save to history
                 AppNotification::create([
                     'user_id' => $user->id,
@@ -93,7 +93,9 @@ class NotificationController extends Controller
 
                 return response()->json(['message' => 'Notifikasi berhasil dikirim ke ' . $user->name]);
             } else {
-                return response()->json(['message' => 'Gagal mengirim notifikasi via Firebase.'], 500);
+                return response()->json([
+                    'message' => 'Gagal mengirim notifikasi via Firebase: ' . $result['message']
+                ], 422);
             }
         } else {
             // Send to all users with active FCM tokens
@@ -106,8 +108,8 @@ class NotificationController extends Controller
             $failCount = 0;
 
             foreach ($users as $user) {
-                $sent = $this->firebase->sendNotification($user->fcm_token, $title, $body, $extra);
-                if ($sent) {
+                $result = $this->firebase->sendNotification($user->fcm_token, $title, $body, $extra);
+                if ($result['success']) {
                     $successCount++;
                 } else {
                     $failCount++;

@@ -184,7 +184,7 @@ class SubscriptionController extends Controller
             'plan_id'       => 'required|exists:subscription_plans,id',
             'billing_cycle' => 'required|in:monthly,yearly',
             'coupon_code'   => 'nullable|string',
-            'payment_method'=> 'required|string',
+            'payment_method'=> 'nullable|string',
         ]);
 
         $plan   = SubscriptionPlan::findOrFail($data['plan_id']);

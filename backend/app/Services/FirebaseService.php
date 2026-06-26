@@ -98,16 +98,16 @@ class FirebaseService
     /**
      * Send FCM push notification.
      */
-    public function sendNotification(string $deviceToken, string $title, string $body, array $data = []): bool
+    public function sendNotification(string $deviceToken, string $title, string $body, array $data = []): array
     {
         $creds = $this->getCredentials();
         if (!$creds) {
-            return false;
+            return ['success' => false, 'message' => 'Firebase credentials not configured.'];
         }
 
         $accessToken = $this->getAccessToken();
         if (!$accessToken) {
-            return false;
+            return ['success' => false, 'message' => 'Failed to obtain Firebase access token.'];
         }
 
         $projectId = $creds['project_id'];
@@ -137,11 +137,14 @@ class FirebaseService
             ->post($url, $payload);
 
         if ($response->failed()) {
-            Log::error("FirebaseService: Failed sending notification to token {$deviceToken}: " . $response->body());
-            return false;
+            $errorBody = $response->body();
+            $errorJson = $response->json();
+            $errorMsg = $errorJson['error']['message'] ?? $errorBody;
+            Log::error("FirebaseService: Failed sending notification to token {$deviceToken}: " . $errorBody);
+            return ['success' => false, 'message' => $errorMsg];
         }
 
-        return true;
+        return ['success' => true, 'message' => 'Success'];
     }
 }
 

@@ -192,7 +192,7 @@ class ModuleController extends Controller
                 'phoneNumber'     => $tenant->phone ?? '',
                 'paymentMethod'   => $request->input('payment_method') ?? '',
                 'callbackUrl'     => url('/api/payment/duitku/callback'),
-                'returnUrl'       => config('app.frontend_url', config('app.url')) . '/admin/modules',
+                'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
             ], $settings);
 
             $module->update(['payment_data' => $duitkuRes]);

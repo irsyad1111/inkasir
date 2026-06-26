@@ -43,9 +43,14 @@ export default function ModulesList() {
     try {
       const { data } = await axios.get('/admin/license/payment-channels');
       const ch = data?.data ?? data ?? [];
-      setChannels(Array.isArray(ch) ? ch : []);
+      const formattedChannels = Array.isArray(ch) ? ch : [];
+      setChannels([
+        { code: '', name: 'Semua Metode Pembayaran' },
+        ...formattedChannels
+      ]);
     } catch {
       setChannels([
+        { code: '', name: 'Semua Metode Pembayaran' },
         { code: 'BC', name: 'BCA Virtual Account' },
         { code: 'BR', name: 'BRI Virtual Account' },
         { code: 'M2', name: 'Mandiri Virtual Account' },
@@ -97,7 +102,7 @@ export default function ModulesList() {
   const handleOpenActivateModal = (module) => {
     setSelectedModule(module);
     setSelectedCycle('monthly');
-    setSelectedChannel(null);
+    setSelectedChannel('');
     setIsActivateModalOpen(true);
     
     const amt = module.price_monthly;
@@ -110,7 +115,7 @@ export default function ModulesList() {
     if (!selectedModule) return;
     
     const amt = selectedCycle === 'yearly' ? selectedModule.price_yearly : selectedModule.price_monthly;
-    if (amt > 0 && !selectedChannel) {
+    if (amt > 0 && (selectedChannel === null || selectedChannel === undefined)) {
       message.warning('Pilih metode pembayaran terlebih dahulu.');
       return;
     }
@@ -119,7 +124,8 @@ export default function ModulesList() {
     try {
       const { data } = await axios.post(`/admin/modules/${selectedModule.key}/activate`, {
         billing_cycle: selectedCycle,
-        payment_method: selectedChannel
+        payment_method: selectedChannel,
+        frontend_url: window.location.origin
       });
       setIsActivateModalOpen(false);
       if (data.free) {

@@ -56,9 +56,6 @@ class DuitkuService
         $email           = $data['email'] ?? 'customer@pos.local';
         $phoneNumber     = $data['phoneNumber'] ?? '08123456789';
         $paymentMethod   = $data['paymentMethod'] ?? '';
-        if (empty($paymentMethod)) {
-            $paymentMethod = 'NQ'; // Default to Nobu QRIS for Duitku v2 Inquiry API compatibility
-        }
         $callbackUrl     = $data['callbackUrl'];
         $returnUrl       = $data['returnUrl'];
         $expiryPeriod    = $data['expiryPeriod'] ?? 1440; // Default 24 hours
