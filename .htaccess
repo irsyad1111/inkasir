@@ -1,0 +1,6 @@
+RewriteEngine on
+
+# Alihkan domain utama ke folder admin-panel/dist
+RewriteCond %{HTTP_HOST} ^(www\.)?inkasir\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/admin-panel/dist/
+RewriteRule ^(.*)$ /admin-panel/dist/$1 [L]
