@@ -154,7 +154,7 @@ function App() {
               <AdminLayout />
             </ProtectedRoute>
           }>
-            <Route path="dashboard" element={<PermissionRoute permission="report_view"><Dashboard /></PermissionRoute>} />
+            <Route path="dashboard" element={<Dashboard />} />
             <Route path="branches" element={<PermissionRoute permission="branches_view"><BranchList /></PermissionRoute>} />
             <Route path="products" element={<PermissionRoute permission="product_view"><ProductList /></PermissionRoute>} />
             <Route path="categories" element={<PermissionRoute permission="category_manage"><CategoryList /></PermissionRoute>} />

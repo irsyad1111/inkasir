@@ -242,7 +242,6 @@ export default function AdminLayout() {
         }
         return item;
       }).filter(item => {
-        if (item.key === '/admin/dashboard') return userPerms.includes('report_view');
         if (item.key === '__pos__') return userPerms.includes('pos_access');
         if (item.key === '/admin/branches') return userPerms.includes('branches_view');
         if (item.key === '/admin/suppliers') return userPerms.includes('supplier_view');
