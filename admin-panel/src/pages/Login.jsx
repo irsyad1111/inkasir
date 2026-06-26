@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Form, Input, Button, message, Typography, Modal } from 'antd';
 import { UserOutlined, LockOutlined, InfoCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, getDefaultRoute } from '../store/authStore';
 import axios from 'axios';
 
 const { Title, Text } = Typography;
@@ -46,19 +46,7 @@ export default function Login() {
     if (res.success) {
       messageApi.success('Login berhasil!');
       const loggedUser = useAuthStore.getState().user;
-      const hasAdminPermissions = loggedUser?.permissions?.some(p => p !== 'pos_access');
-
-      if (loggedUser?.roles?.includes('super_admin')) {
-        navigate('/superadmin/dashboard');
-      } else if (loggedUser?.roles?.includes('sales')) {
-        navigate('/sales/dashboard');
-      } else if (loggedUser?.roles?.includes('cashier')) {
-        navigate('/pos/login');
-      } else if (loggedUser?.roles?.includes('admin') || hasAdminPermissions) {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/pos/login');
-      }
+      navigate(getDefaultRoute(loggedUser));
     } else {
       messageApi.error(res.message);
     }

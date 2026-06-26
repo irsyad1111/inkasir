@@ -6,6 +6,30 @@ export const getApiBaseURL = () => {
   return 'https://backend.inkasir.com/api';
 };
 
+export const getDefaultRoute = (user) => {
+  if (!user) return '/login';
+  if (user.roles?.includes('super_admin')) return '/superadmin/dashboard';
+  if (user.roles?.includes('sales')) return '/sales/dashboard';
+  if (user.roles?.includes('admin')) return '/admin/dashboard';
+
+  // For employee, find the first permitted route
+  const userPerms = user.permissions || [];
+  if (userPerms.includes('report_view')) return '/admin/dashboard';
+  if (userPerms.includes('product_view')) return '/admin/products';
+  if (userPerms.includes('branches_view')) return '/admin/branches';
+  if (userPerms.includes('supplier_view')) return '/admin/suppliers';
+  if (userPerms.includes('inventory_view')) return '/admin/inventory/purchase-orders';
+  if (userPerms.includes('opname_view')) return '/admin/inventory/opname';
+  if (userPerms.includes('employee_view')) return '/admin/employees';
+  if (userPerms.includes('crm_view')) return '/admin/members';
+  if (userPerms.includes('loyalty_view')) return '/admin/loyalty';
+  if (userPerms.includes('ppob_view')) return '/admin/ppob';
+  if (userPerms.includes('cash_reconciliation_view')) return '/admin/cash-reconciliation';
+  
+  if (userPerms.includes('pos_access')) return '/pos/login';
+  return '/pos/login';
+};
+
 export const getStorageURL = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;

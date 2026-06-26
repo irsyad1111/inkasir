@@ -119,7 +119,13 @@ class BranchController extends Controller
     {
         $user = $request->user();
         if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
-            if (!is_array($user->custom_permissions) || (!in_array('branches_view', $user->custom_permissions) && !in_array('pos_access', $user->custom_permissions))) {
+            $hasAccess = is_array($user->custom_permissions) && (
+                in_array('branches_view', $user->custom_permissions) ||
+                in_array('pos_access', $user->custom_permissions) ||
+                in_array('inventory_view', $user->custom_permissions) ||
+                in_array('opname_view', $user->custom_permissions)
+            );
+            if (!$hasAccess) {
                 abort(403, 'Anda tidak memiliki akses ke data cabang.');
             }
         }

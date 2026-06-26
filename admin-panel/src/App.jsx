@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider, App as AntApp } from 'antd';
 import { premiumTheme } from './theme';
-import { useAuthStore } from './store/authStore';
+import { useAuthStore, getDefaultRoute } from './store/authStore';
 import { usePosStore } from './store/posStore';
 
 // Layouts
@@ -87,7 +87,7 @@ const PermissionRoute = ({ permission, children, ownerOnly = false }) => {
   
   if (ownerOnly) {
     if (!isOwnerOrSuper) {
-      return <Navigate to="/admin/dashboard" replace />;
+      return <Navigate to={getDefaultRoute(user)} replace />;
     }
     return children;
   }
@@ -98,7 +98,7 @@ const PermissionRoute = ({ permission, children, ownerOnly = false }) => {
 
   const userPerms = user?.permissions || [];
   if (!userPerms.includes(permission)) {
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to={getDefaultRoute(user)} replace />;
   }
 
   return children;
@@ -135,17 +135,7 @@ const PosRoute = ({ children }) => {
 const RootRedirect = () => {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <LandingPage />;
-  if (user?.roles?.includes('super_admin')) {
-    return <Navigate to="/superadmin/dashboard" replace />;
-  }
-  const hasAdminPermissions = user?.permissions?.some(p => p !== 'pos_access');
-  if (user?.roles?.includes('admin') || hasAdminPermissions) {
-    return <Navigate to="/admin/dashboard" replace />;
-  }
-  if (user?.roles?.includes('sales')) {
-    return <Navigate to="/sales/dashboard" replace />;
-  }
-  return <Navigate to="/pos/login" replace />;
+  return <Navigate to={getDefaultRoute(user)} replace />;
 };
 
 function App() {
@@ -164,7 +154,7 @@ function App() {
               <AdminLayout />
             </ProtectedRoute>
           }>
-            <Route path="dashboard" element={<Dashboard />} />
+            <Route path="dashboard" element={<PermissionRoute permission="report_view"><Dashboard /></PermissionRoute>} />
             <Route path="branches" element={<PermissionRoute permission="branches_view"><BranchList /></PermissionRoute>} />
             <Route path="products" element={<PermissionRoute permission="product_view"><ProductList /></PermissionRoute>} />
             <Route path="categories" element={<PermissionRoute permission="category_manage"><CategoryList /></PermissionRoute>} />
