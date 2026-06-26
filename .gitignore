@@ -32,7 +32,6 @@ Thumbs.db
 
 # Admin Panel ignores
 /admin-panel/node_modules/
-/admin-panel/dist/
 /admin-panel/.env
 
 # Mobile Owner ignores
