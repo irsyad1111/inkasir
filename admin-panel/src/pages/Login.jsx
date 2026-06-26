@@ -46,14 +46,18 @@ export default function Login() {
     if (res.success) {
       messageApi.success('Login berhasil!');
       const loggedUser = useAuthStore.getState().user;
+      const hasAdminPermissions = loggedUser?.permissions?.some(p => p !== 'pos_access');
+
       if (loggedUser?.roles?.includes('super_admin')) {
         navigate('/superadmin/dashboard');
       } else if (loggedUser?.roles?.includes('sales')) {
         navigate('/sales/dashboard');
       } else if (loggedUser?.roles?.includes('cashier')) {
         navigate('/pos/login');
-      } else {
+      } else if (loggedUser?.roles?.includes('admin') || hasAdminPermissions) {
         navigate('/admin/dashboard');
+      } else {
+        navigate('/pos/login');
       }
     } else {
       messageApi.error(res.message);

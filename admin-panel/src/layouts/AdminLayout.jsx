@@ -219,10 +219,56 @@ export default function AdminLayout() {
 
   const getFilteredMenuItems = () => {
     const items = getLockedMenuItems();
-    if (user?.roles?.[0] === 'super_admin') return items;
-    if (!activePlan) return items;
+    // Superadmin & Admin (Owner) always have full access
+    const isOwnerOrSuper = user?.roles?.includes('super_admin') || user?.roles?.includes('admin');
+    
+    let filtered = items;
+    if (!isOwnerOrSuper) {
+      const userPerms = user?.permissions || [];
+      
+      // Clone parent items and filter children, then remove parents with empty children
+      filtered = items.map(item => {
+        if (item.children) {
+          const children = item.children.filter(child => {
+            if (child.key === '/admin/products') return userPerms.includes('product_view');
+            if (child.key === '/admin/categories') return userPerms.includes('category_manage');
+            if (child.key === '/admin/inventory/purchase-orders') return userPerms.includes('inventory_view');
+            if (child.key === '/admin/inventory/opname') return userPerms.includes('opname_view');
+            if (child.key === '/admin/reports/transactions') return userPerms.includes('report_view');
+            if (child.key === '/admin/inventory/alerts') return userPerms.includes('inventory_view');
+            return false;
+          });
+          return { ...item, children };
+        }
+        return item;
+      }).filter(item => {
+        if (item.key === '__pos__') return userPerms.includes('pos_access');
+        if (item.key === '/admin/branches') return userPerms.includes('branches_view');
+        if (item.key === '/admin/suppliers') return userPerms.includes('supplier_view');
+        if (item.key === '/admin/employees') return userPerms.includes('employee_view');
+        if (item.key === '/admin/attendance-payroll') return userPerms.includes('employee_view');
+        if (item.key === '/admin/members') return userPerms.includes('crm_view');
+        if (item.key === '/admin/loyalty') return userPerms.includes('loyalty_view');
+        if (item.key === '/admin/ppob') return userPerms.includes('ppob_view');
+        if (item.key === '/admin/ai-analyst') return userPerms.includes('report_view');
+        if (item.key === '/admin/reports/offline-sync') return userPerms.includes('report_view');
+        if (item.key === '/admin/cash-reconciliation') return userPerms.includes('cash_reconciliation_view');
+        
+        // Modules and settings are Admin only
+        if (item.key === '/admin/modules') return false;
+        if (item.key === 'settings_parent') return false;
+        
+        // Hide parent items with zero children
+        if (item.children && item.children.length === 0) return false;
+        
+        return true;
+      });
+    }
 
-    return items.filter(item => {
+    if (user?.roles?.[0] === 'super_admin') return filtered;
+    if (!activePlan) return filtered;
+
+    return filtered.filter(item => {
       if (item.key === '/admin/ppob') return activePlan.has_ppob;
       if (item.key === '/admin/employees') return activePlan.has_employee;
       if (item.key === '/admin/attendance-payroll') return activePlan.has_attendance;

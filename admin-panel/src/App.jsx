@@ -70,8 +70,9 @@ import PosCashier from './pages/pos/PosCashier';
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, user } = useAuthStore();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  // Hanya super_admin dan admin yang boleh akses panel admin
-  const isAllowed = user?.roles?.includes('admin') || user?.roles?.includes('super_admin');
+  // Superadmin, admin (owner), atau staf yang memiliki permissions selain pos_access
+  const hasAdminPermissions = user?.permissions?.some(p => p !== 'pos_access');
+  const isAllowed = user?.roles?.includes('admin') || user?.roles?.includes('super_admin') || hasAdminPermissions;
   if (!isAllowed) {
     return <Navigate to="/pos/login" replace />;
   }
