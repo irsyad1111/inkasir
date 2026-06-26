@@ -1,0 +1,690 @@
+<?php
+
+namespace App\Http\Controllers\Api\Pos;
+
+use App\Http\Controllers\Controller;
+use App\Models\{CashRegister, Transaction, Product, Stock, Tenant, TransactionPayment};
+use App\Services\PosService;
+use App\Services\DuitkuService;
+use Illuminate\Http\Request;
+
+class PosTransactionController extends Controller
+{
+    protected PosService $posService;
+    protected DuitkuService $duitku;
+
+    public function __construct(PosService $posService, DuitkuService $duitku)
+    {
+        $this->posService = $posService;
+        $this->duitku     = $duitku;
+    }
+
+    /**
+     * Resolve branch_id: pakai dari request jika user tidak punya branch_id sendiri
+     */
+    private function resolveBranchId(Request $request): ?int
+    {
+        $user = $request->user();
+        $branchId = $user->branch_id;
+        if (!$branchId) {
+            $employee = \App\Models\Employee::where('user_id', $user->id)->first();
+            $branchId = $employee?->branch_id;
+        }
+        return $branchId ?? ($request->branch_id ? (int)$request->branch_id : null);
+    }
+
+    /**
+     * Resolve tenant_id: pakai dari employee profile jika user tidak punya tenant_id sendiri
+     */
+    private function resolveTenantId(Request $request): ?int
+    {
+        $user = $request->user();
+        $tenantId = $user->tenant_id;
+        if (!$tenantId) {
+            $employee = \App\Models\Employee::where('user_id', $user->id)->first();
+            $tenantId = $employee?->tenant_id;
+        }
+        return $tenantId ? (int)$tenantId : null;
+    }
+
+    public function registerStatus(Request $request)
+    {
+        $branchId = $this->resolveBranchId($request);
+
+        if (!$branchId) {
+            return response()->json(['register' => null, 'branch_required' => true]);
+        }
+
+        $register = CashRegister::with('branch:id,name')
+            ->where('branch_id', $branchId)
+            ->where('status', 'open')
+            ->first();
+
+        return response()->json(['register' => $register]);
+    }
+
+    public function openRegister(Request $request)
+    {
+        $data = $request->validate([
+            'opening_cash' => 'required|numeric|min:0',
+            'branch_id'    => 'nullable|exists:branches,id',
+        ]);
+
+        $branchId = $request->user()->branch_id ?? ($data['branch_id'] ?? null);
+
+        if (!$branchId) {
+            return response()->json(['message' => 'Branch / outlet wajib dipilih untuk membuka kasir.'], 422);
+        }
+
+        $userId = $request->user()->id;
+
+        $active = CashRegister::where('branch_id', $branchId)
+            ->where('status', 'open')->first();
+
+        if ($active) {
+            return response()->json(['message' => 'Kasir sudah dibuka.', 'register' => $active]);
+        }
+
+        $register = CashRegister::create([
+            'branch_id'    => $branchId,
+            'user_id'      => $userId,
+            'opening_cash' => $data['opening_cash'],
+            'status'       => 'open',
+            'opened_at'    => now(),
+        ]);
+
+        return response()->json(['message' => 'Kasir berhasil dibuka.', 'register' => $register->load('branch:id,name')]);
+    }
+
+    public function closeRegister(Request $request)
+    {
+        $data = $request->validate([
+            'actual_cash'   => 'required|numeric|min:0',
+            'closing_notes' => 'nullable|string',
+            'branch_id'     => 'nullable|exists:branches,id',
+        ]);
+
+        $branchId = $this->resolveBranchId($request);
+        $register = CashRegister::where('branch_id', $branchId)->where('status', 'open')->first();
+
+        if (!$register) {
+            return response()->json(['message' => 'Tidak ada kasir yang terbuka.'], 404);
+        }
+
+        $expectedCash = $register->opening_cash + $register->total_cash_in - $register->total_cash_out;
+        $difference   = $data['actual_cash'] - $expectedCash;
+
+        $register->update([
+            'closing_cash'  => $expectedCash,
+            'actual_cash'   => $data['actual_cash'],
+            'difference'    => $difference,
+            'status'        => 'closed',
+            'closed_at'     => now(),
+            'closing_notes' => $data['closing_notes'],
+        ]);
+
+        return response()->json(['message' => 'Kasir berhasil ditutup.', 'register' => $register]);
+    }
+
+    public function checkout(Request $request)
+    {
+        $branchId = $this->resolveBranchId($request);
+        $tenantId = $this->resolveTenantId($request);
+
+        // Cek kasir open
+        $register = CashRegister::where('branch_id', $branchId)->where('status', 'open')->first();
+        if (!$register) {
+            return response()->json(['message' => 'Silakan buka kasir terlebih dahulu.'], 400);
+        }
+
+        $data = $request->validate([
+            'items'                   => 'required|array|min:1',
+            'items.*.product_id'      => 'required|exists:products,id',
+            'items.*.variant_id'      => 'nullable|exists:product_variants,id',
+            'items.*.quantity'        => 'required|numeric|min:0.01',
+            'items.*.unit_price'      => 'required|numeric|min:0',
+            'items.*.discount_amount' => 'nullable|numeric|min:0',
+            'member_id'               => 'nullable|exists:members,id',
+            'discount_amount'         => 'nullable|numeric|min:0',
+            'discount_type'           => 'nullable|string',
+            'discount_ref'            => 'nullable|string',
+            'service_charge'          => 'nullable|numeric|min:0',
+            'payments'                => 'required|array|min:1',
+            'payments.*.method'       => 'required|string',
+            'payments.*.amount'       => 'required|numeric|min:0',
+            'paid_amount'             => 'nullable|numeric|min:0',
+            'point_value'             => 'nullable|numeric|min:0',
+            'notes'                   => 'nullable|string',
+            // FnB fields
+            'order_type'              => 'nullable|in:dine_in,takeaway',
+            'table_number'            => 'nullable|string|max:50',
+        ]);
+
+        $tenant = Tenant::find($tenantId);
+        $isFnb = ($tenant && isset($tenant->settings['business_type']) && $tenant->settings['business_type'] === 'fnb');
+
+        // ── Hitung nomor antrian F&B ───────────────────────────────
+        // Jika ada order_type atau jenis usaha tenant F&B, hitung queue_number secara server-side
+        // agar tidak tabrakan antar-kasir di cabang yang sama.
+        // Reset otomatis setiap hari (per tanggal, per cabang).
+        if (!empty($data['order_type']) || $isFnb) {
+            $lastQueue = Transaction::whereDate('created_at', today())
+                ->where('branch_id', $branchId)
+                ->whereNotNull('queue_number')
+                ->max('queue_number') ?? 0;
+            $data['queue_number'] = $lastQueue + 1;
+            if (empty($data['order_type'])) {
+                $data['order_type'] = 'dine_in';
+            }
+        }
+
+        try {
+            // ─── Duitku: buat link pembayaran online ───
+            if (in_array($data['payments'][0]['method'] ?? '', ['duitku', 'qris_duitku', 'ipaymu', 'qris_ipaymu'])) {
+                if (!$tenant) {
+                    return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+                }
+                $settings = $tenant->settings ?? [];
+
+                // Validasi setting Duitku milik Tenant
+                $creds = $this->duitku->getCredentials($settings);
+                if (empty($creds['merchant_code']) || empty($creds['api_key'])) {
+                    return response()->json(['message' => 'Metode pembayaran Duitku belum dikonfigurasi di Pengaturan Toko.'], 422);
+                }
+
+                // STEP 1: Panggil Duitku dulu untuk mendapatkan payment link
+                $tempCode = 'TMP-' . uniqid();
+                $buyerName  = 'Pelanggan';
+                $buyerEmail = 'customer@pos.local';
+                $buyerPhone = '08000000000';
+
+                if (!empty($data['member_id'])) {
+                    $member = \App\Models\Member::find($data['member_id']);
+                    if ($member) {
+                        $buyerName  = $member->name ?? $buyerName;
+                        $buyerEmail = $member->email ?? $buyerEmail;
+                        $buyerPhone = $member->phone ?? $buyerPhone;
+                    }
+                }
+
+                $grandTotal = collect($data['items'])->sum(fn($i) => $i['unit_price'] * $i['quantity']);
+                $grandTotal -= (float) ($data['discount_amount'] ?? 0);
+                $grandTotal += (float) ($data['tax_amount'] ?? 0);
+                $grandTotal += (float) ($data['service_charge'] ?? 0);
+
+                $appUrl = rtrim(config('app.url', 'http://localhost'), '/');
+
+                $duitkuPayload = [
+                    'merchantOrderId' => $tempCode,
+                    'paymentAmount'   => (int) round($grandTotal),
+                    'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
+                    'email'           => $buyerEmail,
+                    'phoneNumber'     => $buyerPhone,
+                    'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
+                    'callbackUrl'     => $appUrl . '/api/payment/duitku/callback',
+                    'returnUrl'       => $appUrl . '/pos/payment-return',
+                ];
+
+                $selectedMethod = $data['payments'][0]['method'] ?? '';
+                if (in_array($selectedMethod, ['qris_duitku', 'qris_ipaymu'])) {
+                    $duitkuPayload['paymentMethod'] = 'SP'; // SP is QRIS
+                }
+
+                $duitkuResult = $this->duitku->createInvoice($duitkuPayload, $settings);
+
+                // Validasi URL tidak kosong
+                if (empty($duitkuResult['url'])) {
+                    return response()->json(['message' => 'Duitku tidak mengembalikan link pembayaran. Periksa konfigurasi API Key.'], 422);
+                }
+
+                $qrString = $duitkuResult['raw_result']['qrString']
+                    ?? $duitkuResult['raw_result']['qrstring']
+                    ?? $duitkuResult['raw_result']['qrCode']
+                    ?? $duitkuResult['raw_result']['qrcode']
+                    ?? null;
+
+                // STEP 2: Buat transaksi di DB dengan status 'pending'
+                $data['status'] = 'pending';
+                $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
+
+                // Update referenceId Duitku dengan transaction_code yang sebenarnya
+                $paymentRecord = $transaction->payments()->first();
+                if ($paymentRecord) {
+                    $paymentRecord->update([
+                        'payment_data' => [
+                            'url'          => $duitkuResult['url'],
+                            'reference'    => $duitkuResult['reference'],
+                            'temp_ref'     => $tempCode,
+                            'qr_string'    => $qrString,
+                            // compatibility keys
+                            'ipaymu_id'    => $duitkuResult['reference'],
+                            'session_id'   => $duitkuResult['reference'],
+                        ],
+                    ]);
+                }
+
+                return response()->json([
+                    'message'     => 'Lanjutkan pembayaran via Duitku.',
+                    'transaction' => $transaction,
+                    'payment_url' => $duitkuResult['url'],
+                    'reference'   => $duitkuResult['reference'],
+                    'qr_string'   => $qrString,
+                    // compatibility keys
+                    'ipaymu_url'  => $duitkuResult['url'],
+                    'ipaymu_id'   => $duitkuResult['reference'],
+                    'session_id'  => $duitkuResult['reference'],
+                    'is_ipaymu'   => true,
+                ], 201);
+            }
+
+            // ─── Metode pembayaran biasa ───
+            $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
+            return response()->json(['message' => 'Transaksi berhasil.', 'transaction' => $transaction], 201);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Gagal: ' . $e->getMessage()], 422);
+        }
+    }
+
+    public function checkoutPpob(Request $request)
+    {
+        $branchId = $this->resolveBranchId($request);
+        $tenantId = $this->resolveTenantId($request);
+
+        // Cek kasir open
+        $register = CashRegister::where('branch_id', $branchId)->where('status', 'open')->first();
+        if (!$register) {
+            return response()->json(['message' => 'Silakan buka kasir terlebih dahulu.'], 400);
+        }
+
+        $data = $request->validate([
+            'ppob_product_id' => 'required|exists:ppob_products,id',
+            'customer_no'     => 'required|string',
+            'payment_method'  => 'required|string',
+            'notes'           => 'nullable|string',
+        ]);
+
+        try {
+            $result = $this->posService->checkoutPpob($data, $request->user()->id, $branchId, $tenantId);
+            $tenant = Tenant::findOrFail($tenantId);
+            return response()->json([
+                'message'          => 'Transaksi PPOB Berhasil.',
+                'transaction'      => $result['transaction'],
+                'ppob_transaction' => $result['ppob_transaction'],
+                'ppob_balance'     => (float)$tenant->ppob_balance,
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    public function syncOffline(Request $request)
+    {
+        $data = $request->validate([
+            'transactions' => 'required|array',
+        ]);
+
+        $branchId = $this->resolveBranchId($request);
+        $tenantId = $this->resolveTenantId($request);
+        $results  = [];
+
+        foreach ($data['transactions'] as $trx) {
+            $results[] = $this->posService->syncOfflineTransaction($trx, $branchId, $tenantId);
+        }
+
+        return response()->json(['message' => 'Sinkronisasi selesai.', 'results' => $results]);
+    }
+
+    /**
+     * GET /pos/orders
+     * Daftar transaksi hari ini untuk kasir saat ini.
+     */
+    public function orders(Request $request)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        $branchId = $this->resolveBranchId($request);
+
+        $query = Transaction::with(['cashier:id,name', 'member:id,name', 'payments', 'items'])
+            ->where('tenant_id', $tenantId)
+            ->whereDate('created_at', now()->toDateString())
+            ->orderBy('created_at', 'desc');
+
+        if ($branchId) {
+            $query->where('branch_id', $branchId);
+        }
+
+        // Optional: filter by search
+        if ($search = $request->input('search')) {
+            $query->where('transaction_code', 'like', "%{$search}%");
+        }
+
+        $transactions = $query->limit(100)->get();
+
+        return response()->json($transactions);
+    }
+
+    /**
+     * GET /pos/ipaymu/check-status/{id}
+     * Cek status transaksi Duitku berdasarkan order_id yang tersimpan.
+     * Jika lunas, update transaksi ke 'completed'.
+     */
+    public function checkIpaymuStatus(Request $request, $transactionId)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        $tenant   = Tenant::find($tenantId);
+        if (!$tenant) {
+            return response()->json(['status' => 'unknown', 'message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        // Cari transaksi lokal berdasarkan ID
+        $transaction = Transaction::where('id', $transactionId)
+            ->where('tenant_id', $tenantId)
+            ->first();
+
+        if (!$transaction) {
+            return response()->json(['status' => 'unknown', 'message' => 'Transaksi tidak ditemukan.'], 404);
+        }
+
+        if ($transaction->status === 'completed') {
+            return response()->json(['status' => 'paid', 'transaction' => $transaction->load(['items', 'payments', 'member', 'cashier'])]);
+        }
+
+        // Ambil temp_ref dari payment_data
+        $payment = $transaction->payments()->first();
+        $orderId = $payment?->payment_data['temp_ref'] ?? $transaction->transaction_code;
+
+        if (!$orderId) {
+            return response()->json(['status' => 'unknown', 'message' => 'Data order Duitku tidak ditemukan.']);
+        }
+
+        $settings = $tenant->settings ?? [];
+        try {
+            $result = $this->duitku->getTransactionStatus($orderId, $settings);
+            
+            // Duitku returns statusCode: "00" for success/paid, "01" pending, "02" failed
+            $statusCode = $result['statusCode'] ?? null;
+            if ($statusCode === '00') {
+                $transaction->update(['status' => 'completed']);
+                $this->posService->postCompletedPayment($transaction);
+                return response()->json([
+                    'status'      => 'paid',
+                    'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
+                ]);
+            }
+            
+            return response()->json([
+                'status'  => ($statusCode === '01' ? 'pending' : 'failed'),
+                'message' => $result['statusMessage'] ?? 'Transaksi belum dibayar.',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status'  => 'unknown',
+                'message' => 'Gagal memeriksa status ke Duitku: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Kirim struk transaksi via WhatsApp berupa gambar PNG
+     */
+    public function sendWhatsappReceipt(Request $request, $id)
+    {
+        $request->validate([
+            'phone' => 'required|string',
+        ]);
+
+        $tenantId = $this->resolveTenantId($request);
+        $transaction = Transaction::with(['items.product', 'payments', 'cashier', 'member', 'branch'])
+            ->where('tenant_id', $tenantId)
+            ->findOrFail($id);
+
+        $tenant = Tenant::findOrFail($tenantId);
+        if (!$tenant->hasModule('inwhatsapp')) {
+            return response()->json(['message' => 'Modul WhatsApp (InWhatsApp) belum diaktifkan untuk toko Anda. Silakan aktifkan modul terlebih dahulu.'], 403);
+        }
+
+        $phone = preg_replace('/\D/', '', $request->phone);
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        } elseif (!str_starts_with($phone, '62')) {
+            $phone = '62' . $phone;
+        }
+
+        if (empty($phone)) {
+            return response()->json(['message' => 'Nomor WhatsApp tidak valid.'], 422);
+        }
+
+        try {
+            // Generate PNG receipt layout using GD
+            $lines = [];
+
+            // Header info
+            $storeName = $tenant->name ?? $transaction->branch?->name ?? 'Toko';
+            $storeAddr = $tenant->address ?? $transaction->branch?->address ?? '';
+            $storePhone = $tenant->phone ?? $transaction->branch?->phone ?? '';
+            $storeEmail = $tenant->email ?? '';
+            $socialMedia = $settings['social_media'] ?? '';
+
+            $lines[] = ['type' => 'text', 'text' => $storeName, 'align' => 'center', 'font' => 5];
+            if ($storeAddr && ($settings['receipt_show_address'] ?? true) !== false) {
+                $lines[] = ['type' => 'text', 'text' => $storeAddr, 'align' => 'center', 'font' => 2];
+            }
+            if ($storePhone && ($settings['receipt_show_phone'] ?? true) !== false) {
+                $lines[] = ['type' => 'text', 'text' => "Telp: " . $storePhone, 'align' => 'center', 'font' => 2];
+            }
+            if ($storeEmail && ($settings['receipt_show_email'] ?? false) == true) {
+                $lines[] = ['type' => 'text', 'text' => $storeEmail, 'align' => 'center', 'font' => 2];
+            }
+            if ($socialMedia) {
+                $lines[] = ['type' => 'text', 'text' => $socialMedia, 'align' => 'center', 'font' => 2];
+            }
+
+            $lines[] = ['type' => 'divider'];
+
+            // Invoice info
+            $lines[] = ['type' => 'spread', 'left' => 'No. Invoice', 'right' => $transaction->transaction_code, 'font' => 3];
+            $lines[] = ['type' => 'spread', 'left' => 'Tanggal', 'right' => $transaction->created_at ? $transaction->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i'), 'font' => 3];
+            $lines[] = ['type' => 'spread', 'left' => 'Kasir', 'right' => $transaction->cashier ? $transaction->cashier->name : 'Kasir', 'font' => 3];
+            if ($transaction->member) {
+                $lines[] = ['type' => 'spread', 'left' => 'Pelanggan', 'right' => $transaction->member->name, 'font' => 3];
+            }
+            if ($transaction->queue_number) {
+                $paddedQueue = str_pad($transaction->queue_number, 3, '0', STR_PAD_LEFT);
+                $lines[] = ['type' => 'spread', 'left' => 'Antrian', 'right' => 'A-' . $paddedQueue, 'font' => 3];
+            }
+            if ($transaction->table_number) {
+                $lines[] = ['type' => 'spread', 'left' => 'Nomor Meja', 'right' => 'Meja ' . $transaction->table_number . ' (' . strtoupper($transaction->order_type ?? 'dine_in') . ')', 'font' => 3];
+            }
+
+            $lines[] = ['type' => 'divider'];
+
+            // Items
+            $items = $transaction->items ?? [];
+            foreach ($items as $item) {
+                // Product Name (left-aligned, wrapped if too long)
+                $productName = $item->product_name ?? $item->product?->name ?? 'Produk';
+                $wrappedLines = wordwrap($productName, 40, "\n", true);
+                $nameLines = explode("\n", $wrappedLines);
+                foreach ($nameLines as $idx => $nl) {
+                    $lines[] = ['type' => 'text', 'text' => trim($nl), 'align' => 'left', 'font' => 3];
+                }
+                
+                // Quantity x Price and Subtotal
+                $qtyPriceText = $item->quantity . ' x ' . number_format($item->unit_price, 0, ',', '.');
+                $subtotalText = number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 0, ',', '.');
+                $lines[] = ['type' => 'spread', 'left' => '  ' . $qtyPriceText, 'right' => $subtotalText, 'font' => 3];
+            }
+
+            $lines[] = ['type' => 'divider'];
+
+            // Totals
+            $lines[] = ['type' => 'spread', 'left' => 'Subtotal', 'right' => number_format($transaction->subtotal, 0, ',', '.'), 'font' => 3];
+            if ($transaction->discount_amount > 0) {
+                $lines[] = ['type' => 'spread', 'left' => 'Diskon', 'right' => '-' . number_format($transaction->discount_amount, 0, ',', '.'), 'font' => 3];
+            }
+            if ($transaction->point_value > 0) {
+                $ptsText = 'Poin Digunakan (-' . number_format($transaction->point_redeemed ?? 0, 0, ',', '.') . ' Pts)';
+                $lines[] = ['type' => 'spread', 'left' => $ptsText, 'right' => '-' . number_format($transaction->point_value, 0, ',', '.'), 'font' => 3];
+            }
+            if (($transaction->tax_amount + $transaction->service_charge) > 0) {
+                $taxLabel = $settings['tax_label'] ?? 'Pajak/Layanan';
+                $lines[] = ['type' => 'spread', 'left' => $taxLabel, 'right' => '+' . number_format($transaction->tax_amount + $transaction->service_charge, 0, ',', '.'), 'font' => 3];
+            }
+
+            $lines[] = ['type' => 'double-divider'];
+
+            // TOTAL
+            $lines[] = ['type' => 'spread', 'left' => 'TOTAL', 'right' => number_format($transaction->total, 0, ',', '.'), 'font' => 3];
+
+            $lines[] = ['type' => 'double-divider'];
+
+            // Payments
+            $payments = $transaction->payments ?? [];
+            foreach ($payments as $p) {
+                $lines[] = ['type' => 'spread', 'left' => 'Bayar (' . strtoupper($p->method) . ')', 'right' => number_format($p->amount, 0, ',', '.'), 'font' => 3];
+            }
+            if ($transaction->change_amount !== null && $transaction->change_amount !== '') {
+                $lines[] = ['type' => 'spread', 'left' => 'Kembalian', 'right' => number_format($transaction->change_amount, 0, ',', '.'), 'font' => 3];
+            }
+
+            // Poin
+            if ($transaction->point_earned > 0 || ($transaction->member && isset($transaction->member->total_points))) {
+                $lines[] = ['type' => 'empty'];
+                if ($transaction->point_earned > 0) {
+                    $lines[] = ['type' => 'spread', 'left' => 'Poin Diperoleh:', 'right' => '+' . $transaction->point_earned . ' Pts', 'font' => 3];
+                }
+                if ($transaction->member) {
+                    $lines[] = ['type' => 'spread', 'left' => 'Sisa Poin Member:', 'right' => number_format($transaction->member->total_points, 0, ',', '.') . ' Pts', 'font' => 3];
+                }
+            }
+
+            $lines[] = ['type' => 'divider'];
+
+            // Footer
+            $footerText = $settings['receipt_footer'] ?? 'Terima kasih atas kunjungan Anda';
+            $wrappedFooter = wordwrap($footerText, 40, "\n", true);
+            $footerLines = explode("\n", $wrappedFooter);
+            foreach ($footerLines as $fl) {
+                $lines[] = ['type' => 'text', 'text' => trim($fl), 'align' => 'center', 'font' => 3];
+            }
+
+            // Calculate heights
+            $calculateLineHeight = function($line) {
+                $font = $line['font'] ?? 3;
+                if ($font == 5) return 22;
+                if ($font == 2) return 14;
+                return 18;
+            };
+
+            $totalHeight = 40;
+            foreach ($lines as $line) {
+                if ($line['type'] === 'divider' || $line['type'] === 'double-divider') {
+                    $totalHeight += 12;
+                } elseif ($line['type'] === 'empty') {
+                    $totalHeight += 10;
+                } else {
+                    $totalHeight += $calculateLineHeight($line);
+                }
+            }
+
+            // Create GD Image
+            $im = imagecreatetruecolor(360, $totalHeight);
+            $white = imagecolorallocate($im, 255, 255, 255);
+            $black = imagecolorallocate($im, 0, 0, 0);
+
+            imagefill($im, 0, 0, $white);
+
+            $y = 20;
+            foreach ($lines as $line) {
+                if ($line['type'] === 'divider') {
+                    $dividerText = str_repeat('-', 40);
+                    imagestring($im, 3, 20, $y, $dividerText, $black);
+                    $y += 12;
+                } elseif ($line['type'] === 'double-divider') {
+                    $dividerText = str_repeat('=', 40);
+                    imagestring($im, 3, 20, $y, $dividerText, $black);
+                    $y += 12;
+                } elseif ($line['type'] === 'empty') {
+                    $y += 10;
+                } else {
+                    $font = $line['font'] ?? 3;
+                    $cols = ($font == 5) ? 35 : (($font == 2) ? 53 : 40);
+                    $lineHeight = $calculateLineHeight($line);
+
+                    $textToDraw = '';
+                    if ($line['type'] === 'spread') {
+                        $left = $line['left'] ?? '';
+                        $right = $line['right'] ?? '';
+                        $lenLeft = strlen($left);
+                        $lenRight = strlen($right);
+                        if ($lenLeft + $lenRight >= $cols) {
+                            $maxLeft = $cols - $lenRight - 1;
+                            if ($maxLeft > 0) {
+                                $left = substr($left, 0, $maxLeft);
+                            } else {
+                                $left = '';
+                            }
+                            $lenLeft = strlen($left);
+                        }
+                        $spaces = $cols - $lenLeft - $lenRight;
+                        $textToDraw = $left . str_repeat(' ', $spaces) . $right;
+                    } else {
+                        $text = $line['text'] ?? '';
+                        $align = $line['align'] ?? 'left';
+                        $len = strlen($text);
+
+                        if ($len >= $cols) {
+                            $textToDraw = substr($text, 0, $cols);
+                        } else {
+                            if ($align === 'center') {
+                                $leftPad = floor(($cols - $len) / 2);
+                                $textToDraw = str_repeat(' ', $leftPad) . $text;
+                            } elseif ($align === 'right') {
+                                $leftPad = $cols - $len;
+                                $textToDraw = str_repeat(' ', $leftPad) . $text;
+                            } else {
+                                $textToDraw = $text;
+                            }
+                        }
+                    }
+
+                    imagestring($im, $font, 20, $y, $textToDraw, $black);
+                    $y += $lineHeight;
+                }
+            }
+
+            ob_start();
+            imagepng($im);
+            $pngData = ob_get_clean();
+            imagedestroy($im);
+
+            $filename = 'receipts/receipt-' . $transaction->transaction_code . '-' . time() . '.png';
+            \Illuminate\Support\Facades\Storage::disk('public')->put($filename, $pngData);
+            $imageUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($filename);
+
+            if (!str_starts_with($imageUrl, 'http')) {
+                $imageUrl = rtrim(config('app.url', 'http://localhost'), '/') . '/' . ltrim($imageUrl, '/');
+            }
+
+            // Call InWhatsApp to send image
+            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+
+            $response = \Illuminate\Support\Facades\Http::withHeaders([
+                'Authorization' => $inwhatsappApiKey,
+            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
+                'number'  => $phone,
+                'url'     => $imageUrl,
+                'message' => "Nota Pembayaran {$transaction->transaction_code}",
+            ]);
+
+            if ($response->successful()) {
+                return response()->json(['message' => 'Struk berupa gambar PNG berhasil ditambahkan ke antrean InWhatsApp untuk ' . $phone]);
+            } else {
+                return response()->json(['message' => 'Gagal mengirim gambar via InWhatsApp: ' . $response->body()], 422);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+}
+

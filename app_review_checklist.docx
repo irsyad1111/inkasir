@@ -1,0 +1,127 @@
+# Panduan Review Aplikasi KasirKita (0% - 100%)
+
+Dokumen ini menyediakan checklist lengkap dan terperinci untuk menguji dan meninjau seluruh ekosistem aplikasi KasirKita. Gunakan panduan ini untuk melakukan verifikasi fungsionalitas dari hulu ke hilir.
+
+---
+
+## 1. Landing Page, Registrasi & Onboarding (Akun Baru)
+Modul ini menangani pendaftaran tenant (toko) baru, verifikasi OTP, dan klaim kupon diskon.
+
+| Fitur / Sub-fitur | Cara Menguji | Hasil yang Diharapkan | Lokasi Kode / Database |
+| :--- | :--- | :--- | :--- |
+| **[ ] Landing Page** | Akses root URL `http://localhost:5173/` | Landing page premium tampil lengkap dengan daftar paket harga. | `LandingPage.jsx` |
+| **[ ] Registrasi Toko Baru** | Klik tombol daftar, isi form tenant, email, password, dan nama cabang utama. | Akun tenant dan cabang utama berhasil terbuat di database. | `RegisterPage.jsx` |
+| **[ ] Pengiriman & Verifikasi OTP** | Masukkan nomor WhatsApp, picu kirim OTP, lalu verifikasi menggunakan kode OTP. | OTP terkirim (cek log/API) dan verifikasi status berlanjut. | `OtpController.php` |
+| **[ ] Kupon Registrasi** | Masukkan kode kupon promo saat registrasi baru. | Sistem mendeteksi kupon valid/invalid dan memotong biaya langganan awal. | `RegistrationController.php` |
+
+---
+
+## 2. Super Admin Panel (Pengelola SaaS)
+Portal khusus super_admin untuk mengatur lisensi, berlangganan, integrasi PPOB Digiflazz, dan komisi agen sales.
+
+| Fitur / Sub-fitur | Cara Menguji | Hasil yang Diharapkan | Lokasi Kode / Database |
+| :--- | :--- | :--- | :--- |
+| **[ ] Manajemen Tenant (Toko)** | Lihat daftar tenant, ubah status (active/inactive), reset password tenant. | Perubahan status tenant memblokir/mengizinkan akses login. | `TenantController.php` |
+| **[ ] Login Impersonate** | Klik tombol "Impersonate" pada salah satu tenant di tabel. | Superadmin langsung masuk ke dashboard tenant terpilih tanpa password. | `TenantController.php` |
+| **[ ] Paket Langganan & Lisensi** | Buat/edit paket subscription, tentukan harga, durasi, dan fitur yang aktif. | Paket baru langsung muncul di opsi upgrade tenant admin. | `SubscriptionController.php` |
+| **[ ] Kupon & Diskon Langganan** | Tambah kupon baru, batasi jumlah penggunaan, atau tentukan masa kedaluwarsa. | Kupon hanya bisa digunakan sesuai kriteria yang dibuat. | `SubscriptionController.php` |
+| **[ ] Integrasi PPOB Digiflazz** | Cek saldo Digiflazz, sinkronisasi produk PPOB, atur harga jual default secara bulk. | Produk PPOB Digiflazz ter-import otomatis beserta barcodenya. | `PpobController.php` |
+| **[ ] Manajemen Agen Sales** | Buat akun sales, pantau pencairan komisi (withdrawals), dan konfirmasi pembayaran komisi. | Status pembayaran komisi berubah menjadi lunas, memotong saldo komisi. | `SalesManagementController.php` |
+
+---
+
+## 3. Tenant Admin / Owner Panel (Dashboard Toko)
+Portal utama untuk pemilik toko/manager dalam memantau operasional, inventory, karyawan, dan laporan keuangan.
+
+### A. Pengaturan & Cabang
+- **[ ] Cabang (Outlets)**: Tambah cabang baru, atur status aktif/nonaktif, edit alamat & telepon.
+- **[ ] Pengaturan Toko**: Unggah logo toko, unggah QRIS Static (gambar), tentukan nama struk belanja, dan notes footer struk.
+- **[ ] Lisensi & Billing**: Lakukan simulasi upgrade paket menggunakan integrasi Duitku Sandbox, verifikasi status langganan otomatis aktif setelah callback pembayaran.
+
+### B. Manajemen Produk & Stok (Inventory)
+- **[ ] Kategori & Satuan (Unit)**: Tambah kategori produk dan satuan (pcs, pak, botol, dll.).
+- **[ ] Daftar Produk**:
+  - Tambah produk dengan barcode, SKU, harga modal (HPP), harga jual, tipe FnB (order type) / retail, dan minimal stok.
+  - Unggah foto produk.
+- **[ ] Purchase Order (PO)**:
+  - Buat draft PO ke Supplier.
+  - Ubah status menjadi "Dikirim" (Ordered).
+  - Lakukan "Receive Stock" (Penerimaan Barang), verifikasi jumlah barang masuk otomatis memperbarui stok cabang terkait dan mencatat HPP.
+- **[ ] Stock Opname**:
+  - Buat sesi stock opname baru untuk cabang tertentu.
+  - Masukkan jumlah stok fisik aktual, hitung selisih otomatis.
+  - Selesaikan sesi (complete) dan verifikasi stok langsung ter-adjust otomatis di database.
+- **[ ] Peringatan Stok (Stok Kritis)**: Verifikasi daftar produk yang stoknya di bawah batas minimum memicu notifikasi visual.
+
+### C. Karyawan, Kas & Member
+- **[ ] Karyawan & Jabatan**:
+  - Tambah karyawan, kaitkan ke cabang, tentukan gaji pokok dan tunjangan.
+  - Pantau log absensi karyawan (*clock-in / clock-out*).
+- **[ ] Payroll (Gaji Karyawan)**: Picu generate slip gaji bulanan berdasarkan absensi dan gaji pokok karyawan.
+- **[ ] Member & Loyalty**:
+  - Tambah member baru (nama, telepon, email).
+  - Atur rasio loyalty point (misal: belanja Rp 10.000 = 1 Poin).
+  - Lihat riwayat perolehan dan potongan poin per member.
+  - Uji kirim pesan WhatsApp promosi/poin langsung ke nomor WA member.
+- **[ ] Rekap Kas Harian (EOD / End of Day)**:
+  - Lihat log buka/tutup kasir per hari.
+  - Pantau nominal modal awal kasir, kas masuk, kas keluar, total penjualan tunai/non-tunai, dan hitung selisih kas (*difference*).
+
+### D. Laporan & Analisis
+- **[ ] Laporan Master Penjualan**: Filter berdasarkan periode tanggal, kasir, cabang, metode bayar. Ekspor laporan dalam format CSV (Excel).
+- **[ ] Analisis Grafik**: Tinjau chart tren omset kotor, keuntungan bersih, dan breakdown metode pembayaran terpopuler.
+- **[ ] Riwayat Sinkronisasi Offline (Menu Baru)**:
+  - Tinjau waktu unggah data offline dari tablet/mobile POS.
+  - Cek detail payload JSON transaksi (item belanja, diskon, tipe pembayaran).
+  - Pastikan logs status `synced`, `duplicate`, atau `failed` tercatat dengan benar.
+
+---
+
+## 4. Cashier POS Panel (Aplikasi Kasir)
+Frontend kasir (`/pos/login`) yang digunakan staf toko untuk melayani transaksi sehari-hari, baik online maupun offline.
+
+| Fitur / Sub-fitur | Cara Menguji | Hasil yang Diharapkan | Lokasi Kode / Database |
+| :--- | :--- | :--- | :--- |
+| **[ ] PIN Login Kasir** | Input PIN staf kasir yang terdaftar untuk masuk. | Masuk ke antarmuka kasir cabang terkait. | `AuthController.php` |
+| **[ ] Buka Kas Register** | Input jumlah uang modal awal laci kasir saat buka toko. | Status register menjadi `open`. | `PosTransactionController.php` |
+| **[ ] Pencarian Produk** | Cari produk berdasarkan barcode/SKU scanner atau ketik nama produk. | Produk langsung masuk ke keranjang belanja kasir. | `ProductController.php` |
+| **[ ] Keranjang Belanja** | Tambah/kurang quantity item, berikan diskon item, atur diskon struk belanja. | Subtotal dan total bayar terhitung dinamis dan akurat. | `PosCashier.jsx` |
+| **[ ] Checkout (Tunai)** | Klik bayar via cash, masukkan nominal uang bayar kasir. | Kembalian terhitung otomatis, transaksi selesai. | `PosTransactionController.php` |
+| **[ ] Checkout (QRIS Otomatis)** | Pilih metode bayar QRIS, sistem memicu request pembayaran (iPaymu/Duitku). | Muncul QR code dinamis di layar, status ter-update saat pembayaran lunas. | `PosTransactionController.php` |
+| **[ ] Integrasi PPOB Kasir** | Buka menu tagihan/pulsa, masukkan nomor pelanggan, bayar tagihan. | Pulsa/token terkirim via Digiflazz API (atau simulasi sandbox). | `PosTransactionController.php` |
+| **[ ] Cetak Struk Belanja** | Selesaikan transaksi, klik cetak struk belanja thermal. | Print layout struk tersusun rapi (menggunakan library print thermal bluetooth/USB). | `PosPrintReceipt.jsx` |
+| **[ ] Tutup Register (EOD)** | Di akhir shift, input jumlah uang fisik aktual di laci, klik tutup kas. | Sesi kas ditutup, selisih uang langsung dicatat dan kasir ter-logout. | `PosTransactionController.php` |
+
+---
+
+## 5. Mode Offline & Sinkronisasi Data (Robustness Test)
+Fungsionalitas utama kasir saat koneksi internet terputus secara mendadak.
+
+- **[ ] Penyimpanan Transaksi Offline**:
+  - Matikan koneksi internet browser (DevTools Network -> Offline).
+  - Lakukan checkout beberapa transaksi penjualan.
+  - Verifikasi transaksi tetap sukses, struk tercetak lokal, dan data tersimpan di LocalStorage / IndexedDB browser.
+- **[ ] Sinkronisasi Otomatis**:
+  - Nyalakan kembali koneksi internet browser.
+  - Kasir mendeteksi koneksi aktif dan otomatis memicu background synchronization.
+  - Verifikasi data transaksi berhasil masuk ke database cloud.
+- **[ ] Validasi Data Duplikat**: Lakukan sync ulang untuk transaksi yang sama, pastikan sistem mengenali `local_id` yang sama dan mencegah entri duplikat (status dicatat sebagai `duplicate`).
+- **[ ] Penanganan Konflik / Gagal**: Simulasikan payload rusak, pastikan sistem mencatat status `failed` di `offline_sync_queues` dengan pesan error yang jelas tanpa mematikan aplikasi kasir.
+
+---
+
+## 6. Agen Sales Panel
+Portal bagi agen lapangan untuk mendapatkan penghasilan dengan mengajak toko-toko mendaftar aplikasi POS ini.
+
+- **[ ] Dashboard Komisi**: Pantau jumlah tenant yang diajak mendaftar, total komisi terkumpul, komisi yang sudah dicairkan.
+- **[ ] Kode Referal**: Salin link referal sales, daftarkan tenant baru lewat link tersebut. Pastikan komisi otomatis tercatat ke dompet sales setelah tenant membayar langganan.
+- **[ ] Penarikan Dana (Withdraw)**: Input rekening bank, ajukan pencairan komisi (status pending), tunggu persetujuan Superadmin di panel utama.
+
+---
+
+## 7. Mobile Owner App (Expo React Native)
+Aplikasi seluler bagi pemilik toko untuk memantau aktivitas transaksi dari mana saja secara real-time.
+
+- **[ ] Login Aplikasi Mobile**: Masuk menggunakan kredensial tenant owner.
+- **[ ] Laporan Penjualan Harian**: Pantau grafik omset harian berjalan, jumlah transaksi hari ini.
+- **[ ] Notifikasi Transaksi**: Dapatkan push notification setiap kali ada transaksi kasir yang selesai di salah satu outlet.

@@ -1,0 +1,790 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\{Transaction, TransactionItem, TransactionPayment, Branch, User, Stock, Product, Member, Supplier, PurchaseOrder, Attendance, Employee};
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class TransactionReportController extends Controller
+{
+    private function checkPermission(Request $request)
+    {
+        $user = $request->user();
+        if ($user && !$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('report_view', $user->custom_permissions)) {
+                abort(403, 'Anda tidak memiliki akses ke data laporan.');
+            }
+        }
+    }
+
+    /**
+     * Resolve tenant_id from request user.
+     */
+    private function getTenantId(Request $request): int
+    {
+        return (int) $request->user()->tenant_id;
+    }
+
+    /**
+     * Apply date and other filter scopes to query.
+     */
+    private function applyFilters($query, Request $request)
+    {
+        $tenantId = $this->getTenantId($request);
+        
+        $query->where('tenant_id', $tenantId)
+            ->where('status', 'completed');
+
+        // Branch filter
+        if ($request->filled('branch_id')) {
+            $query->where('branch_id', $request->branch_id);
+        }
+
+        // Cashier filter
+        if ($request->filled('cashier_id')) {
+            $query->where('user_id', $request->cashier_id);
+        }
+
+        // Payment method filter (via relation)
+        if ($request->filled('payment_method')) {
+            $query->whereHas('payments', function ($q) use ($request) {
+                $method = $request->payment_method;
+                if ($method === 'qris_manual' || $method === 'qris') {
+                    $q->whereIn('method', ['qris', 'qris_manual']);
+                } elseif ($method === 'qris_ipaymu' || $method === 'ipaymu' || $method === 'duitku' || $method === 'qris_duitku') {
+                    $q->whereIn('method', ['qris_ipaymu', 'ipaymu', 'duitku', 'qris_duitku']);
+                } else {
+                    $q->where('method', $method);
+                }
+            });
+        }
+
+        // Transaction Type filter (cashier vs ppob)
+        if ($request->filled('transaction_type')) {
+            if ($request->transaction_type === 'ppob') {
+                $query->where('type', 'ppob');
+            } elseif ($request->transaction_type === 'cashier') {
+                $query->where('type', '!=', 'ppob');
+            }
+        }
+
+        // Date Range
+        $startDate = $request->start_date ? Carbon::parse($request->start_date)->startOfDay() : Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->end_date ? Carbon::parse($request->end_date)->endOfDay() : Carbon::now()->endOfDay();
+        
+        $query->whereBetween('created_at', [$startDate, $endDate]);
+
+        // Search term (e.g. invoice code or receipt number)
+        if ($request->filled('search')) {
+            $search = '%' . $request->search . '%';
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_code', 'like', $search)
+                  ->orWhere('receipt_number', 'like', $search);
+            });
+        }
+
+        return $query;
+    }
+
+    /**
+     * GET /api/admin/reports/transactions
+     * Detailed transaction list for the table with advanced filtering.
+     */
+    public function index(Request $request)
+    {
+        $this->checkPermission($request);
+        $query = Transaction::with([
+            'branch:id,name',
+            'cashier:id,name',
+            'payments',
+            'member:id,name',
+            'items.product.unit'
+        ]);
+        $query = $this->applyFilters($query, $request);
+
+        $transactions = $query->latest('created_at')
+            ->paginate($request->per_page ?? 15);
+
+        // Append computed net profit for each transaction
+        $transactions->getCollection()->transform(function ($transaction) {
+            $transaction->profit = (float) $transaction->net_profit;
+            return $transaction;
+        });
+
+        return response()->json($transactions);
+    }
+
+    /**
+     * GET /api/admin/reports/transactions/summary
+     * Key stats cards.
+     */
+    public function summary(Request $request)
+    {
+        $this->checkPermission($request);
+        $query = Transaction::query();
+        $query = $this->applyFilters($query, $request);
+
+        $transactions = $query->with('items')->get();
+
+        $totalRevenue = $transactions->sum('total');
+        $totalTransactions = $transactions->count();
+        $averageOrderValue = $totalTransactions > 0 ? $totalRevenue / $totalTransactions : 0;
+        
+        $totalItemsSold = 0;
+        $totalProfit = 0;
+
+        foreach ($transactions as $tx) {
+            $totalProfit += $tx->net_profit;
+            foreach ($tx->items as $item) {
+                $totalItemsSold += $item->quantity;
+            }
+        }
+
+        // Calculate PPOB totals from retrieved transactions
+        $ppobTransactions = $transactions->where('type', 'ppob');
+        $totalPpobRevenue = $ppobTransactions->sum('total');
+        $totalPpobTransactions = $ppobTransactions->count();
+
+        return response()->json([
+            'total_revenue'           => (float) $totalRevenue,
+            'total_transactions'      => $totalTransactions,
+            'total_items_sold'        => (float) $totalItemsSold,
+            'average_order_value'     => (float) $averageOrderValue,
+            'total_profit'            => (float) $totalProfit,
+            'total_ppob_revenue'      => (float) $totalPpobRevenue,
+            'total_ppob_transactions' => $totalPpobTransactions,
+        ]);
+    }
+
+    /**
+     * GET /api/admin/reports/transactions/trend
+     * Date-wise breakdown of revenue and profit for line charts.
+     */
+    public function trend(Request $request)
+    {
+        $this->checkPermission($request);
+        $query = Transaction::query();
+        $query = $this->applyFilters($query, $request);
+
+        $transactions = $query->with('items')->get();
+
+        // Group by date in PHP to be 100% database-agnostic and robust
+        $trendData = $transactions->groupBy(function ($tx) {
+            return Carbon::parse($tx->created_at)->format('Y-m-d');
+        })->map(function ($dayTransactions, $date) {
+            $revenue = $dayTransactions->sum('total');
+            $profit = $dayTransactions->sum(function ($tx) {
+                return $tx->net_profit;
+            });
+            return [
+                'date' => $date,
+                'revenue' => (float) $revenue,
+                'profit' => (float) $profit,
+                'transactions' => $dayTransactions->count(),
+            ];
+        })->values()->sortBy('date')->values();
+
+        return response()->json($trendData);
+    }
+
+    /**
+     * GET /api/admin/reports/transactions/payment-breakdown
+     * Payment methods split for pie charts.
+     */
+    public function paymentBreakdown(Request $request)
+    {
+        $this->checkPermission($request);
+        $tenantId = $this->getTenantId($request);
+        
+        // Find transaction IDs that match the filters
+        $txQuery = Transaction::select('id');
+        $txQuery = $this->applyFilters($txQuery, $request);
+        $transactionIds = $txQuery->pluck('id');
+
+        $rawPayments = TransactionPayment::whereIn('transaction_id', $transactionIds)
+            ->select('method', 'amount')
+            ->get();
+
+        $grouped = [];
+        foreach ($rawPayments as $p) {
+            $method = $p->method;
+            if ($method === 'qris_manual' || $method === 'qris') {
+                $key = 'qris_manual';
+            } elseif ($method === 'qris_ipaymu' || $method === 'ipaymu' || $method === 'duitku' || $method === 'qris_duitku') {
+                $key = 'qris_ipaymu';
+            } else {
+                $key = $method;
+            }
+
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'method'       => $key,
+                    'method_label' => $this->formatPaymentMethodLabel($key),
+                    'total_amount' => 0.0,
+                    'total_count'  => 0,
+                ];
+            }
+
+            $grouped[$key]['total_amount'] += (float) $p->amount;
+            $grouped[$key]['total_count']  += 1;
+        }
+
+        return response()->json(array_values($grouped));
+    }
+
+    /**
+     * GET /api/admin/reports/transactions/branch-comparison
+     * Sales comparison between branches.
+     */
+    public function branchComparison(Request $request)
+    {
+        $this->checkPermission($request);
+        $query = Transaction::query();
+        $query = $this->applyFilters($query, $request);
+
+        $transactions = $query->with('branch:id,name')->get();
+
+        $branchComparison = $transactions->groupBy('branch_id')->map(function ($branchTxs) {
+            $branchName = $branchTxs->first()?->branch?->name ?? 'Pusat / Tanpa Cabang';
+            $revenue = $branchTxs->sum('total');
+            $profit = $branchTxs->sum(function ($tx) {
+                return $tx->net_profit;
+            });
+            return [
+                'branch_id' => $branchTxs->first()?->branch_id,
+                'branch_name' => $branchName,
+                'revenue' => (float) $revenue,
+                'profit' => (float) $profit,
+                'transactions' => $branchTxs->count(),
+            ];
+        })->values()->sortByDesc('revenue')->values();
+
+        return response()->json($branchComparison);
+    }
+
+    /**
+     * Format a simple payment method key into a human-readable label.
+     */
+    private function formatPaymentMethodLabel(string $method): string
+    {
+        $labels = [
+            'cash' => 'Tunai',
+            'qris_manual' => 'QRIS Manual',
+            'qris' => 'QRIS Manual',
+            'bank_transfer' => 'Transfer Bank',
+            'qris_ipaymu' => 'QRIS',
+            'ipaymu' => 'QRIS',
+        ];
+        return $labels[$method] ?? ucfirst($method);
+    }
+
+    /**
+     * GET /api/admin/reports/offline-sync
+     * List of offline sync events.
+     */
+    public function offlineSyncHistory(Request $request)
+    {
+        $this->checkPermission($request);
+        $tenantId = $this->getTenantId($request);
+        
+        $query = DB::table('offline_sync_queues')
+            ->join('branches', 'offline_sync_queues.branch_id', '=', 'branches.id')
+            ->where('offline_sync_queues.tenant_id', $tenantId)
+            ->select('offline_sync_queues.*', 'branches.name as branch_name');
+
+        if ($request->filled('branch_id')) {
+            $query->where('offline_sync_queues.branch_id', $request->branch_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('offline_sync_queues.status', $request->status);
+        }
+
+        // Filter date range
+        $startDate = $request->start_date ? Carbon::parse($request->start_date)->startOfDay() : null;
+        $endDate = $request->end_date ? Carbon::parse($request->end_date)->endOfDay() : null;
+        
+        if ($startDate && $endDate) {
+            $query->whereBetween('offline_sync_queues.created_at', [$startDate, $endDate]);
+        }
+
+        $history = $query->orderBy('offline_sync_queues.created_at', 'desc')
+            ->paginate($request->per_page ?? 15);
+
+        return response()->json($history);
+    }
+
+    /**
+     * GET /api/admin/reports/transactions/ai-analysis
+     * Dynamic local AI analytics generator.
+     */
+    public function aiAnalysis(Request $request)
+    {
+        $this->checkPermission($request);
+        $tenantId = $this->getTenantId($request);
+        
+        $subscription = \App\Models\TenantSubscription::with(['plan', 'tenant'])
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->orderByDesc('created_at')
+            ->first();
+            
+        $hasAttendance = true;
+        $hasEmployee = true;
+        $hasMember = true;
+        $hasMultiBranch = true;
+        
+        if ($subscription && $subscription->plan) {
+            $hasAttendance = (bool) ($subscription->tenant ? $subscription->tenant->hasModule('inabsen') : false);
+            $hasEmployee = (bool) $subscription->plan->has_employee;
+            $hasMember = (bool) $subscription->plan->has_member;
+            $hasMultiBranch = (bool) $subscription->plan->has_multi_branch;
+        }
+        
+        $startDate = $request->start_date ? Carbon::parse($request->start_date)->startOfDay() : Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->end_date ? Carbon::parse($request->end_date)->endOfDay() : Carbon::now()->endOfDay();
+
+        // 1. DOMAIN: PENJUALAN & TRANSAKSI (SALES)
+        $query = Transaction::query();
+        $query = $this->applyFilters($query, $request);
+        $transactions = $query->with('items')->get();
+
+        $totalRevenue = (float) $transactions->sum('total');
+        $totalTransactions = $transactions->count();
+        $averageOrderValue = $totalTransactions > 0 ? $totalRevenue / $totalTransactions : 0;
+        
+        $totalProfit = 0.0;
+        $totalItemsSold = 0;
+        foreach ($transactions as $tx) {
+            $totalProfit += (float) $tx->net_profit;
+            foreach ($tx->items as $item) {
+                $totalItemsSold += (float) $item->quantity;
+            }
+        }
+        
+        $marginPercent = $totalRevenue > 0 ? ($totalProfit / $totalRevenue) * 100 : 0;
+
+        // Bestsellers
+        $bestsellers = TransactionItem::whereHas('transaction', function ($q) use ($request, $startDate, $endDate, $tenantId) {
+                $q->where('tenant_id', $tenantId)
+                    ->where('status', 'completed')
+                    ->whereBetween('created_at', [$startDate, $endDate]);
+                if ($request->filled('branch_id')) {
+                    $q->where('branch_id', $request->branch_id);
+                }
+            })
+            ->select('product_id', DB::raw('SUM(quantity) as total_qty'))
+            ->groupBy('product_id')
+            ->orderByDesc('total_qty')
+            ->with('product:id,name')
+            ->limit(5)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'name' => $item->product?->name ?? 'Produk #' . $item->product_id,
+                    'qty' => (float) $item->total_qty
+                ];
+            })->values()->toArray();
+
+        // Peak Days and Hours
+        $daysOfWeek = [
+            0 => 'Minggu',
+            1 => 'Senin',
+            2 => 'Selasa',
+            3 => 'Rabu',
+            4 => 'Kamis',
+            5 => 'Jumat',
+            6 => 'Sabtu'
+        ];
+
+        $salesByDay = [];
+        foreach ($daysOfWeek as $name) {
+            $salesByDay[$name] = ['revenue' => 0.0, 'count' => 0];
+        }
+
+        $hoursOfDay = array_fill(0, 24, 0);
+
+        foreach ($transactions as $tx) {
+            $carbonDate = Carbon::parse($tx->created_at);
+            $dayName = $daysOfWeek[$carbonDate->dayOfWeek];
+            $salesByDay[$dayName]['revenue'] += (float) $tx->total;
+            $salesByDay[$dayName]['count']++;
+
+            $hour = $carbonDate->hour;
+            $hoursOfDay[$hour]++;
+        }
+
+        $busiestDay = 'Sabtu';
+        $maxDayCount = -1;
+        $slowestDay = 'Senin';
+        $minDayCount = 999999;
+
+        foreach ($salesByDay as $dayName => $stats) {
+            if ($stats['count'] > $maxDayCount) {
+                $maxDayCount = $stats['count'];
+                $busiestDay = $dayName;
+            }
+            if ($stats['count'] < $minDayCount && $stats['count'] > 0) {
+                $minDayCount = $stats['count'];
+                $slowestDay = $dayName;
+            }
+        }
+        if ($maxDayCount <= 0) {
+            $busiestDay = '-';
+            $slowestDay = '-';
+        }
+
+        $peakHourStart = 15;
+        $maxHourCount = -1;
+        foreach ($hoursOfDay as $hour => $count) {
+            if ($count > $maxHourCount) {
+                $maxHourCount = $count;
+                $peakHourStart = $hour;
+            }
+        }
+        $peakHourRange = sprintf('%02d:00 - %02d:00', $peakHourStart, ($peakHourStart + 2) % 24);
+
+        // Preferred Payment
+        $paymentsQuery = DB::table('transaction_payments')
+            ->join('transactions', 'transaction_payments.transaction_id', '=', 'transactions.id')
+            ->where('transactions.tenant_id', $tenantId)
+            ->where('transactions.status', 'completed')
+            ->whereBetween('transactions.created_at', [$startDate, $endDate]);
+        if ($request->filled('branch_id')) {
+            $paymentsQuery->where('transactions.branch_id', $request->branch_id);
+        }
+        $paymentsBreakdown = $paymentsQuery->select('transaction_payments.method', DB::raw('COUNT(*) as total_count'))
+            ->groupBy('transaction_payments.method')
+            ->orderByDesc('total_count')
+            ->first();
+        
+        $preferredPayment = 'Tunai';
+        if ($paymentsBreakdown) {
+            $preferredPayment = $this->formatPaymentMethodLabel($paymentsBreakdown->method);
+        }
+
+        // Sales Narrative
+        $formattedRevenue = 'Rp ' . number_format($totalRevenue, 0, ',', '.');
+        $formattedProfit = 'Rp ' . number_format($totalProfit, 0, ',', '.');
+        $formattedAOV = 'Rp ' . number_format($averageOrderValue, 0, ',', '.');
+        $formattedMargin = number_format($marginPercent, 1) . '%';
+
+        $salesExecutiveSummary = "Bisnis mencatatkan omset penjualan total {$formattedRevenue} dengan margin laba kotor {$formattedMargin} pada periode ini. Aktivitas transaksi mencapai puncak pada pukul {$peakHourRange} di hari {$busiestDay}.";
+        
+        $salesInsights = [];
+        $salesRecommendations = [];
+
+        if ($totalTransactions > 0) {
+            $salesInsights[] = "Hari **{$busiestDay}** mencatat transaksi terbanyak, sementara hari **{$slowestDay}** mencatat performa paling tenang.";
+            $salesInsights[] = "Jam sibuk utama terdeteksi pada pukul **{$peakHourRange}**.";
+            $salesInsights[] = "Metode pembayaran favorit pelanggan adalah **{$preferredPayment}**.";
+            if (!empty($bestsellers)) {
+                $salesInsights[] = "Produk terlaris utama adalah **{$bestsellers[0]['name']}** sebanyak **{$bestsellers[0]['qty']} unit** terjual.";
+            }
+
+            if ($marginPercent < 30) {
+                $salesRecommendations[] = "Margin laba saat ini ({$formattedMargin}) di bawah standar ideal 30%. Evaluasi HPP produk Anda atau negosiasikan diskon harga beli ke vendor.";
+            } else {
+                $salesRecommendations[] = "Margin laba Anda ({$formattedMargin}) sangat baik. Pertahankan kestabilan harga jual saat ini.";
+            }
+            $salesRecommendations[] = "Luncurkan program promo khusus 'Flash Sale' atau diskon happy hours pada jam lambat di hari **{$slowestDay}**.";
+            $salesRecommendations[] = "Terapkan taktik upselling dan cross-selling produk pelengkap saat checkout untuk mendongkrak rata-rata belanja ({$formattedAOV}).";
+        } else {
+            $salesInsights[] = "Belum ada data transaksi tercatat.";
+            $salesRecommendations[] = "Mulai catat transaksi penjualan untuk menghasilkan wawasan penjualan.";
+        }
+
+        // 2. DOMAIN: STOK & INVENTARIS (INVENTORY)
+        $totalProducts = Product::where('tenant_id', $tenantId)->where('is_active', true)->count();
+        $trackedProducts = Product::where('tenant_id', $tenantId)->where('is_active', true)->where('track_stock', true)->count();
+        
+        $lowStocksQuery = Stock::with(['product:id,name,sku'])
+            ->whereHas('product', fn($q) => $q->where('tenant_id', $tenantId)->where('is_active', true));
+        $lowStockCount = (int) (clone $lowStocksQuery)->whereColumn('quantity', '<=', 'min_stock')->count();
+        $outOfStockCount = (int) (clone $lowStocksQuery)->where('quantity', '<=', 0)->count();
+
+        $lowStockItems = (clone $lowStocksQuery)->whereColumn('quantity', '<=', 'min_stock')
+            ->orderBy('quantity', 'asc')
+            ->limit(5)
+            ->get()
+            ->map(fn($stock) => [
+                'name' => $stock->product?->name ?? 'Produk #' . $stock->product_id,
+                'sku' => $stock->product?->sku ?? '-',
+                'qty'  => (float) $stock->quantity,
+                'min_stock' => (float) $stock->min_stock
+            ])->toArray();
+
+        $inventoryInsights = [];
+        $inventoryRecommendations = [];
+
+        $inventoryInsights[] = "Dari total **{$totalProducts} produk aktif**, sebanyak **{$trackedProducts} produk** dipantau stoknya secara ketat.";
+        if ($lowStockCount > 0) {
+            $inventoryInsights[] = "Peringatan: Terdapat **{$lowStockCount} produk** yang berada di bawah level stok minimum yang aman.";
+        } else {
+            $inventoryInsights[] = "Manajemen stok aman. Tidak ada barang aktif yang berada di bawah batas minimum stok saat ini.";
+        }
+        if ($outOfStockCount > 0) {
+            $inventoryInsights[] = "⚠️ Krisis Stok: Sebanyak **{$outOfStockCount} produk** saat ini kehabisan stok (0 unit).";
+        }
+
+        if ($outOfStockCount > 0) {
+            $inventoryRecommendations[] = "Prioritaskan reorder cepat untuk produk yang habis (Out of Stock) guna menghindari kehilangan peluang omset penjualan.";
+        }
+        if ($lowStockCount > 0) {
+            $itemNames = array_map(fn($item) => $item['name'], array_slice($lowStockItems, 0, 3));
+            $inventoryRecommendations[] = "Segera buat Purchase Order untuk menyetok ulang barang kritis: **" . implode(', ', $itemNames) . "**.";
+        }
+        $inventoryRecommendations[] = "Gunakan fitur stok opname digital secara periodik (mingguan/bulanan) guna mencegah selisih stok fisik dengan data sistem.";
+
+        // 3. DOMAIN: CRM & LOYALITAS PELANGGAN (LOYALTY)
+        $totalMembers = Member::where('tenant_id', $tenantId)->count();
+        
+        // Count member transactions in period
+        $memberTransactions = Transaction::where('tenant_id', $tenantId)
+            ->where('status', 'completed')
+            ->whereNotNull('member_id')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->get();
+            
+        $memberTrxCount = $memberTransactions->count();
+        $memberRevenue = (float) $memberTransactions->sum('total');
+        $memberRevenuePercent = $totalRevenue > 0 ? round(($memberRevenue / $totalRevenue) * 100, 1) : 0.0;
+        $topMembers = Member::where('tenant_id', $tenantId)
+            ->orderByDesc('total_spent')
+            ->limit(5)
+            ->get()
+            ->map(fn($m) => [
+                'name' => $m->name,
+                'total_spent' => (float) $m->total_spent,
+                'points' => (float) $m->total_points
+            ])->toArray();
+        $averageMemberSpent = $memberTrxCount > 0 ? $memberRevenue / $memberTrxCount : 0.0;
+        $loyaltyInsights = [];
+        $loyaltyRecommendations = [];
+
+        if ($hasMember) {
+            $loyaltyInsights[] = "Terdapat **{$totalMembers} pelanggan** yang terdaftar sebagai member loyal di sistem Anda.";
+            $loyaltyInsights[] = "Transaksi member menyumbang **{$memberTrxCount} penjualan** dengan omset **Rp " . number_format($memberRevenue, 0, ',', '.') . "** ({$memberRevenuePercent}% dari total omset).";
+            if (!empty($topMembers)) {
+                $loyaltyInsights[] = "Pelanggan paling bernilai adalah **{$topMembers[0]['name']}** dengan akumulasi belanja **Rp " . number_format($topMembers[0]['total_spent'], 0, ',', '.') . "**.";
+            }
+
+            if ($memberRevenuePercent < 20) {
+                $loyaltyRecommendations[] = "Kontribusi member masih rendah ({$memberRevenuePercent}%). Latih kasir untuk menawarkan pendaftaran member secara persuasif pada setiap pelanggan baru.";
+            } else {
+                $loyaltyRecommendations[] = "Kontribusi member cukup baik ({$memberRevenuePercent}%). Tingkatkan dengan program poin loyalty yang bisa ditukar hadiah langsung.";
+            }
+            if (!empty($topMembers)) {
+                $loyaltyRecommendations[] = "Kirim penawaran personal via WhatsApp kepada **{$topMembers[0]['name']}** dan loyalist top lainnya sebagai apresiasi pelanggan VIP.";
+            }
+        } else {
+            $loyaltyInsights[] = "Fitur member & loyalty pelanggan dinonaktifkan pada paket langganan Anda.";
+            $loyaltyRecommendations[] = "Upgrade paket langganan Anda untuk mengaktifkan fitur loyalitas pelanggan & perolehan poin member untuk meningkatkan retensi pembeli.";
+        }
+
+        // 4. DOMAIN: KINERJA KARYAWAN & ABSENSI (STAFF)
+        $totalEmployees = 0;
+        $cashierStats = [];
+        $presentCount = 0;
+        $lateCount = 0;
+        $absentCount = 0;
+        $staffInsights = [];
+        $staffRecommendations = [];
+
+        if ($hasEmployee) {
+            $totalEmployees = Employee::where('tenant_id', $tenantId)->where('is_active', true)->count();
+            
+            $cashierStats = Transaction::where('tenant_id', $tenantId)
+                ->where('status', 'completed')
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->select('user_id', DB::raw('SUM(total) as revenue'), DB::raw('COUNT(*) as tx_count'))
+                ->groupBy('user_id')
+                ->with('cashier:id,name')
+                ->get()
+                ->map(fn($item) => [
+                    'name' => $item->cashier?->name ?? 'Staf #' . $item->user_id,
+                    'revenue' => (float) $item->revenue,
+                    'tx_count' => (int) $item->tx_count
+                ])->sortByDesc('revenue')->values()->toArray();
+
+            // Attendance stats this month
+            $currentPeriod = Carbon::now();
+            $attendances = Attendance::whereHas('employee', fn($q) => $q->where('tenant_id', $tenantId))
+                ->whereYear('date', $currentPeriod->year)
+                ->whereMonth('date', $currentPeriod->month)
+                ->get();
+                
+            $presentCount = $attendances->where('status', 'present')->count();
+            $lateCount = $attendances->where('status', 'late')->count();
+            $absentCount = $attendances->where('status', 'absent')->count();
+
+            $staffInsights[] = "Terdapat **{$totalEmployees} karyawan aktif** terdaftar dalam sistem HR.";
+            if (!empty($cashierStats)) {
+                $staffInsights[] = "Kasir kontributor terbesar adalah **{$cashierStats[0]['name']}** dengan total transaksi sebesar **Rp " . number_format($cashierStats[0]['revenue'], 0, ',', '.') . "**.";
+            }
+            if ($hasAttendance) {
+                if ($attendances->count() > 0) {
+                    $staffInsights[] = "Kehadiran staf bulan ini: **{$presentCount} hadir**, **{$lateCount} kali telat**, dan **{$absentCount} absen/mangkir**.";
+                    if ($lateCount > 5) {
+                        $staffInsights[] = "⚠️ Perhatian: Kerapian jam masuk staf kurang optimal dengan adanya **{$lateCount} keterlambatan** terdeteksi.";
+                    }
+                } else {
+                    $staffInsights[] = "Belum ada catatan presensi karyawan di bulan berjalan.";
+                }
+            } else {
+                $staffInsights[] = "Fitur absensi harian karyawan dinonaktifkan pada paket langganan Anda.";
+            }
+
+            if (!empty($cashierStats)) {
+                $staffRecommendations[] = "Apresiasi kinerja **{$cashierStats[0]['name']}** sebagai 'Employee of the Month' untuk mendongkrak semangat tim.";
+            }
+            if ($hasAttendance && $lateCount > 5) {
+                $staffRecommendations[] = "Adakan evaluasi kedisiplinan operasional kasir untuk meminimalkan keterlambatan masuk kerja demi kelancaran operasional toko.";
+            }
+            if ($hasMultiBranch) {
+                $staffRecommendations[] = "Lakukan rolling penugasan kasir berkinerja tinggi di cabang yang memiliki volume transaksi terpadat pada jam sibuk pukul **{$peakHourRange}**.";
+            } else {
+                $staffRecommendations[] = "Pastikan kasir berkinerja tinggi berjaga di jam sibuk pukul **{$peakHourRange}** untuk meminimalkan antrean kasir.";
+            }
+        } else {
+            $staffInsights[] = "Fitur manajemen karyawan dinonaktifkan pada paket langganan Anda.";
+            $staffRecommendations[] = "Upgrade paket langganan Anda untuk mengaktifkan fitur pencatatan karyawan, absensi, dan analisis produktivitas kasir.";
+        }
+
+        // 5. DOMAIN: PEMASOK & PEMBELIAN (SUPPLIER)
+        $totalSuppliers = Supplier::where('tenant_id', $tenantId)->count();
+        
+        $poQuery = PurchaseOrder::where('tenant_id', $tenantId)
+            ->whereBetween('order_date', [$startDate, $endDate]);
+        $totalPoSpent = (float) (clone $poQuery)->sum('total');
+        $totalPoCount = (int) (clone $poQuery)->count();
+        
+        $pendingPoCount = PurchaseOrder::where('tenant_id', $tenantId)
+            ->whereIn('status', ['pending', 'ordered', 'sent'])
+            ->count();
+
+        $topSuppliers = PurchaseOrder::where('tenant_id', $tenantId)
+            ->select('supplier_id', DB::raw('SUM(total) as total_spent'), DB::raw('COUNT(*) as po_count'))
+            ->groupBy('supplier_id')
+            ->with('supplier:id,name')
+            ->orderByDesc('total_spent')
+            ->limit(3)
+            ->get()
+            ->map(fn($item) => [
+                'name' => $item->supplier?->name ?? 'Pemasok #' . $item->supplier_id,
+                'spent' => (float) $item->total_spent,
+                'count' => (int) $item->po_count
+            ])->toArray();
+
+        $supplierInsights = [];
+        $supplierRecommendations = [];
+
+        $supplierInsights[] = "Total pemasok / supplier terdaftar sebanyak **{$totalSuppliers} vendor**.";
+        $supplierInsights[] = "Total pengadaan modal stok lewat PO senilai **Rp " . number_format($totalPoSpent, 0, ',', '.') . "** dari **{$totalPoCount} transaksi PO**.";
+        if ($pendingPoCount > 0) {
+            $supplierInsights[] = "⚠️ Terdapat **{$pendingPoCount} PO aktif** yang berstatus pending/dalam pengiriman dan belum diselesaikan.";
+        }
+        if (!empty($topSuppliers)) {
+            $supplierInsights[] = "Vendor pengadaan modal stok terbesar adalah **{$topSuppliers[0]['name']}** dengan total pengeluaran PO **Rp " . number_format($topSuppliers[0]['spent'], 0, ',', '.') . "**.";
+        }
+
+        if ($pendingPoCount > 0) {
+            $supplierRecommendations[] = "Segera hubungi supplier terkait untuk menyelesaikan pengiriman PO yang masih tertunda (pending) agar stok gudang tidak kosong.";
+        }
+        if (!empty($topSuppliers)) {
+            $supplierRecommendations[] = "Negosiasikan term pembayaran tempo (TOP) atau diskon kuantitas dengan **{$topSuppliers[0]['name']}** karena volume transaksi Anda yang cukup besar.";
+        }
+        $supplierRecommendations[] = "Buat pengadaan stok terjadwal otomatis berdasarkan analisis perputaran produk terlaris Anda.";
+
+
+        // 6. GLOBAL NARRATIVE & BACKWARD COMPATIBILITY
+        if ($totalTransactions === 0) {
+            $globalExecutiveSummary = "Sistem belum mendeteksi transaksi selesai pada periode ini. Silakan catat transaksi penjualan di aplikasi kasir InKasir POS terlebih dahulu untuk mengaktifkan kecerdasan buatan lokal.";
+        } else {
+            $crmPart = $hasMember ? " CRM mencatatkan kontribusi member loyal sebesar {$memberRevenuePercent}%." : "";
+            $stokPart = " Stok produk terpantau memiliki " . ($lowStockCount > 0 ? "{$lowStockCount} item kritis" : "level aman") . ".";
+            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}). Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange}.{$stokPart}{$crmPart} Seluruh data analitik diproses lokal secara aman.";
+        }
+
+        // Global list for old UI compatibility
+        $globalInsights = array_merge($salesInsights, array_slice($inventoryInsights, 0, 2), array_slice($loyaltyInsights, 0, 1));
+        $globalRecommendations = array_merge($salesRecommendations, array_slice($inventoryRecommendations, 0, 2), array_slice($loyaltyRecommendations, 0, 1));
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'generated_at' => Carbon::now()->toIso8601String(),
+                'ai_executive_summary' => $globalExecutiveSummary,
+                'ai_insights' => $globalInsights,
+                'ai_recommendations' => $globalRecommendations,
+                
+                // Detailed Domain Analitics
+                'sales' => [
+                    'metrics' => [
+                        'total_revenue' => $totalRevenue,
+                        'total_profit' => $totalProfit,
+                        'margin_percent' => $marginPercent,
+                        'transaction_count' => $totalTransactions,
+                        'average_order_value' => $averageOrderValue,
+                        'bestsellers' => $bestsellers,
+                        'peak_day' => $busiestDay,
+                        'slowest_day' => $slowestDay,
+                        'peak_hour' => $peakHourRange,
+                        'preferred_payment' => $preferredPayment
+                    ],
+                    'insights' => $salesInsights,
+                    'recommendations' => $salesRecommendations
+                ],
+                'inventory' => [
+                    'metrics' => [
+                        'total_products' => $totalProducts,
+                        'tracked_products' => $trackedProducts,
+                        'low_stock_count' => $lowStockCount,
+                        'out_of_stock_count' => $outOfStockCount,
+                        'low_stock_items' => $lowStockItems
+                    ],
+                    'insights' => $inventoryInsights,
+                    'recommendations' => $inventoryRecommendations
+                ],
+                'loyalty' => [
+                    'metrics' => [
+                        'total_members' => $totalMembers,
+                        'member_revenue' => $memberRevenue,
+                        'member_revenue_percent' => $memberRevenuePercent,
+                        'average_member_spent' => $averageMemberSpent,
+                        'top_members' => $topMembers
+                    ],
+                    'insights' => $loyaltyInsights,
+                    'recommendations' => $loyaltyRecommendations
+                ],
+                'staff' => [
+                    'metrics' => [
+                        'total_employees' => $totalEmployees,
+                        'active_cashiers' => $cashierStats,
+                        'attendance_summary' => [
+                            'present' => $presentCount,
+                            'late' => $lateCount,
+                            'absent' => $absentCount
+                        ]
+                    ],
+                    'insights' => $staffInsights,
+                    'recommendations' => $staffRecommendations
+                ],
+                'supplier' => [
+                    'metrics' => [
+                        'total_suppliers' => $totalSuppliers,
+                        'total_po_count' => $totalPoCount,
+                        'total_po_spent' => $totalPoSpent,
+                        'pending_po_count' => $pendingPoCount,
+                        'top_suppliers' => $topSuppliers
+                    ],
+                    'insights' => $supplierInsights,
+                    'recommendations' => $supplierRecommendations
+                ]
+            ]
+        ]);
+    }
+}

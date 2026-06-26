@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=32" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InMarketplace - Toko Online Instan</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Outfit', 'Plus Jakarta Sans', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+    <style>
+      body {
+        background-color: #0b0f19;
+        color: #f3f4f6;
+        overflow-x: hidden;
+        transition: background-color 0.2s, color 0.2s;
+      }
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0b0f19;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #1e293b;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #334155;
+      }
+
+      /* LIGHT THEME (Applied to body) */
+      body.theme-light {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+        background-attachment: fixed !important;
+        color: #1e293b;
+      }
+      body.theme-light ::-webkit-scrollbar-track {
+        background: #f8fafc;
+      }
+      body.theme-light ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+      }
+      body.theme-light ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      body.theme-light .bg-white\/5 {
+        background-color: rgba(255, 255, 255, 0.45) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+      }
+      body.theme-light .bg-\[\#0b0f19\], body.theme-light .bg-\[\#060814\] {
+        background-color: transparent !important;
+      }
+      body.theme-light .bg-\[\#080b13\] {
+        background-color: rgba(255, 255, 255, 0.65) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+        border-right: 1px solid rgba(0, 0, 0, 0.05) !important;
+      }
+      body.theme-light .bg-\[\#0d111c\] {
+        background-color: rgba(255, 255, 255, 0.5) !important;
+        backdrop-filter: blur(12px) !important;
+        -webkit-backdrop-filter: blur(12px) !important;
+      }
+      body.theme-light .border-white\/5 {
+        border-color: rgba(0, 0, 0, 0.06) !important;
+      }
+      body.theme-light .border-white\/10 {
+        border-color: rgba(0, 0, 0, 0.12) !important;
+      }
+      body.theme-light .text-white {
+        color: #0f172a;
+      }
+      /* Maintain white text on dark background buttons */
+      body.theme-light button.text-white,
+      body.theme-light button.text-white *,
+      body.theme-light button[type="submit"],
+      body.theme-light button[type="submit"] *,
+      body.theme-light .bg-black,
+      body.theme-light .bg-black *,
+      body.theme-light .bg-indigo-600,
+      body.theme-light .bg-indigo-600 *,
+      body.theme-light .bg-zinc-800,
+      body.theme-light .bg-zinc-800 *,
+      body.theme-light .bg-zinc-850,
+      body.theme-light .bg-zinc-850 *,
+      body.theme-light .bg-zinc-900,
+      body.theme-light .bg-zinc-900 *,
+      body.theme-light .bg-emerald-600,
+      body.theme-light .bg-emerald-600 * {
+        color: #ffffff !important;
+      }
+      
+      /* Maintain dark text for secondary outline/transparent buttons */
+      body.theme-light button.bg-white\/5,
+      body.theme-light button.bg-white\/5 *,
+      body.theme-light a.bg-white\/5,
+      body.theme-light a.bg-white\/5 * {
+        color: #1e293b !important;
+      }
+
+      body.theme-light .text-gray-100 {
+        color: #1e293b !important;
+      }
+      body.theme-light .text-gray-300 {
+        color: #334155 !important;
+      }
+      body.theme-light .text-gray-400 {
+        color: #64748b !important;
+      }
+      body.theme-light .text-gray-500 {
+        color: #94a3b8 !important;
+      }
+      body.theme-light .text-indigo-400 {
+        color: #4f46e5 !important;
+      }
+      body.theme-light .bg-indigo-500\/10 {
+        background-color: #e0e7ff !important;
+        color: #4f46e5 !important;
+      }
+      body.theme-light .border-indigo-500\/20 {
+        border-color: #c7d2fe !important;
+      }
+      body.theme-light .bg-emerald-500\/10 {
+        background-color: #d1fae5 !important;
+        color: #065f46 !important;
+      }
+      body.theme-light .text-emerald-400 {
+        color: #047857 !important;
+      }
+      body.theme-light .bg-amber-500\/10 {
+        background-color: #fef3c7 !important;
+        color: #92400e !important;
+      }
+      body.theme-light .text-amber-400 {
+        color: #d97706 !important;
+      }
+      body.theme-light .bg-red-500\/10 {
+        background-color: #fee2e2 !important;
+        color: #991b1b !important;
+      }
+      body.theme-light .text-red-400 {
+        color: #b91c1c !important;
+      }
+      body.theme-light .text-teal-400 {
+        color: #0f766e !important;
+      }
+      body.theme-light .bg-teal-500\/10 {
+        background-color: #ccfbf1 !important;
+        color: #115e59 !important;
+      }
+      body.theme-light .hover\:bg-white\/5:hover {
+        background-color: #f1f5f9 !important;
+      }
+      body.theme-light .hover\:bg-white\/10:hover {
+        background-color: #e2e8f0 !important;
+      }
+      body.theme-light input, body.theme-light select, body.theme-light textarea {
+        background-color: #f1f5f9 !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+      body.theme-light input::placeholder, body.theme-light textarea::placeholder {
+        color: #94a3b8 !important;
+      }
+      body.theme-light select {
+        background-color: #ffffff !important;
+      }
+      body.theme-light select option {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+      }
+      /* Keep terminal dark */
+      body.theme-light .terminal-console {
+        background-color: #0f172a !important;
+        color: #34d399 !important;
+        border-color: #1e293b !important;
+      }
+      body.theme-light .terminal-console span, body.theme-light .terminal-console p {
+        color: #34d399 !important;
+      }
+    </style>
+  </head>
+  <body class="font-sans antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

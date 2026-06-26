@@ -1,0 +1,492 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\{Product, Category, Supplier, Unit, Stock, ProductVariant};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class ProductController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || (!in_array('product_view', $user->custom_permissions) && !in_array('pos_access', $user->custom_permissions))) {
+                return response()->json(['message' => 'Anda tidak memiliki akses ke menu produk.'], 403);
+            }
+        }
+
+        $tenantId = $request->user()->tenant_id;
+        $branchId = $request->user()->branch_id;
+
+        $branchIdFilter = $request->branch_id ?? $branchId;
+        $products = Product::with(['category', 'unit', 'supplier', 'variants'])
+            ->where('tenant_id', $tenantId)
+            ->when($request->search, fn($q) => $q->search($request->search))
+            ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
+            ->when($request->supplier_id, fn($q) => $q->where('supplier_id', $request->supplier_id))
+            ->when($request->is_active !== null, fn($q) => $q->where('is_active', $request->boolean('is_active')))
+            ->when($request->with_stock, function ($q) use ($branchIdFilter) {
+                // Load semua baris stok (semua varian); jika branch dipilih, filter per branch
+                $q->with(['stocks' => function ($s) use ($branchIdFilter) {
+                    if ($branchIdFilter) {
+                        $s->where('branch_id', $branchIdFilter);
+                    }
+                }]);
+            })
+            ->latest()->paginate($request->per_page ?? 20);
+
+        return response()->json($products);
+    }
+
+    public function store(Request $request)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('product_create', $user->custom_permissions)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk menambah produk.'], 403);
+            }
+        }
+
+        $tenantId = $request->user()->tenant_id;
+        
+        $tenant = \App\Models\Tenant::find($tenantId);
+        $sub = $tenant->activeSubscription()->with('plan')->first();
+        if ($sub && $sub->plan) {
+            $max = $sub->plan->max_products;
+            $count = Product::where('tenant_id', $tenantId)->count();
+            if ($count >= $max) {
+                return response()->json(['message' => "Limitasi paket terlampaui. Maksimal master produk Anda adalah {$max}."], 422);
+            }
+        }
+
+        $data = $request->validate([
+            'name'                 => 'required|string|max:200',
+            'barcode'              => 'nullable|string|max:50',
+            'sku'                  => 'nullable|string|max:50',
+            'category_id'          => 'nullable|exists:categories,id',
+            'supplier_id'          => 'nullable|exists:suppliers,id',
+            'unit_id'              => 'nullable|exists:units,id',
+            'description'          => 'nullable|string',
+            'base_price'           => 'required|numeric|min:0',
+            'sell_price'           => 'required|numeric|min:0',
+            'min_sell_price'       => 'nullable|numeric|min:0',
+            'wholesale_price'      => 'nullable|numeric|min:0',
+            'wholesale_min_qty'    => 'nullable|integer|min:0',
+            'tax_rate'             => 'nullable|numeric|min:0|max:100',
+            'tax_type'             => 'nullable|in:inclusive,exclusive,none',
+            'track_stock'          => 'boolean',
+            'allow_negative_stock' => 'boolean',
+            'min_stock_alert'      => 'nullable|integer|min:0',
+            'is_active'            => 'boolean',
+            'is_service'           => 'boolean',
+            'initial_stock'        => 'nullable|numeric|min:0',
+            'branch_id'            => 'nullable|exists:branches,id',
+            'variants'                  => 'nullable|array',
+            'variants.*.name'           => 'required_with:variants|string',
+            'variants.*.value'          => 'required_with:variants|string',
+            'variants.*.barcode'        => 'nullable|string',
+            'variants.*.base_price'     => 'nullable|numeric|min:0',
+            'variants.*.sell_price'     => 'nullable|numeric|min:0',
+            'variants.*.additional_price' => 'nullable|numeric',
+            'variants.*.track_stock'    => 'nullable',
+            'variants.*.initial_stock'  => 'nullable|numeric|min:0',
+        ]);
+
+        return DB::transaction(function () use ($data, $tenantId, $request) {
+            // Handle image upload
+            if ($request->hasFile('image')) {
+                $data['image'] = $request->file('image')->store('products/' . $tenantId, 'public');
+            }
+
+            $product = Product::create(array_merge($data, ['tenant_id' => $tenantId]));
+
+            // Buat variants jika ada
+            $branchId = $data['branch_id'] ?? $request->user()->branch_id;
+            if (!empty($data['variants'])) {
+                foreach ($data['variants'] as $variantData) {
+                    // Pisahkan field DB dari field non-DB (initial_stock)
+                    $variantDbData = [
+                        'name'             => $variantData['name'],
+                        'value'            => $variantData['value'],
+                        'barcode'          => $variantData['barcode'] ?? null,
+                        'base_price'       => $variantData['base_price'] ?? 0,
+                        'sell_price'       => $variantData['sell_price'] ?? 0,
+                        'additional_price' => $variantData['additional_price'] ?? 0,
+                        'track_stock'      => filter_var($variantData['track_stock'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    ];
+                    $variant = $product->variants()->create($variantDbData);
+
+                    // Inisialisasi stok varian jika diminta
+                    $initStock = (float)($variantData['initial_stock'] ?? 0);
+                    if ($variantDbData['track_stock'] && $initStock > 0 && $branchId) {
+                        Stock::create([
+                            'product_id' => $product->id,
+                            'variant_id' => $variant->id,
+                            'branch_id'  => $branchId,
+                            'quantity'   => $initStock,
+                            'min_stock'  => 0,
+                        ]);
+                        \App\Models\StockMutation::create([
+                            'product_id'      => $product->id,
+                            'branch_id'       => $branchId,
+                            'user_id'         => $request->user()->id,
+                            'stock_batch_id'  => null,
+                            'type'            => 'initial',
+                            'quantity'        => $initStock,
+                            'quantity_before' => 0,
+                            'quantity_after'  => $initStock,
+                            'base_price'      => $variantDbData['base_price'] > 0 ? $variantDbData['base_price'] : $data['base_price'],
+                            'notes'           => "Stok awal varian: {$variant->name} - {$variant->value}",
+                        ]);
+                    }
+                }
+            }
+
+            // Inisialisasi stok awal produk (hanya jika produk tidak punya varian yang track_stock)
+            $hasVariantStock = !empty($data['variants']) && collect($data['variants'])->where('track_stock', true)->isNotEmpty();
+            if (!$hasVariantStock && $product->track_stock) {
+                if ($branchId) {
+                    $initStock = isset($data['initial_stock']) ? $data['initial_stock'] : 0;
+                    Stock::create([
+                        'product_id' => $product->id,
+                        'variant_id' => null,
+                        'branch_id'  => $branchId,
+                        'quantity'   => $initStock,
+                        'min_stock'  => $data['min_stock_alert'] ?? 0,
+                    ]);
+
+                    if ($initStock > 0) {
+                        \App\Models\StockMutation::create([
+                            'product_id'      => $product->id,
+                            'branch_id'       => $branchId,
+                            'user_id'         => $request->user()->id,
+                            'type'            => 'initial',
+                            'quantity'        => $initStock,
+                            'quantity_before' => 0,
+                            'quantity_after'  => $initStock,
+                            'base_price'      => $data['base_price'],
+                            'notes'           => 'Stok awal',
+                        ]);
+                    }
+                }
+            }
+
+            return response()->json([
+                'message' => 'Produk berhasil dibuat.',
+                'product' => $product->load(['category', 'unit', 'variants', 'stocks'])
+            ], 201);
+        });
+    }
+
+    public function show(Request $request, Product $product)
+    {
+        $this->authorizeTenant($request, $product->tenant_id);
+        return response()->json($product->load(['category', 'unit', 'supplier', 'variants', 'stocks', 'prices']));
+    }
+
+    public function update(Request $request, Product $product)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('product_edit', $user->custom_permissions)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk mengubah produk.'], 403);
+            }
+        }
+
+        $this->authorizeTenant($request, $product->tenant_id);
+
+        $data = $request->validate([
+            'name'           => 'sometimes|string|max:200',
+            'barcode'        => 'nullable|string|max:50',
+            'sku'            => 'nullable|string|max:50',
+            'category_id'    => 'nullable|exists:categories,id',
+            'supplier_id'    => 'nullable|exists:suppliers,id',
+            'unit_id'        => 'nullable|exists:units,id',
+            'base_price'     => 'sometimes|numeric|min:0',
+            'sell_price'     => 'sometimes|numeric|min:0',
+            'min_sell_price' => 'nullable|numeric|min:0',
+            'tax_rate'       => 'nullable|numeric|min:0|max:100',
+            'tax_type'       => 'nullable|in:inclusive,exclusive,none',
+            'is_active'      => 'boolean',
+            'min_stock_alert'=> 'nullable|integer|min:0',
+            'description'    => 'nullable|string',
+            'branch_id'      => 'nullable|exists:branches,id',
+            'variants'                    => 'nullable|array',
+            'variants.*.id'               => 'nullable|exists:product_variants,id',
+            'variants.*.name'             => 'required_with:variants|string',
+            'variants.*.value'            => 'required_with:variants|string',
+            'variants.*.barcode'          => 'nullable|string',
+            'variants.*.base_price'       => 'nullable|numeric|min:0',
+            'variants.*.sell_price'       => 'nullable|numeric|min:0',
+            'variants.*.additional_price' => 'nullable|numeric',
+            'variants.*.track_stock'      => 'nullable',
+            'variants.*.initial_stock'    => 'nullable|numeric|min:0',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store('products/' . $product->tenant_id, 'public');
+        }
+
+        // Simpan branch_id untuk inisialisasi stok varian baru jika dibutuhkan
+        $variantBranchId = $data['branch_id'] ?? $request->user()->branch_id;
+
+        // Jika branch_id berubah, pindahkan semua record stok ke branch baru (hanya jika branch_id bernilai valid)
+        if (!empty($data['branch_id']) && $data['branch_id'] !== 'undefined' && $data['branch_id'] !== 'null') {
+            $newBranchId = $data['branch_id'];
+            $hasStocks = \App\Models\Stock::where('product_id', $product->id)->exists();
+            if ($hasStocks) {
+                \App\Models\Stock::where('product_id', $product->id)
+                    ->update(['branch_id' => $newBranchId]);
+            } else {
+                $variants = $product->variants;
+                if ($variants && $variants->isNotEmpty()) {
+                    foreach ($variants as $variant) {
+                        \App\Models\Stock::create([
+                            'product_id' => $product->id,
+                            'variant_id' => $variant->id,
+                            'branch_id'  => $newBranchId,
+                            'quantity'   => 0,
+                            'min_stock'  => 0,
+                        ]);
+                    }
+                } else {
+                    \App\Models\Stock::create([
+                        'product_id' => $product->id,
+                        'variant_id' => null,
+                        'branch_id'  => $newBranchId,
+                        'quantity'   => 0,
+                        'min_stock'  => 0,
+                    ]);
+                }
+            }
+        }
+        if (isset($data['branch_id'])) {
+            unset($data['branch_id']); // branch_id bukan kolom di products
+        }
+
+        return DB::transaction(function () use ($product, $data, $variantBranchId, $request) {
+            // Update variants jika ada
+            if (isset($data['variants'])) {
+                $keepVariantIds = [];
+                foreach ($data['variants'] as $variantData) {
+                    $variantDbData = [
+                        'name'             => $variantData['name'],
+                        'value'            => $variantData['value'],
+                        'barcode'          => $variantData['barcode'] ?? null,
+                        'base_price'       => $variantData['base_price'] ?? 0,
+                        'sell_price'       => $variantData['sell_price'] ?? 0,
+                        'additional_price' => $variantData['additional_price'] ?? 0,
+                        'track_stock'      => filter_var($variantData['track_stock'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                    ];
+                    
+                    if (!empty($variantData['id'])) {
+                        $variant = $product->variants()->find($variantData['id']);
+                        if ($variant) {
+                            $variant->update($variantDbData);
+                            $keepVariantIds[] = $variant->id;
+                        }
+                    } else {
+                        $variant = $product->variants()->create($variantDbData);
+                        $keepVariantIds[] = $variant->id;
+
+                        // Inisialisasi stok varian baru jika diminta
+                        $initStock = (float)($variantData['initial_stock'] ?? 0);
+                        if ($variantDbData['track_stock'] && $initStock > 0 && $variantBranchId) {
+                            Stock::create([
+                                'product_id' => $product->id,
+                                'variant_id' => $variant->id,
+                                'branch_id'  => $variantBranchId,
+                                'quantity'   => $initStock,
+                                'min_stock'  => 0,
+                            ]);
+                            \App\Models\StockMutation::create([
+                                'product_id'      => $product->id,
+                                'branch_id'       => $variantBranchId,
+                                'user_id'         => $request->user()->id,
+                                'stock_batch_id'  => null,
+                                'type'            => 'initial',
+                                'quantity'        => $initStock,
+                                'quantity_before' => 0,
+                                'quantity_after'  => $initStock,
+                                'base_price'      => $variantDbData['base_price'] > 0 ? $variantDbData['base_price'] : ($data['base_price'] ?? $product->base_price),
+                                'notes'           => "Stok awal varian baru: {$variant->name} - {$variant->value}",
+                            ]);
+                        }
+                    }
+                }
+                // Hapus varian yang tidak dipertahankan
+                $product->variants()->whereNotIn('id', $keepVariantIds)->delete();
+            }
+
+            unset($data['variants']);
+            $product->update($data);
+
+            return response()->json(['message' => 'Produk diperbarui.', 'product' => $product->load(['category', 'unit', 'variants', 'stocks'])]);
+        });
+    }
+
+    public function destroy(Request $request, Product $product)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('product_delete', $user->custom_permissions)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus produk.'], 403);
+            }
+        }
+
+        $this->authorizeTenant($request, $product->tenant_id);
+        $product->delete();
+        return response()->json(['message' => 'Produk dihapus.']);
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('product_delete', $user->custom_permissions)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses untuk menghapus produk.'], 403);
+            }
+        }
+
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer|exists:products,id',
+        ]);
+
+        $tenantId = $request->user()->tenant_id;
+        $ids = $request->input('ids');
+
+        // Check if any product belongs to another tenant
+        $count = Product::whereIn('id', $ids)
+            ->where('tenant_id', $tenantId)
+            ->count();
+
+        if ($count !== count($ids) && !$request->user()->hasRole('super_admin')) {
+            abort(403, 'Unauthorized');
+        }
+
+        Product::whereIn('id', $ids)->delete();
+
+        return response()->json(['message' => 'Produk terpilih berhasil dihapus.']);
+    }
+
+    public function search(Request $request)
+    {
+        $user     = $request->user();
+        $tenantId = $user->tenant_id;
+        $branchId = $user->branch_id ?? $request->branch_id;
+
+        // Fallback: kasir yang dibuat via modul Employee mungkin tidak punya tenant_id di tabel users
+        if (!$tenantId) {
+            $employee = \App\Models\Employee::where('user_id', $user->id)->first();
+            $tenantId = $employee?->tenant_id;
+            if (!$branchId) {
+                $branchId = $employee?->branch_id;
+            }
+        }
+
+        if (!$tenantId) {
+            return response()->json([]);
+        }
+
+        $query = $request->q ?? $request->search ?? '';
+
+        $products = Product::with(['unit', 'variants', 'stocks' => fn($q) => $q->where('branch_id', $branchId)])
+            ->where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->search($query)
+            ->limit(40)->get()
+            ->map(function ($p) use ($branchId) {
+                $hasVariants = $p->variants->isNotEmpty();
+                return [
+                    'id'             => $p->id,
+                    'barcode'        => $p->barcode,
+                    'sku'            => $p->sku,
+                    'name'           => $p->name,
+                    'sell_price'     => $p->sell_price,
+                    'base_price'     => $p->base_price,
+                    'tax_rate'       => $p->tax_rate,
+                    'tax_type'       => $p->tax_type,
+                    'unit'           => $p->unit?->abbreviation,
+                    'stock_quantity' => $p->getStockForBranch($branchId),
+                    'has_variants'   => $hasVariants,
+                    'variants'       => $hasVariants ? $p->getVariantStocksForBranch($branchId) : [],
+                    'image'          => $p->image,
+                    'tiktok_product_id' => $p->tiktok_product_id,
+                    'tiktok_sku_id'     => $p->tiktok_sku_id,
+                ];
+            });
+
+        return response()->json($products);
+    }
+
+    public function importExcel(Request $request)
+    {
+        $request->validate(['file' => 'required|file|mimes:xlsx,csv']);
+        // TODO: implement Excel import using Maatwebsite\Excel
+        return response()->json(['message' => 'Import berhasil.']);
+    }
+
+    public function checkSku(Request $request)
+    {
+        $sku = trim($request->input('sku', ''));
+        if (!$sku) {
+            return response()->json(['available' => true]);
+        }
+
+        $tenantId  = $request->user()->tenant_id;
+        $excludeId = $request->input('exclude_id');
+
+        $query = Product::where('tenant_id', $tenantId)
+            ->where('sku', $sku);
+
+        if ($excludeId) {
+            $query->where('id', '!=', $excludeId);
+        }
+
+        $existing = $query->select('id', 'name', 'sku')->first();
+
+        if ($existing) {
+            return response()->json([
+                'available' => false,
+                'product'   => $existing,
+            ]);
+        }
+
+        return response()->json(['available' => true]);
+    }
+
+    public function globalSuggestions(Request $request)
+    {
+        $search = trim($request->query('search', ''));
+        if (strlen($search) < 2) {
+            return response()->json([]);
+        }
+
+        // Query unique products globally by name
+        $products = Product::with(['category', 'unit'])
+            ->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('barcode', 'like', "%{$search}%")
+                  ->orWhere('sku', 'like', "%{$search}%");
+            })
+            ->select('name', 'barcode', 'sku', 'description', 'base_price', 'sell_price', 'unit_id', 'category_id', 'image')
+            ->get()
+            ->unique('name')
+            ->values()
+            ->take(15);
+
+        return response()->json($products);
+    }
+
+    protected function authorizeTenant(Request $request, int $tenantId): void
+    {
+        if ($request->user()->tenant_id !== $tenantId && !$request->user()->hasRole('super_admin')) {
+            abort(403, 'Unauthorized');
+        }
+    }
+}

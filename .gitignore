@@ -1,0 +1,44 @@
+# General ignores
+.DS_Store
+Thumbs.db
+*.log
+*.zip
+*.rar
+.vscode/
+.idea/
+
+# Backend ignores
+/backend/vendor/
+/backend/.env
+/backend/public/storage/
+/backend/bootstrap/cache/*.php
+/backend/storage/*.key
+/backend/storage/framework/cache/data/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/testing/*
+/backend/storage/framework/views/*
+/backend/storage/logs/*.log
+
+# InMarketplace ignores
+/inmarketplace/backend/vendor/
+/inmarketplace/backend/.env
+/inmarketplace/backend/public/storage/
+/inmarketplace/backend/bootstrap/cache/*.php
+/inmarketplace/backend/storage/logs/*.log
+
+# InWhatsApp ignores
+/inwhatsapp/node_modules/
+/inwhatsapp/.env
+
+# Admin Panel ignores
+/admin-panel/node_modules/
+/admin-panel/dist/
+/admin-panel/.env
+
+# Mobile Owner ignores
+/mobile-owner/node_modules/
+/mobile-owner/.env
+/mobile-owner/ios/Pods/
+/mobile-owner/android/app/build/
+/mobile-owner/android/.gradle/
+/mobile-owner/android/local.properties

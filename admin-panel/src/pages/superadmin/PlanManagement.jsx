@@ -1,0 +1,344 @@
+import React, { useState, useEffect } from 'react';
+import { Table, Button, Space, Tag, Modal, Form, Input, InputNumber, Switch, Card, Row, Col, message } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import axios from 'axios';
+
+export default function PlanManagement() {
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState(null);
+  const [form] = Form.useForm();
+
+  const fetchPlans = async () => {
+    setLoading(true);
+    try {
+      const { data } = await axios.get('/super-admin/subscriptions/plans');
+      setPlans(data);
+    } catch (error) {
+      message.error('Gagal mengambil data paket');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPlans();
+  }, []);
+
+  const handleOpenModal = (plan = null) => {
+    setEditingPlan(plan);
+    if (plan) {
+      form.setFieldsValue({
+        ...plan,
+        has_ppob: !!plan.has_ppob,
+        has_member: !!plan.has_member,
+        has_employee: !!plan.has_employee,
+        has_attendance: !!plan.has_attendance,
+        has_multi_branch: !!plan.has_multi_branch,
+        has_custom_layout: !!plan.has_custom_layout,
+        has_wa_notification: !!plan.has_wa_notification,
+        has_fnb_features: !!plan.has_fnb_features,
+        has_ai_analyst: !!plan.has_ai_analyst,
+        is_active: !!plan.is_active,
+        has_trial: !!plan.has_trial,
+        trial_days: plan.trial_days || 14,
+      });
+    } else {
+      form.resetFields();
+      form.setFieldsValue({
+        price_monthly: 0,
+        price_yearly: 0,
+        max_branches: 1,
+        max_users: 5,
+        max_products: 100,
+        has_ppob: true,
+        has_member: true,
+        has_employee: true,
+        has_attendance: false,
+        has_multi_branch: false,
+        has_custom_layout: false,
+        has_wa_notification: false,
+        has_fnb_features: false,
+        has_ai_analyst: false,
+        is_active: true,
+        sort_order: 1,
+        has_trial: false,
+        trial_days: 14,
+      });
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (values) => {
+    try {
+      const payload = { ...values, has_attendance: false };
+      if (editingPlan) {
+        await axios.put(`/super-admin/subscriptions/plans/${editingPlan.id}`, payload);
+        message.success('Paket berhasil diperbarui');
+      } else {
+        await axios.post('/super-admin/subscriptions/plans', payload);
+        message.success('Paket baru berhasil ditambahkan');
+      }
+      setIsModalOpen(false);
+      fetchPlans();
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal menyimpan paket');
+    }
+  };
+
+  const handleDelete = (plan) => {
+    Modal.confirm({
+      title: `Hapus Paket: ${plan.name}?`,
+      content: 'Paket yang sudah dihapus tidak dapat dipulihkan. Aksi ini akan gagal jika paket masih digunakan oleh tenant aktif.',
+      okText: 'Hapus',
+      okType: 'danger',
+      onOk: async () => {
+        try {
+          await axios.delete(`/super-admin/subscriptions/plans/${plan.id}`);
+          message.success('Paket berhasil dihapus');
+          fetchPlans();
+        } catch (error) {
+          message.error(error.response?.data?.message || 'Gagal menghapus paket');
+        }
+      }
+    });
+  };
+
+  const columns = [
+    {
+      title: 'Nama Paket',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text) => <strong>{text}</strong>,
+    },
+    {
+      title: 'Harga Bulanan',
+      dataIndex: 'price_monthly',
+      key: 'price_monthly',
+      render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`,
+    },
+    {
+      title: 'Harga Tahunan',
+      dataIndex: 'price_yearly',
+      key: 'price_yearly',
+      render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`,
+    },
+    {
+      title: 'Limitasi',
+      key: 'limits',
+      render: (_, record) => (
+        <Space direction="vertical" size={0} style={{ fontSize: 12 }}>
+          <span>🏢 Max Cabang: {record.max_branches}</span>
+          <span>👥 Max Staff: {record.max_users}</span>
+          <span>📦 Max Produk: {record.max_products}</span>
+        </Space>
+      ),
+    },
+    {
+      title: 'Fitur Tambahan',
+      key: 'features',
+      render: (_, record) => (
+        <Space wrap>
+          {record.has_ppob && <Tag color="blue">PPOB</Tag>}
+          {record.has_member && <Tag color="cyan">Member & Point</Tag>}
+          {record.has_employee && <Tag color="purple">HR & Staff</Tag>}
+          {record.has_multi_branch && <Tag color="orange">Multi Branch</Tag>}
+          {record.has_custom_layout && <Tag color="magenta">Custom Kasir</Tag>}
+          {record.has_fnb_features && <Tag color="volcano">FnB Resto</Tag>}
+          {record.has_ai_analyst && <Tag color="geekblue">AI Analyst</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: 'Masa Trial',
+      key: 'trial',
+      render: (_, record) => (
+        record.has_trial ? (
+          <Tag color="cyan">🎁 Aktif ({record.trial_days} Hari)</Tag>
+        ) : (
+          <Tag color="default">Tidak Ada</Tag>
+        )
+      )
+    },
+    {
+      title: 'Status',
+      dataIndex: 'is_active',
+      key: 'is_active',
+      render: (active) => <Tag color={active ? 'green' : 'default'}>{active ? 'Aktif' : 'Nonaktif'}</Tag>,
+    },
+    {
+      title: 'Urutan',
+      dataIndex: 'sort_order',
+      key: 'sort_order',
+    },
+    {
+      title: 'Aksi',
+      key: 'action',
+      render: (_, record) => (
+        <Space>
+          <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenModal(record)} />
+          <Button type="text" danger icon={<DeleteOutlined />} onClick={() => handleDelete(record)} />
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ padding: '4px' }}>
+      <div className="page-toolbar">
+        <div>
+          <h2 style={{ margin: 0 }}>Daftar Paket Langganan</h2>
+          <p style={{ color: '#888', margin: 0 }}>Atur opsi harga langganan bulanan/tahunan dan limitasi kuota per paket.</p>
+        </div>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal(null)}>
+          Tambah Paket Baru
+        </Button>
+      </div>
+
+      <div className="table-scroll-x">
+        <Table
+        columns={columns}
+        dataSource={plans}
+        rowKey="id"
+        loading={loading}
+        scroll={{ x: 600 }}
+        pagination={false}
+      />
+    </div>
+
+      <Modal
+        title={editingPlan ? "Edit Paket Langganan" : "Tambah Paket Langganan Baru"}
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        onOk={() => form.submit()}
+        width={750}
+        style={{ top: 30 }}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="name" label="Nama Paket" rules={[{ required: true, message: 'Wajib diisi!' }]}>
+                <Input placeholder="Contoh: Paket Premium Enterprise" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="sort_order" label="Urutan Tampilan" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="price_monthly" label="Harga Bulanan (Rp)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} formatter={val => `Rp ${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={val => val.replace(/Rp\s?|(,*)/g, '')} min={0} />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="price_yearly" label="Harga Tahunan (Rp)" rules={[{ required: true }]}>
+                <InputNumber style={{ width: '100%' }} formatter={val => `Rp ${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={val => val.replace(/Rp\s?|(,*)/g, '')} min={0} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <div style={{ background: '#fafafa', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #f0f0f0' }}>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>⚙️ Limitasi Kuota Fitur</div>
+            <Row gutter={16}>
+              <Col span={8}>
+                <Form.Item name="max_branches" label="Max Cabang/Outlet" rules={[{ required: true }]}>
+                  <InputNumber style={{ width: '100%' }} min={1} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item name="max_users" label="Max Akun Staff" rules={[{ required: true }]}>
+                  <InputNumber style={{ width: '100%' }} min={1} />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item name="max_products" label="Max Master Produk" rules={[{ required: true }]}>
+                  <InputNumber style={{ width: '100%' }} min={1} />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <div style={{ background: '#f6ffed', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #d9f7be' }}>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#52c41a' }}>🔌 Modul & Integrasi Aktif</div>
+            <Row gutter={16}>
+              <Col span={6}>
+                <Form.Item name="has_ppob" label="Modul PPOB (Pulsa/PLN)" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_member" label="Modul Member & Tiers" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_employee" label="Modul HR & Staff" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 8 }}>
+              <Col span={6}>
+                <Form.Item name="has_multi_branch" label="Mutasi Stok Cabang" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_custom_layout" label="Kustom Tampilan Kasir" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_fnb_features" label="Modul Resto (FnB)" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 8 }}>
+              <Col span={6}>
+                <Form.Item name="has_ai_analyst" label="InKasir AI Analyst" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <div style={{ background: '#fffbe6', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #ffe58f' }}>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#d46b08' }}>🎁 Konfigurasi Masa Trial (Khusus Pengguna Baru)</div>
+            <Row gutter={16} align="middle">
+              <Col span={12}>
+                <Form.Item name="has_trial" label="Berikan Masa Trial Gratis untuk Pendaftaran Baru?" valuePropName="checked" style={{ marginBottom: 0 }}>
+                  <Switch checkedChildren="YA" unCheckedChildren="TIDAK" />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item noStyle shouldUpdate={(prevValues, currentValues) => prevValues.has_trial !== currentValues.has_trial}>
+                  {({ getFieldValue }) => 
+                    getFieldValue('has_trial') ? (
+                      <Form.Item name="trial_days" label="Durasi Trial (Hari)" rules={[{ required: true, message: 'Harap masukkan durasi trial!' }]} style={{ marginBottom: 0 }}>
+                        <InputNumber min={1} max={365} style={{ width: '100%' }} placeholder="Contoh: 14 atau 30" />
+                      </Form.Item>
+                    ) : null
+                  }
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <Form.Item name="description" label="Deskripsi Paket">
+            <Input.TextArea placeholder="Deskripsi singkat mengenai paket..." rows={2} />
+          </Form.Item>
+
+          <Form.Item name="is_active" label="Status Aktif" valuePropName="checked">
+            <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}

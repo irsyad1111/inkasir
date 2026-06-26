@@ -1,0 +1,82 @@
+[
+  {
+    "id": "1782480815906m7sf3",
+    "number": "081234567890",
+    "message": "⚠️ *[PERINGATAN STOK MENIPIS]* ⚠️\n\nHalo Kak *Toko Demo Utama*,\nStok produk berikut di outlet *Cabang Utamaa* sudah menipis dan berada di bawah batas minimal:\n\n📦 *Produk*: Kartu Pokemon TCG Pikachu\n🆔 *SKU/Barcode*: 1736160840769373326\n🛑 *Sisa Stok*: 5 Unit\n📉 *Batas Minimal*: 5 Unit\n\nSegera lakukan pengisian ulang (restock) melalui Purchase Order agar transaksi outlet Anda tidak terganggu.\n\nMasuk Dashboard POS: http://192.168.0.106:8000/login\n\nTerima kasih!",
+    "status": "success",
+    "timestamp": "2026-06-26T13:33:35.906Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "178248038512039lno",
+    "number": "081234567890",
+    "message": "⚠️ *[PERINGATAN STOK MENIPIS]* ⚠️\n\nHalo Kak *Toko Demo Utama*,\nStok produk berikut di outlet *Cabang Utamaa* sudah menipis dan berada di bawah batas minimal:\n\n📦 *Produk*: Roti (Rasa Keju)\n🆔 *SKU/Barcode*: -\n🛑 *Sisa Stok*: 5 Unit\n📉 *Batas Minimal*: 5 Unit\n\nSegera lakukan pengisian ulang (restock) melalui Purchase Order agar transaksi outlet Anda tidak terganggu.\n\nMasuk Dashboard POS: http://192.168.0.106:8000/login\n\nTerima kasih!",
+    "status": "success",
+    "timestamp": "2026-06-26T13:26:25.120Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1782480298996tzdgw",
+    "number": "081234567890",
+    "message": "⚠️ *[PERINGATAN STOK MENIPIS]* ⚠️\n\nHalo Kak *Toko Demo Utama*,\nStok produk berikut di outlet *Cabang Utamaa* sudah menipis dan berada di bawah batas minimal:\n\n📦 *Produk*: Roti (Rasa Keju)\n🆔 *SKU/Barcode*: -\n🛑 *Sisa Stok*: 5 Unit\n📉 *Batas Minimal*: 5 Unit\n\nSegera lakukan pengisian ulang (restock) melalui Purchase Order agar transaksi outlet Anda tidak terganggu.\n\nMasuk Dashboard POS: http://192.168.0.106:8000/login\n\nTerima kasih!",
+    "status": "success",
+    "timestamp": "2026-06-26T13:24:58.996Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1782461504874apgh0",
+    "number": "6281234567890",
+    "message": "⚠️ *[PERINGATAN: MASA AKTIF LANGGANAN HAMPIR HABIS]* ⚠️\n\nHalo Kak *Toko Expiry Test*,\nMasa aktif langganan paket *Premium Test* untuk toko *Toko Expiry Test* akan segera habis dalam *7 hari lagi* (jatuh tempo pada tanggal 03 July 2026).\n\nSilakan lakukan perpanjangan langganan melalui dashboard admin Anda agar operasional kasir toko tidak terganggu:\n🔗 http://localhost:3000/settings/billing\n\nTerima kasih atas kepercayaan Anda menggunakan InKasir!\n\nSalam,\nTim InKasir",
+    "status": "success",
+    "timestamp": "2026-06-26T08:11:44.874Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1782341018018q14os",
+    "number": "6281234567890",
+    "message": "⚠️ *[PERINGATAN: MASA AKTIF LANGGANAN HAMPIR HABIS]* ⚠️\n\nHalo Kak *Toko Expiry Test*,\nMasa aktif langganan paket *Premium Test* untuk toko *Toko Expiry Test* akan segera habis dalam *7 hari lagi* (jatuh tempo pada tanggal 01 July 2026).\n\nSilakan lakukan perpanjangan langganan melalui dashboard admin Anda agar operasional kasir toko tidak terganggu:\n🔗 http://localhost:3000/settings/billing\n\nTerima kasih atas kepercayaan Anda menggunakan InKasir!\n\nSalam,\nTim InKasir",
+    "status": "success",
+    "timestamp": "2026-06-24T22:43:38.018Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1782340764905pic1c",
+    "number": "6281234567890",
+    "message": "⚠️ *[PERINGATAN: MASA AKTIF LANGGANAN HAMPIR HABIS]* ⚠️\n\nHalo Kak *Toko Expiry Test*,\nMasa aktif langganan paket *Premium Test* untuk toko *Toko Expiry Test* akan segera habis dalam *7 hari lagi* (jatuh tempo pada tanggal 01 July 2026).\n\nSilakan lakukan perpanjangan langganan melalui dashboard admin Anda agar operasional kasir toko tidak terganggu:\n🔗 http://localhost:3000/settings/billing\n\nTerima kasih atas kepercayaan Anda menggunakan InKasir!\n\nSalam,\nTim InKasir",
+    "status": "success",
+    "timestamp": "2026-06-24T22:39:24.905Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1781884561768mp4ov",
+    "number": "6281234567890",
+    "message": "✅ *Aktivasi Modul Berhasil!*\n\nHalo Kak,\nTerima kasih! Pembayaran untuk modul berikut telah dikonfirmasi dan disetujui:\n• Toko/Outlet: *Toko Demo Utama*\n• Modul Aktif: *inmarketplace*\n• Siklus Layanan: *Bulanan*\n• Status Modul: *AKTIF* 🟢\n\nSilakan masuk ke panel admin Anda untuk mulai menggunakan fitur tambahan ini.\n\nSalam hangat,\nTim InKasir",
+    "status": "success",
+    "timestamp": "2026-06-19T15:56:01.769Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "1781824495451m9t2l",
+    "number": "6281337234895",
+    "message": "Nota Pembayaran TRX0012026061800002",
+    "imageUrl": "http://localhost:8000/storage/app/public/receipts/receipt-TRX0012026061800002-1781824489.png",
+    "status": "failed",
+    "error": "Failed to fetch stream from http://localhost:8000/storage/app/public/receipts/receipt-TRX0012026061800002-1781824489.png",
+    "timestamp": "2026-06-18T23:14:55.451Z",
+    "sessionId": "superadmin"
+  },
+  {
+    "id": "17818239496721gfwn",
+    "number": "6281234567890",
+    "message": "✅ *Aktivasi Modul Berhasil!*\n\nHalo Kak,\nTerima kasih! Pembayaran untuk modul berikut telah dikonfirmasi dan disetujui:\n• Toko/Outlet: *Toko Demo Utama*\n• Modul Aktif: *InWhatsApp Gateway*\n• Siklus Layanan: *Bulanan*\n• Status Modul: *AKTIF* 🟢\n\nSilakan masuk ke panel admin Anda untuk mulai menggunakan fitur tambahan ini.\n\nSalam hangat,\nTim InKasir",
+    "status": "success",
+    "timestamp": "2026-06-18T23:05:49.672Z"
+  },
+  {
+    "id": "17818216542204wfs3",
+    "number": "081337234895",
+    "message": "Halo BABI, terima kasih telah menjadi pelanggan setia kami!",
+    "status": "success",
+    "timestamp": "2026-06-18T22:27:34.220Z"
+  }
+]

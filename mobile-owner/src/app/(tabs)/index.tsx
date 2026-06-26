@@ -1,0 +1,2073 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  RefreshControl,
+  Platform,
+  ActivityIndicator,
+  StatusBar as RNStatusBar,
+  Image as RNImage,
+  Linking,
+  Modal,
+  TextInput as RNTextInput,
+  Switch,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useNavigation } from 'expo-router';
+import { Portal, Dialog, Divider, Button } from 'react-native-paper';
+import { useAuthStore } from '../../store/authStore';
+import { useInventoryStore } from '../../store/inventoryStore';
+import api from '../../services/api';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as Location from 'expo-location';
+import { showAlert } from '../../utils/showAlert';
+
+const BRAND = '#C23A00';
+const BG = '#FDFCFB';
+
+const formatCurrency = (val: number | string) => {
+  const num = Math.round(Number(val || 0));
+  const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `Rp ${formatted}`;
+};
+
+const formatDate = (isoString: string) => {
+  try {
+    const date = new Date(isoString);
+    return date.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  } catch {
+    return isoString;
+  }
+};
+
+const getPaymentLabel = (method: string) => {
+  const labels: Record<string, string> = {
+    cash: 'Tunai',
+    qris_manual: 'QRIS',
+    bank_transfer: 'Transfer Bank',
+    ipaymu: 'Duitku / Online',
+    qris: 'QRIS',
+    debit: 'Debit',
+    transfer: 'Transfer',
+  };
+  return labels[method] || method;
+};
+
+let popupDismissed = false;
+
+const getProductPlaceholderColors = (name: string): { bg: string; text: string } => {
+  if (!name) return { bg: '#F1F5F9', text: '#64748B' };
+  const presets = [
+    { bg: '#EFF6FF', text: '#1E40AF' },
+    { bg: '#ECFDF5', text: '#065F46' },
+    { bg: '#FEF2F2', text: '#991B1B' },
+    { bg: '#FFFBEB', text: '#92400E' },
+    { bg: '#FAF5FF', text: '#6B21A8' },
+    { bg: '#F5F3FF', text: '#5B21B6' },
+    { bg: '#ECFEFF', text: '#155E75' },
+    { bg: '#F0FDF4', text: '#166534' },
+    { bg: '#FDF2F8', text: '#9D174D' },
+    { bg: '#FFF1F2', text: '#9F1239' },
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return presets[Math.abs(hash) % presets.length];
+};
+
+const menuItems = [
+  {
+    icon: 'cash-register',
+    label: 'POS Kasir',
+    bg: '#EEE8F5',
+    color: '#673AB7',
+    onPress: () => router.push('/(pos)/register-check'),
+  },
+  {
+    icon: 'package-variant-closed',
+    label: 'Produk',
+    bg: '#EFF6FF',
+    color: '#1E40AF',
+    onPress: () => router.push('/(tabs)/product-management'),
+  },
+  {
+    icon: 'warehouse',
+    label: 'Gudang & Opname',
+    bg: '#ECFEFF',
+    color: '#0891B2',
+    onPress: () => router.push('/(tabs)/warehouse'),
+  },
+  {
+    icon: 'account-group',
+    label: 'Karyawan',
+    bg: '#F0FDF4',
+    color: '#166534',
+    onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'employees' } }),
+  },
+  {
+    icon: 'clock-outline',
+    label: 'Absensi',
+    bg: '#FEF3C7',
+    color: '#D97706',
+    onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } }),
+  },
+  {
+    icon: 'card-account-details-outline',
+    label: 'Member',
+    bg: '#FEF2F2',
+    color: '#991B1B',
+    onPress: () => router.push('/(tabs)/crm'),
+  },
+  {
+    icon: 'star-circle-outline',
+    label: 'Loyalty',
+    bg: '#FFFBEB',
+    color: '#92400E',
+    onPress: () => router.push('/(tabs)/loyalty'),
+  },
+  {
+    icon: 'phone-classic',
+    label: 'PPOB',
+    bg: '#ECFEFF',
+    color: '#155E75',
+    onPress: () => router.push('/(tabs)/ppob'),
+  },
+  {
+    icon: 'brain',
+    label: 'Analisis AI',
+    bg: '#FAF5FF',
+    color: '#6B21A8',
+    onPress: () => router.push('/(tabs)/ai-analyst'),
+  },
+  {
+    icon: 'chart-bar',
+    label: 'Laporan',
+    bg: '#FDF2F8',
+    color: '#9D174D',
+    onPress: () => router.push('/(tabs)/reports'),
+  },
+  {
+    icon: 'truck-delivery-outline',
+    label: 'Supplier',
+    bg: '#FFF1F2',
+    color: '#9F1239',
+    onPress: () => router.push('/(tabs)/suppliers'),
+  },
+  {
+    icon: 'cash-multiple',
+    label: 'Kas/Rekonsiliasi',
+    bg: '#FFF7ED',
+    color: '#C2410C',
+    onPress: () => router.push('/(tabs)/cash-reconciliation'),
+  },
+  {
+    icon: 'palette-outline',
+    label: 'Tampilan Kasir',
+    bg: '#F5F3FF',
+    color: '#7C3AED',
+    onPress: () => router.push('/(tabs)/cashier-customize'),
+  },
+  {
+    icon: 'storefront-outline',
+    label: 'Pengaturan Toko',
+    bg: '#FAF8F5',
+    color: '#475569',
+    onPress: () => router.push('/(tabs)/store-settings'),
+  },
+  {
+    icon: 'apps',
+    label: 'Modul',
+    bg: '#FFF7ED',
+    color: '#EA580C',
+    onPress: () => router.push('/(tabs)/modules' as any),
+  },
+];
+
+export default function DashboardScreen() {
+  const { user, logout } = useAuthStore();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [summary, setSummary] = useState<any>(null);
+  const [recentTx, setRecentTx] = useState<any[]>([]);
+  const [selectedTx, setSelectedTx] = useState<any>(null);
+  const [hasActiveSub, setHasActiveSub] = useState(true);
+  const [activePlan, setActivePlan] = useState<any>(null);
+  const [allMenusOpen, setAllMenusOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Mobile settings states
+  const [tipsEnabled, setTipsEnabled] = useState('1');
+  const [tipsText, setTipsText] = useState("Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.");
+  const [popupImage, setPopupImage] = useState<string | null>(null);
+  const [showPopup, setShowPopup] = useState(false);
+
+  // ─── Dashboard Filter States ───
+  const [dashPeriod, setDashPeriod] = useState<'today' | 'week' | 'month'>('today');
+  const [dashBranches, setDashBranches] = useState<any[]>([]);
+  const [selectedDashBranch, setSelectedDashBranch] = useState<string>('all');
+  const [branchDropOpen, setBranchDropOpen] = useState(false);
+
+  // ─── Attendance State ───
+  const [attStatus, setAttStatus] = useState<any>(null);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [attendanceModalVisible, setAttendanceModalVisible] = useState(false);
+  const [attLoadingStatus, setAttLoadingStatus] = useState(false);
+  const [attPhoto, setAttPhoto] = useState<string | null>(null);
+  const [attCameraActive, setAttCameraActive] = useState(false);
+  const [attSubmitting, setAttSubmitting] = useState(false);
+  const attCameraRef = React.useRef<any>(null);
+
+
+
+  const navigation = useNavigation();
+  const { fetchLowStockCount } = useInventoryStore();
+
+  const load = async () => {
+    const roleName = user?.role?.toLowerCase() || '';
+    const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any).roles?.[0] === 'owner' || (user as any).roles?.[0] === 'admin';
+
+    try {
+      // Cek lisensi secara real-time (Hanya untuk Owner atau Admin)
+      
+      if (user && (user as any).roles?.[0] !== 'super_admin' && isOwnerOrAdmin) {
+        try {
+          const licRes = await api.get('/admin/license');
+          const { has_subscription, subscription, tenant_status, plan } = licRes.data || {};
+          if (!has_subscription || subscription?.status !== 'active' || subscription?.is_expired || (tenant_status !== 'active' && tenant_status !== 'trial')) {
+            setHasActiveSub(false);
+            setActivePlan(null);
+          } else {
+            setHasActiveSub(true);
+            setActivePlan(plan || null);
+          }
+        } catch (err: any) {
+          if (err.response?.status === 403) {
+            setHasActiveSub(false);
+            setActivePlan(null);
+          }
+        }
+      }
+
+      // Karyawan mungkin tidak memiliki hak akses untuk melihat ringkasan transaksi
+      const hasReportView = user?.permissions?.includes('report_view') || isOwnerOrAdmin;
+      
+      if (hasReportView) {
+        const today = new Date();
+        let startDate = today.toISOString().split('T')[0];
+        if (dashPeriod === 'week') {
+          startDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        } else if (dashPeriod === 'month') {
+          startDate = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+        }
+        const filterParams: any = { start_date: startDate };
+        if (selectedDashBranch !== 'all') filterParams.branch_id = selectedDashBranch;
+
+        const [sumRes, txRes] = await Promise.all([
+          api.get('/admin/reports/transactions/summary', { params: filterParams }),
+          api.get('/admin/reports/transactions?limit=3&per_page=3', { params: filterParams }),
+        ]);
+        setSummary(sumRes.data);
+        const list = txRes.data?.data ?? txRes.data ?? [];
+        setRecentTx(Array.isArray(list) ? list.slice(0, 3) : []);
+      } else {
+        setSummary({
+          total_revenue: 0,
+          total_transactions: 0,
+          growth_percent: 0,
+        });
+        setRecentTx([]);
+      }
+    } catch (e: any) {
+      console.log('Failed loading dashboard summary:', e);
+      if (e.response?.status === 403 && isOwnerOrAdmin) {
+        setHasActiveSub(false);
+      }
+      setSummary({
+        total_revenue: 0,
+        total_transactions: 0,
+        growth_percent: 0,
+      });
+      setRecentTx([]);
+    }
+
+    try {
+      const notifRes = await api.get('/notifications');
+      const notifs = Array.isArray(notifRes.data) ? notifRes.data : [];
+      const unread = notifs.filter((n: any) => !n.read_at).length;
+      setUnreadCount(unread);
+    } catch (err) {
+      console.log('Failed loading notifications count:', err);
+    }
+
+    try {
+      await fetchLowStockCount();
+    } catch (err) {
+      console.log('Failed loading low stock count on dashboard load:', err);
+    }
+
+    try {
+      const { data } = await api.get('/public/system-settings');
+      if (data) {
+        const enabledTips = data.tips_hari_ini_enabled ?? '1';
+        const textTips = data.tips_hari_ini_text ?? "Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.";
+        const enabledPopup = data.home_popup_enabled ?? '0';
+        const imagePopup = data.home_popup_image ?? null;
+
+        setTipsEnabled(enabledTips);
+        setTipsText(textTips);
+        setPopupImage(imagePopup);
+
+        if (enabledPopup === '1' && imagePopup && !popupDismissed) {
+          setShowPopup(true);
+        }
+      }
+    } catch (err) {
+      console.log('Failed loading public system settings on dashboard load:', err);
+    }
+
+    if (user?.role === 'employee') {
+      try {
+        const res = await api.get('/employee/today-attendance');
+        setAttStatus(res.data);
+      } catch (err) {
+        console.log('Failed loading today attendance status on dashboard load:', err);
+      }
+    }
+
+    setLoading(false);
+  };
+
+  const fetchTodayAttendanceStatus = async () => {
+    setAttLoadingStatus(true);
+    try {
+      const res = await api.get('/employee/today-attendance');
+      setAttStatus(res.data);
+    } catch (e) {
+      console.log('Failed fetching today attendance status:', e);
+    } finally {
+      setAttLoadingStatus(false);
+    }
+  };
+
+
+  const handleClockIn = async () => {
+    setAttSubmitting(true);
+    try {
+      let lat: number | null = null;
+      let lng: number | null = null;
+
+      if (attStatus?.require_location) {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          showAlert('Izin Ditolak', 'Akses lokasi diperlukan untuk melakukan absensi.');
+          setAttSubmitting(false);
+          return;
+        }
+        const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        lat = location.coords.latitude;
+        lng = location.coords.longitude;
+      }
+
+      const formData = new FormData();
+      if (lat !== null && lng !== null) {
+        formData.append('latitude', String(lat));
+        formData.append('longitude', String(lng));
+      }
+
+      if (attStatus?.require_selfie) {
+        if (!attPhoto) {
+          showAlert('Foto Selfie Wajib', 'Anda harus mengambil foto selfie terlebih dahulu.');
+          setAttSubmitting(false);
+          return;
+        }
+        const filename = attPhoto.split('/').pop() || 'selfie.jpg';
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+        formData.append('photo', {
+          uri: attPhoto,
+          name: filename,
+          type
+        } as any);
+      }
+
+      await api.post('/employee/clock-in', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      showAlert('Sukses', 'Absen masuk (Clock In) berhasil dicatat.');
+      setAttPhoto(null);
+      setAttCameraActive(false);
+      fetchTodayAttendanceStatus();
+    } catch (e: any) {
+      console.log('Failed clocking in:', e);
+      showAlert('Gagal', e.response?.data?.message || 'Gagal melakukan absen masuk.');
+    } finally {
+      setAttSubmitting(false);
+    }
+  };
+
+  const handleClockOut = async () => {
+    setAttSubmitting(true);
+    try {
+      let lat: number | null = null;
+      let lng: number | null = null;
+
+      if (attStatus?.require_location) {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          showAlert('Izin Ditolak', 'Akses lokasi diperlukan untuk melakukan absensi.');
+          setAttSubmitting(false);
+          return;
+        }
+        const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        lat = location.coords.latitude;
+        lng = location.coords.longitude;
+      }
+
+      const formData = new FormData();
+      if (lat !== null && lng !== null) {
+        formData.append('latitude', String(lat));
+        formData.append('longitude', String(lng));
+      }
+
+      if (attStatus?.require_selfie) {
+        if (!attPhoto) {
+          showAlert('Foto Selfie Wajib', 'Anda harus mengambil foto selfie terlebih dahulu.');
+          setAttSubmitting(false);
+          return;
+        }
+        const filename = attPhoto.split('/').pop() || 'selfie.jpg';
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+        formData.append('photo', {
+          uri: attPhoto,
+          name: filename,
+          type
+        } as any);
+      }
+
+      await api.post('/employee/clock-out', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      showAlert('Sukses', 'Absen keluar (Clock Out) berhasil dicatat.');
+      setAttPhoto(null);
+      setAttCameraActive(false);
+      fetchTodayAttendanceStatus();
+    } catch (e: any) {
+      console.log('Failed clocking out:', e);
+      showAlert('Gagal', e.response?.data?.message || 'Gagal melakukan absen keluar.');
+    } finally {
+      setAttSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    // Fetch branches for filter
+    api.get('/admin/branches/all').then(res => setDashBranches(res.data || [])).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      load();
+    });
+    return unsubscribe;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation]);
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashPeriod, selectedDashBranch]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadWrap}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color={BRAND} />
+        <Text style={styles.loadText}>Memuat dashboard InKasir...</Text>
+      </View>
+    );
+  }
+
+  const getFilteredMenuItems = () => {
+    if ((user as any)?.roles?.[0] === 'super_admin') return menuItems;
+    
+    // Determine if current user is owner or admin (non-cashier)
+    const roleName = user?.role?.toLowerCase() || '';
+    const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
+    
+    let filtered = menuItems;
+    
+    // First, filter by license subscription if not super_admin
+    if (activePlan) {
+      filtered = filtered.filter(item => {
+        if (item.label === 'PPOB') return activePlan.has_ppob;
+        if (item.label === 'Karyawan') return activePlan.has_employee;
+        if (item.label === 'Member') return activePlan.has_member;
+        if (item.label === 'Loyalty') return activePlan.has_member;
+        if (item.label === 'Analisis AI') return activePlan.has_ai_analyst;
+        if (item.label === 'Absensi') return activePlan.has_attendance;
+        if (item.label === 'Tampilan Kasir') return activePlan.has_custom_layout;
+        return true;
+      });
+    }
+    
+    // Secondly, if the user is a cashier (not owner/admin), filter by user.permissions
+    if (!isOwnerOrAdmin) {
+      const userPermissions = user?.permissions || [];
+      filtered = filtered.filter(item => {
+        if (item.label === 'POS Kasir') return userPermissions.includes('pos_access');
+        if (item.label === 'Produk') return userPermissions.includes('product_view');
+        if (item.label === 'Gudang & Opname') return userPermissions.includes('opname_view') || userPermissions.includes('inventory_view');
+        if (item.label === 'Absensi') return attStatus?.require_attendance === true;
+        if (item.label === 'Karyawan') return userPermissions.includes('employee_view');
+        if (item.label === 'Member') return userPermissions.includes('crm_view');
+        if (item.label === 'Loyalty') return userPermissions.includes('loyalty_view');
+        if (item.label === 'PPOB') return userPermissions.includes('ppob_view');
+        if (item.label === 'Laporan') return userPermissions.includes('report_view');
+        if (item.label === 'Supplier') return userPermissions.includes('supplier_view');
+        if (item.label === 'Kas/Rekonsiliasi') return userPermissions.includes('cash_reconciliation_view');
+        
+        // These menus are owner/admin only by default
+        if (item.label === 'Analisis AI') return false; 
+        if (item.label === 'Modul') return false;
+        if (item.label === 'Tampilan Kasir') return false;
+        if (item.label === 'Pengaturan') return true; // settings page will filter its own settings options
+        
+        return true;
+      });
+    }
+    
+    return filtered;
+  };
+
+  const filteredMenuItems = getFilteredMenuItems();
+
+  const displayedMenuItems = filteredMenuItems.length <= 8
+    ? filteredMenuItems
+    : [
+        ...filteredMenuItems.slice(0, 7),
+        {
+          icon: 'dots-horizontal-circle-outline',
+          label: 'Selengkapnya',
+          bg: '#FFF1F2',
+          color: '#F43F5E',
+          onPress: () => setAllMenusOpen(true),
+        },
+      ];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <StatusBar style="dark" />
+
+      {/* ── REDESIGNED PURE WHITE HEADER ── */}
+      <View style={styles.whiteHeader}>
+        <View style={styles.headerLeft}>
+          <MaterialCommunityIcons name="store" size={24} color={BRAND} />
+          <Text style={styles.brandName}>InKasir</Text>
+        </View>
+        <TouchableOpacity style={styles.bellBtn} activeOpacity={0.8} onPress={() => router.push('/notifications')}>
+          <View>
+            <MaterialCommunityIcons name="bell-outline" size={24} color="#2A1C15" />
+            {unreadCount > 0 && (
+              <View style={styles.badgeWrap}>
+                <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            )}
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BRAND]} tintColor={BRAND} />}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── REDESIGNED HERO SALES CARD ── */}
+        <View style={styles.heroCard}>
+          <Text style={styles.heroLabel}>TOTAL PENJUALAN HARI INI</Text>
+          <Text style={styles.heroAmount}>{formatCurrency(summary?.total_revenue ?? 0)}</Text>
+
+          <View style={styles.dividerLine} />
+
+          <View style={styles.heroRow}>
+            <View style={styles.heroTxRow}>
+              <MaterialCommunityIcons name="receipt-text-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.heroTxText}>{summary?.total_transactions ?? 0} Transaksi</Text>
+            </View>
+            <View style={styles.heroBadge}>
+              <MaterialCommunityIcons name="trending-up" size={14} color="#FFFFFF" />
+              <Text style={styles.heroBadgeText}>{summary?.growth_percent ?? 12}%</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* ── FILTER CABANG & PERIODE ── */}
+        <View style={{ paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
+          {/* Period pills */}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([{ key: 'today', label: 'Hari Ini' }, { key: 'week', label: '7 Hari' }, { key: 'month', label: '30 Hari' }] as const).map(p => (
+              <TouchableOpacity
+                key={p.key}
+                onPress={() => { setDashPeriod(p.key); }}
+                style={{
+                  flex: 1, paddingVertical: 7, borderRadius: 20, alignItems: 'center',
+                  backgroundColor: dashPeriod === p.key ? BRAND : '#F5F5F5',
+                  borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
+                  {p.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Branch selector */}
+          {dashBranches.length > 1 && (
+            <View>
+              <TouchableOpacity
+                onPress={() => setBranchDropOpen(!branchDropOpen)}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <MaterialCommunityIcons name="storefront-outline" size={16} color={BRAND} />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#2A1C15' }}>
+                    {selectedDashBranch === 'all' ? 'Semua Outlet' : dashBranches.find(b => String(b.id) === selectedDashBranch)?.name || 'Outlet'}
+                  </Text>
+                </View>
+                <MaterialCommunityIcons name={branchDropOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#8A7A71" />
+              </TouchableOpacity>
+
+              {branchDropOpen && (
+                <View style={{ backgroundColor: '#fff', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, marginTop: 4, overflow: 'hidden' }}>
+                  {[{ id: 'all', name: 'Semua Outlet' }, ...dashBranches].map(b => (
+                    <TouchableOpacity
+                      key={b.id}
+                      onPress={() => { setSelectedDashBranch(String(b.id)); setBranchDropOpen(false); }}
+                      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 0.8, borderBottomColor: '#F4EAE1', gap: 8 }}
+                    >
+                      <MaterialCommunityIcons
+                        name={String(b.id) === selectedDashBranch ? 'check-circle' : 'circle-outline'}
+                        size={16} color={String(b.id) === selectedDashBranch ? BRAND : '#D1D5DB'} />
+                      <Text style={{ fontSize: 13, fontWeight: String(b.id) === selectedDashBranch ? '800' : '600', color: String(b.id) === selectedDashBranch ? BRAND : '#2A1C15' }}>
+                        {b.name}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+
+        {/* Quick Attendance Card for Employee */}
+        {user?.role === 'employee' && attStatus?.require_attendance && (
+          <View style={{ marginHorizontal: 20, marginTop: 16, backgroundColor: '#FFFFFF', borderRadius: 12, borderColor: '#F0E5DE', borderWidth: 1, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <MaterialCommunityIcons name="clock-outline" size={20} color={BRAND} />
+                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#2A1C15' }}>Quick Absensi</Text>
+              </View>
+              <View style={{
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+                borderRadius: 6,
+                backgroundColor: attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? '#DCFCE7' : attStatus?.attendance?.clock_in ? '#EFF6FF' : '#FEE2E2'
+              }}>
+                <Text style={{ fontSize: 10, fontWeight: 'bold', color: attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? '#166534' : attStatus?.attendance?.clock_in ? '#2563EB' : '#991B1B' }}>
+                  {attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? 'SELESAI' : attStatus?.attendance?.clock_in ? 'AKTIF BEKERJA' : 'BELUM CLOCK IN'}
+                </Text>
+              </View>
+            </View>
+            
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12, backgroundColor: '#F8FAFC', padding: 8, borderRadius: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 10, color: '#64748B' }}>Masuk (Clock In)</Text>
+                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#1E293B', marginTop: 2 }}>
+                  {attStatus?.attendance?.clock_in ? attStatus.attendance.clock_in.substring(0, 5) : '-'}
+                </Text>
+              </View>
+              <View style={{ flex: 1, alignItems: 'flex-end' }}>
+                <Text style={{ fontSize: 10, color: '#64748B' }}>Keluar (Clock Out)</Text>
+                <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#1E293B', marginTop: 2 }}>
+                  {attStatus?.attendance?.clock_out ? attStatus.attendance.clock_out.substring(0, 5) : '-'}
+                </Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                setAttendanceModalVisible(true);
+                fetchTodayAttendanceStatus();
+              }}
+              style={{ backgroundColor: BRAND, paddingVertical: 10, borderRadius: 8, marginTop: 12, alignItems: 'center' }}
+            >
+              <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 12 }}>Lakukan Absensi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* ── REDESIGNED MENU ── */}
+        <Text style={styles.sectionTitle}>Menu</Text>
+        <View style={styles.actionsGrid}>
+          {displayedMenuItems.map((item: any) => (
+            <TouchableOpacity
+              key={item.label}
+              style={styles.actionCard}
+              onPress={() => {
+                if (item.label === 'Absensi' && user?.role === 'employee') {
+                  setAttendanceModalVisible(true);
+                  fetchTodayAttendanceStatus();
+                } else {
+                  item.onPress();
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.actionIconWrap, { backgroundColor: item.bg }]}>
+                <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+              </View>
+              <Text style={styles.actionLabel}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* ── REDESIGNED TRANSAKSI TERAKHIR ── */}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>TRANSAKSI TERAKHIR</Text>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/reports')}>
+            <Text style={styles.seeAll}>Lihat Semua</Text>
+          </TouchableOpacity>
+        </View>
+
+        {recentTx.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>Belum ada transaksi hari ini.</Text>
+          </View>
+        ) : (
+          recentTx.map((item: any) => (
+            <TouchableOpacity
+              key={item.id}
+              style={styles.mockupCard}
+              onPress={() => setSelectedTx(item)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.mockupCardPressable}>
+                <View style={styles.mockupCardLeft}>
+                  <View style={styles.iconCircle}>
+                    <MaterialCommunityIcons name="receipt-text-outline" size={22} color={BRAND} />
+                  </View>
+                  <View style={styles.mockupDetails}>
+                    <Text style={styles.mockupName}>{item.transaction_code}</Text>
+                    <Text style={styles.mockupSku}>{formatDate(item.created_at)}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.mockupCardRight}>
+                  <Text style={[styles.mockupPrice, { color: BRAND }]}>{formatCurrency(item.total)}</Text>
+
+                  <View style={[styles.mockupStatusBadge, { backgroundColor: '#ECFDF5', marginTop: 4 }]}>
+                    <Text style={[styles.mockupStatusText, { color: '#10B981', fontSize: 8, textTransform: 'uppercase' }]}>
+                      SUKSES
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.cardFooterDivider} />
+
+              <View style={styles.cardFooterRow}>
+                <View style={styles.footerBadge}>
+                  <MaterialCommunityIcons name="storefront-outline" size={13} color="#8A7A71" />
+                  <Text style={styles.footerBadgeText}> {item.branch?.name || 'Cabang Utama'}</Text>
+                </View>
+
+                <View style={[styles.footerBadge, { backgroundColor: '#F0E5DE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }]}>
+                  <MaterialCommunityIcons name="credit-card-outline" size={13} color={BRAND} />
+                  <Text style={[styles.footerBadgeText, { color: BRAND, fontWeight: '800' }]}>
+                    {' '}{getPaymentLabel(item.payments?.[0]?.method || item.payment_method || 'cash')}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))
+        )}
+
+        {/* ── REDESIGNED TIPS HARI INI ── */}
+        {tipsEnabled === '1' && (
+          <View style={styles.tipCard}>
+            <View style={styles.tipLeft}>
+              <Text style={styles.tipTitle}>Tips Hari Ini</Text>
+              <Text style={styles.tipBody}>
+                {tipsText}
+              </Text>
+            </View>
+            <RNImage
+              source={require('../../../assets/images/coffee_latte_art.jpg')}
+              style={styles.tipImage}
+            />
+          </View>
+        )}
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+
+      {/* Transaction Details Modal/Dialog */}
+      <Portal>
+        <Dialog visible={!!selectedTx} onDismiss={() => setSelectedTx(null)} style={styles.dialog}>
+          {selectedTx && (
+            <View style={{ padding: 10 }}>
+              <View style={styles.receiptPaper}>
+                {/* Paper header */}
+                <View style={styles.receiptHeader}>
+                  <Text style={styles.receiptStoreName}>
+                    {user?.tenant?.name || 'INKASIR STORE'}
+                  </Text>
+                  <Text style={styles.receiptStoreBranch}>
+                    {selectedTx.branch?.name || 'Cabang Utama'}
+                  </Text>
+                  <Text style={styles.receiptTitle}>
+                    *** NOTA PENJUALAN ***
+                  </Text>
+                </View>
+
+                <View style={styles.receiptDashDivider} />
+
+                {/* Receipt general info */}
+                <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
+                  <View style={styles.receiptInfoRow}>
+                    <Text style={styles.receiptInfoText}>NO. NOTA :</Text>
+                    <Text style={styles.receiptInfoValue}>{selectedTx.transaction_code}</Text>
+                  </View>
+                  <View style={styles.receiptInfoRow}>
+                    <Text style={styles.receiptInfoText}>TANGGAL  :</Text>
+                    <Text style={styles.receiptInfoValue}>{formatDate(selectedTx.created_at)}</Text>
+                  </View>
+                  <View style={styles.receiptInfoRow}>
+                    <Text style={styles.receiptInfoText}>KASIR    :</Text>
+                    <Text style={styles.receiptInfoValue}>{selectedTx.cashier?.name || 'Kasir Toko'}</Text>
+                  </View>
+                  {selectedTx.member && (
+                    <View style={styles.receiptInfoRow}>
+                      <Text style={styles.receiptInfoText}>MEMBER   :</Text>
+                      <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
+                        {selectedTx.member.name}
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.receiptDashDivider} />
+
+                  {/* List of items */}
+                  <Text style={styles.receiptSectionTitle}>DAFTAR BELANJA:</Text>
+                  {selectedTx.items?.map((prod: any, idx: number) => (
+                    <View key={idx} style={styles.receiptItemRow}>
+                      <View style={styles.receiptItemMain}>
+                        <Text style={styles.receiptItemName} numberOfLines={2}>
+                          {prod.product_name || prod.product?.name}
+                        </Text>
+                        <Text style={styles.receiptItemTotal}>
+                          {formatCurrency((prod.unit_price || prod.price) * parseFloat(prod.quantity))}
+                        </Text>
+                      </View>
+                      <Text style={styles.receiptItemDetails}>
+                        {parseFloat(prod.quantity)} {prod.product?.unit?.name || 'pcs'} x {formatCurrency(prod.unit_price || prod.price)}
+                      </Text>
+                    </View>
+                  ))}
+
+                  <View style={styles.receiptDashDivider} />
+
+                  {/* Pricing Breakdown */}
+                  <View style={styles.receiptTotalRow}>
+                    <Text style={styles.receiptTotalLabel}>TOTAL BELANJA</Text>
+                    <Text style={styles.receiptTotalValue}>
+                      {formatCurrency(selectedTx.total)}
+                    </Text>
+                  </View>
+
+                  {Number(selectedTx.tax_amount || 0) > 0 && (
+                    <View style={styles.receiptTotalRow}>
+                      <Text style={[styles.receiptInfoText, { color: '#D97706' }]}>PAJAK / PPN</Text>
+                      <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
+                        +{formatCurrency(selectedTx.tax_amount)}
+                      </Text>
+                    </View>
+                  )}
+
+                  {Number(selectedTx.point_value || 0) > 0 && (
+                    <View style={styles.receiptTotalRow}>
+                      <Text style={styles.receiptRedeemedLabel}>POTONGAN POIN</Text>
+                      <Text style={styles.receiptRedeemedValue}>
+                        -{formatCurrency(selectedTx.point_value)}
+                      </Text>
+                    </View>
+                  )}
+
+                  {Number(selectedTx.point_earned || 0) > 0 && (
+                    <View style={styles.receiptTotalRow}>
+                      <Text style={styles.receiptEarnedLabel}>POIN DIPEROLEH</Text>
+                      <Text style={styles.receiptEarnedValue}>
+                        +{Number(selectedTx.point_earned)} Pts
+                      </Text>
+                    </View>
+                  )}
+
+                  <View style={styles.receiptTotalRow}>
+                    <Text style={[styles.receiptInfoText, { color: '#10B981' }]}>ESTIMASI LABA</Text>
+                    <Text style={[styles.receiptInfoValue, { color: '#10B981' }]}>
+                      {formatCurrency(selectedTx.profit || (selectedTx.total * 0.45))}
+                    </Text>
+                  </View>
+
+                  <View style={styles.receiptTotalRow}>
+                    <Text style={styles.receiptInfoText}>METODE BAYAR</Text>
+                    <Text style={styles.receiptInfoValue}>
+                      {getPaymentLabel(selectedTx.payments?.[0]?.method || selectedTx.payment_method || 'cash')}
+                    </Text>
+                  </View>
+                </ScrollView>
+
+                <View style={styles.receiptDashDivider} />
+
+                {/* Footer and Simulated Barcode */}
+                <View style={styles.receiptFooter}>
+                  <Text style={styles.receiptFooterText}>* TERIMA KASIH ATAS KUNJUNGAN ANDA *</Text>
+                  <Text style={styles.receiptFooterSubtext}>InKasir - Solusi Kasir Terbaik</Text>
+                  
+                  <View style={styles.receiptBarcodeWrap}>
+                    <MaterialCommunityIcons name="barcode" size={40} color="#2A1C15" />
+                    <Text style={styles.receiptBarcodeText}>
+                      {selectedTx.transaction_code}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 10 }}>
+                <Button
+                  mode="contained"
+                  buttonColor={BRAND}
+                  textColor="#FFFFFF"
+                  style={{ borderRadius: 10, width: '100%' }}
+                  onPress={() => setSelectedTx(null)}
+                >
+                  Tutup Nota
+                </Button>
+              </View>
+            </View>
+          )}
+        </Dialog>
+
+        {/* ── PROMOTIONAL POPUP MODAL ── */}
+        <Modal
+          visible={showPopup}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => {
+            setShowPopup(false);
+            popupDismissed = true;
+          }}
+        >
+          <View style={styles.popupOverlay}>
+            <View style={styles.popupContent}>
+              {popupImage && (
+                <RNImage
+                  source={{ uri: popupImage }}
+                  style={styles.popupImage}
+                  resizeMode="contain"
+                />
+              )}
+              <TouchableOpacity
+                style={styles.popupCloseButton}
+                activeOpacity={0.85}
+                onPress={() => {
+                  setShowPopup(false);
+                  popupDismissed = true;
+                }}
+              >
+                <MaterialCommunityIcons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
+      </Portal>
+
+      {/* ── FLOATING POS KASIR BUTTON ── */}
+      <TouchableOpacity
+        style={styles.floatingPosBtn}
+        onPress={() => router.push('/(pos)/register-check')}
+        activeOpacity={0.85}
+      >
+        <MaterialCommunityIcons name="cash-register" size={28} color="#FFFFFF" />
+      </TouchableOpacity>
+
+      {/* ── PERSISTENT SUBSCRIPTION LOCK MODAL ── */}
+      <Modal
+        visible={!hasActiveSub}
+        transparent
+        animationType="fade"
+      >
+        <View style={{
+          flex: 1,
+          backgroundColor: 'rgba(0, 0, 0, 0.6)',
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 20
+        }}>
+          <View style={{
+            width: '90%',
+            backgroundColor: '#FFFFFF',
+            borderRadius: 24,
+            padding: 28,
+            alignItems: 'center',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 10 },
+            shadowOpacity: 0.15,
+            shadowRadius: 20,
+            elevation: 10
+          }}>
+            <View style={{
+              width: 72,
+              height: 72,
+              borderRadius: 36,
+              backgroundColor: '#FEE2E2',
+              justifyContent: 'center',
+              alignItems: 'center',
+              marginBottom: 20
+            }}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={40} color="#EF4444" />
+            </View>
+
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '900',
+              color: '#1E293B',
+              marginBottom: 10,
+              textAlign: 'center'
+            }}>
+              Tidak Ada Langganan Aktif
+            </Text>
+
+            <Text style={{
+              fontSize: 13,
+              fontWeight: '600',
+              color: '#64748B',
+              textAlign: 'center',
+              lineHeight: 20,
+              marginBottom: 20
+            }}>
+              Anda belum memiliki langganan aktif. Silakan pilih paket upgrade di bawah ini.
+            </Text>
+
+            <View style={{
+              backgroundColor: '#F8FAFC',
+              borderRadius: 12,
+              padding: 14,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+              width: '100%',
+              marginBottom: 24
+            }}>
+              <Text style={{
+                fontSize: 11,
+                fontWeight: '800',
+                color: '#475569',
+                textAlign: 'center',
+                lineHeight: 16
+              }}>
+                Silakan lakukan perpanjangan atau upgrade paket melalui Web Panel Admin Anda.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => Linking.openURL('https://wa.me/6282212345678')}
+              activeOpacity={0.85}
+              style={{
+                width: '100%',
+                backgroundColor: BRAND,
+                borderRadius: 12,
+                height: 48,
+                justifyContent: 'center',
+                alignItems: 'center',
+                flexDirection: 'row',
+                gap: 8,
+                marginBottom: 12
+              }}
+            >
+              <MaterialCommunityIcons name="whatsapp" size={20} color="#FFFFFF" />
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14 }}>
+                Hubungi Support
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={async () => {
+                await logout();
+                router.replace('/login');
+              }}
+              activeOpacity={0.8}
+              style={{
+                width: '100%',
+                height: 48,
+                justifyContent: 'center',
+                alignItems: 'center'
+              }}
+            >
+              <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 14 }}>
+                Keluar Akun
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── BOTTOM SHEET MODAL FOR ALL MENUS ── */}
+      <Modal
+        visible={allMenusOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAllMenusOpen(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalBackdrop}
+          activeOpacity={1}
+          onPress={() => setAllMenusOpen(false)}
+        >
+          <View style={styles.bottomSheetContainer}>
+            <TouchableOpacity activeOpacity={1} style={{ width: '100%' }}>
+              {/* Bottom Sheet Handle */}
+              <View style={styles.bottomSheetHandle} />
+              
+              <View style={styles.bottomSheetHeader}>
+                <Text style={styles.bottomSheetTitle}>Semua Menu</Text>
+                <TouchableOpacity
+                  onPress={() => setAllMenusOpen(false)}
+                  style={styles.bottomSheetCloseBtn}
+                  activeOpacity={0.7}
+                >
+                  <MaterialCommunityIcons name="close" size={20} color="#8A7A71" />
+                </TouchableOpacity>
+              </View>
+
+              <Divider style={{ backgroundColor: '#FAF5F1', height: 1, marginBottom: 20 }} />
+
+              {/* Grid of all menu items */}
+              <View style={styles.bottomSheetGrid}>
+                {filteredMenuItems.map((item: any) => (
+                  <TouchableOpacity
+                    key={item.label}
+                    style={styles.bottomSheetActionCard}
+                    onPress={() => {
+                      setAllMenusOpen(false);
+                      if (item.label === 'Absensi' && user?.role === 'employee') {
+                        setAttendanceModalVisible(true);
+                        fetchTodayAttendanceStatus();
+                      } else {
+                        item.onPress();
+                      }
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[styles.actionIconWrap, { backgroundColor: item.bg }]}>
+                      <MaterialCommunityIcons name={item.icon as any} size={22} color={item.color} />
+                    </View>
+                    <Text style={styles.actionLabel}>{item.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* ── MODAL ABSENSI KARYAWAN ── */}
+      <Modal
+        visible={attendanceModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          if (!attCameraActive) {
+            setAttendanceModalVisible(false);
+          }
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <View style={{ width: '100%', maxWidth: 450, backgroundColor: '#fff', borderRadius: 16, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 }}>
+            
+            {/* Header Modal */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#2A1C15' }}>Absensi Harian Karyawan</Text>
+              <TouchableOpacity onPress={() => { setAttendanceModalVisible(false); setAttPhoto(null); setAttCameraActive(false); }}>
+                <MaterialCommunityIcons name="close" size={24} color="#2A1C15" />
+              </TouchableOpacity>
+            </View>
+
+            {attLoadingStatus ? (
+              <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                <ActivityIndicator size="large" color={BRAND} />
+                <Text style={{ marginTop: 10, color: '#8A7A71', fontSize: 13 }}>Memeriksa status absensi...</Text>
+              </View>
+            ) : !attStatus ? (
+              <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                <Text style={{ color: '#EF4444', marginBottom: 12 }}>Gagal memuat status absensi.</Text>
+                <TouchableOpacity onPress={fetchTodayAttendanceStatus} style={{ backgroundColor: BRAND, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 }}>
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Coba Lagi</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }} contentContainerStyle={{ paddingBottom: 10 }}>
+                {/* Status Card */}
+                <View style={{ backgroundColor: '#F1F5F9', padding: 14, borderRadius: 10, marginBottom: 16 }}>
+                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#2A1C15', marginBottom: 8 }}>
+                    Status Hari Ini ({new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })})
+                  </Text>
+                  
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                    <View>
+                      <Text style={{ fontSize: 11, color: '#8A7A71' }}>Clock In</Text>
+                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_in ? '#10B981' : '#8A7A71', marginTop: 2 }}>
+                        {attStatus?.attendance?.clock_in ? attStatus.attendance.clock_in.substring(0, 5) : 'Belum Absen'}
+                      </Text>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={{ fontSize: 11, color: '#8A7A71' }}>Clock Out</Text>
+                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_out ? '#EF4444' : '#8A7A71', marginTop: 2 }}>
+                        {attStatus?.attendance?.clock_out ? attStatus.attendance.clock_out.substring(0, 5) : 'Belum Absen'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Tampilan Kondisional Berdasarkan Status Absen */}
+                {attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? (
+                  /* SUDAH SELESAI ABSEN HARI INI */
+                  <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+                    <MaterialCommunityIcons name="check-circle" size={64} color="#10B981" />
+                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#2A1C15', marginTop: 12 }}>Absensi Selesai</Text>
+                    <Text style={{ fontSize: 13, color: '#8A7A71', textAlign: 'center', marginTop: 6 }}>
+                      Anda telah melakukan absen masuk dan keluar hari ini. Selamat beristirahat!
+                    </Text>
+                  </View>
+                ) : (
+                  /* BUTUH CLOCK-IN ATAU CLOCK-OUT */
+                  <View>
+                    <Text style={{ fontSize: 13, color: '#2A1C15', marginBottom: 12, lineHeight: 18 }}>
+                      {attStatus?.attendance?.clock_in 
+                        ? 'Silakan lakukan absen keluar (Clock Out) untuk menyelesaikan shift kerja Anda hari ini.'
+                        : 'Silakan lakukan absen masuk (Clock In) untuk memulai shift kerja Anda hari ini.'
+                      }
+                    </Text>
+
+                    {/* Persyaratan GPS & Selfie Labels */}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+                      {attStatus?.require_location && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                          <MaterialCommunityIcons name="map-marker" size={14} color="#2563EB" />
+                          <Text style={{ fontSize: 11, color: '#2563EB', fontWeight: 'bold', marginLeft: 4 }}>Wajib GPS Aktif</Text>
+                        </View>
+                      )}
+                      {attStatus?.require_selfie && (
+                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF2F2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                          <MaterialCommunityIcons name="camera" size={14} color={BRAND} />
+                          <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginLeft: 4 }}>Wajib Selfie Kamera Depan</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Selfie Capture Section */}
+                    {attStatus?.require_selfie && (
+                      <View style={{ marginBottom: 16 }}>
+                        {attPhoto ? (
+                          <View style={{ alignItems: 'center' }}>
+                            <RNImage source={{ uri: attPhoto }} style={{ width: '100%', height: 240, borderRadius: 12, backgroundColor: '#000' }} resizeMode="cover" />
+                            <TouchableOpacity 
+                              onPress={() => setAttPhoto(null)} 
+                              style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#EF4444', borderRadius: 8 }}
+                            >
+                              <MaterialCommunityIcons name="refresh" size={16} color="#fff" />
+                              <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold', marginLeft: 4 }}>Ambil Ulang</Text>
+                            </TouchableOpacity>
+                          </View>
+                        ) : attCameraActive ? (
+                          <View style={{ height: 300, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', position: 'relative' }}>
+                            <CameraView
+                              style={StyleSheet.absoluteFillObject}
+                              facing="front"
+                              ref={attCameraRef}
+                            />
+                            {/* Capture Button Container overlay */}
+                            <View style={{ position: 'absolute', bottom: 16, left: 0, right: 0, alignItems: 'center' }}>
+                              <TouchableOpacity
+                                onPress={async () => {
+                                  if (attCameraRef.current) {
+                                    try {
+                                      const photo = await attCameraRef.current.takePictureAsync({ quality: 0.7 });
+                                      setAttPhoto(photo.uri);
+                                      setAttCameraActive(false);
+                                    } catch (err) {
+                                      console.log('Failed capturing photo:', err);
+                                      showAlert('Error', 'Gagal mengambil gambar.');
+                                    }
+                                  }
+                                }}
+                                style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: 4, borderColor: BRAND, justifyContent: 'center', alignItems: 'center' }}
+                              >
+                                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND }} />
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        ) : (
+                          <TouchableOpacity 
+                            onPress={() => setAttCameraActive(true)}
+                            style={{ height: 160, borderWidth: 1.5, borderColor: '#F4EAE1', borderStyle: 'dashed', borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' }}
+                          >
+                            <MaterialCommunityIcons name="camera-plus-outline" size={36} color={BRAND} />
+                            <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#2A1C15', marginTop: 8 }}>Buka Kamera Selfie</Text>
+                            <Text style={{ fontSize: 11, color: '#8A7A71', marginTop: 2 }}>Ambil foto wajah Anda sekarang</Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+
+                    {/* Submit Button */}
+                    <TouchableOpacity
+                      onPress={attStatus?.attendance?.clock_in ? handleClockOut : handleClockIn}
+                      disabled={attSubmitting || (attStatus?.require_selfie && !attPhoto)}
+                      style={{
+                        backgroundColor: attStatus?.attendance?.clock_in ? '#EF4444' : '#10B981',
+                        paddingVertical: 14,
+                        borderRadius: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        opacity: (attStatus?.require_selfie && !attPhoto) ? 0.6 : 1,
+                        flexDirection: 'row',
+                        gap: 6
+                      }}
+                    >
+                      {attSubmitting ? (
+                        <ActivityIndicator size="small" color="#fff" />
+                      ) : (
+                        <>
+                          <MaterialCommunityIcons name="fingerprint" size={20} color="#fff" />
+                          <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>
+                            {attStatus?.attendance?.clock_in ? 'Clock Out (Absen Keluar)' : 'Clock In (Absen Masuk)'}
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+    paddingTop: 18,
+  },
+  loadWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: BG,
+  },
+  loadText: {
+    marginTop: 12,
+    color: '#8A7A71',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  // REDESIGNED WHITE HEADER
+  whiteHeader: {
+    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1',
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.01,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandName: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: BRAND,
+    letterSpacing: -0.5,
+  },
+  bellBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 20,
+  },
+  badgeWrap: {
+    position: 'absolute',
+    right: -4,
+    top: -4,
+    backgroundColor: BRAND,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+
+  // REDESIGNED HERO SALES CARD
+  heroCard: {
+    backgroundColor: '#E8472B',
+    borderRadius: 10,
+    padding: 22,
+    marginBottom: 24,
+    shadowColor: '#E8472B',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 2,
+  },
+  heroLabel: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    marginBottom: 6,
+  },
+  heroAmount: {
+    color: '#ffffff',
+    fontSize: 32,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+    marginBottom: 16,
+  },
+  dividerLine: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    marginBottom: 16,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  heroTxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  heroTxText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    gap: 4,
+  },
+  heroBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '900',
+  },
+
+  // SECTION TILES
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#5C4A41',
+    letterSpacing: 0.3,
+    marginBottom: 14,
+  },
+  sectionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  seeAll: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: BRAND,
+  },
+
+  // REDESIGNED QUICK ACTIONS — 4-column grid
+  actionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10,
+    marginBottom: 26,
+  },
+  actionCard: {
+    width: '23%',
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.02,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  actionIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  actionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#2A1C15',
+    textAlign: 'center',
+    lineHeight: 15,
+  },
+
+  // MOCKUP TRANSACTION CARD (MATCHES REPORTS.TSX)
+  mockupCard: {
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    marginBottom: 12,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.02,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  mockupCardPressable: {
+    flexDirection: 'row',
+    padding: 14,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  mockupCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  iconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FEF0ED',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F4EAE1',
+  },
+  mockupDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  mockupName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#2A1C15',
+  },
+  mockupSku: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#8A7A71',
+    marginTop: 2,
+  },
+  mockupCardRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  mockupPrice: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  mockupStatusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  mockupStatusText: {
+    fontWeight: '800',
+  },
+  cardFooterDivider: {
+    height: 1,
+    backgroundColor: '#FAF5F1',
+  },
+  cardFooterRow: {
+    flexDirection: 'row',
+    backgroundColor: '#FAF5F1',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  footerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  footerBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#8A7A71',
+  },
+
+  // DIALOG STYLES
+  dialog: {
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    maxHeight: '80%',
+  },
+  dialogTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+    color: '#2A1C15',
+  },
+  dialogScroll: {
+    marginVertical: 4,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  detailLabel: {
+    fontSize: 12,
+    color: '#8A7A71',
+    fontWeight: '600',
+  },
+  detailValue: {
+    fontSize: 12,
+    color: '#2A1C15',
+    fontWeight: '700',
+  },
+  dialogDivider: {
+    marginVertical: 12,
+    backgroundColor: '#F0E5DE',
+  },
+  dialogSectionTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#2A1C15',
+    marginBottom: 8,
+  },
+  prodItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#FAF5F1',
+  },
+  prodName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2A1C15',
+  },
+  prodPrice: {
+    fontSize: 11,
+    color: '#8A7A71',
+    marginTop: 2,
+    fontWeight: '600',
+  },
+  prodTotal: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2A1C15',
+  },
+  emptyCard: {
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: '#8A7A71',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  // REDESIGNED TIPS CARD WITH LATTE ART IMAGE
+  tipCard: {
+    backgroundColor: '#FDF8F5',
+    borderRadius: 10,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 12,
+  },
+  tipLeft: {
+    flex: 1,
+  },
+  tipTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#2A1C15',
+    marginBottom: 6,
+  },
+  tipBody: {
+    fontSize: 12,
+    color: '#8A7A71',
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  tipImage: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 1.5,
+    borderColor: '#F4EAE1',
+  },
+  floatingPosBtn: {
+    position: 'absolute',
+    bottom: 24,
+    right: 20,
+    backgroundColor: '#00A877',
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#00A877',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
+    zIndex: 99,
+  },
+  receiptPaper: {
+    backgroundColor: '#FFFDF6', // Warm receipt paper color
+    borderWidth: 1.5,
+    borderColor: '#E6E4DA',
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  receiptHeader: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  receiptStoreName: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+    textAlign: 'center',
+  },
+  receiptStoreBranch: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '600',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  receiptTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: BRAND,
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+    marginTop: 4,
+    textAlign: 'center',
+    letterSpacing: 1,
+  },
+  receiptDashDivider: {
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    borderColor: '#D4D2C9',
+    marginVertical: 10,
+    borderRadius: 1,
+  },
+  receiptInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  receiptInfoText: {
+    fontSize: 11,
+    color: '#5C4A41',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  },
+  receiptInfoValue: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptSectionTitle: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+    marginBottom: 8,
+  },
+  receiptItemRow: {
+    marginBottom: 8,
+  },
+  receiptItemMain: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  receiptItemName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+    flex: 1,
+  },
+  receiptItemTotal: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+    marginLeft: 8,
+  },
+  receiptItemDetails: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    marginTop: 1,
+  },
+  receiptTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  receiptTotalLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptTotalValue: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#2A1C15',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptEarnedLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#10B981',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptEarnedValue: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#10B981',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptRedeemedLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#EF4444',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptRedeemedValue: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#EF4444',
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
+  },
+  receiptFooter: {
+    alignItems: 'center',
+    marginTop: 12,
+    gap: 4,
+  },
+  receiptFooterText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#8A7A71',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    textAlign: 'center',
+  },
+  receiptFooterSubtext: {
+    fontSize: 9,
+    color: '#A78B7A',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    textAlign: 'center',
+  },
+  receiptBarcodeWrap: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  receiptBarcodeText: {
+    fontSize: 9,
+    color: '#8A7A71',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    marginTop: 2,
+    letterSpacing: 2,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(42, 28, 21, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  bottomSheetContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 38 : 24,
+    width: '100%',
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: -10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    elevation: 24,
+  },
+  bottomSheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#FAF5F1',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  bottomSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  bottomSheetTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2A1C15',
+  },
+  bottomSheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FAF5F1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  bottomSheetGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+  },
+  bottomSheetActionCard: {
+    width: '22%',
+    marginHorizontal: '1.5%',
+    marginBottom: 16,
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.02,
+    shadowRadius: 10,
+    elevation: 1,
+  },
+  popupOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  popupContent: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  popupImage: {
+    width: '100%',
+    height: 420,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+  },
+  popupCloseButton: {
+    marginTop: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

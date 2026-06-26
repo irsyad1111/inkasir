@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InWhatsApp Service Dashboard</title>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #1E293B;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+  <!-- ── SCREEN 1: LOGIN SCREEN ── -->
+  <div id="login-screen" class="hidden min-h-screen flex items-center justify-center px-4 bg-slate-50">
+    <div class="max-w-md w-full glass-card p-8 rounded-2xl shadow-xl border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-500/20 mx-auto mb-4">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-900 tracking-tight">Login Dashboard</h2>
+        <p class="text-xs text-slate-500 font-semibold mt-1">Masukkan kata sandi untuk mengakses InWhatsApp Gateway</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Kata Sandi</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-orange-500 font-semibold bg-white transition-all">
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-rose-600 font-bold bg-rose-50 border border-rose-100 p-3 rounded-lg flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i>
+          <span id="login-error-text">Password salah!</span>
+        </div>
+
+        <button type="submit" id="login-btn" class="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm rounded-xl transition-all shadow-md shadow-orange-500/10 flex items-center justify-center gap-2">
+          <span>Masuk Ke Panel</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 2: MAIN DASHBOARD ── -->
+  <div id="dashboard-app" class="hidden flex-grow flex flex-col">
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 transition-all duration-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
+            <i data-lucide="message-square" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+              InWhatsApp <span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-semibold">Gateway</span>
+            </h1>
+            <p class="text-xs text-slate-500 font-medium">Port 5001 • Panel Sesi: <span id="header-session-id" class="font-bold text-orange-600">superadmin</span></p>
+          </div>
+        </div>
+
+        <!-- Quick Status Indicators -->
+        <div class="flex items-center gap-4">
+          <div id="connection-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 transition-all duration-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400 animate-pulse inline-block"></span>
+            <span id="connection-pill-text">Memeriksa...</span>
+          </div>
+          <button onclick="handleDashboardLogout()" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Logout Dashboard">
+            <i data-lucide="power" class="w-4 h-4"></i>
+          </button>
+          <button onclick="refreshData()" class="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors" title="Perbarui Data">
+            <i data-lucide="refresh-cw" class="w-4 h-4" id="refresh-icon"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      
+      <!-- Navigation Tabs -->
+      <div class="flex border-b border-slate-200 mb-8 gap-2">
+        <button onclick="switchTab('overview')" id="tab-overview" class="tab-btn px-5 py-2.5 font-semibold text-sm border-b-2 border-orange-600 text-orange-600 transition-all flex items-center gap-2">
+          <i data-lucide="activity" class="w-4 h-4"></i> Ringkasan Koneksi
+        </button>
+        <button onclick="switchTab('history')" id="tab-history" class="tab-btn px-5 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-900 hover:border-slate-300 border-b-2 border-transparent transition-all flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4"></i> Riwayat Pesan
+        </button>
+        <button onclick="switchTab('logs')" id="tab-logs" class="tab-btn px-5 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-900 hover:border-slate-300 border-b-2 border-transparent transition-all flex items-center gap-2">
+          <i data-lucide="terminal" class="w-4 h-4"></i> Log Server Node
+        </button>
+        <button onclick="switchTab('sessions')" id="tab-sessions" class="tab-btn hidden px-5 py-2.5 font-medium text-sm text-slate-500 hover:text-slate-900 hover:border-slate-300 border-b-2 border-transparent transition-all flex items-center gap-2">
+          <i data-lucide="users" class="w-4 h-4"></i> Semua Sesi (Superadmin)
+        </button>
+      </div>
+
+      <!-- Section: Overview -->
+      <section id="content-overview" class="tab-content block transition-all duration-300">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          <!-- Column left/middle (2 cols): Connection card & statistics -->
+          <div class="lg:col-span-2 flex flex-col gap-8">
+            
+            <!-- Connection Status Card -->
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div class="flex items-center gap-4">
+                <div id="status-icon-box" class="w-14 h-14 rounded-2xl flex items-center justify-center text-slate-500 bg-slate-100">
+                  <i data-lucide="radio" class="w-7 h-7"></i>
+                </div>
+                <div>
+                  <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Status Koneksi</span>
+                  <h3 id="status-title" class="text-xl font-extrabold text-slate-900 mt-0.5">Memuat Status...</h3>
+                  <p id="status-description" class="text-xs text-slate-500 mt-1">Sedang menghubungkan ke server gateway lokal.</p>
+                </div>
+              </div>
+              
+              <div id="action-area" class="flex gap-3">
+                <!-- Actions are populated here dynamically -->
+              </div>
+            </div>
+
+            <!-- Connected Number details -->
+            <div id="number-details-card" class="hidden glass-card rounded-2xl p-6 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i> Akun WhatsApp yang Terhubung
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                  <span class="text-2xs text-slate-400 font-bold uppercase tracking-wider block">Nama Profil</span>
+                  <span id="wa-profile-name" class="text-base font-bold text-slate-900 mt-1 block">-</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                  <span class="text-2xs text-slate-400 font-bold uppercase tracking-wider block">Nomor WhatsApp</span>
+                  <span id="wa-phone-number" class="text-base font-bold text-slate-900 mt-1 block">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Statistics Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div class="glass-card rounded-2xl p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center text-orange-600">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="text-2xs text-slate-400 font-bold uppercase tracking-wider block">Antrean Tertunda</span>
+                  <span id="stat-queue" class="text-xl font-extrabold text-slate-900 mt-0.5">0</span>
+                </div>
+              </div>
+
+              <div class="glass-card rounded-2xl p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="text-2xs text-slate-400 font-bold uppercase tracking-wider block">Pesan Sukses</span>
+                  <span id="stat-success" class="text-xl font-extrabold text-slate-900 mt-0.5">0</span>
+                </div>
+              </div>
+
+              <div class="glass-card rounded-2xl p-5 shadow-sm flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
+                  <i data-lucide="x-circle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="text-2xs text-slate-400 font-bold uppercase tracking-wider block">Pesan Gagal</span>
+                  <span id="stat-failed" class="text-xl font-extrabold text-slate-900 mt-0.5">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column right (1 col): QR Scanner code card -->
+          <div>
+            <div id="qr-side-card" class="glass-card rounded-2xl p-6 shadow-sm flex flex-col items-center justify-center h-full min-h-[350px]">
+              <div id="qr-container" class="w-full flex flex-col items-center text-center">
+                <i data-lucide="qr-code" class="w-16 h-16 text-slate-300 mb-4 animate-pulse"></i>
+                <h4 class="text-sm font-bold text-slate-800">Menunggu QR Code</h4>
+                <p class="text-xs text-slate-500 mt-1 max-w-[220px]">Memeriksa server InWhatsApp pada port 5001.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: History -->
+      <section id="content-history" class="tab-content hidden transition-all duration-300">
+        <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+          
+          <!-- Table Toolbar -->
+          <div class="p-6 border-b border-slate-200 bg-white flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Riwayat Pengiriman Pesan</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Daftar transaksi pesan blast / struk digital yang diproses oleh gateway</p>
+            </div>
+
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <div class="relative flex-grow sm:flex-grow-0">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="history-search" oninput="filterHistory()" placeholder="Cari nomor hp..." class="w-full sm:w-64 pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-orange-500 font-semibold">
+              </div>
+              
+              <select id="history-filter" onchange="filterHistory()" class="py-2 px-3 border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-orange-500 font-semibold bg-white">
+                <option value="all">Semua Status</option>
+                <option value="success">Sukses</option>
+                <option value="failed">Gagal</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table Grid -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-400 uppercase tracking-wider text-2xs font-extrabold border-b border-slate-100">
+                  <th class="px-6 py-4">Waktu</th>
+                  <th class="px-6 py-4">Penerima</th>
+                  <th class="px-6 py-4">Pesan</th>
+                  <th class="px-6 py-4">Jenis Struk</th>
+                  <th class="px-6 py-4 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Table items populated here -->
+                <tr>
+                  <td colspan="5" class="text-center py-12 text-slate-400">Memuat data riwayat...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Node logs -->
+      <section id="content-logs" class="tab-content hidden transition-all duration-300 flex flex-col h-[60vh]">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Console Logs Real-time</h3>
+            <p class="text-2xs text-slate-500 mt-0.5">Output log proses node yang berjalan pada server InWhatsApp lokal</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="flex h-2 w-2 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
+            </span>
+            <span class="text-xs font-semibold text-slate-500">Monitoring Active</span>
+          </div>
+        </div>
+
+        <div class="flex-grow bg-[#0F172A] rounded-2xl shadow-xl overflow-hidden p-4 border border-slate-800 flex flex-col">
+          <div id="logs-container" class="flex-grow overflow-y-auto font-mono text-xs text-slate-300 flex flex-col gap-1.5 p-2 custom-scroll">
+            <div class="text-slate-500 italic">Menghubungkan ke logs stream...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Sessions (Superadmin) -->
+      <section id="content-sessions" class="tab-content hidden transition-all duration-300">
+        <!-- Content populated dynamically -->
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-400 font-medium">
+      InWhatsApp Gateway Dashboard • Enterprise Self-hosted Module v1.0.0
+    </footer>
+  </div>
+
+  <script>
+    // Extract sessionId from URL search parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('sessionId') || 'superadmin';
+
+    // Update session label in header
+    document.getElementById('header-session-id').innerText = sessionId;
+
+    let activeTab = 'overview';
+    let rawHistory = [];
+    let refreshInterval = null;
+
+    // Show tab-sessions button only if sessionId is 'superadmin'
+    if (sessionId === 'superadmin') {
+      document.getElementById('tab-sessions').classList.remove('hidden');
+    }
+
+    // Helper for fetch with authentication header and sessionId
+    async function authFetch(url, options = {}) {
+      const token = sessionStorage.getItem('inwhatsapp_token');
+      const urlObj = new URL(url, window.location.origin);
+      urlObj.searchParams.set('sessionId', sessionId);
+      
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      };
+
+      try {
+        const res = await fetch(urlObj.toString(), { ...options, headers });
+        if (res.status === 401) {
+          handleDashboardLogout();
+          throw new Error('Unauthorized session');
+        }
+        return res;
+      } catch (err) {
+        throw err;
+      }
+    }
+
+    // Checking authentication state on page load
+    function checkAuthState() {
+      const token = sessionStorage.getItem('inwhatsapp_token');
+      const loginScreen = document.getElementById('login-screen');
+      const dashboardApp = document.getElementById('dashboard-app');
+
+      if (!token) {
+        loginScreen.classList.remove('hidden');
+        dashboardApp.classList.add('hidden');
+        if (refreshInterval) clearInterval(refreshInterval);
+      } else {
+        loginScreen.classList.add('hidden');
+        dashboardApp.classList.remove('hidden');
+        refreshData();
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = setInterval(refreshData, 3000);
+      }
+      lucide.createIcons();
+    }
+
+    // Handles user dashboard login submit
+    async function handleLogin(e) {
+      e.preventDefault();
+      const password = document.getElementById('login-password').value;
+      const errorBox = document.getElementById('login-error');
+      const loginBtn = document.getElementById('login-btn');
+
+      loginBtn.disabled = true;
+      loginBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Memproses...</span>`;
+      lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        
+        const data = await res.json();
+        if (res.status === 200 && data.token) {
+          sessionStorage.setItem('inwhatsapp_token', data.token);
+          errorBox.classList.add('hidden');
+          checkAuthState();
+        } else {
+          errorBox.classList.remove('hidden');
+          document.getElementById('login-error-text').innerText = data.error || 'Password salah!';
+        }
+      } catch (err) {
+        errorBox.classList.remove('hidden');
+        document.getElementById('login-error-text').innerText = 'Koneksi ke gateway gagal!';
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = `<span>Masuk Ke Panel</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    // Disconnect dashboard local token session
+    function handleDashboardLogout() {
+      sessionStorage.removeItem('inwhatsapp_token');
+      checkAuthState();
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-orange-600', 'text-orange-600');
+        btn.classList.add('border-transparent', 'text-slate-500');
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+        content.classList.remove('block');
+      });
+
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.add('border-orange-600', 'text-orange-600');
+      activeBtn.classList.remove('border-transparent', 'text-slate-500');
+
+      const activeContent = document.getElementById(`content-${tabName}`);
+      activeContent.classList.remove('hidden');
+      activeContent.classList.add('block');
+
+      refreshData();
+    }
+
+    async function refreshData() {
+      // Don't fetch if not logged in
+      if (!sessionStorage.getItem('inwhatsapp_token')) return;
+
+      const icon = document.getElementById('refresh-icon');
+      if (icon) icon.classList.add('animate-spin');
+
+      try {
+        // Fetch specific session status
+        const statusRes = await fetch(`/status?sessionId=${sessionId}`);
+        const status = await statusRes.json();
+        
+        // Update quick indicators
+        updateQuickIndicators(status);
+
+        if (activeTab === 'overview') {
+          await loadOverview(status);
+        } else if (activeTab === 'history') {
+          await loadHistory();
+        } else if (activeTab === 'logs') {
+          await loadLogs();
+        } else if (activeTab === 'sessions') {
+          await loadSessions();
+        }
+      } catch (err) {
+        console.error('Failed to update stats:', err);
+      } finally {
+        if (icon) {
+          setTimeout(() => icon.classList.remove('animate-spin'), 600);
+        }
+      }
+    }
+
+    function updateQuickIndicators(status) {
+      const pill = document.getElementById('connection-pill');
+      const text = document.getElementById('connection-pill-text');
+      const dot = pill.querySelector('span');
+
+      text.innerText = status.status === 'connected' ? 'Terhubung' : status.status === 'connecting' ? 'Menghubungkan' : 'Terputus';
+      
+      pill.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-300 ';
+      if (status.status === 'connected') {
+        pill.classList.add('bg-emerald-100', 'text-emerald-700');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block';
+      } else if (status.status === 'connecting') {
+        pill.classList.add('bg-orange-100', 'text-orange-700');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse inline-block';
+      } else {
+        pill.classList.add('bg-rose-100', 'text-rose-700');
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 inline-block';
+      }
+    }
+
+    async function loadOverview(status) {
+      const iconBox = document.getElementById('status-icon-box');
+      const title = document.getElementById('status-title');
+      const desc = document.getElementById('status-description');
+      const actions = document.getElementById('action-area');
+      const sideCard = document.getElementById('qr-side-card');
+
+      document.getElementById('stat-queue').innerText = status.queue_length || 0;
+
+      if (status.status === 'connected') {
+        iconBox.className = 'w-14 h-14 rounded-2xl flex items-center justify-center text-emerald-600 bg-emerald-50';
+        title.innerText = 'InWhatsApp Terhubung';
+        desc.innerText = `Layanan WhatsApp Gateway siap mengirim struk kasir dan notifikasi untuk sesi ${sessionId}.`;
+        
+        actions.innerHTML = `
+          <button onclick="handleLogout()" class="px-4 py-2 text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Sesi
+          </button>
+        `;
+
+        try {
+          const infoRes = await authFetch('/api/connected-info');
+          const info = await infoRes.json();
+          if (info.connected) {
+            document.getElementById('number-details-card').classList.remove('hidden');
+            document.getElementById('wa-profile-name').innerText = info.user.name;
+            document.getElementById('wa-phone-number').innerText = '+' + info.user.id;
+          }
+        } catch (e) {}
+
+        sideCard.innerHTML = `
+          <div class="text-center p-4">
+            <div class="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 mx-auto mb-4">
+              <i data-lucide="shield-check" class="w-8 h-8"></i>
+            </div>
+            <h4 class="font-extrabold text-slate-800 text-sm">Sesi Aman</h4>
+            <p class="text-xs text-slate-500 mt-1.5 max-w-[200px] mx-auto">Nomor Anda aktif dan terhubung. Tidak diperlukan pemindaian ulang.</p>
+          </div>
+        `;
+      } else {
+        iconBox.className = 'w-14 h-14 rounded-2xl flex items-center justify-center text-rose-600 bg-rose-50';
+        title.innerText = status.status === 'connecting' ? 'Sedang Menghubungkan...' : 'InWhatsApp Terputus';
+        desc.innerText = 'Sesi terputus. Silakan lakukan pemindaian QR Code di panel kanan.';
+        
+        actions.innerHTML = '';
+        document.getElementById('number-details-card').classList.add('hidden');
+
+        if (status.qr_available) {
+          sideCard.innerHTML = `
+            <div class="w-full flex flex-col items-center">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Pindai QR Code Tautan</h4>
+              <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm relative w-[240px] h-[240px] overflow-hidden">
+                <iframe src="/qr?embed=true&sessionId=${sessionId}&t=${Date.now()}" class="w-full h-full border-none overflow-hidden" scrolling="no"></iframe>
+              </div>
+              <p class="text-2xs text-slate-400 text-center mt-3 max-w-[240px]">Perangkat tertaut diperbarui otomatis. Pindai langsung melalui aplikasi WhatsApp di ponsel Anda.</p>
+            </div>
+          `;
+        } else if (status.status === 'connecting') {
+          sideCard.innerHTML = `
+            <div class="text-center">
+              <div class="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center text-orange-600 mx-auto mb-4">
+                <i data-lucide="loader" class="w-6 h-6 animate-spin"></i>
+              </div>
+              <h4 class="font-bold text-slate-800 text-sm">Memulai Sesi</h4>
+              <p class="text-xs text-slate-500 mt-1 max-w-[200px] mx-auto">Harap tunggu beberapa detik saat Baileys menginisialisasi sesi baru...</p>
+            </div>
+          `;
+        } else {
+          sideCard.innerHTML = `
+            <div class="text-center">
+              <i data-lucide="qr-code" class="w-16 h-16 text-slate-200 mx-auto mb-3"></i>
+              <h4 class="font-bold text-slate-700 text-xs">Membuat Kode Tautan...</h4>
+              <p class="text-2xs text-slate-400 mt-1 max-w-[180px] mx-auto">Harap tunggu beberapa saat sampai barcode QR dibuat oleh server gateway.</p>
+            </div>
+          `;
+        }
+      }
+
+      try {
+        const histRes = await authFetch('/api/history');
+        const histData = await histRes.json();
+        const history = histData.history || [];
+        
+        const successCount = history.filter(h => h.status === 'success').length;
+        const failedCount = history.filter(h => h.status === 'failed').length;
+
+        document.getElementById('stat-success').innerText = successCount;
+        document.getElementById('stat-failed').innerText = failedCount;
+      } catch (e) {}
+
+      lucide.createIcons();
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await authFetch('/api/history');
+        const data = await res.json();
+        rawHistory = data.history || [];
+        filterHistory();
+      } catch (err) {
+        console.error('Failed to load history:', err);
+      }
+    }
+
+    function filterHistory() {
+      const searchQuery = document.getElementById('history-search').value.toLowerCase().replace(/\D/g, '');
+      const filterValue = document.getElementById('history-filter').value;
+      const tableBody = document.getElementById('history-table-body');
+
+      let filtered = rawHistory;
+
+      if (searchQuery) {
+        filtered = filtered.filter(item => item.number.includes(searchQuery));
+      }
+
+      if (filterValue !== 'all') {
+        filtered = filtered.filter(item => item.status === filterValue);
+      }
+
+      if (filtered.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="text-center py-12 text-slate-400 font-medium">Tidak ada riwayat pengiriman pesan ditemukan.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tableBody.innerHTML = filtered.map(item => {
+        const date = new Date(item.timestamp).toLocaleString('id-ID');
+        const typeBadge = item.imageUrl 
+          ? `<span class="inline-flex items-center gap-1 text-xs bg-sky-50 text-sky-700 font-semibold px-2.5 py-0.5 rounded-full"><i data-lucide="image" class="w-3.5 h-3.5"></i> Struk Gambar</span>`
+          : `<span class="inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-700 font-semibold px-2.5 py-0.5 rounded-full"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Pesan Teks</span>`;
+        
+        const statusBadge = item.status === 'success'
+          ? `<span class="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">Sukses</span>`
+          : `<span class="inline-flex items-center gap-1 text-xs bg-rose-50 text-rose-700 font-bold px-2.5 py-0.5 rounded-full cursor-help" title="${item.error || 'Terjadi kesalahan'}">Gagal</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-medium text-slate-500 whitespace-nowrap">${date}</td>
+            <td class="px-6 py-4 font-bold text-slate-800 whitespace-nowrap">+${item.number}</td>
+            <td class="px-6 py-4 max-w-xs truncate font-medium text-slate-600" title="${item.message}">${item.message}</td>
+            <td class="px-6 py-4 whitespace-nowrap">${typeBadge}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-center">${statusBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    async function loadLogs() {
+      try {
+        const res = await authFetch('/api/logs');
+        const data = await res.json();
+        const logs = data.logs || [];
+        const logsContainer = document.getElementById('logs-container');
+
+        if (logs.length === 0) {
+          logsContainer.innerHTML = `<div class="text-slate-500 italic">Tidak ada log tercatat.</div>`;
+          return;
+        }
+
+        logsContainer.innerHTML = logs.map(line => {
+          let lineClass = 'text-slate-300';
+          if (line.includes('[ERROR]')) {
+            lineClass = 'text-rose-400 font-semibold';
+          } else if (line.includes('Queue') || line.includes('typing')) {
+            lineClass = 'text-amber-400';
+          } else if (line.includes('opened successfully') || line.includes('connected')) {
+            lineClass = 'text-emerald-400 font-semibold';
+          } else if (line.includes('closed') || line.includes('disconnected')) {
+            lineClass = 'text-rose-400';
+          }
+          return `<div class="${lineClass} leading-5 break-all">${escapeHtml(line)}</div>`;
+        }).join('');
+
+        logsContainer.scrollTop = logsContainer.scrollHeight;
+      } catch (err) {
+        console.error('Failed to load logs:', err);
+      }
+    }
+
+    async function loadSessions() {
+      try {
+        const res = await authFetch('/api/sessions');
+        const data = await res.json();
+        const activeSessions = data.sessions || [];
+        const sessionsContainer = document.getElementById('content-sessions');
+
+        if (activeSessions.length === 0) {
+          sessionsContainer.innerHTML = `
+            <div class="glass-card rounded-2xl p-12 text-center text-slate-400 font-medium">
+              Tidak ada sesi WhatsApp aktif saat ini.
+            </div>
+          `;
+          return;
+        }
+
+        sessionsContainer.innerHTML = `
+          <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-slate-200 bg-white">
+              <h3 class="text-base font-bold text-slate-900">Daftar Sesi WhatsApp Terhubung</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Semua node / sesi toko yang terdaftar dan aktif di sistem gateway</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-400 uppercase tracking-wider text-2xs font-extrabold border-b border-slate-100">
+                    <th class="px-6 py-4">ID Sesi</th>
+                    <th class="px-6 py-4">Nama Perangkat / Sesi</th>
+                    <th class="px-6 py-4">Nomor Terhubung</th>
+                    <th class="px-6 py-4">Jumlah Antrean</th>
+                    <th class="px-6 py-4 text-center">Status Sesi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${activeSessions.map(s => {
+                    const statusBadge = s.status === 'connected'
+                      ? `<span class="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 font-bold px-2.5 py-0.5 rounded-full">Terhubung</span>`
+                      : s.status === 'connecting'
+                      ? `<span class="inline-flex items-center gap-1 text-xs bg-orange-50 text-orange-700 font-bold px-2.5 py-0.5 rounded-full animate-pulse">Menghubungkan</span>`
+                      : `<span class="inline-flex items-center gap-1 text-xs bg-rose-50 text-rose-700 font-bold px-2.5 py-0.5 rounded-full">Terputus</span>`;
+                    return `
+                      <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 font-bold text-slate-700">${s.sessionId}</td>
+                        <td class="px-6 py-4 font-medium text-slate-800">${s.connectedName || '-'}</td>
+                        <td class="px-6 py-4 font-bold text-slate-600">${s.connectedNumber ? '+' + s.connectedNumber : '-'}</td>
+                        <td class="px-6 py-4 font-semibold text-slate-600">${s.queue_length} pesan</td>
+                        <td class="px-6 py-4 text-center">${statusBadge}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        console.error('Failed to load sessions:', err);
+      }
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    async function handleLogout() {
+      if (!confirm('Apakah Anda yakin ingin memutus sesi perangkat WhatsApp Anda? Anda harus memindai kembali kode QR baru.')) {
+        return;
+      }
+      try {
+        const res = await authFetch('/api/logout', { method: 'POST' });
+        const result = await res.json();
+        if (result.success) {
+          alert('Sesi berhasil terputus.');
+          refreshData();
+        } else {
+          alert('Gagal memutuskan sesi: ' + result.error);
+        }
+      } catch (e) {
+        alert('Gagal memutuskan sesi. Pastikan gateway berjalan.');
+      }
+    }
+
+    // Initial load check
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuthState();
+    });
+  </script>
+</body>
+</html>

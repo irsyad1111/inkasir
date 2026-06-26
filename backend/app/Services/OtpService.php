@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Services;
+
+use App\Mail\OtpMail;
+use App\Models\OtpVerification;
+use App\Models\SystemSetting;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+class OtpService
+{
+    private int $expiryMinutes = 5;
+    private int $maxAttempts   = 3;
+
+    /**
+     * Generate a 6-digit OTP code.
+     */
+    private function generateCode(): string
+    {
+        return str_pad(random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Normalize phone number to international format (62xxx).
+     */
+    private function normalizePhone(string $phone): string
+    {
+        $phone = preg_replace('/\D/', '', $phone);
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        } elseif (!str_starts_with($phone, '62')) {
+            $phone = '62' . $phone;
+        }
+        return $phone;
+    }
+
+    /**
+     * Check rate limit: max 3 OTPs per identifier per 15 minutes.
+     */
+    public function isRateLimited(string $identifier, string $channel): bool
+    {
+        $count = OtpVerification::where('identifier', $identifier)
+            ->where('channel', $channel)
+            ->where('created_at', '>=', now()->subMinutes(15))
+            ->count();
+        return $count >= $this->maxAttempts;
+    }
+
+    /**
+     * Invalidate previous unused OTPs for this identifier + channel.
+     */
+    private function invalidatePrevious(string $identifier, string $channel, string $purpose): void
+    {
+        OtpVerification::where('identifier', $identifier)
+            ->where('channel', $channel)
+            ->where('purpose', $purpose)
+            ->where('is_used', false)
+            ->update(['is_used' => true]);
+    }
+
+    /**
+     * Send OTP via selected channel.
+     */
+    public function send(string $identifier, string $channel, string $purpose = 'registration'): array
+    {
+        if ($this->isRateLimited($identifier, $channel)) {
+            return ['success' => false, 'message' => 'Terlalu banyak permintaan OTP. Coba lagi dalam 15 menit.'];
+        }
+
+        $this->invalidatePrevious($identifier, $channel, $purpose);
+        $code = $this->generateCode();
+
+        OtpVerification::create([
+            'identifier' => $identifier,
+            'channel'    => $channel,
+            'code'       => $code,
+            'purpose'    => $purpose,
+            'expires_at' => now()->addMinutes($this->expiryMinutes),
+        ]);
+
+        $appName = SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
+
+        if ($channel === 'email') {
+            return $this->sendEmail($identifier, $code, $appName);
+        } else {
+            return $this->sendWhatsApp($identifier, $code, $appName);
+        }
+    }
+
+    /**
+     * Send OTP via Email using Laravel Mail.
+     */
+    private function sendEmail(string $email, string $code, string $appName): array
+    {
+        try {
+            Mail::to($email)->send(new OtpMail($code, $appName, (string) $this->expiryMinutes));
+            return ['success' => true, 'message' => "Kode OTP telah dikirim ke email {$email}."];
+        } catch (\Exception $e) {
+            Log::error('OTP Email failed: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Gagal mengirim OTP via email. Periksa konfigurasi email.'];
+        }
+    }
+
+    /**
+     * Send OTP via WhatsApp using Fonnte API.
+     * Fonnte is a popular Indonesian WhatsApp gateway.
+     * Set FONNTE_TOKEN in .env to use this.
+     */
+    private function sendWhatsApp(string $phone, string $code, string $appName): array
+    {
+        $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+        $inwhatsappApiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+
+        if (empty($inwhatsappUrl)) {
+            // Fallback: log OTP if no gateway configured (dev mode)
+            Log::info("WA OTP [{$phone}]: {$code}");
+            return [
+                'success' => true,
+                'message' => "Kode OTP telah dikirim ke WhatsApp {$phone}.",
+                '_dev'    => config('app.debug') ? "DEV MODE — OTP: {$code}" : null,
+            ];
+        }
+
+        $normalizedPhone = $this->normalizePhone($phone);
+        
+        $template = SystemSetting::getVal('wa_template_otp', "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._");
+        $message = SystemSetting::parseTemplate($template, [
+            'app_name' => $appName,
+            'otp_code' => $code,
+            'expiry_minutes' => (string) $this->expiryMinutes,
+        ]);
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => $inwhatsappApiKey,
+            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
+                'number'  => $normalizedPhone,
+                'message' => $message,
+            ]);
+
+            if ($response->successful()) {
+                return ['success' => true, 'message' => "Kode OTP telah dikirim ke WhatsApp {$phone}."];
+            }
+
+            Log::warning('InWhatsApp OTP failed: ' . $response->body());
+            return ['success' => false, 'message' => 'Gagal mengirim OTP via WhatsApp. Periksa konfigurasi gateway InWhatsApp.'];
+        } catch (\Exception $e) {
+            Log::error('InWhatsApp OTP exception: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Gagal menghubungi layanan WhatsApp (InWhatsApp).'];
+        }
+    }
+
+    /**
+     * Verify OTP code.
+     */
+    public function verify(string $identifier, string $channel, string $code, string $purpose = 'registration'): array
+    {
+        $otp = OtpVerification::where('identifier', $identifier)
+            ->where('channel', $channel)
+            ->where('purpose', $purpose)
+            ->where('is_used', false)
+            ->latest()
+            ->first();
+
+        if (!$otp) {
+            return ['success' => false, 'message' => 'Kode OTP tidak ditemukan. Silakan minta ulang.'];
+        }
+
+        if ($otp->isExpired()) {
+            return ['success' => false, 'message' => 'Kode OTP sudah kadaluarsa. Silakan minta kode baru.'];
+        }
+
+        if ($otp->code !== $code) {
+            return ['success' => false, 'message' => 'Kode OTP tidak valid. Periksa kembali kode yang dikirimkan.'];
+        }
+
+        $otp->update(['is_used' => true]);
+        return ['success' => true, 'message' => 'OTP berhasil diverifikasi.'];
+    }
+}

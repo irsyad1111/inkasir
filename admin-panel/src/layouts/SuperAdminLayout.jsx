@@ -1,0 +1,305 @@
+import React, { useState, useEffect } from 'react';
+import { Layout, Menu, Typography, Dropdown, Avatar, theme, Button, Drawer, Badge } from 'antd';
+import {
+  DashboardOutlined,
+  ShopOutlined,
+  WalletOutlined,
+  PercentageOutlined,
+  GlobalOutlined,
+  LogoutOutlined,
+  UserOutlined,
+  TeamOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  SettingOutlined,
+  CloseOutlined,
+  SafetyCertificateOutlined,
+  NotificationOutlined,
+  EnvironmentOutlined,
+  CreditCardOutlined,
+  CheckSquareOutlined,
+  ShoppingOutlined,
+  BookOutlined,
+  FileTextOutlined,
+} from '@ant-design/icons';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { useAuthStore, getStorageURL } from '../store/authStore';
+import axios from 'axios';
+
+const { Header, Sider, Content } = Layout;
+const { Title, Text } = Typography;
+
+const MOBILE_BREAKPOINT = 768;
+
+export default function SuperAdminLayout() {
+  const [collapsed, setCollapsed]     = useState(false);
+  const [isMobile, setIsMobile]       = useState(window.innerWidth <= MOBILE_BREAKPOINT);
+  const [drawerOpen, setDrawerOpen]   = useState(false);
+  const { user, logout }              = useAuthStore();
+  const navigate                      = useNavigate();
+  const location                      = useLocation();
+  const { token }                     = theme.useToken();
+
+  const [appName, setAppName] = useState('InKasir Superadmin');
+  const [appLogo, setAppLogo] = useState(null);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const fetchPendingCount = async () => {
+    try {
+      const { data } = await axios.get('/super-admin/subscriptions/pending-count');
+      console.log('Superadmin pending approvals count:', data.total);
+      setPendingCount(data.total || 0);
+    } catch (e) {
+      console.error('Error fetching pending count:', e);
+    }
+  };
+
+  // Detect viewport resize
+  useEffect(() => {
+    const onResize = () => {
+      const mobile = window.innerWidth <= MOBILE_BREAKPOINT;
+      setIsMobile(mobile);
+      if (!mobile) setDrawerOpen(false);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Close drawer on route change (mobile)
+  useEffect(() => {
+    if (isMobile) setDrawerOpen(false);
+  }, [location.pathname, isMobile]);
+
+  const fetchBrandSettings = async () => {
+    try {
+      const { data } = await axios.get('/public/system-settings');
+      if (data.app_name) setAppName(data.app_name);
+      if (data.app_logo) setAppLogo(data.app_logo);
+    } catch (e) {
+      // silent
+    }
+  };
+
+  useEffect(() => {
+    fetchBrandSettings();
+    const handleUpdate = () => fetchBrandSettings();
+    window.addEventListener('app-settings-updated', handleUpdate);
+    return () => window.removeEventListener('app-settings-updated', handleUpdate);
+  }, []);
+
+  useEffect(() => {
+    fetchPendingCount();
+    const handleUpdatePending = () => fetchPendingCount();
+    window.addEventListener('pending-count-updated', handleUpdatePending);
+    const interval = setInterval(fetchPendingCount, 30000); // 30 seconds polling
+    return () => {
+      window.removeEventListener('pending-count-updated', handleUpdatePending);
+      clearInterval(interval);
+    };
+  }, [location.pathname]);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const menuItems = [
+    { key: '/superadmin/dashboard', icon: <DashboardOutlined />, label: 'Dashboard SaaS' },
+    { key: '/superadmin/tenants',   icon: <ShopOutlined />,       label: 'Manajemen Toko' },
+    { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Toko' },
+    { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
+    { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
+    { key: '/superadmin/plans',     icon: <WalletOutlined />,     label: 'Paket Langganan' },
+    { key: '/superadmin/coupons',   icon: <PercentageOutlined />, label: 'Kupon Diskon' },
+    { key: '/superadmin/ppob',      icon: <GlobalOutlined />,     label: 'Master PPOB' },
+    { key: '/superadmin/sales',     icon: <UserOutlined />,       label: 'Kemitraan Sales' },
+    { 
+      key: '/superadmin/approvals', 
+      icon: (
+        <Badge count={pendingCount} size="small" offset={[10, 0]} dot={collapsed}>
+          <SafetyCertificateOutlined />
+        </Badge>
+      ),
+      label: (
+        <span>
+          Persetujuan Pembayaran
+          {!collapsed && pendingCount > 0 && (
+            <Badge 
+              count={pendingCount} 
+              size="small" 
+              style={{ marginLeft: 8, backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }} 
+            />
+          )}
+        </span>
+      )
+    },
+    { key: '/superadmin/api-transactions', icon: <CreditCardOutlined />, label: 'Log Transaksi API' },
+    { key: '/superadmin/app-review', icon: <CheckSquareOutlined />, label: 'Review Kesiapan Aplikasi' },
+    { key: '/superadmin/feature-guide', icon: <BookOutlined />, label: 'Panduan Detail Fitur' },
+    { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
+    { key: '/superadmin/blogs',     icon: <FileTextOutlined />,   label: 'Manajemen Blog' },
+    { key: '/superadmin/settings',  icon: <SettingOutlined />,    label: 'Pengaturan Sistem' },
+  ];
+
+  const userMenu = {
+    items: [
+      {
+        key: 'user-info',
+        label: (
+          <div style={{ padding: '4px 8px', minWidth: 160 }}>
+            <Text strong style={{ display: 'block', fontSize: 14 }}>{user?.name || 'Superadmin'}</Text>
+            <Text type="danger" style={{ fontSize: 12, fontWeight: 600 }}>
+              Superadmin Platform
+            </Text>
+          </div>
+        ),
+        disabled: true,
+      },
+      { type: 'divider' },
+      { key: 'profile', icon: <UserOutlined />, label: 'Profil Saya', onClick: () => navigate('/superadmin/profile') },
+      { type: 'divider' },
+      { key: 'logout', icon: <LogoutOutlined />, label: 'Keluar', danger: true, onClick: handleLogout },
+    ],
+  };
+
+  /* ── Shared sidebar menu content ───────────────────── */
+  const SidebarContent = ({ inDrawer = false }) => (
+    <>
+      <div style={{
+        height: 72,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: (!inDrawer && collapsed) ? 'center' : 'flex-start',
+        padding: (!inDrawer && collapsed) ? '0 8px' : '0 24px',
+        gap: 10,
+        borderBottom: '1px solid #f0f0f0',
+      }}>
+        {appLogo ? (
+          <img src={appLogo} alt="Logo" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+        ) : (
+          (!inDrawer && collapsed)
+            ? <span style={{ fontSize: 18, fontWeight: 900, color: '#FF4D4F' }}>SA</span>
+            : null
+        )}
+        {(inDrawer || !collapsed) && (
+          <Title level={4} style={{ margin: 0, color: '#FF4D4F', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            {appName}
+          </Title>
+        )}
+      </div>
+
+      <Menu
+        mode="inline"
+        selectedKeys={[location.pathname]}
+        onClick={({ key }) => {
+          if (key.startsWith('/')) navigate(key);
+        }}
+        items={menuItems}
+        style={{ borderRight: 0, paddingTop: 8 }}
+      />
+    </>
+  );
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+
+      {/* ── Desktop Sidebar ─────────────────────────────── */}
+      {!isMobile && (
+        <Sider
+          trigger={null}
+          collapsible
+          collapsed={collapsed}
+          theme="light"
+          width={260}
+          collapsedWidth={72}
+          style={{
+            boxShadow: '2px 0 8px 0 rgba(29,35,41,.05)',
+            zIndex: 10,
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+            overflow: 'auto',
+          }}
+        >
+          <SidebarContent />
+        </Sider>
+      )}
+
+      {/* ── Mobile Sidebar Drawer ────────────────────────── */}
+      {isMobile && (
+        <Drawer
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          placement="left"
+          width={260}
+          styles={{
+            header: { display: 'none' },
+            body: { padding: 0 },
+          }}
+          style={{ zIndex: 1000 }}
+        >
+          <SidebarContent inDrawer />
+        </Drawer>
+      )}
+
+      <Layout>
+        {/* ── Header ──────────────────────────────────────── */}
+        <Header
+          style={{
+            padding: '0 16px',
+            background: token.colorBgContainer,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            boxShadow: '0 1px 4px rgba(0,21,41,.08)',
+            zIndex: 9,
+            position: 'sticky',
+            top: 0,
+          }}
+        >
+          <Button
+            type="text"
+            icon={
+              isMobile
+                ? (drawerOpen ? <CloseOutlined /> : <MenuUnfoldOutlined />)
+                : (collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />)
+            }
+            onClick={() =>
+              isMobile ? setDrawerOpen(v => !v) : setCollapsed(v => !v)
+            }
+            style={{ fontSize: '16px', width: 40, height: 40 }}
+          />
+
+          {/* Mobile: center title */}
+          {isMobile && (
+            <Title level={5} style={{ margin: 0, color: '#FF4D4F', fontWeight: 800 }}>
+              {appName}
+            </Title>
+          )}
+
+          {/* User avatar dropdown */}
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <Dropdown menu={userMenu} placement="bottomRight" arrow>
+              <Avatar
+                src={user?.photo ? getStorageURL(user.photo) : undefined}
+                style={{ backgroundColor: '#FF4D4F', cursor: 'pointer', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)' }}
+                icon={!user?.photo ? <UserOutlined /> : undefined}
+              />
+            </Dropdown>
+          </div>
+        </Header>
+
+        {/* ── Page Content ─────────────────────────────────── */}
+        <Content
+          style={{
+            margin: isMobile ? '12px' : '24px',
+            padding: 0,
+            minHeight: 280,
+          }}
+        >
+          <Outlet />
+        </Content>
+      </Layout>
+    </Layout>
+  );
+}

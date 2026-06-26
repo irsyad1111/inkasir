@@ -1,0 +1,354 @@
+<?php
+
+namespace App\Http\Controllers\Api\SuperAdmin;
+
+use App\Http\Controllers\Controller;
+use App\Models\SystemSetting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+class SystemSettingsController extends Controller
+{
+    private function getDefaults(): array
+    {
+        return [
+            'app_name'                       => env('APP_NAME', 'InKasir'),
+            'app_logo'                       => null,
+            'app_version'                    => 'v1.0.0',
+            'superadmin_email'               => 'admin@inkasir.com',
+            'currency_symbol'                => 'Rp',
+            'digiflazz_username'             => env('DIGIFLAZZ_USERNAME', ''),
+            'digiflazz_api_key'              => env('DIGIFLAZZ_API_KEY', ''),
+            'duitku_merchant_code'           => env('DUITKU_MERCHANT_CODE', ''),
+            'duitku_api_key'                 => env('DUITKU_API_KEY', ''),
+            'duitku_sandbox'                 => env('DUITKU_SANDBOX', '1'),
+            'inwhatsapp_url'                 => env('INWHATSAPP_URL', 'http://localhost:5001'),
+            'inwhatsapp_api_key'             => env('INWHATSAPP_API_KEY', 'inwhatsapp_secret'),
+            'inwhatsapp_price_monthly'       => '35000',
+            'inwhatsapp_price_yearly'        => '350000',
+            'inabsen_price_monthly'          => '20000',
+            'inabsen_price_yearly'           => '200000',
+            'inmarketplace_price_monthly'    => '50000',
+            'inmarketplace_price_yearly'     => '500000',
+            'inmarketplace_url'              => env('INMARKETPLACE_URL', 'http://localhost:5002'),
+            'tutorial_fonnte_url'            => 'http://localhost:5001/qr',
+            'tutorial_duitku_url'            => 'https://www.duitku.com',
+            'firebase_credentials'           => env('FIREBASE_CREDENTIALS', ''), // Firebase service account JSON
+            'sales_system_enabled'           => '1',
+            'sales_default_commission_type'  => 'percentage',
+            'sales_default_commission_value' => '10',
+            'help_content'                   => "### BANTUAN & FAQ INKASIR POS\n\nSelamat datang di portal bantuan InKasir POS!\n\n**1. Bagaimana Cara Memulai Penjualan?**\nBuka Menu POS (Kasir), pilih cabang, buka sesi kasir dengan mengisi saldo awal, lalu pilih produk untuk checkout.\n\n**2. Bagaimana Mengintegrasikan Printer Bluetooth?**\nAktifkan Bluetooth di handphone Anda, buka pengaturan printer di aplikasi mobile, dan pasangkan perangkat thermal printer Anda.\n\n**3. Layanan Dukungan Pelanggan (Customer Support):**\nWhatsApp Support: +62 822-1234-5678\nEmail: support@inkasir.com",
+            'privacy_policy_content'         => "### KEBIJAKAN PRIVASI INKASIR POS\n\n*Terakhir Diperbarui: 29 Mei 2026*\n\nKebijakan Privasi ini menjelaskan bagaimana InKasir POS mengumpulkan, menggunakan, dan melindungi informasi pribadi serta data transaksi toko Anda.\n\n**1. Pengumpulan Informasi**\nKami mengumpulkan informasi pendaftaran akun (nama, email, nomor telepon) dan data transaksi internal guna kelancaran pembukuan dan analisis bisnis.\n\n**2. Perlindungan Data**\nSeluruh data transaksi and informasi dienkripsi menggunakan sistem keamanan SSL modern dan tidak akan pernah dibagikan kepada pihak ketiga manapun.\n\n**3. Hak Pengguna**\nAnda memiliki hak penuh untuk mengunduh rekap data, mengubah informasi toko, dan menghapus akun jika sudah tidak berlangganan.",
+            'tips_hari_ini_enabled'          => '1',
+            'tips_hari_ini_text'             => "Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.",
+            'home_popup_enabled'             => '0',
+            'home_popup_image'               => null,
+
+            // Notification Templates Default fallbacks
+            'wa_template_otp' => "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._",
+            'wa_template_billing' => "💳 *Tagihan Langganan {app_name}*\n\nHalo *{owner_name}*,\nTerima kasih telah mendaftarkan toko *{store_name}*!\n\nBerikut adalah rincian tagihan langganan Anda:\n• Paket: *{plan_name}*\n• Siklus: *{billing_cycle}*\n• Total Bayar: *{plan_price}*\n\nSilakan lakukan pembayaran melalui link berikut:\n🔗 {checkout_url}\n\n⏱️ _Harap selesaikan pembayaran agar akun Anda segera aktif._\n\nSalam,\nTim {app_name}",
+            'wa_template_billing_fallback' => "💳 *Tagihan Langganan {app_name}*\n\nHalo *{owner_name}*,\nTerima kasih telah mendaftarkan toko *{store_name}*!\n\nBerikut adalah rincian tagihan langganan Anda:\n• Paket: *{plan_name}*\n• Siklus: *{billing_cycle}*\n• Total Bayar: *{plan_price}*\n\n⚠️ *Pembayaran Otomatis Sedang Gangguan*\nMetode pembayaran instan sedang dalam pemeliharaan. Silakan hubungi Administrator untuk mendapatkan nomor rekening transfer atau aktivasi manual:\n📞 https://wa.me/6285706396393\n\nSalam,\nTim {app_name}",
+            'wa_template_payment_success' => "✅ *Pembayaran Berhasil & Akun Aktif!*\n\nHalo *{owner_name}*,\nTerima kasih! Pembayaran langganan untuk toko *{store_name}* telah berhasil dikonfirmasi dan diverifikasi otomatis oleh sistem.\n\nBerikut rincian akun Anda:\n• Nama Toko: *{store_name}*\n• Paket Aktif: *{plan_name}*\n• Siklus Tagihan: *{billing_cycle}*\n• Status Akun: *AKTIF* 🟢\n\nSilakan masuk ke panel admin Anda melalui tautan di bawah ini untuk mulai bertransaksi:\n🔗 {app_url}\n\nSalam hangat,\nTim {app_name}",
+            'email_subject_otp' => "Kode OTP Pendaftaran {app_name} — {otp_code}",
+            'email_template_otp' => "Halo! Anda baru saja mendaftar di <strong>{app_name}</strong>. Gunakan kode OTP di bawah ini untuk memverifikasi akun Anda.\n\n<div style=\"background: #f8fafc; border: 2px dashed #00c6a2; border-radius: 14px; padding: 28px; text-align: center; margin: 28px 0;\">\n    <div style=\"font-size: 52px; font-weight: 900; letter-spacing: 12px; color: #0f172a; font-family: 'Courier New', monospace;\">{otp_code}</div>\n    <div style=\"font-size: 13px; color: #94a3b8; margin-top: 10px;\">⏱️ Kode berlaku selama <strong>{expiry_minutes} menit</strong></div>\n</div>\n\nMasukkan kode ini di halaman pendaftaran. Jangan berikan kode ini kepada siapapun, termasuk tim support kami.\n\n<div style=\"background: #fff7ed; border-left: 4px solid #fb923c; border-radius: 8px; padding: 14px 18px; font-size: 13px; color: #9a3412; margin-top: 24px;\">\n    ⚠️ Jika Anda tidak mendaftar di {app_name}, abaikan email ini. Tidak ada tindakan lebih lanjut yang diperlukan.\n</div>",
+            'email_subject_payment_success' => "Pembayaran Sukses & Akun Aktif 🎉 — {store_name}",
+            'email_template_payment_success' => "Halo <strong>{store_name}</strong>,\n\nTerima kasih! Pembayaran langganan toko Anda telah disetujui (ACC) dan diverifikasi oleh tim Superadmin kami. Lisensi toko Anda kini telah <strong>aktif sepenuhnya</strong>.\n\n<div style=\"background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; margin: 28px 0;\">\n    <div style=\"font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;\">Ringkasan Berlangganan</div>\n    <div style=\"display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;\">\n        <span style=\"color: #64748b;\">Nama Toko:</span>\n        <span style=\"color: #0f172a; font-weight: 600;\">{store_name}</span>\n    </div>\n    <div style=\"display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;\">\n        <span style=\"color: #64748b;\">Paket Langganan:</span>\n        <span style=\"color: #0f172a; font-weight: 600;\">{plan_name}</span>\n    </div>\n    <div style=\"display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;\">\n        <span style=\"color: #64748b;\">Siklus Tagihan:</span>\n        <span style=\"color: #0f172a; font-weight: 600;\">{billing_cycle}</span>\n    </div>\n    <div style=\"display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px;\">\n        <span style=\"color: #64748b;\">Jumlah Pembayaran:</span>\n        <span style=\"color: #0f172a; font-weight: 600;\">{amount}</span>\n    </div>\n    <div style=\"display: flex; justify-content: space-between; margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 12px; font-size: 14px;\">\n        <span style=\"color: #64748b;\">Berlaku Hingga:</span>\n        <span style=\"color: #ef4444; font-weight: 600;\">{end_date}</span>\n    </div>\n</div>\n\nSilakan masuk ke panel admin utama atau aplikasi mobile untuk mulai menikmati seluruh fitur langganan premium Anda.\n\n<div style=\"text-align: center; margin: 36px 0 20px;\">\n    <a href=\"{app_url}\" target=\"_blank\" style=\"display: inline-block; background-color: #FF4F18; color: #ffffff !important; font-weight: 700; font-size: 14px; text-decoration: none; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 14px rgba(255, 79, 24, 0.3);\">Masuk ke Dashboard Admin</a>\n</div>",
+
+            // Subscription Expiry Reminder Settings
+            'subscription_reminder_days'           => '7,3,1',
+            'wa_template_subscription_reminder'    => "⚠️ *[PERINGATAN: MASA AKTIF LANGGANAN HAMPIR HABIS]* ⚠️\n\nHalo Kak *{owner_name}*,\nMasa aktif langganan paket *{plan_name}* untuk toko *{store_name}* akan segera habis dalam *{days_remaining} hari lagi* (jatuh tempo pada tanggal {expiry_date}).\n\nSilakan lakukan perpanjangan langganan melalui dashboard admin Anda agar operasional kasir toko tidak terganggu:\n🔗 {app_url}\n\nTerima kasih atas kepercayaan Anda menggunakan {app_name}!\n\nSalam,\nTim {app_name}",
+            'email_subject_subscription_reminder'  => "Masa Aktif Langganan Toko {store_name} Sisa {days_remaining} Hari ⚠️",
+            'email_template_subscription_reminder' => "Halo <strong>{owner_name}</strong>,<br><br>\n\nKami ingin menginformasikan bahwa masa aktif langganan paket <strong>{plan_name}</strong> untuk toko <strong>{store_name}</strong> akan segera berakhir dalam <strong>{days_remaining} hari lagi</strong> (jatuh tempo pada tanggal <strong>{expiry_date}</strong>).<br><br>\n\nHarap segera lakukan perpanjangan langganan sebelum tanggal jatuh tempo agar layanan kasir, laporan penjualan, dan sinkronisasi data tetap berjalan normal.<br><br>\n\n<div style=\"text-align: center; margin: 30px 0;\">\n    <a href=\"{app_url}\" target=\"_blank\" style=\"display: inline-block; background-color: #FF4F18; color: #ffffff !important; font-weight: 700; font-size: 14px; text-decoration: none; padding: 14px 32px; border-radius: 12px; box-shadow: 0 4px 14px rgba(255, 79, 24, 0.3);\">Perpanjang Langganan Sekarang</a>\n</div>\n\nTerima kasih atas kerja sama dan kepercayaan Anda menggunakan {app_name}.<br><br>\n\nSalam hangat,<br>\n<strong>Tim {app_name}</strong>",
+        ];
+    }
+
+    /**
+     * GET /api/super-admin/system-settings
+     */
+    public function index()
+    {
+        $defaults = $this->getDefaults();
+        $settings = [];
+
+        foreach ($defaults as $key => $defaultVal) {
+            $dbVal = SystemSetting::getVal($key);
+            if ($key === 'app_logo' && $dbVal) {
+                $settings[$key] = Storage::disk('public')->url($dbVal);
+            } elseif ($key === 'home_popup_image' && $dbVal) {
+                $settings[$key] = Storage::disk('public')->url($dbVal);
+            } else {
+                $settings[$key] = $dbVal !== null ? $dbVal : $defaultVal;
+            }
+        }
+
+        return response()->json($settings);
+    }
+
+    /**
+     * PUT /api/super-admin/system-settings
+     */
+    public function update(Request $request)
+    {
+        $data = $request->validate([
+            'app_name'                       => 'required|string|max:100',
+            'app_version'                    => 'nullable|string|max:50',
+            'superadmin_email'               => 'nullable|email|max:100',
+            'currency_symbol'                => 'nullable|string|max:10',
+            'digiflazz_username'             => 'nullable|string|max:100',
+            'digiflazz_api_key'              => 'nullable|string|max:200',
+            'duitku_merchant_code'           => 'nullable|string|max:100',
+            'duitku_api_key'                 => 'nullable|string|max:200',
+            'duitku_sandbox'                 => 'nullable|string|in:0,1',
+            'firebase_credentials'           => 'nullable|string',
+            'sales_system_enabled'           => 'nullable|string|in:0,1',
+            'sales_default_commission_type'  => 'nullable|string|in:percentage,fixed,flat',
+            'sales_default_commission_value' => 'nullable|numeric|min:0',
+            'help_content'                   => 'nullable|string',
+            'privacy_policy_content'         => 'nullable|string',
+            'tips_hari_ini_enabled'          => 'nullable|string|in:0,1',
+            'tips_hari_ini_text'             => 'nullable|string',
+            'home_popup_enabled'             => 'nullable|string|in:0,1',
+            'inwhatsapp_url'                 => 'nullable|string|max:255',
+            'inwhatsapp_api_key'             => 'nullable|string|max:255',
+            'inwhatsapp_price_monthly'       => 'nullable|numeric|min:0',
+            'inwhatsapp_price_yearly'        => 'nullable|numeric|min:0',
+            'inabsen_price_monthly'          => 'nullable|numeric|min:0',
+            'inabsen_price_yearly'           => 'nullable|numeric|min:0',
+            'inmarketplace_price_monthly'    => 'nullable|numeric|min:0',
+            'inmarketplace_price_yearly'     => 'nullable|numeric|min:0',
+            'inmarketplace_url'              => 'nullable|string|max:255',
+            'tutorial_fonnte_url'            => 'nullable|string|max:255', // Changed to string to allow localhost / non-standard protocols
+            'tutorial_duitku_url'            => 'nullable|url|max:255',
+            
+            // Notification Template Validations
+            'wa_template_otp'                 => 'nullable|string',
+            'wa_template_billing'             => 'nullable|string',
+            'wa_template_billing_fallback'    => 'nullable|string',
+            'wa_template_payment_success'     => 'nullable|string',
+            'email_subject_otp'               => 'nullable|string|max:200',
+            'email_template_otp'              => 'nullable|string',
+            'email_subject_payment_success'   => 'nullable|string|max:200',
+            'email_template_payment_success'  => 'nullable|string',
+
+            // Subscription Reminder validations
+            'subscription_reminder_days'           => 'nullable|string|max:100',
+            'wa_template_subscription_reminder'    => 'nullable|string',
+            'email_subject_subscription_reminder'  => 'nullable|string|max:200',
+            'email_template_subscription_reminder' => 'nullable|string',
+        ]);
+
+        foreach ($data as $key => $val) {
+            SystemSetting::setVal($key, $val);
+        }
+
+        return response()->json(['message' => 'Pengaturan sistem berhasil disimpan.']);
+    }
+
+    /**
+     * POST /api/super-admin/system-settings/logo
+     */
+    public function uploadLogo(Request $request)
+    {
+        $request->validate([
+            'logo' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048',
+        ]);
+
+        $oldLogo = SystemSetting::getVal('app_logo');
+        if ($oldLogo && Storage::disk('public')->exists($oldLogo)) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        $path = $request->file('logo')->store('system', 'public');
+        SystemSetting::setVal('app_logo', $path);
+
+        return response()->json([
+            'message' => 'Logo aplikasi berhasil diupload.',
+            'app_logo' => Storage::disk('public')->url($path),
+        ]);
+    }
+
+    /**
+     * POST /api/super-admin/system-settings/test-duitku
+     * Test Duitku credentials by delegating to DuitkuService (correct endpoint + signature).
+     */
+    public function testDuitku()
+    {
+        $merchantCode = SystemSetting::getVal('duitku_merchant_code') ?? env('DUITKU_MERCHANT_CODE', '');
+        $apiKey       = SystemSetting::getVal('duitku_api_key') ?? env('DUITKU_API_KEY', '');
+        $sandboxVal   = SystemSetting::getVal('duitku_sandbox') ?? env('DUITKU_SANDBOX', '1');
+        $sandbox      = ($sandboxVal === '1' || $sandboxVal === 1 || $sandboxVal === true || $sandboxVal === 'true');
+
+        if (empty(trim((string)$merchantCode)) || empty(trim((string)$apiKey))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Merchant Code atau API Key Duitku belum diisi di pengaturan.',
+            ], 422);
+        }
+
+        $settings = [
+            'duitku_merchant_code' => trim((string)$merchantCode),
+            'duitku_api_key'       => trim((string)$apiKey),
+            'duitku_sandbox'       => $sandboxVal,
+        ];
+
+        $mode = $sandbox ? 'sandbox' : 'production';
+        $url  = $sandbox
+            ? 'https://sandbox.duitku.com/webapi/api/merchant/v2/inquiry'
+            : 'https://passport.duitku.com/webapi/api/merchant/v2/inquiry';
+
+        try {
+            $duitku = app(\App\Services\DuitkuService::class);
+            $result = $duitku->createInvoice([
+                'merchantOrderId' => 'TEST-CONN-' . time(),
+                'paymentAmount'   => 10000,
+                'productDetails'  => 'Uji Koneksi Duitku',
+                'email'           => 'test@connection.check',
+                'phoneNumber'     => '08000000000',
+                'paymentMethod'   => 'BC', // Required by v2/inquiry; BC = BCA VA (lightest test)
+                'callbackUrl'     => url('/api/payment/duitku/callback'),
+                'returnUrl'       => rtrim(config('app.url', 'http://localhost'), '/') . '/return',
+                'expiryPeriod'    => 60,
+            ], $settings);
+
+            return response()->json([
+                'success'  => true,
+                'message'  => 'Koneksi Duitku berhasil! Kredensial valid.',
+                'mode'     => $mode,
+                'endpoint' => $url,
+            ]);
+        } catch (\RuntimeException $e) {
+            $msg    = $e->getMessage();
+            $status = null;
+            if (preg_match('/HTTP (\d{3})/', $msg, $m)) {
+                $status = (int)$m[1];
+            }
+            return response()->json([
+                'success'  => false,
+                'message'  => $msg,
+                'mode'     => $mode,
+                'endpoint' => $url,
+                'hint'     => $status === 401
+                    ? "Pastikan Merchant Code dan API Key sesuai mode {$mode} di dashboard Duitku Anda."
+                    : null,
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal terhubung ke Duitku: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /api/super-admin/system-settings/popup-image
+     */
+    public function uploadPopupImage(Request $request)
+    {
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:2048',
+        ]);
+
+        $oldImage = SystemSetting::getVal('home_popup_image');
+        if ($oldImage && Storage::disk('public')->exists($oldImage)) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        $path = $request->file('image')->store('system', 'public');
+        SystemSetting::setVal('home_popup_image', $path);
+
+        return response()->json([
+            'message' => 'Gambar popup berhasil diupload.',
+            'home_popup_image' => Storage::disk('public')->url($path),
+        ]);
+    }
+
+    /**
+     * GET /api/public/system-settings
+     * Public endpoint to load app brand name and logo on login/landing page.
+     */
+    public function getPublicSettings()
+    {
+        $appName = SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
+        $appLogo = SystemSetting::getVal('app_logo');
+        $help = SystemSetting::getVal('help_content') ?? $this->getDefaults()['help_content'];
+        $privacy = SystemSetting::getVal('privacy_policy_content') ?? $this->getDefaults()['privacy_policy_content'];
+        $appVersion = SystemSetting::getVal('app_version') ?? $this->getDefaults()['app_version'];
+
+        $tipsEnabled = SystemSetting::getVal('tips_hari_ini_enabled') ?? '1';
+        $tipsText = SystemSetting::getVal('tips_hari_ini_text') ?? "Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.";
+        $popupEnabled = SystemSetting::getVal('home_popup_enabled') ?? '0';
+        $popupImage = SystemSetting::getVal('home_popup_image');
+
+        return response()->json([
+            'app_name'               => $appName,
+            'app_logo'               => $appLogo ? Storage::disk('public')->url($appLogo) : null,
+            'app_version'            => $appVersion,
+            'currency_symbol'        => SystemSetting::getVal('currency_symbol') ?? 'Rp',
+            'help_content'           => $help,
+            'privacy_policy_content' => $privacy,
+            
+            // New mobile config keys
+            'tips_hari_ini_enabled'  => $tipsEnabled,
+            'tips_hari_ini_text'     => $tipsText,
+            'home_popup_enabled'     => $popupEnabled,
+            'home_popup_image'       => $popupImage ? Storage::disk('public')->url($popupImage) : null,
+            'inwhatsapp_url'         => SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001'),
+            'inmarketplace_url'      => SystemSetting::getVal('inmarketplace_url') ?? env('INMARKETPLACE_URL', 'http://localhost:5002'),
+            'tutorial_fonnte_url'    => SystemSetting::getVal('tutorial_fonnte_url') ?? 'http://localhost:5001/qr',
+            'tutorial_duitku_url'    => SystemSetting::getVal('tutorial_duitku_url') ?? 'https://www.duitku.com',
+        ]);
+    }
+
+    public function checkInwhatsappStatus()
+    {
+        $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+        
+        try {
+            $response = \Illuminate\Support\Facades\Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
+                'sessionId' => 'superadmin',
+            ]);
+
+            if ($response->successful()) {
+                $resData = $response->json();
+                $status = $resData['status'] ?? 'disconnected';
+                return response()->json([
+                    'status' => $status,
+                    'server_active' => true,
+                    'queue_length' => $resData['queue_length'] ?? 0,
+                    'qr_available' => $resData['qr_available'] ?? false,
+                    'message' => $status === 'connected' ? 'Terhubung dengan InWhatsApp Sistem.' : 'InWhatsApp Sistem belum terhubung.'
+                ]);
+            }
+
+            return response()->json([
+                'status' => 'disconnected',
+                'server_active' => false,
+                'message' => 'Gagal menghubungi server InWhatsApp.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'disconnected',
+                'server_active' => false,
+                'message' => 'Error: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function logoutInwhatsapp()
+    {
+        $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+        $inwhatsappApiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+
+        try {
+            $url = rtrim($inwhatsappUrl, '/') . '/api/logout?apiKey=' . urlencode($inwhatsappApiKey) . '&sessionId=superadmin';
+            $response = \Illuminate\Support\Facades\Http::post($url);
+
+            if ($response->successful()) {
+                return response()->json(['message' => 'Berhasil logout sesi WhatsApp Sistem.']);
+            }
+            return response()->json(['message' => 'Gagal logout sesi WhatsApp Sistem: ' . $response->body()], 422);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+}

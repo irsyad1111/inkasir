@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "279143680563",
+    "project_id": "inkasir-b1592",
+    "storage_bucket": "inkasir-b1592.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:279143680563:android:47d4a06a883c175c233146",
+        "android_client_info": {
+          "package_name": "com.inkasir"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUiBi8tzRXFqziG-u8OidS2GRSK3YMlUo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

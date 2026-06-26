@@ -1,0 +1,300 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #f5f7fa;
+  color: #1f1f1f;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ─── Custom Scrollbar ─────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+
+/* ─── Ant Design Sider trigger ─────────────────── */
+.ant-layout-sider-trigger {
+  background: #ffffff !important;
+  color: #1f1f1f !important;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* ════════════════════════════════════════════════
+   GLOBAL MOBILE OVERRIDES  (≤ 768px)
+   ════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+
+  /* ── Layout content ── */
+  .ant-layout-content {
+    margin: 10px !important;
+  }
+  .ant-layout-header {
+    padding: 0 12px !important;
+  }
+
+  /* ── Cards ── */
+  .ant-card-body {
+    padding: 14px !important;
+  }
+  .ant-card-head {
+    padding: 0 14px !important;
+  }
+  .ant-card-head-title {
+    font-size: 15px !important;
+  }
+
+  /* ── ALL TABLES: horizontal scroll ──
+     This is the key fix for the screenshot issue */
+  .ant-table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+  .ant-table {
+    min-width: 600px; /* prevent collapsing below readable width */
+  }
+  /* Smaller font in table cells */
+  .ant-table-cell {
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+  .ant-table-thead > tr > th {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  /* ── Pagination ── */
+  .ant-pagination {
+    justify-content: center !important;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ant-pagination-options {
+    display: none !important; /* hide page-size selector on mobile */
+  }
+
+  /* ── Modals: full-screen on mobile ── */
+  .ant-modal {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px auto !important;
+    padding-bottom: 0 !important;
+    top: 8px !important;
+  }
+  .ant-modal-content {
+    border-radius: 16px !important;
+  }
+  .ant-modal-body {
+    padding: 16px !important;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  /* ── Form inside Modal: single column ── */
+  .ant-modal .ant-row .ant-col {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+  }
+  .ant-form-item {
+    margin-bottom: 12px !important;
+  }
+
+  /* ── Tabs ── */
+  .ant-tabs-nav {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ant-tabs-tab {
+    white-space: nowrap;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+  }
+
+  /* ── Input.Search full width ── */
+  .ant-input-search {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .ant-input-search .ant-input-wrapper {
+    width: 100% !important;
+  }
+
+  /* ── Statistics cards ── */
+  .ant-statistic-title { font-size: 12px !important; }
+  .ant-statistic-content-value { font-size: 20px !important; }
+
+  /* ── Descriptions ── */
+  .ant-descriptions-item-label,
+  .ant-descriptions-item-content {
+    font-size: 12px !important;
+  }
+
+  /* ── Buttons: comfortable touch target ── */
+  .ant-btn {
+    height: auto !important;
+    min-height: 34px;
+  }
+
+  /* ── Select ── */
+  .ant-select {
+    width: 100% !important;
+  }
+
+  /* ── Space wrapping ── */
+  .ant-space {
+    flex-wrap: wrap !important;
+  }
+
+  /* ── Filter row: hide fixed span columns ── */
+  .filter-row-col {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   TABLET  (769px – 1024px)
+   ════════════════════════════════════════════════ */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .ant-layout-content {
+    margin: 16px !important;
+  }
+  .ant-table-wrapper {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* 2-column modals on tablet */
+  .ant-modal .ant-row .ant-col[class*="ant-col-12"] {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   PAGE TOOLBAR  (shared pattern)
+   Stack vertically on mobile
+   ════════════════════════════════════════════════ */
+.page-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.page-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.page-toolbar-right {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .page-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .page-toolbar-left {
+    width: 100%;
+  }
+  .page-toolbar-right {
+    width: 100%;
+  }
+  .page-toolbar-right .ant-btn {
+    flex: 1;
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   POS CASHIER  layout
+   ════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .pos-layout {
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  .pos-product-panel {
+    height: 55vh;
+    overflow-y: auto;
+  }
+  .pos-cart-panel {
+    width: 100% !important;
+    height: 45vh;
+    overflow-y: auto;
+    border-left: none !important;
+    border-top: 1px solid #f0f0f0;
+  }
+  .pos-product-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   LOGIN page
+   ════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .login-left-panel { display: none !important; }
+  .login-right-panel {
+    flex: unset !important;
+    width: 100% !important;
+    padding: 24px 20px !important;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   SUPERADMIN DASHBOARD charts / stats
+   ════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .sa-stats-row .ant-col {
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+}
+
+/* ════════════════════════════════════════════════
+   UTILITY HELPERS
+   ════════════════════════════════════════════════ */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Scrollable table wrapper class for explicit use */
+.table-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  width: 100%;
+}
+
+/* Mobile-only hide */
+@media (max-width: 768px) {
+  .hidden-mobile { display: none !important; }
+}
+/* Desktop-only hide */
+@media (min-width: 769px) {
+  .hidden-desktop { display: none !important; }
+}

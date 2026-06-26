@@ -1,0 +1,270 @@
+import React, { useEffect } from 'react';
+import { Slot, useRouter, useSegments } from 'expo-router';
+import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
+import { useAuthStore } from '../store/authStore';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, View, Platform, Image, Text, StyleSheet } from 'react-native';
+import api from '../services/api';
+import Constants from 'expo-constants';
+import CustomAlert from '../components/CustomAlert';
+import * as Location from 'expo-location';
+
+const isExpoGo = Constants.appOwnership === 'expo';
+
+let Notifications: any = null;
+let Device: any = null;
+
+if (!isExpoGo) {
+  try {
+    Notifications = require('expo-notifications');
+    Device = require('expo-device');
+  } catch (e) {
+    console.warn('Failed to load expo-notifications or expo-device', e);
+  }
+}
+
+// Configure notification behavior for foreground notifications
+if (Notifications) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    } as any),
+  });
+}
+
+// Suppress "Unable to activate keep awake" warning/error on emulators
+if (__DEV__) {
+  const originalError = console.error;
+  console.error = (...args) => {
+    const msg = args[0];
+    if (msg && (
+      (typeof msg === 'string' && msg.includes('keep awake')) ||
+      (msg instanceof Error && msg.message.includes('keep awake')) ||
+      (msg.message && typeof msg.message === 'string' && msg.message.includes('keep awake'))
+    )) {
+      return;
+    }
+    originalError(...args);
+  };
+}
+
+const customTheme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: '#FF750F',
+    secondary: '#2A2E3D',
+    background: '#F8FAFC',
+    surface: '#ffffff',
+    error: '#b00020',
+  },
+};
+
+const KASIR_ROLES = ['kasir', 'cashier', 'employee'];
+
+async function registerForPushNotificationsAsync() {
+  if (isExpoGo || !Notifications || !Device) {
+    console.log('FCM Push notifications bypass on Expo Go.');
+    return null;
+  }
+
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'default',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#FF231F7C',
+    });
+  }
+
+  if (Device.isDevice) {
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
+    if (finalStatus !== 'granted') {
+      console.log('Failed to get notification permission for FCM!');
+      return null;
+    }
+    try {
+      const tokenData = await Notifications.getDevicePushTokenAsync();
+      return tokenData.data;
+    } catch (e) {
+      console.warn('Failed to get FCM native token. Ensure google-services.json / GoogleService-Info.plist is configured correctly:', e);
+      return null;
+    }
+  } else {
+    console.log('Must use physical device for Push Notifications');
+    return null;
+  }
+}
+
+export default function RootLayout() {
+  const { token, user, loading, loadPersistedAuth } = useAuthStore();
+  const segments = useSegments();
+  const router = useRouter();
+
+  // Load auth state once at app startup
+  useEffect(() => {
+    loadPersistedAuth();
+  }, []);
+
+  // Register FCM push token when user is logged in
+  useEffect(() => {
+    if (token && user) {
+      registerForPushNotificationsAsync().then(deviceToken => {
+        if (deviceToken) {
+          api.post('/user/fcm-token', { fcm_token: deviceToken })
+            .then(() => console.log('FCM Token registered successfully on backend.'))
+            .catch(err => console.log('Error registering FCM token:', err));
+        }
+      });
+    }
+  }, [token, user]);
+
+  // Request foreground location permissions and post coordinates to backend when user is logged in
+  useEffect(() => {
+    if (token && user) {
+      const requestLocationAndUpload = async () => {
+        try {
+          const { status } = await Location.requestForegroundPermissionsAsync();
+          if (status !== 'granted') {
+            console.log('Permission to access location was denied');
+            return;
+          }
+
+          const location = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          });
+
+          if (location && location.coords) {
+            const { latitude, longitude } = location.coords;
+            await api.post('/tenant/location', { latitude, longitude });
+            console.log('Tenant location updated successfully:', latitude, longitude);
+          }
+        } catch (error) {
+          console.warn('Error fetching or uploading location:', error);
+        }
+      };
+
+      requestLocationAndUpload();
+    }
+  }, [token, user]);
+
+  // Setup foreground notification and tapped listeners
+  useEffect(() => {
+    if (isExpoGo || !Notifications) return;
+
+    const notificationListener = Notifications.addNotificationReceivedListener((notification: any) => {
+      console.log('FCM notification received:', notification);
+    });
+
+    const responseListener = Notifications.addNotificationResponseReceivedListener((response: any) => {
+      console.log('FCM notification clicked:', response);
+    });
+
+    return () => {
+      notificationListener.remove();
+      responseListener.remove();
+    };
+  }, []);
+
+  // Handle protected page redirects with role-based routing
+  useEffect(() => {
+    if (loading) return;
+
+    const isAuthPage = segments[0] === 'login' || segments[0] === 'register';
+    const isProtectedPage = !isAuthPage;
+
+    if (!token && isProtectedPage) {
+      // Not logged in trying to access a protected page → go to login
+      router.replace('/login');
+    } else if (token && user) {
+      const isAdmin = user.role?.toLowerCase() === 'admin' || (Array.isArray(user.roles) && user.roles.includes('admin'));
+      const isKasir = !isAdmin && (KASIR_ROLES.includes(user.role?.toLowerCase() ?? '') || !!user.branch_id);
+      const hasDashboardAccess = user.permissions && Array.isArray(user.permissions) && user.permissions.some((p: any) => p !== 'pos_access');
+
+      if (isAuthPage) {
+        if (isKasir && !hasDashboardAccess) {
+          router.replace('/(pos)/register-check');
+        } else {
+          router.replace('/(tabs)');
+        }
+      } else if (isKasir && !hasDashboardAccess && segments[0] !== '(pos)') {
+        // Kasir user should always be in POS group
+        router.replace('/(pos)/register-check');
+      }
+    }
+  }, [token, user, loading, segments]);
+
+  if (loading) {
+    return (
+      <View style={styles.splashContainer}>
+        <StatusBar style="dark" />
+        <View style={styles.splashContent}>
+          <Image
+            source={require('../../assets/images/logo.png')}
+            style={styles.splashLogo}
+          />
+          <ActivityIndicator size="large" color="#FF750F" style={styles.splashLoader} />
+        </View>
+        <View style={styles.splashFooter}>
+          <Text style={styles.splashTagline}>KASIR PINTAR UNTUK BISNIS ANDA</Text>
+          <Text style={styles.splashCopyright}>InKasir © 2026. All rights reserved.</Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <PaperProvider theme={customTheme}>
+      <StatusBar style="auto" />
+      <Slot />
+      <CustomAlert />
+    </PaperProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  splashContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splashLogo: {
+    width: 160,
+    height: 160,
+    resizeMode: 'contain',
+    marginBottom: 24,
+  },
+  splashLoader: {
+    marginTop: 8,
+  },
+  splashFooter: {
+    position: 'absolute',
+    bottom: 40,
+    alignItems: 'center',
+  },
+  splashTagline: {
+    color: '#FF750F',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+  },
+  splashCopyright: {
+    color: '#94A3B8',
+    fontSize: 10,
+    fontWeight: '500',
+  },
+});

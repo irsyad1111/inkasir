@@ -1,0 +1,504 @@
+import React, { useState, useEffect } from 'react';
+import { Table, Button, Input, Space, Tag, Modal, Form, Select, Row, Col, Drawer, Divider, message, Card, Radio } from 'antd';
+import { PlusOutlined, EditOutlined, SearchOutlined, EyeOutlined, CreditCardOutlined, StopOutlined, CheckCircleOutlined, KeyOutlined, LoginOutlined } from '@ant-design/icons';
+import axios from 'axios';
+import dayjs from 'dayjs';
+import { useAuthStore } from '../../store/authStore';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+
+const { Option } = Select;
+
+export default function TenantManagement() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openTenantId = searchParams.get('open_tenant_id');
+  const [tenants, setTenants] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchText, setSearchText] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+
+  // Modals / Drawer states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBillModalOpen, setIsBillModalOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [selectedTenant, setSelectedTenant] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const [subscriptionHistory, setSubscriptionHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // Tab & Product states inside Drawer
+  const [drawerTab, setDrawerTab] = useState('license'); // 'license' or 'products'
+  const [tenantProducts, setTenantProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [productsTotal, setProductsTotal] = useState(0);
+  const [productsPage, setProductsPage] = useState(1);
+  const [productsSearch, setProductsSearch] = useState('');
+
+  const [form] = Form.useForm();
+  const [billForm] = Form.useForm();
+  const [resetForm] = Form.useForm();
+
+  const fetchTenants = async (page = 1, search = '', status = '') => {
+    setLoading(true);
+    try {
+      const { data } = await axios.get('/super-admin/tenants', {
+        params: { page, search, status, per_page: 15 }
+      });
+      setTenants(data.data);
+      setTotal(data.total);
+      setCurrentPage(data.current_page);
+    } catch (error) {
+      message.error('Gagal mengambil data tenant');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchPlans = async () => {
+    try {
+      const { data } = await axios.get('/super-admin/subscriptions/plans');
+      setPlans(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchTenantProducts = async (tenantId, page = 1, search = '') => {
+    if (!tenantId) return;
+    setProductsLoading(true);
+    try {
+      const { data } = await axios.get(`/super-admin/tenants/${tenantId}/products`, {
+        params: { page, search }
+      });
+      setTenantProducts(data.data || []);
+      setProductsTotal(data.total || 0);
+      setProductsPage(data.current_page || 1);
+    } catch (error) {
+      message.error('Gagal mengambil daftar produk toko');
+    } finally {
+      setProductsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTenants();
+    fetchPlans();
+  }, []);
+
+  useEffect(() => {
+    if (selectedTenant && drawerTab === 'products') {
+      fetchTenantProducts(selectedTenant.id, productsPage, productsSearch);
+    }
+  }, [selectedTenant, drawerTab, productsPage]);
+
+  const handleSearch = (value) => {
+    setSearchText(value);
+    fetchTenants(1, value, statusFilter);
+  };
+
+  const handleStatusFilterChange = (value) => {
+    setStatusFilter(value);
+    fetchTenants(1, searchText, value);
+  };
+
+  // Add / Edit Tenant
+  const handleOpenModal = (tenant = null) => {
+    setSelectedTenant(tenant);
+    if (tenant) {
+      form.setFieldsValue({
+        name: tenant.name,
+        email: tenant.email,
+        phone: tenant.phone,
+        address: tenant.address,
+        status: tenant.status,
+      });
+    } else {
+      form.resetFields();
+    }
+    setIsModalOpen(true);
+  };
+
+  const handleSave = async (values) => {
+    try {
+      if (selectedTenant) {
+        // Edit Tenant
+        await axios.put(`/super-admin/tenants/${selectedTenant.id}`, values);
+        message.success('Tenant berhasil diperbarui');
+      } else {
+        // Register Tenant Baru
+        await axios.post('/super-admin/tenants', values);
+        message.success('Tenant baru berhasil didaftarkan');
+      }
+      setIsModalOpen(false);
+      fetchTenants(currentPage, searchText, statusFilter);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal menyimpan data');
+    }
+  };
+
+  // Suspend / Activate directly
+  const handleToggleStatus = async (tenant) => {
+    const newStatus = tenant.status === 'suspended' ? 'active' : 'suspended';
+    try {
+      await axios.put(`/super-admin/tenants/${tenant.id}`, { status: newStatus });
+      message.success(`Tenant ${tenant.name} berhasil ${newStatus === 'active' ? 'diaktifkan' : 'ditangguhkan'}`);
+      fetchTenants(currentPage, searchText, statusFilter);
+    } catch (error) {
+      message.error('Gagal memperbarui status');
+    }
+  };
+
+  useEffect(() => {
+    if (openTenantId) {
+      navigate(`/superadmin/tenants/${openTenantId}`, { replace: true });
+    }
+  }, [openTenantId]);
+
+  // Create Bill
+  const handleOpenBillModal = (tenant) => {
+    setSelectedTenant(tenant);
+    billForm.resetFields();
+    setIsBillModalOpen(true);
+  };
+
+  const handleCreateBill = async (values) => {
+    try {
+      const { data } = await axios.post(`/super-admin/subscriptions/tenant/${selectedTenant.id}/payment-link`, values);
+      const payData = data.payment;
+      
+      Modal.success({
+        title: 'Billing Link Berhasil Dibuat',
+        width: 600,
+        content: (
+          <div style={{ marginTop: 16 }}>
+            <p><strong>Merchant Ref:</strong> {data.subscription.payment_ref}</p>
+            <p><strong>Metode Pembayaran:</strong> {values.payment_method}</p>
+            <p><strong>Total Bayar:</strong> Rp {Number(data.subscription.final_amount).toLocaleString('id-ID')}</p>
+            {payData?.checkout_url ? (
+              <div style={{ marginTop: 16 }}>
+                <p>Silakan buka atau berikan link pembayaran berikut ke pelanggan:</p>
+                <a href={payData.checkout_url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', wordBreak: 'break-all', fontWeight: 600, color: '#1890ff' }}>
+                  {payData.checkout_url}
+                </a>
+              </div>
+            ) : (
+              <p style={{ color: '#ff4d4f' }}>Catatan: Gagal membuat link eksternal Duitku. Transaksi pending tercatat di database.</p>
+            )}
+          </div>
+        )
+      });
+      setIsBillModalOpen(false);
+      fetchTenants(currentPage, searchText, statusFilter);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal membuat tagihan pembayaran');
+    }
+  };
+
+  const handleOpenResetModal = (tenant) => {
+    setSelectedTenant(tenant);
+    resetForm.resetFields();
+    setIsResetModalOpen(true);
+  };
+
+  const handleResetPassword = async (values) => {
+    try {
+      await axios.post(`/super-admin/tenants/${selectedTenant.id}/reset-password`, values);
+      message.success('Password admin toko berhasil direset.');
+      setIsResetModalOpen(false);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal meriset password.');
+    }
+  };
+
+  const handleImpersonate = (tenant) => {
+    Modal.confirm({
+      title: `Masuk Sebagai Admin Toko: ${tenant.name}?`,
+      content: 'Sesi Anda saat ini akan dialihkan menjadi admin untuk toko ini. Anda dapat masuk kembali sebagai superadmin dengan melakukan logout lalu login ulang.',
+      okText: 'Masuk',
+      cancelText: 'Batal',
+      onOk: async () => {
+        try {
+          const { data } = await axios.post(`/super-admin/tenants/${tenant.id}/impersonate`);
+          const { token, user } = data;
+          
+          // Simpan token ke defaults & state store
+          axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          useAuthStore.setState({ user, token, isAuthenticated: true });
+          
+          message.success(`Berhasil masuk sebagai ${user.name}`);
+          
+          // Redirect ke admin dashboard
+          window.location.href = '/admin/dashboard';
+        } catch (error) {
+          message.error(error.response?.data?.message || 'Gagal masuk sebagai admin toko.');
+        }
+      }
+    });
+  };
+
+  const columns = [
+    {
+      title: 'Nama Outlet / Toko',
+      key: 'name',
+      render: (_, record) => (
+        <Space direction="vertical" size={0}>
+          <strong>{record.name}</strong>
+          <span style={{ fontSize: 12, color: '#888' }}>Slug: {record.slug}</span>
+        </Space>
+      )
+    },
+    {
+      title: 'Owner Email',
+      dataIndex: 'email',
+      key: 'email',
+    },
+    {
+      title: 'Telepon',
+      dataIndex: 'phone',
+      key: 'phone',
+      render: (t) => t || '-',
+    },
+    {
+      title: 'Paket Langganan',
+      key: 'subscription',
+      render: (_, record) => {
+        const sub = record.active_subscription;
+        if (!sub) return <Tag color="default">Tidak Ada Paket</Tag>;
+        return (
+          <Space direction="vertical" size={0}>
+            <Tag color="blue" style={{ fontWeight: 600 }}>{sub.plan?.name}</Tag>
+            <span style={{ fontSize: 11, color: '#666' }}>
+              Hingga: {dayjs(sub.end_date).format('DD MMM YYYY')}
+            </span>
+          </Space>
+        );
+      }
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status) => {
+        let color = 'default';
+        if (status === 'active') color = 'green';
+        if (status === 'trial') color = 'orange';
+        if (status === 'suspended') color = 'red';
+        if (status === 'expired') color = 'volcano';
+        return <Tag color={color}>{status.toUpperCase()}</Tag>;
+      }
+    },
+    {
+      title: 'Aksi',
+      key: 'action',
+      render: (_, record) => (
+        <Space>
+          <Button type="text" icon={<EyeOutlined />} onClick={() => navigate(`/superadmin/tenants/${record.id}`)} title="Detail & Riwayat" />
+          <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenModal(record)} title="Edit Profil" />
+          <Button type="text" icon={<KeyOutlined style={{ color: '#faad14' }} />} onClick={() => handleOpenResetModal(record)} title="Reset Password Admin Toko" />
+          <Button type="text" icon={<LoginOutlined style={{ color: '#1890ff' }} />} onClick={() => handleImpersonate(record)} title="Masuk Sebagai Admin Toko" />
+          <Button type="text" icon={<CreditCardOutlined style={{ color: '#52c41a' }} />} onClick={() => handleOpenBillModal(record)} title="Buat Tagihan Manual" />
+          <Button 
+            type="text" 
+            danger={record.status !== 'suspended'} 
+            icon={record.status === 'suspended' ? <CheckCircleOutlined style={{ color: '#52c41a' }} /> : <StopOutlined />} 
+            onClick={() => handleToggleStatus(record)} 
+            title={record.status === 'suspended' ? 'Aktifkan' : 'Tangguhkan'}
+          />
+        </Space>
+      )
+    }
+  ];
+
+  return (
+    <div style={{ padding: '4px' }}>
+      <div className="page-toolbar">
+        <div>
+          <h2 style={{ margin: 0 }}>Daftar Toko / Outlet SaaS</h2>
+          <p style={{ color: '#888', margin: 0 }}>Kelola toko/klien terdaftar, masa aktif lisensi, dan billing tagihan.</p>
+        </div>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenModal(null)}>
+          Registrasi Toko Baru
+        </Button>
+      </div>
+
+      <Card style={{ marginBottom: 16 }}>
+        <Row gutter={16}>
+          <Col span={10}>
+            <Input.Search
+              placeholder="Cari nama toko, email..."
+              allowClear
+              onSearch={handleSearch}
+              style={{ width: '100%' }}
+            />
+          </Col>
+          <Col span={6}>
+            <Select
+              placeholder="Filter Status"
+              style={{ width: '100%' }}
+              allowClear
+              onChange={handleStatusFilterChange}
+            >
+              <Option value="trial">Trial</Option>
+              <Option value="active">Active</Option>
+              <Option value="suspended">Suspended</Option>
+              <Option value="expired">Expired</Option>
+            </Select>
+          </Col>
+        </Row>
+      </Card>
+
+      <div className="table-scroll-x">
+        <Table
+        columns={columns}
+        dataSource={tenants}
+        rowKey="id"
+        loading={loading}
+        scroll={{ x: 800 }}
+        pagination={{
+          current: currentPage,
+          total: total,
+          pageSize: 15,
+          onChange: (page) => fetchTenants(page, searchText, statusFilter),
+        }}
+      />
+    </div>
+
+      {/* Modal Add / Edit Toko */}
+      <Modal
+        title={selectedTenant ? "Edit Profil Toko" : "Registrasi Toko Baru (Trial 14 Hari)"}
+        open={isModalOpen}
+        onCancel={() => setIsModalOpen(false)}
+        onOk={() => form.submit()}
+        width={650}
+      >
+        <Form form={form} layout="vertical" onFinish={handleSave}>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="name" label="Nama Outlet / Bisnis" rules={[{ required: true, message: 'Wajib diisi!' }]}>
+                <Input placeholder="Contoh: Toko Kopi Harum" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="email" label="Email Owner (Wajib)" rules={[{ required: true, type: 'email', message: 'Wajib diisi email valid!' }]}>
+                <Input placeholder="owner@toko.com" disabled={!!selectedTenant} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="phone" label="No. Telepon / WhatsApp">
+                <Input placeholder="0812xxxx" />
+              </Form.Item>
+            </Col>
+            {selectedTenant && (
+              <Col span={12}>
+                <Form.Item name="status" label="Status" rules={[{ required: true }]}>
+                  <Select>
+                    <Option value="trial">Trial</Option>
+                    <Option value="active">Active</Option>
+                    <Option value="suspended">Suspended</Option>
+                    <Option value="expired">Expired</Option>
+                  </Select>
+                </Form.Item>
+              </Col>
+            )}
+          </Row>
+
+          {!selectedTenant && (
+            <div style={{ background: '#f5f5f5', padding: 16, borderRadius: 8, marginBottom: 16 }}>
+              <div style={{ fontWeight: 600, marginBottom: 12, color: '#333' }}>Pilih Paket Berlangganan & Siklus Tagihan</div>
+              <Row gutter={16}>
+                <Col span={12}>
+                  <Form.Item name="plan_id" label="Paket Awal" rules={[{ required: true, message: 'Pilih paket!' }]}>
+                    <Select placeholder="Pilih paket langganan">
+                      {plans.map(p => <Option key={p.id} value={p.id}>{p.name} - Rp {Number(p.price_monthly).toLocaleString('id-ID')}/bln</Option>)}
+                    </Select>
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name="billing_cycle" label="Siklus Tagihan" initialValue="monthly" rules={[{ required: true }]}>
+                    <Select>
+                      <Option value="monthly">Bulanan</Option>
+                      <Option value="yearly">Tahunan</Option>
+                    </Select>
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          )}
+
+          <Form.Item name="address" label="Alamat Bisnis">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* Modal Generate Bill */}
+      <Modal
+        title={`Buat Tagihan Langganan: ${selectedTenant?.name}`}
+        open={isBillModalOpen}
+        onCancel={() => setIsBillModalOpen(false)}
+        onOk={() => billForm.submit()}
+        width={500}
+      >
+        <Form form={billForm} layout="vertical" onFinish={handleCreateBill}>
+          <Form.Item name="plan_id" label="Pilih Paket Langganan" rules={[{ required: true }]}>
+            <Select placeholder="Pilih paket">
+              {plans.map(p => <Option key={p.id} value={p.id}>{p.name} (Max {p.max_branches} cabang)</Option>)}
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="billing_cycle" label="Siklus Pembayaran" initialValue="monthly" rules={[{ required: true }]}>
+            <Select>
+              <Option value="monthly">Bulanan</Option>
+              <Option value="yearly">Tahunan</Option>
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="coupon_code" label="Kode Kupon Diskon (Opsional)">
+            <Input placeholder="Contoh: PROMOAWAL" />
+          </Form.Item>
+
+          <Form.Item name="payment_method" label="Metode Pembayaran (Duitku)" initialValue="NQ" rules={[{ required: true }]}>
+            <Select>
+              <Option value="NQ">QRIS (Nobu QRIS)</Option>
+              <Option value="BC">BCA Virtual Account</Option>
+              <Option value="M2">Mandiri Virtual Account</Option>
+              <Option value="BR">BRI Virtual Account</Option>
+              <Option value="BT">Permata Virtual Account</Option>
+              <Option value="IR">Indomaret</Option>
+            </Select>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+
+
+      {/* Modal Reset Password */}
+      <Modal
+        title={`Reset Password Admin Toko: ${selectedTenant?.name}`}
+        open={isResetModalOpen}
+        onCancel={() => setIsResetModalOpen(false)}
+        onOk={() => resetForm.submit()}
+        width={400}
+      >
+        <Form form={resetForm} layout="vertical" onFinish={handleResetPassword}>
+          <Form.Item
+            name="password"
+            label="Password Baru"
+            rules={[
+              { required: true, message: 'Password baru wajib diisi!' },
+              { min: 6, message: 'Password minimal 6 karakter!' }
+            ]}
+          >
+            <Input.Password placeholder="Masukkan password baru" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}

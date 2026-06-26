@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Http\Controllers\Api\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    /**
+     * Login dengan email & password (Admin/Manager)
+     */
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email'    => 'required|email',
+            'password' => 'required',
+            'device'   => 'nullable|string',
+        ]);
+
+        $user = User::with(['tenant', 'branch'])
+            ->where('email', $request->email)
+            ->where('status', 'active')
+            ->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['Email atau password salah.'],
+            ]);
+        }
+
+        // Cek subscription tenant
+        if ($user->tenant_id && !$user->hasRole('super_admin')) {
+            $tenant = $user->tenant;
+            if (!$tenant || !in_array($tenant->status, ['active', 'trial'])) {
+                return response()->json([
+                    'message' => 'Langganan toko Anda tidak aktif. Silakan perbarui subscription.',
+                    'code'    => 'SUBSCRIPTION_INACTIVE',
+                ], 403);
+            }
+        }
+
+        $user->update(['last_login_at' => now()]);
+
+        $abilities = $user->hasRole('super_admin') ? ['*'] : ['tenant'];
+        $token = $user->createToken($request->device ?? 'web', $abilities)->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user'  => [
+                'id'         => $user->id,
+                'name'       => $user->name,
+                'email'      => $user->email,
+                'username'   => $user->username,
+                'photo'      => $user->photo,
+                'roles'      => $user->getRoleNames(),
+                'permissions'=> $user->custom_permissions ?? $user->getAllPermissions()->pluck('name'),
+                'tenant'     => $user->tenant ? [
+                    'id'           => $user->tenant->id,
+                    'name'         => $user->tenant->name,
+                    'logo'         => $user->tenant->logo,
+                    'status'       => $user->tenant->status,
+                    'ppob_balance' => (float)$user->tenant->ppob_balance,
+                ] : null,
+                'branch' => $user->branch ? [
+                    'id'   => $user->branch->id,
+                    'name' => $user->branch->name,
+                ] : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Login kasir via PIN (untuk POS terminal)
+     */
+    public function pinLogin(Request $request)
+    {
+        $request->validate([
+            'branch_id' => 'required|integer',
+            'pin'       => 'required|digits:6',
+        ]);
+
+        $user = User::where('pin', $request->pin)
+            ->where('status', 'active')
+            ->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'PIN tidak valid.'], 401);
+        }
+
+        // Owner/Admin (hasRole('admin')) tidak dibatasi branch_id-nya,
+        // Sedangkan kasir biasa harus dicocokkan branch_id miliknya dengan request.
+        if (!$user->hasRole('admin') && $user->branch_id !== (int)$request->branch_id) {
+            return response()->json(['message' => 'Kasir tidak terdaftar di outlet ini.'], 403);
+        }
+
+        $user->update(['last_login_at' => now()]);
+
+        $token = $user->createToken('pos-terminal', ['pos'])->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'user'  => [
+                'id'     => $user->id,
+                'name'   => $user->name,
+                'roles'  => $user->getRoleNames(),
+                'branch' => [
+                    'id'   => $user->branch_id ?? (int)$request->branch_id, 
+                    'name' => $user->branch?->name ?? \App\Models\Branch::find($request->branch_id)?->name
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Logout
+     */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Logout berhasil.']);
+    }
+
+    /**
+     * Profile user yang sedang login
+     */
+    public function me(Request $request)
+    {
+        $user = $request->user()->load(['tenant.modules', 'branch', 'roles']);
+        $userData = $user->toArray();
+        $userData['permissions'] = $user->custom_permissions ?? $user->getAllPermissions()->pluck('name');
+        return response()->json($userData);
+    }
+
+    /**
+     * Update profile
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+        $request->validate([
+            'name'     => 'sometimes|string|max:100',
+            'phone'    => 'sometimes|nullable|string|max:20',
+            'password' => 'sometimes|nullable|min:8|confirmed',
+            'pin'      => 'sometimes|nullable|digits:6',
+            'photo'    => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ]);
+
+        $data = $request->only(['name', 'phone', 'pin']);
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        if ($request->hasFile('photo')) {
+            // Delete old photo if exists
+            if ($user->photo) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->photo);
+            }
+            $path = $request->file('photo')->store('users', 'public');
+            $data['photo'] = $path;
+        }
+
+        $user->update($data);
+        return response()->json([
+            'message' => 'Profile berhasil diperbarui.',
+            'user'  => [
+                'id'         => $user->id,
+                'name'       => $user->name,
+                'email'      => $user->email,
+                'username'   => $user->username,
+                'photo'      => $user->photo,
+                'phone'      => $user->phone,
+                'pin'        => $user->pin,
+                'roles'      => $user->getRoleNames(),
+                'permissions'=> $user->custom_permissions ?? $user->getAllPermissions()->pluck('name'),
+                'tenant'     => $user->tenant ? [
+                    'id'           => $user->tenant->id,
+                    'name'         => $user->tenant->name,
+                    'logo'         => $user->tenant->logo,
+                    'status'       => $user->tenant->status,
+                    'ppob_balance' => (float)$user->tenant->ppob_balance,
+                ] : null,
+                'branch' => $user->branch ? [
+                    'id'   => $user->branch->id,
+                    'name' => $user->branch->name,
+                ] : null,
+            ],
+        ]);
+    }
+
+    /**
+     * Update tenant/owner location
+     */
+    public function updateLocation(Request $request)
+    {
+        $request->validate([
+            'latitude'  => 'required|numeric',
+            'longitude' => 'required|numeric',
+        ]);
+
+        $user = $request->user();
+        if ($user && $user->tenant_id) {
+            $user->tenant->update([
+                'latitude'  => $request->latitude,
+                'longitude' => $request->longitude,
+            ]);
+            return response()->json(['message' => 'Lokasi tenant berhasil diperbarui.']);
+        }
+
+        return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+    }
+}
