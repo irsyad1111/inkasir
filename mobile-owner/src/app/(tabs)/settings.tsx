@@ -446,6 +446,9 @@ export default function SettingsScreen() {
             if (item.title === 'Edit Profil Owner') {
               return isOwnerOrAdmin;
             }
+            if (item.title === 'Lisensi & Langganan') {
+              return isOwnerOrAdmin;
+            }
             return true;
           }).map((item: any, index: number) => (
             <TouchableOpacity

@@ -669,7 +669,7 @@ export default function DashboardScreen() {
         if (item.label === 'Analisis AI') return false; 
         if (item.label === 'Modul') return false;
         if (item.label === 'Tampilan Kasir') return false;
-        if (item.label === 'Pengaturan') return true; // settings page will filter its own settings options
+        if (item.label === 'Pengaturan Toko') return false;
         
         return true;
       });
@@ -1434,7 +1434,7 @@ export default function DashboardScreen() {
 
       {/* ── PERSISTENT SUBSCRIPTION LOCK MODAL ── */}
       <Modal
-        visible={!hasActiveSub}
+        visible={!hasActiveSub && isOwnerOrAdmin}
         transparent
         animationType="fade"
       >

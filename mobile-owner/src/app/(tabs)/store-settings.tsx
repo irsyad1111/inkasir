@@ -217,6 +217,11 @@ export default function StoreSettingsScreen() {
   };
 
   useEffect(() => {
+    if (user && !isOwnerOrAdmin) {
+      router.replace('/(tabs)');
+      return;
+    }
+
     const loadFonnte = async () => {
       const key = await SecureStore.getItemAsync('fonnte_api_key');
       const sender = await SecureStore.getItemAsync('wa_sender_number');
@@ -233,7 +238,7 @@ export default function StoreSettingsScreen() {
       .catch((err) => {
         console.log('Failed fetching public settings in mobile store settings:', err);
       });
-  }, []);
+  }, [user]);
 
   // ─── Image Upload Helper ───
   const createFormFile = (uri: string) => {
