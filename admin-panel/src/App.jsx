@@ -27,6 +27,7 @@ import LoyaltyPoints from './pages/members/LoyaltyPoints';
 import PpobList from './pages/ppob/PpobList';
 import PurchaseOrders from './pages/inventory/PurchaseOrders';
 import StockOpname from './pages/inventory/StockOpname';
+import StockAdjustmentPage from './pages/inventory/StockAdjustmentPage';
 import StockAlerts from './pages/inventory/StockAlerts';
 import StoreSettings from './pages/settings/StoreSettings';
 import LicensePage from './pages/settings/LicensePage';
@@ -167,6 +168,7 @@ function App() {
             {/* Inventory Module */}
             <Route path="inventory/purchase-orders" element={<PermissionRoute permission="inventory_view"><PurchaseOrders /></PermissionRoute>} />
             <Route path="inventory/opname" element={<PermissionRoute permission="opname_view"><StockOpname /></PermissionRoute>} />
+            <Route path="inventory/adjustments" element={<PermissionRoute permission="inventory_view"><StockAdjustmentPage /></PermissionRoute>} />
             <Route path="inventory/alerts" element={<PermissionRoute permission="inventory_view"><StockAlerts /></PermissionRoute>} />
             <Route path="settings" element={<PermissionRoute ownerOnly><StoreSettings /></PermissionRoute>} />
             <Route path="settings/license" element={<PermissionRoute ownerOnly><LicensePage /></PermissionRoute>} />

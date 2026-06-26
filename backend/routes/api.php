@@ -205,6 +205,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('stock-opnames/{stockOpname}/items', [\App\Http\Controllers\Api\Admin\StockOpnameController::class, 'updateItems']);
         Route::post('stock-opnames/{stockOpname}/complete', [\App\Http\Controllers\Api\Admin\StockOpnameController::class, 'complete']);
 
+        // Stock Adjustments (Manual Penyesuaian)
+        Route::get('stock-adjustments', [\App\Http\Controllers\Api\Admin\StockAdjustmentController::class, 'index']);
+        Route::post('stock-adjustments', [\App\Http\Controllers\Api\Admin\StockAdjustmentController::class, 'store']);
+
+
         // Store Settings
         Route::get('store-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'show']);
         Route::put('store-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'update']);

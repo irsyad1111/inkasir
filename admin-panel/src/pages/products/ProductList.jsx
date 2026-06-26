@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Table, Button, Input, Space, Tag, Modal, Form, InputNumber, Switch, message, Card, Upload, Image, Typography, Divider, Select, Row, Col, Badge, Popover, Tooltip, Alert, AutoComplete } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, UploadOutlined, MinusCircleOutlined, FilterOutlined, WarningOutlined, LoadingOutlined, BarcodeOutlined } from '@ant-design/icons';
+import { Table, Button, Input, Space, Tag, Modal, Form, InputNumber, Switch, message, Card, Upload, Image, Typography, Divider, Select, Row, Col, Badge, Popover, Tooltip, Alert, AutoComplete, DatePicker } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, UploadOutlined, MinusCircleOutlined, FilterOutlined, WarningOutlined, LoadingOutlined, BarcodeOutlined, CalendarOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import { getStorageURL } from '../../store/authStore';
+import dayjs from 'dayjs';
 
 const { Text } = Typography;
 
@@ -257,6 +258,7 @@ export default function ProductList() {
         branch_id: stockBranchId,
         is_active: record.is_active ? true : false,
         track_stock: record.track_stock ? true : false,
+        expiry_date: record.expiry_date ? dayjs(record.expiry_date) : null,
         image: record.image ? [{
           uid: '-1',
           name: 'image.jpg',
@@ -290,7 +292,7 @@ export default function ProductList() {
       
       // Append text fields
       Object.keys(values).forEach(key => {
-        if (values[key] !== undefined && values[key] !== null && key !== 'image' && key !== 'variants') {
+        if (values[key] !== undefined && values[key] !== null && key !== 'image' && key !== 'variants' && key !== 'expiry_date') {
           if (typeof values[key] === 'boolean') {
             formData.append(key, values[key] ? 1 : 0);
           } else {
@@ -298,6 +300,11 @@ export default function ProductList() {
           }
         }
       });
+
+      // Handle expiry_date (dayjs object → YYYY-MM-DD string)
+      if (values.expiry_date) {
+        formData.append('expiry_date', dayjs(values.expiry_date).format('YYYY-MM-DD'));
+      }
 
       // Handle Variants array
       if (values.variants && values.variants.length > 0) {
@@ -545,6 +552,20 @@ export default function ProductList() {
       }
     },
     {
+      title: 'Kadaluarsa',
+      dataIndex: 'expiry_date',
+      key: 'expiry_date',
+      render: (val) => {
+        if (!val) return <Tag color="default">-</Tag>;
+        const today = dayjs();
+        const expiry = dayjs(val);
+        const daysLeft = expiry.diff(today, 'day');
+        if (daysLeft < 0) return <Tag color="red" icon={<WarningOutlined />}>Kadaluarsa</Tag>;
+        if (daysLeft <= 30) return <Tag color="orange" icon={<WarningOutlined />}>{expiry.format('DD/MM/YYYY')} ({daysLeft}h)</Tag>;
+        return <Tag color="green" icon={<CalendarOutlined />}>{expiry.format('DD/MM/YYYY')}</Tag>;
+      }
+    },
+    {
       title: 'Status',
       dataIndex: 'is_active',
       key: 'is_active',
@@ -564,6 +585,39 @@ export default function ProductList() {
 
   return (
     <Card bordered={false} title="Manajemen Produk">
+      {/* Expiry Alerts Banner */}
+      {(() => {
+        const today = dayjs();
+        const expiredList = products.filter(p => p.expiry_date && dayjs(p.expiry_date).isBefore(today, 'day'));
+        const nearExpiry = products.filter(p => {
+          if (!p.expiry_date) return false;
+          const d = dayjs(p.expiry_date).diff(today, 'day');
+          return d >= 0 && d <= 30;
+        });
+        return (
+          <>
+            {expiredList.length > 0 && (
+              <Alert
+                type="error"
+                showIcon
+                icon={<WarningOutlined />}
+                style={{ marginBottom: 12, borderRadius: 8 }}
+                message={<strong>⚠️ {expiredList.length} produk telah kadaluarsa!</strong>}
+                description={expiredList.map(p => p.name).join(', ')}
+              />
+            )}
+            {nearExpiry.length > 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 12, borderRadius: 8 }}
+                message={<strong>🕐 {nearExpiry.length} produk akan kadaluarsa dalam 30 hari</strong>}
+                description={nearExpiry.map(p => `${p.name} (${dayjs(p.expiry_date).diff(today, 'day')} hari lagi)`).join(', ')}
+              />
+            )}
+          </>
+        );
+      })()}
       <div className="page-toolbar">
         <div className="page-toolbar-left">
           <Input.Search 
@@ -865,6 +919,11 @@ export default function ProductList() {
             <Col xs={24} md={12}>
               <Form.Item name="min_stock_alert" label="Batas Minimum Alerter" tooltip="Batas minimum stok untuk memicu peringatan.">
                 <InputNumber style={{ width: '100%' }} min={0} placeholder="5" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="expiry_date" label={<span><CalendarOutlined style={{ marginRight: 6, color: '#fa8c16' }} />Tanggal Kadaluarsa (Opsional)</span>} tooltip="Isi jika produk ini memiliki tanggal kadaluarsa.">
+                <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="Pilih tanggal kadaluarsa" />
               </Form.Item>
             </Col>
           </Row>

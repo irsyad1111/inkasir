@@ -235,6 +235,17 @@ const IconFileText = ({ size = 20, color = 'currentColor' }) => (
   </svg>
 );
 
+const IconCalendarOff = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8 2v4M16 2v4"/>
+    <rect x="3" y="4" width="18" height="18" rx="2"/>
+    <line x1="3" y1="10" x2="21" y2="10"/>
+    <line x1="9" y1="16" x2="15" y2="16"/>
+    <path d="m14 14-2 2-2-2"/>
+    <line x1="3" y1="3" x2="21" y2="21"/>
+  </svg>
+);
+
 const getFeaturesList = (appName) => [
   {
     title: 'Aplikasi Kasir (POS) & QRIS',
@@ -343,6 +354,15 @@ const getFeaturesList = (appName) => [
     description: 'Dapatkan prediksi produk paling laku dan analisis tren bisnis mendatang dengan algoritma kecerdasan buatan (AI).',
     icon: <IconCpu size={24} color="#4F46E5" />,
     iconBg: 'rgba(79, 70, 229, 0.06)'
+  },
+  {
+    title: 'Lacak Produk Kadaluarsa',
+    category: 'MANAJEMEN PRODUK',
+    badgeColor: '#EF4444',
+    badgeBg: 'rgba(239, 68, 68, 0.08)',
+    description: 'Pantau tanggal kadaluarsa produk secara otomatis. Terima peringatan dini untuk produk yang akan atau sudah kadaluarsa sebelum merugikan bisnis Anda.',
+    icon: <IconCalendarOff size={24} color="#EF4444" />,
+    iconBg: 'rgba(239, 68, 68, 0.06)'
   }
 ];
 
@@ -889,6 +909,87 @@ export default function LandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── EXPIRY TRACKING SPOTLIGHT SECTION ─── */}
+      <section style={{ padding: '100px 0', background: 'linear-gradient(135deg, #FFF7F5 0%, #FFF1EE 50%, #FFECE8 100%)' }}>
+        <div className="container">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 64, alignItems: 'center', flexWrap: 'wrap' }}>
+            
+            {/* Left: Content */}
+            <div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: 100, padding: '6px 16px', fontSize: 12, fontWeight: 700, color: '#EF4444', marginBottom: 24, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <IconCalendarOff size={13} color="#EF4444" />
+                Fitur Terbaru
+              </div>
+              <h2 style={{ fontSize: 'clamp(28px, 3.5vw, 40px)', fontWeight: 900, color: '#0F172A', marginBottom: 20, lineHeight: 1.2, letterSpacing: '-0.02em' }}>
+                Jangan Biarkan Produk
+                <span style={{ color: '#EF4444' }}> Kadaluarsa</span> Merugikan Bisnis Anda
+              </h2>
+              <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 32, maxWidth: 460 }}>
+                {appName} kini hadir dengan fitur <strong>pelacak kadaluarsa produk</strong> yang cerdas. 
+                Sistem akan secara otomatis memantau tanggal kadaluarsa setiap produk dan mengirimkan 
+                peringatan tepat waktu sebelum kerugian terjadi.
+              </p>
+
+              {/* Feature bullets */}
+              {[
+                { icon: '🔴', text: 'Alert merah otomatis untuk produk yang sudah kadaluarsa' },
+                { icon: '🟠', text: 'Peringatan dini 30 hari sebelum tanggal kadaluarsa' },
+                { icon: '📋', text: 'Laporan produk kadaluarsa di menu Inventori & Produk' },
+                { icon: '📅', text: 'Tampilan status kadaluarsa langsung di kartu produk' },
+              ].map((item, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
+                  <span style={{ fontSize: 18, lineHeight: 1.4 }}>{item.icon}</span>
+                  <span style={{ fontSize: 14, color: '#475569', lineHeight: 1.6 }}>{item.text}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Right: Visual Mockup */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {/* Expired Banner */}
+              <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderLeft: '4px solid #EF4444', borderRadius: 14, padding: '16px 20px', display: 'flex', alignItems: 'flex-start', gap: 14, boxShadow: '0 4px 20px rgba(239,68,68,0.08)' }}>
+                <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(239,68,68,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <IconAlertTriangle size={18} color="#EF4444" />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: 800, fontSize: 13, color: '#991B1B', marginBottom: 4 }}>⚠️ 3 produk telah kadaluarsa!</div>
+                  <div style={{ fontSize: 12, color: '#7F1D1D', lineHeight: 1.5 }}>Susu UHT Full Cream • Yogurt Stroberi • Keju Slice</div>
+                </div>
+              </div>
+
+              {/* Near Expiry Banner */}
+              <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderLeft: '4px solid #F59E0B', borderRadius: 14, padding: '16px 20px', display: 'flex', alignItems: 'flex-start', gap: 14, boxShadow: '0 4px 20px rgba(245,158,11,0.08)' }}>
+                <div style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(245,158,11,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <IconAlertTriangle size={18} color="#F59E0B" />
+                </div>
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: 800, fontSize: 13, color: '#D97706', marginBottom: 4 }}>⏰ 7 produk akan kadaluarsa dalam 30 hari</div>
+                  <div style={{ fontSize: 12, color: '#92400E', lineHeight: 1.5 }}>Minyak Zaitun (12h) • Tepung Terigu (18h) • Butter (22h) • +4 lainnya</div>
+                </div>
+              </div>
+
+              {/* Product Row Cards */}
+              <div style={{ background: '#FFF', border: '1px solid #E2E8F0', borderRadius: 14, overflow: 'hidden', boxShadow: '0 4px 20px rgba(15,23,42,0.04)' }}>
+                <div style={{ padding: '12px 20px', borderBottom: '1px solid #F1F5F9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 800, fontSize: 13, color: '#0F172A' }}>Daftar Produk</span>
+                  <span style={{ fontSize: 11, color: '#64748B', fontWeight: 600 }}>Status Kadaluarsa</span>
+                </div>
+                {[
+                  { name: 'Susu UHT Full Cream 1L', tag: 'KADALUARSA', tagColor: '#EF4444', tagBg: '#FEE2E2' },
+                  { name: 'Minyak Zaitun Extra Virgin', tag: '12H LAGI', tagColor: '#D97706', tagBg: '#FEF3C7' },
+                  { name: 'Kopi Arabica Blend', tag: '187H', tagColor: '#10B981', tagBg: '#D1FAE5' },
+                ].map((p, i) => (
+                  <div key={i} style={{ padding: '12px 20px', borderBottom: i < 2 ? '1px solid #F8FAFC' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: 13, color: '#334155', fontWeight: 600 }}>{p.name}</span>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: p.tagColor, background: p.tagBg, padding: '3px 10px', borderRadius: 100 }}>{p.tag}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

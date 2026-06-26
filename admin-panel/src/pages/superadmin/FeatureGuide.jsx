@@ -206,6 +206,26 @@ const FEATURES_GUIDE_DATA = [
     workflow: 'Produk ditautkan ke supplier dengan base_price tertentu -> Transaksi selesai di POS -> Sistem memicu accrueConsignmentBalance -> Saldo balance supplier bertambah (modal * qty) -> Jika ada transaksi retur, saldo balance berkurang otomatis via deductConsignmentBalance.',
     benefit: 'Mempermudah merchant melakukan bagi hasil atau pembayaran tagihan ke pemilik barang titipan (mitra UMKM) secara transparan dan akurat.',
   },
+  {
+    category: 'Tenant Admin / Owner Panel',
+    id: 'guide_ten_8',
+    title: 'Penyesuaian Stok Manual (Adjustment)',
+    type: 'Fullstack',
+    location: 'StockAdjustmentController.php, StockAdjustmentPage.jsx, inventory.tsx',
+    description: 'Fitur penyesuaian (tambah/kurang) stok produk secara cepat dan mandiri oleh pemilik toko (owner) atau staf yang memiliki akses. Mengubah stok fisik pada cabang tertentu dan merekam mutasi stok internal tanpa mempengaruhi data penjualan, pembelian, atau laba rugi toko.',
+    workflow: 'Owner memilih cabang -> Memilih produk & varian -> Memilih jenis penyesuaian (Kurangi/Tambah) -> Input jumlah & alasan (Rusak, Kadaluarsa, Hilang, Koreksi) -> Klik simpan -> Sistem merubah kuantitas di stocks dan membuat entri di stock_mutations.',
+    benefit: 'Memudahkan koreksi kesalahan input stok, pencatatan barang rusak/hilang, dan menjaga kebersihan audit trail stok tanpa mengganggu laporan keuangan.',
+  },
+  {
+    category: 'Tenant Admin / Owner Panel',
+    id: 'guide_ten_9',
+    title: 'Peringatan Kadaluarsa Produk (Mobile & Web)',
+    type: 'Fullstack',
+    location: 'InventoryReportController.php, LandingPage.jsx, inventory.tsx',
+    description: 'Sistem deteksi dini untuk melacak dan menampilkan produk yang telah kadaluarsa atau akan kadaluarsa dalam waktu dekat (<= 30 hari). Di mobile app ditampilkan banner alert oranye dan merah di bagian atas tab Inventori beserta list detail produknya.',
+    workflow: 'Aplikasi memicu pengecekan tanggal kedaluwarsa produk -> Memisahkan produk yang expired dan mendekati expired -> Menampilkan banner peringatan dinamis beserta sisa hari kedaluwarsa produk.',
+    benefit: 'Menghindari kerugian akibat menjual barang kadaluarsa kepada pelanggan dan mengoptimalkan perputaran stok barang konsumsi.',
+  },
 
   // Menu Web Panel Merchant (Satu Per Satu Menu)
   {
@@ -277,6 +297,16 @@ const FEATURES_GUIDE_DATA = [
     description: 'Menu audit internal stok barang. Staf dapat membuka sesi stock opname untuk menginspeksi rak toko, mencatat jumlah fisik produk riil, lalu memasukkannya ke sistem untuk penyesuaian otomatis.',
     workflow: 'Membuka sesi opname -> Mencari produk -> Input jumlah fisik nyata -> Sistem menghitung selisih (kurang/lebih) -> Selesaikan sesi -> Sistem langsung memperbarui angka stok di database -> Menyimpan riwayat audit.',
     benefit: 'Mendeteksi dan mencatat selisih stok akibat pencurian, kebocoran barang, atau kesalahan kasir.',
+  },
+  {
+    category: 'Menu Web Panel Merchant',
+    id: 'merchant_menu_7_b',
+    title: '7b. Gudang: Penyesuaian Stok',
+    type: 'Fullstack',
+    location: 'StockAdjustmentPage.jsx, StockAdjustmentController.php',
+    description: 'Menu khusus untuk melakukan koreksi/penyesuaian stok produk secara langsung. Dilengkapi dengan grafik riwayat mutasi stok (tambah/kurang) beserta live stock preview sebelum data disimpan ke database.',
+    workflow: 'Owner masuk menu Penyesuaian Stok -> Klik Tambah Penyesuaian -> Mengisi data form -> Data stok fisik cabang langsung diperbarui secara instan.',
+    benefit: 'Proses koreksi stok yang sangat cepat, terdokumentasi rapi, dan laporan keuangan tetap stabil.',
   },
   {
     category: 'Menu Web Panel Merchant',

@@ -131,6 +131,7 @@ export default function AdminLayout() {
       children: [
         { key: '/admin/inventory/purchase-orders', label: 'Purchase Order' },
         { key: '/admin/inventory/opname', label: 'Stock Opname' },
+        { key: '/admin/inventory/adjustments', label: 'Penyesuaian Stok' },
       ],
     },
     { key: '/admin/employees', icon: <IdcardOutlined />, label: 'Data Karyawan' },
@@ -234,6 +235,7 @@ export default function AdminLayout() {
             if (child.key === '/admin/categories') return userPerms.includes('category_manage');
             if (child.key === '/admin/inventory/purchase-orders') return userPerms.includes('inventory_view');
             if (child.key === '/admin/inventory/opname') return userPerms.includes('opname_view');
+            if (child.key === '/admin/inventory/adjustments') return userPerms.includes('inventory_view');
             if (child.key === '/admin/reports/transactions') return userPerms.includes('report_view');
             if (child.key === '/admin/inventory/alerts') return userPerms.includes('inventory_view');
             return false;

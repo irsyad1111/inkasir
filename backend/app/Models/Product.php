@@ -15,7 +15,7 @@ class Product extends Model
         'barcode', 'tiktok_product_id', 'tiktok_sku_id', 'sku', 'name', 'description', 'image',
         'base_price', 'sell_price', 'min_sell_price', 'wholesale_price', 'wholesale_min_qty',
         'tax_rate', 'tax_type', 'is_active', 'is_service', 'track_stock',
-        'allow_negative_stock', 'min_stock_alert',
+        'allow_negative_stock', 'min_stock_alert', 'expiry_date',
     ];
 
     protected $casts = [
@@ -28,6 +28,7 @@ class Product extends Model
         'min_sell_price' => 'decimal:2',
         'wholesale_price' => 'decimal:2',
         'tax_rate' => 'decimal:2',
+        'expiry_date' => 'date:Y-m-d',
     ];
 
     public function tenant()

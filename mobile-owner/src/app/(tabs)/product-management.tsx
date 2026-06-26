@@ -101,6 +101,7 @@ export default function ProductManagementScreen() {
   const [prodTrackStock, setProdTrackStock] = useState(true);
   const [prodInitialStock, setProdInitialStock] = useState('0');
   const [prodMinStockAlert, setProdMinStockAlert] = useState('5');
+  const [prodExpiryDate, setProdExpiryDate] = useState(''); // YYYY-MM-DD
   const [prodIsActive, setProdIsActive] = useState(true);
   const [prodBranchId, setProdBranchId] = useState<number | null>(null);
   const [savingProduct, setSavingProduct] = useState(false);
@@ -276,6 +277,7 @@ export default function ProductManagementScreen() {
     setProdTrackStock(!!prod.track_stock);
     setProdInitialStock('0');
     setProdMinStockAlert(String(prod.min_stock_alert || '5'));
+    setProdExpiryDate(prod.expiry_date ? prod.expiry_date.substring(0, 10) : '');
     setProdIsActive(!!prod.is_active);
     setProdVariants(prod.variants || []);
     setSelectedImageUri(null);
@@ -419,6 +421,7 @@ export default function ProductManagementScreen() {
       formData.append('initial_stock', String(prodInitialStock));
       formData.append('min_stock_alert', String(prodMinStockAlert));
       formData.append('is_active', prodIsActive ? '1' : '0');
+      if (prodExpiryDate) formData.append('expiry_date', prodExpiryDate);
       if (prodBranchId) formData.append('branch_id', String(prodBranchId));
 
       if (prodVariants.length > 0) {
@@ -467,6 +470,7 @@ export default function ProductManagementScreen() {
       setProdTrackStock(true);
       setProdInitialStock('0');
       setProdMinStockAlert('5');
+      setProdExpiryDate('');
       setProdIsActive(true);
       setProdVariants([]);
       setSelectedImageUri(null);
@@ -915,6 +919,51 @@ export default function ProductManagementScreen() {
             </View>
           )}
 
+          {/* Tanggal Kadaluarsa */}
+          <View style={{ marginBottom: 12 }}>
+            <Text style={styles.customLabel}>📅 Tanggal Kadaluarsa (Opsional)</Text>
+            <RNTextInput
+              value={prodExpiryDate}
+              onChangeText={(text) => {
+                // Auto format: insert dashes for YYYY-MM-DD
+                const clean = text.replace(/[^0-9]/g, '');
+                let fmt = clean;
+                if (clean.length > 4) fmt = clean.substring(0,4) + '-' + clean.substring(4);
+                if (clean.length > 6) fmt = clean.substring(0,4) + '-' + clean.substring(4,6) + '-' + clean.substring(6,8);
+                setProdExpiryDate(fmt.substring(0, 10));
+              }}
+              style={[styles.customInput, prodExpiryDate && (() => {
+                const d = new Date(prodExpiryDate);
+                const today = new Date();
+                const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
+                if (daysLeft < 0) return { borderColor: '#EF4444', backgroundColor: '#FEF2F2' };
+                if (daysLeft <= 30) return { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' };
+                return {};
+              })()]}
+              keyboardType="numeric"
+              placeholder="YYYY-MM-DD (cth: 2025-12-31)"
+              placeholderTextColor="#A78B7A"
+              maxLength={10}
+            />
+            {prodExpiryDate ? (
+              <TouchableOpacity onPress={() => setProdExpiryDate('')} style={{ marginTop: 4, alignSelf: 'flex-end' }}>
+                <Text style={{ fontSize: 12, color: '#9CA3AF' }}>Hapus tanggal</Text>
+              </TouchableOpacity>
+            ) : null}
+            {prodExpiryDate && (() => {
+              const d = new Date(prodExpiryDate);
+              const today = new Date();
+              const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
+              const fmt = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+              if (!isNaN(d.getTime())) {
+                if (daysLeft < 0) return <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '600', marginTop: 4 }}>⚠️ Produk ini sudah kadaluarsa ({fmt})</Text>;
+                if (daysLeft <= 30) return <Text style={{ fontSize: 12, color: '#F59E0B', fontWeight: '600', marginTop: 4 }}>⏰ Akan kadaluarsa dalam {daysLeft} hari ({fmt})</Text>;
+                return <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600', marginTop: 4 }}>✅ Kadaluarsa: {fmt}</Text>;
+              }
+              return null;
+            })()}
+          </View>
+
           {/* Status Produk Aktif Toggle Switch */}
           <View style={styles.toggleRow}>
             <View style={styles.toggleLeft}>
@@ -1196,6 +1245,32 @@ export default function ProductManagementScreen() {
       >
         {activeTab === 'products' ? (
           <View style={{ paddingTop: 8, paddingBottom: 100 }}>
+            {/* Expiry Alert Banners */}
+            {(() => {
+              const today = new Date();
+              const expired = products.filter((p: any) => p.expiry_date && new Date(p.expiry_date) < today);
+              const nearExpiry = products.filter((p: any) => {
+                if (!p.expiry_date) return false;
+                const d = Math.floor((new Date(p.expiry_date).getTime() - today.getTime()) / (1000*60*60*24));
+                return d >= 0 && d <= 30;
+              });
+              return (
+                <>
+                  {expired.length > 0 && (
+                    <View style={{ backgroundColor: '#FEF2F2', borderLeftWidth: 4, borderLeftColor: '#EF4444', borderRadius: 8, padding: 12, marginBottom: 8 }}>
+                      <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 13 }}>⚠️ {expired.length} produk telah kadaluarsa!</Text>
+                      <Text style={{ color: '#991B1B', fontSize: 12, marginTop: 2 }}>{expired.map((p: any) => p.name).join(', ')}</Text>
+                    </View>
+                  )}
+                  {nearExpiry.length > 0 && (
+                    <View style={{ backgroundColor: '#FFFBEB', borderLeftWidth: 4, borderLeftColor: '#F59E0B', borderRadius: 8, padding: 12, marginBottom: 8 }}>
+                      <Text style={{ color: '#D97706', fontWeight: '700', fontSize: 13 }}>⏰ {nearExpiry.length} produk akan kadaluarsa dalam 30 hari</Text>
+                      <Text style={{ color: '#92400E', fontSize: 12, marginTop: 2 }}>{nearExpiry.map((p: any) => p.name).join(', ')}</Text>
+                    </View>
+                  )}
+                </>
+              );
+            })()}
             {products
               .filter(p =>
                 (!searchText ||
@@ -1226,6 +1301,15 @@ export default function ProductManagementScreen() {
                         <Text style={styles.mockupName}>{prod.name}</Text>
                         <Text style={styles.mockupSku}>SKU: {prod.sku || '-'} • Stok: {prod.track_stock ? Number((prod.stocks || []).reduce((sum: number, s: any) => sum + Number(s.quantity || 0), 0)) : '∞'}</Text>
                         <Text style={styles.mockupPrice}>{formatCurrency(prod.sell_price)}</Text>
+                        {prod.expiry_date && (() => {
+                          const today = new Date();
+                          const expiry = new Date(prod.expiry_date);
+                          const daysLeft = Math.floor((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                          const fmt = expiry.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                          if (daysLeft < 0) return <Text style={{ fontSize: 11, color: '#EF4444', fontWeight: '700', marginTop: 2 }}>⚠️ Kadaluarsa: {fmt}</Text>;
+                          if (daysLeft <= 30) return <Text style={{ fontSize: 11, color: '#F59E0B', fontWeight: '700', marginTop: 2 }}>⏰ Exp: {fmt} ({daysLeft}h lagi)</Text>;
+                          return <Text style={{ fontSize: 11, color: '#10B981', fontWeight: '600', marginTop: 2 }}>📅 Exp: {fmt}</Text>;
+                        })()}
                       </View>
                     </View>
 

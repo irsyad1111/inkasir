@@ -73,7 +73,13 @@ export default function EmployeeList() {
         login_email: record.user?.email || null,
         login_pin: record.user?.pin || null,
         login_role: record.user?.roles?.[0]?.name || 'employee',
-        permissions: record.user?.permissions || ['pos_access'],
+        permissions: (() => {
+          const raw = record.user?.custom_permissions;
+          if (!raw) return ['pos_access'];
+          // Backend may return string (JSON) or array
+          if (Array.isArray(raw)) return raw;
+          try { return JSON.parse(raw); } catch { return ['pos_access']; }
+        })(),
       });
     } else {
       form.resetFields();

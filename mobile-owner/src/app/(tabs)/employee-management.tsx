@@ -521,7 +521,14 @@ export default function EmployeeManagementScreen() {
     setLoginPassword('');
     setLoginPin(emp.user?.pin ?? '');
     setLoginRole(emp.user?.roles?.[0]?.name === 'admin' ? 'admin' : 'employee');
-    setPermissions(emp.user?.permissions || ['pos_access']);
+    const rawPerms = emp.user?.custom_permissions;
+    if (!rawPerms) {
+      setPermissions(['pos_access']);
+    } else if (Array.isArray(rawPerms)) {
+      setPermissions(rawPerms);
+    } else {
+      try { setPermissions(JSON.parse(rawPerms)); } catch { setPermissions(['pos_access']); }
+    }
     setViewMode('edit_employee');
   };
 
