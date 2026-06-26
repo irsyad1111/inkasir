@@ -792,12 +792,17 @@ class PosTransactionController extends Controller
             $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
             $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
 
+            $caption = "Terima kasih telah berbelanja di *{$storeName}* 😊\n\n"
+                . "Nota pembelian Anda kami lampirkan pada gambar di atas.\n\n"
+                . "Jika ada pertanyaan terkait pesanan atau produk yang dibeli, silakan hubungi kami.\n\n"
+                . "Semoga puas dengan pelayanan kami 🙏";
+
             $response = \Illuminate\Support\Facades\Http::withHeaders([
                 'Authorization' => $inwhatsappApiKey,
             ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
                 'number'    => $phone,
                 'url'       => $imageUrl,
-                'message'   => "Nota Pembayaran {$transaction->transaction_code}",
+                'message'   => $caption,
                 'delay'     => $settings['blast_delay'] ?? 5,
                 'sessionId' => 'tenant_' . $tenant->id,
             ]);
