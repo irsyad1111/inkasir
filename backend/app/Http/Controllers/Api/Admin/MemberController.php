@@ -509,6 +509,7 @@ class MemberController extends Controller
         if (!$tenant->hasModule('inwhatsapp')) {
             return response()->json([
                 'status' => 'disconnected',
+                'is_inwhatsapp_active' => false,
                 'message' => 'Modul WhatsApp belum diaktifkan.'
             ]);
         }
@@ -525,6 +526,7 @@ class MemberController extends Controller
                 $status = $resData['status'] ?? 'disconnected';
                 return response()->json([
                     'status' => $status,
+                    'is_inwhatsapp_active' => true,
                     'server_active' => true,
                     'queue_length' => $resData['queue_length'] ?? 0,
                     'qr_available' => $resData['qr_available'] ?? false,

@@ -430,6 +430,7 @@ class PosTransactionController extends Controller
     {
         $request->validate([
             'phone' => 'required|string',
+            'type'  => 'nullable|string|in:image,text',
         ]);
 
         $tenantId = $this->resolveTenantId($request);
@@ -456,6 +457,122 @@ class PosTransactionController extends Controller
         }
 
         try {
+            $type = $request->input('type', 'image');
+
+            if ($type === 'text') {
+                $date = $transaction->created_at ? $transaction->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
+                $cashierName = $transaction->cashier ? $transaction->cashier->name : 'Kasir';
+                $memberName = $transaction->member ? $transaction->member->name : 'Umum';
+
+                $waMessage = "🧾 *NOTA PEMBAYARAN* 🧾\n"
+                    . "*{$tenant->name}*\n\n"
+                    . "Invoice: {$transaction->transaction_code}\n"
+                    . "Tanggal: {$date}\n"
+                    . "Kasir: {$cashierName}\n"
+                    . "Pelanggan: {$memberName}\n"
+                    . "---------------------------------\n";
+
+                foreach ($transaction->items as $item) {
+                    $prodName = $item->product_name ?? $item->product?->name ?? 'Produk';
+                    $waMessage .= "• {$prodName}\n"
+                        . "  {$item->quantity} x Rp " . number_format($item->unit_price, 0, ',', '.') . " = Rp " . number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 0, ',', '.') . "\n";
+                }
+
+                $waMessage .= "---------------------------------\n"
+                    . "Subtotal: Rp " . number_format($transaction->subtotal, 0, ',', '.') . "\n";
+
+                if ($transaction->discount_amount > 0) {
+                    $waMessage .= "Diskon: -Rp " . number_format($transaction->discount_amount, 0, ',', '.') . "\n";
+                }
+                if (($transaction->tax_amount + $transaction->service_charge) > 0) {
+                    $taxLabel = $settings['tax_label'] ?? 'Pajak/Layanan';
+                    $waMessage .= "{$taxLabel}: +Rp " . number_format($transaction->tax_amount + $transaction->service_charge, 0, ',', '.') . "\n";
+                }
+
+                $waMessage .= "TOTAL: Rp " . number_format($transaction->total, 0, ',', '.') . "\n";
+
+                $paidAmount = 0;
+                foreach ($transaction->payments as $p) {
+                    $paidAmount += $p->amount;
+                    $waMessage .= "Bayar (" . strtoupper($p->method) . "): Rp " . number_format($p->amount, 0, ',', '.') . "\n";
+                }
+                if ($paidAmount == 0) {
+                    $paidAmount = $transaction->total;
+                    $waMessage .= "Bayar: Rp " . number_format($paidAmount, 0, ',', '.') . "\n";
+                }
+                $changeAmount = $transaction->change_amount ?? max(0, $paidAmount - $transaction->total);
+                $waMessage .= "Kembalian: Rp " . number_format($changeAmount, 0, ',', '.') . "\n\n";
+
+                $footerText = $settings['receipt_footer'] ?? 'Terima kasih telah berbelanja di outlet kami!';
+                $waMessage .= $footerText;
+
+                // Call InWhatsApp to send text message
+                $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+                $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+
+                $response = \Illuminate\Support\Facades\Http::withHeaders([
+                    'Authorization' => $inwhatsappApiKey,
+                ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
+                    'number'    => $phone,
+                    'message'   => $waMessage,
+                    'delay'     => $settings['blast_delay'] ?? 5,
+                    'sessionId' => 'tenant_' . $tenant->id,
+                ]);
+
+                if ($response->successful()) {
+                    return response()->json(['message' => 'Struk berupa teks berhasil ditambahkan ke antrean InWhatsApp untuk ' . $phone]);
+                } else {
+                    return response()->json(['message' => 'Gagal mengirim teks via InWhatsApp: ' . $response->body()], 422);
+                }
+            }
+
+            // Load logo if exists
+            $logoImage = null;
+            $logoHeight = 0;
+            $newW = 0;
+            $newH = 0;
+            $origW = 0;
+            $origH = 0;
+
+            if ($tenant->logo) {
+                $logoPath = storage_path('app/public/' . $tenant->logo);
+                if (file_exists($logoPath)) {
+                    $info = @getimagesize($logoPath);
+                    if ($info) {
+                        $mime = $info['mime'];
+                        if ($mime === 'image/png') {
+                            $logoImage = @imagecreatefrompng($logoPath);
+                        } elseif ($mime === 'image/jpeg' || $mime === 'image/jpg') {
+                            $logoImage = @imagecreatefromjpeg($logoPath);
+                        } elseif ($mime === 'image/webp') {
+                            $logoImage = @imagecreatefromwebp($logoPath);
+                        }
+                    }
+                }
+            }
+
+            if ($logoImage) {
+                $origW = imagesx($logoImage);
+                $origH = imagesy($logoImage);
+                $maxW = 120;
+                $maxH = 50;
+                
+                $ratio = $origW / $origH;
+                if ($origW > $maxW || $origH > $maxH) {
+                    if ($maxW / $ratio <= $maxH) {
+                        $newW = $maxW;
+                        $newH = (int)round($maxW / $ratio);
+                    } else {
+                        $newH = $maxH;
+                        $newW = (int)round($maxH * $ratio);
+                    }
+                } else {
+                    $newW = $origW;
+                    $newH = $origH;
+                }
+                $logoHeight = $newH + 10; // height + spacing
+            }
+
             // Generate PNG receipt layout using GD
             $lines = [];
 
@@ -466,9 +583,17 @@ class PosTransactionController extends Controller
             $storeEmail = $tenant->email ?? '';
             $socialMedia = $settings['social_media'] ?? '';
 
-            $lines[] = ['type' => 'text', 'text' => $storeName, 'align' => 'center', 'font' => 5];
+            // Wrap store name
+            $wrappedStoreName = wordwrap($storeName, 30, "\n", true);
+            foreach (explode("\n", $wrappedStoreName) as $sl) {
+                $lines[] = ['type' => 'text', 'text' => trim($sl), 'align' => 'center', 'font' => 5];
+            }
+
             if ($storeAddr && ($settings['receipt_show_address'] ?? true) !== false) {
-                $lines[] = ['type' => 'text', 'text' => $storeAddr, 'align' => 'center', 'font' => 2];
+                $wrappedAddr = wordwrap($storeAddr, 45, "\n", true);
+                foreach (explode("\n", $wrappedAddr) as $al) {
+                    $lines[] = ['type' => 'text', 'text' => trim($al), 'align' => 'center', 'font' => 2];
+                }
             }
             if ($storePhone && ($settings['receipt_show_phone'] ?? true) !== false) {
                 $lines[] = ['type' => 'text', 'text' => "Telp: " . $storePhone, 'align' => 'center', 'font' => 2];
@@ -577,7 +702,7 @@ class PosTransactionController extends Controller
                 return 18;
             };
 
-            $totalHeight = 40;
+            $totalHeight = 40 + $logoHeight;
             foreach ($lines as $line) {
                 if ($line['type'] === 'divider' || $line['type'] === 'double-divider') {
                     $totalHeight += 12;
@@ -596,60 +721,56 @@ class PosTransactionController extends Controller
             imagefill($im, 0, 0, $white);
 
             $y = 20;
+
+            // Draw logo centered
+            if ($logoImage) {
+                $logoX = (int)round((360 - $newW) / 2);
+                imagecopyresampled($im, $logoImage, $logoX, $y, 0, 0, $newW, $newH, $origW, $origH);
+                imagedestroy($logoImage);
+                $y += $newH + 10;
+            }
+
             foreach ($lines as $line) {
                 if ($line['type'] === 'divider') {
-                    $dividerText = str_repeat('-', 40);
-                    imagestring($im, 3, 20, $y, $dividerText, $black);
+                    imageline($im, 20, $y + 6, 340, $y + 6, $black);
                     $y += 12;
                 } elseif ($line['type'] === 'double-divider') {
-                    $dividerText = str_repeat('=', 40);
-                    imagestring($im, 3, 20, $y, $dividerText, $black);
+                    imageline($im, 20, $y + 4, 340, $y + 4, $black);
+                    imageline($im, 20, $y + 7, 340, $y + 7, $black);
                     $y += 12;
                 } elseif ($line['type'] === 'empty') {
                     $y += 10;
                 } else {
                     $font = $line['font'] ?? 3;
-                    $cols = ($font == 5) ? 35 : (($font == 2) ? 53 : 40);
+                    $fontWidth = imagefontwidth($font);
                     $lineHeight = $calculateLineHeight($line);
 
-                    $textToDraw = '';
                     if ($line['type'] === 'spread') {
                         $left = $line['left'] ?? '';
                         $right = $line['right'] ?? '';
-                        $lenLeft = strlen($left);
-                        $lenRight = strlen($right);
-                        if ($lenLeft + $lenRight >= $cols) {
-                            $maxLeft = $cols - $lenRight - 1;
-                            if ($maxLeft > 0) {
-                                $left = substr($left, 0, $maxLeft);
-                            } else {
-                                $left = '';
-                            }
-                            $lenLeft = strlen($left);
-                        }
-                        $spaces = $cols - $lenLeft - $lenRight;
-                        $textToDraw = $left . str_repeat(' ', $spaces) . $right;
+                        
+                        // Draw left
+                        imagestring($im, $font, 20, $y, $left, $black);
+                        
+                        // Draw right
+                        $rightX = 340 - (strlen($right) * $fontWidth);
+                        imagestring($im, $font, $rightX, $y, $right, $black);
                     } else {
                         $text = $line['text'] ?? '';
                         $align = $line['align'] ?? 'left';
                         $len = strlen($text);
+                        $textWidth = $len * $fontWidth;
 
-                        if ($len >= $cols) {
-                            $textToDraw = substr($text, 0, $cols);
+                        if ($align === 'center') {
+                            $x = (int)round((360 - $textWidth) / 2);
+                        } elseif ($align === 'right') {
+                            $x = 340 - $textWidth;
                         } else {
-                            if ($align === 'center') {
-                                $leftPad = floor(($cols - $len) / 2);
-                                $textToDraw = str_repeat(' ', $leftPad) . $text;
-                            } elseif ($align === 'right') {
-                                $leftPad = $cols - $len;
-                                $textToDraw = str_repeat(' ', $leftPad) . $text;
-                            } else {
-                                $textToDraw = $text;
-                            }
+                            $x = 20;
                         }
-                    }
 
-                    imagestring($im, $font, 20, $y, $textToDraw, $black);
+                        imagestring($im, $font, $x, $y, $text, $black);
+                    }
                     $y += $lineHeight;
                 }
             }

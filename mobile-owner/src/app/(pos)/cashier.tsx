@@ -381,6 +381,7 @@ export default function CashierScreen() {
   const [successOrder, setSuccessOrder] = useState<any>(null);
   const [fonnteStatus, setFonnteStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
   const [fonnteDevice, setFonnteDevice] = useState('');
+  const [isInwhatsappActive, setIsInwhatsappActive] = useState(false);
   const [waTargetPhone, setWaTargetPhone] = useState('');
   const [allMembers, setAllMembers] = useState<any[]>([]);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
@@ -697,9 +698,11 @@ export default function CashierScreen() {
       const { data } = await api.get('/admin/fonnte/status');
       setFonnteStatus(data.status === 'connected' ? 'connected' : 'disconnected');
       setFonnteDevice(data.device || data.name || '');
+      setIsInwhatsappActive(!!data.is_inwhatsapp_active);
     } catch (err) {
       setFonnteStatus('disconnected');
       setFonnteDevice('');
+      setIsInwhatsappActive(false);
     }
   };
 
@@ -811,10 +814,6 @@ export default function CashierScreen() {
       showAlert('Peringatan', 'Silakan masukkan nomor WhatsApp penerima.');
       return;
     }
-    if (!storeSettings?.settings?.fonnte_token) {
-      showAlert('Peringatan', 'Token WhatsApp Fonnte belum dikonfigurasi di Pengaturan Toko Anda.');
-      return;
-    }
 
     let formattedPhone = waTargetPhone.replace(/[^0-9]/g, '');
     if (formattedPhone.startsWith('0')) {
@@ -823,31 +822,52 @@ export default function CashierScreen() {
 
     setSendingWa(true);
     try {
-      const messageText = buildReceiptWaText(successOrder, storeSettings);
-      const response = await axios.post(
-        'https://api.fonnte.com/send',
-        {
-          target: formattedPhone,
-          message: messageText,
-          countryCode: '62',
-        },
-        {
-          headers: {
-            Authorization: storeSettings.settings.fonnte_token,
-          },
-        }
-      );
-
-      if (response.data.status === true || response.data.status === 'true') {
-        showAlert('Sukses', 'Struk berhasil dikirim ke WhatsApp!');
+      if (isInwhatsappActive) {
+        // Kirim struk teks via InWhatsApp (melalui backend)
+        const { data } = await api.post(`/pos/transactions/${successOrder.id}/send-whatsapp-receipt`, {
+          phone: formattedPhone,
+          type: 'text'
+        });
+        showAlert('Sukses', data.message || 'Struk berhasil dikirim via WhatsApp!');
         setWaTargetPhone('');
         setMemberSearchQuery('');
         setShowMemberDropdown(false);
       } else {
-        showAlert('Gagal Kirim', `Fonnte mengembalikan respon error: ${response.data.reason || 'Kredensial atau nomor salah'}`);
+        // Fallback Fonnte
+        if (!storeSettings?.settings?.fonnte_token) {
+          showAlert('Peringatan', 'Token WhatsApp Fonnte belum dikonfigurasi di Pengaturan Toko Anda.');
+          setSendingWa(false);
+          return;
+        }
+
+        const messageText = buildReceiptWaText(successOrder, storeSettings);
+        const response = await axios.post(
+          'https://api.fonnte.com/send',
+          {
+            target: formattedPhone,
+            message: messageText,
+            countryCode: '62',
+          },
+          {
+            headers: {
+              Authorization: storeSettings.settings.fonnte_token,
+            },
+          }
+        );
+
+        if (response.data.status === true || response.data.status === 'true') {
+          showAlert('Sukses', 'Struk berhasil dikirim ke WhatsApp!');
+          setWaTargetPhone('');
+          setMemberSearchQuery('');
+          setShowMemberDropdown(false);
+        } else {
+          showAlert('Gagal Kirim', `Fonnte mengembalikan respon error: ${response.data.reason || 'Kredensial atau nomor salah'}`);
+        }
       }
     } catch (err: any) {
-      showAlert('Gagal Kirim', err.message || 'Gagal menghubungi server Fonnte.');
+      console.warn(err);
+      const errMsg = err.response?.data?.message || err.message || 'Gagal mengirim WhatsApp.';
+      showAlert('Gagal Kirim', errMsg);
     } finally {
       setSendingWa(false);
     }
@@ -3397,7 +3417,7 @@ export default function CashierScreen() {
                         marginRight: 6
                       }} />
                       <Text style={{ fontSize: 11, fontWeight: '700', color: '#8A7A71' }}>
-                        Fonnte Gateway: {
+                        {isInwhatsappActive ? 'InWhatsApp Gateway' : 'Fonnte Gateway'}: {
                           fonnteStatus === 'checking' ? 'Mengecek...' :
                           fonnteStatus === 'connected' ? `Terhubung (${fonnteDevice})` : 'Tidak Terhubung'
                         }
