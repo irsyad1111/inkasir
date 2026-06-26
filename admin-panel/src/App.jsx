@@ -79,6 +79,31 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
+const PermissionRoute = ({ permission, children, ownerOnly = false }) => {
+  const { user } = useAuthStore();
+  
+  // Superadmin & Admin (Owner) always have full access
+  const isOwnerOrSuper = user?.roles?.includes('super_admin') || user?.roles?.includes('admin');
+  
+  if (ownerOnly) {
+    if (!isOwnerOrSuper) {
+      return <Navigate to="/admin/dashboard" replace />;
+    }
+    return children;
+  }
+  
+  if (isOwnerOrSuper) {
+    return children;
+  }
+
+  const userPerms = user?.permissions || [];
+  if (!userPerms.includes(permission)) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  return children;
+};
+
 // Guard untuk SuperAdmin
 const SuperAdminRoute = ({ children }) => {
   const { isAuthenticated, user } = useAuthStore();
@@ -140,28 +165,28 @@ function App() {
             </ProtectedRoute>
           }>
             <Route path="dashboard" element={<Dashboard />} />
-            <Route path="branches" element={<BranchList />} />
-            <Route path="products" element={<ProductList />} />
-            <Route path="categories" element={<CategoryList />} />
-            <Route path="suppliers" element={<SupplierList />} />
-            <Route path="employees" element={<EmployeePage />} />
-            <Route path="attendance-payroll" element={<AttendancePayrollPage />} />
-            <Route path="members" element={<MemberList />} />
-            <Route path="loyalty" element={<LoyaltyPoints />} />
-            <Route path="ppob" element={<PpobList />} />
+            <Route path="branches" element={<PermissionRoute permission="branches_view"><BranchList /></PermissionRoute>} />
+            <Route path="products" element={<PermissionRoute permission="product_view"><ProductList /></PermissionRoute>} />
+            <Route path="categories" element={<PermissionRoute permission="category_manage"><CategoryList /></PermissionRoute>} />
+            <Route path="suppliers" element={<PermissionRoute permission="supplier_view"><SupplierList /></PermissionRoute>} />
+            <Route path="employees" element={<PermissionRoute permission="employee_view"><EmployeePage /></PermissionRoute>} />
+            <Route path="attendance-payroll" element={<PermissionRoute permission="employee_view"><AttendancePayrollPage /></PermissionRoute>} />
+            <Route path="members" element={<PermissionRoute permission="crm_view"><MemberList /></PermissionRoute>} />
+            <Route path="loyalty" element={<PermissionRoute permission="loyalty_view"><LoyaltyPoints /></PermissionRoute>} />
+            <Route path="ppob" element={<PermissionRoute permission="ppob_view"><PpobList /></PermissionRoute>} />
             {/* Inventory Module */}
-            <Route path="inventory/purchase-orders" element={<PurchaseOrders />} />
-            <Route path="inventory/opname" element={<StockOpname />} />
-            <Route path="inventory/alerts" element={<StockAlerts />} />
-            <Route path="settings" element={<StoreSettings />} />
-            <Route path="settings/license" element={<LicensePage />} />
-            <Route path="settings/modules" element={<ModuleSettings />} />
-            <Route path="modules" element={<ModulesList />} />
-            <Route path="transactions" element={<TransactionList />} />
-            <Route path="reports/transactions" element={<TransactionReport />} />
-            <Route path="reports/offline-sync" element={<OfflineSyncReport />} />
-            <Route path="ai-analyst" element={<AiAnalyst />} />
-            <Route path="cash-reconciliation" element={<CashReconciliation />} />
+            <Route path="inventory/purchase-orders" element={<PermissionRoute permission="inventory_view"><PurchaseOrders /></PermissionRoute>} />
+            <Route path="inventory/opname" element={<PermissionRoute permission="opname_view"><StockOpname /></PermissionRoute>} />
+            <Route path="inventory/alerts" element={<PermissionRoute permission="inventory_view"><StockAlerts /></PermissionRoute>} />
+            <Route path="settings" element={<PermissionRoute ownerOnly><StoreSettings /></PermissionRoute>} />
+            <Route path="settings/license" element={<PermissionRoute ownerOnly><LicensePage /></PermissionRoute>} />
+            <Route path="settings/modules" element={<PermissionRoute ownerOnly><ModuleSettings /></PermissionRoute>} />
+            <Route path="modules" element={<PermissionRoute ownerOnly><ModulesList /></PermissionRoute>} />
+            <Route path="transactions" element={<PermissionRoute permission="report_view"><TransactionList /></PermissionRoute>} />
+            <Route path="reports/transactions" element={<PermissionRoute permission="report_view"><TransactionReport /></PermissionRoute>} />
+            <Route path="reports/offline-sync" element={<PermissionRoute permission="report_view"><OfflineSyncReport /></PermissionRoute>} />
+            <Route path="ai-analyst" element={<PermissionRoute permission="report_view"><AiAnalyst /></PermissionRoute>} />
+            <Route path="cash-reconciliation" element={<PermissionRoute permission="cash_reconciliation_view"><CashReconciliation /></PermissionRoute>} />
             <Route path="profile" element={<Profile />} />
           </Route>
 
