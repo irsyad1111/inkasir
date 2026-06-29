@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
+import { useFonts } from 'expo-font';
 import { useAuthStore } from '../store/authStore';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View, Platform, Image, Text, StyleSheet } from 'react-native';
@@ -54,7 +55,7 @@ const customTheme = {
   ...MD3LightTheme,
   colors: {
     ...MD3LightTheme.colors,
-    primary: '#FF750F',
+    primary: '#f06209',
     secondary: '#2A2E3D',
     background: '#F8FAFC',
     surface: '#ffffff',
@@ -104,13 +105,24 @@ async function registerForPushNotificationsAsync() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    'uicons-solid-rounded': require('../../assets/fonts/uicons-solid-rounded.ttf'),
+    'uicons-solid-straight': require('../../assets/fonts/uicons-solid-straight.ttf'),
+  });
   const { token, user, loading, loadPersistedAuth } = useAuthStore();
+  const [isSplashActive, setIsSplashActive] = React.useState(true);
   const segments = useSegments();
   const router = useRouter();
 
   // Load auth state once at app startup
   useEffect(() => {
-    loadPersistedAuth();
+    const init = async () => {
+      await loadPersistedAuth();
+      setTimeout(() => {
+        setIsSplashActive(false);
+      }, 1000);
+    };
+    init();
   }, []);
 
   // Register FCM push token when user is logged in
@@ -201,16 +213,16 @@ export default function RootLayout() {
     }
   }, [token, user, loading, segments]);
 
-  if (loading) {
+  if (loading || !fontsLoaded || isSplashActive) {
     return (
       <View style={styles.splashContainer}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <View style={styles.splashContent}>
           <Image
             source={require('../../assets/images/logo.png')}
             style={styles.splashLogo}
           />
-          <ActivityIndicator size="large" color="#FF750F" style={styles.splashLoader} />
+          <ActivityIndicator size="large" color="#FFFFFF" style={styles.splashLoader} />
         </View>
         <View style={styles.splashFooter}>
           <Text style={styles.splashTagline}>KASIR PINTAR UNTUK BISNIS ANDA</Text>
@@ -232,7 +244,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   splashContainer: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#f06209', // Primary Brand Orange Background
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -241,10 +253,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   splashLogo: {
-    width: 160,
-    height: 160,
+    width: 320,
+    height: 110,
     resizeMode: 'contain',
     marginBottom: 24,
+    tintColor: '#FFFFFF', // White Logo Overlay
   },
   splashLoader: {
     marginTop: 8,
@@ -255,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   splashTagline: {
-    color: '#FF750F',
+    color: '#FFFFFF', // Clean White text
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2,
@@ -263,7 +276,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   splashCopyright: {
-    color: '#94A3B8',
+    color: 'rgba(255, 255, 255, 0.75)', // Soft White text
     fontSize: 10,
     fontWeight: '500',
   },

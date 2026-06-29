@@ -14,7 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import api from '../../services/api';
 
-const BRAND = '#E8472B';
+const BRAND = '#f06209';
 const BG = '#F7F7F7';
 const fmt = (v: number | string) => {
   const num = Math.round(Number(v || 0));
@@ -615,14 +615,14 @@ export default function EmployeeManagementScreen() {
       <View style={styles.whiteHeader}>
         {viewMode !== 'list' ? (
           <TouchableOpacity onPress={() => setViewMode('list')} style={styles.headerIconBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity onPress={() => router.back()} style={styles.headerIconBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
           </TouchableOpacity>
         )}
-        <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+        <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           {viewMode === 'list'
             ? (activeTab === 'employees' ? 'Kelola Karyawan' : activeTab === 'positions' ? 'Kelola Jabatan' : activeTab === 'attendance' ? 'Presensi Karyawan' : 'Gaji & Payroll')
             : viewMode === 'add_employee' ? 'Tambah Karyawan' : 'Edit Karyawan'}
@@ -662,7 +662,7 @@ export default function EmployeeManagementScreen() {
                 <MaterialCommunityIcons
                   name={tab.icon as any}
                   size={16}
-                  color={activeTab === tab.key ? '#C23A00' : '#8A7A71'}
+                  color={activeTab === tab.key ? '#f06209' : '#8A7A71'}
                 />
                 <Text style={[
                   styles.tabLabel,
@@ -705,7 +705,7 @@ export default function EmployeeManagementScreen() {
                   <TouchableOpacity
                     key={item.key}
                     onPress={() => setStatusFilter(item.key as any)}
-                    style={[styles.chipFilter, active && { backgroundColor: '#C23A00', borderColor: '#C23A00' }]}
+                    style={[styles.chipFilter, active && { backgroundColor: '#f06209', borderColor: '#f06209' }]}
                     activeOpacity={0.8}
                   >
                     <Text style={[styles.chipFilterText, active && { color: '#FFF' }]}>{item.label}</Text>
@@ -722,12 +722,12 @@ export default function EmployeeManagementScreen() {
           >
             {loading && employees.length === 0 ? (
               <View style={styles.loaderContainer}>
-                <ActivityIndicator size="large" color="#C23A00" />
+                <ActivityIndicator size="large" color="#f06209" />
                 <Text style={styles.loaderText}>Memuat data karyawan...</Text>
               </View>
             ) : employees.length === 0 ? (
               <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="account-multiple-outline" size={48} color="#C23A00" style={{ opacity: 0.8 }} />
+                <MaterialCommunityIcons name="account-multiple-outline" size={48} color="#f06209" style={{ opacity: 0.8 }} />
                 <Text style={styles.emptyTitle}>Karyawan Tidak Ditemukan</Text>
                 <Text style={styles.emptySubtitle}>Tidak ada data karyawan yang cocok dengan filter aktif.</Text>
               </View>
@@ -744,7 +744,7 @@ export default function EmployeeManagementScreen() {
                         size={40}
                         label={emp.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase()}
                         style={{ backgroundColor: emp.is_active ? '#FEF0ED' : '#F1F5F9' }}
-                        color={emp.is_active ? '#C23A00' : '#94A3B8'}
+                        color={emp.is_active ? '#f06209' : '#94A3B8'}
                       />
                       <View style={styles.mockupDetails}>
                         <Text style={styles.mockupName}>{emp.name}</Text>
@@ -820,12 +820,12 @@ export default function EmployeeManagementScreen() {
           >
             {posLoading && jobPositions.length === 0 ? (
               <View style={styles.loaderContainer}>
-                <ActivityIndicator size="large" color="#C23A00" />
+                <ActivityIndicator size="large" color="#f06209" />
                 <Text style={styles.loaderText}>Memuat data jabatan...</Text>
               </View>
             ) : jobPositions.filter(p => p.name?.toLowerCase().includes(posSearchQuery.toLowerCase())).length === 0 ? (
               <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="briefcase-outline" size={48} color="#C23A00" style={{ opacity: 0.8 }} />
+                <MaterialCommunityIcons name="briefcase-outline" size={48} color="#f06209" style={{ opacity: 0.8 }} />
                 <Text style={styles.emptyTitle}>Belum Ada Jabatan</Text>
                 <Text style={styles.emptySubtitle}>Tekan tombol + untuk menambahkan jabatan baru.</Text>
               </View>
@@ -920,12 +920,12 @@ export default function EmployeeManagementScreen() {
           >
             {attLoading && attendances.length === 0 ? (
               <View style={styles.loaderContainer}>
-                <ActivityIndicator size="large" color="#C23A00" />
+                <ActivityIndicator size="large" color="#f06209" />
                 <Text style={styles.loaderText}>Memuat data absensi...</Text>
               </View>
             ) : attendances.length === 0 ? (
               <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="clock-alert-outline" size={48} color="#C23A00" style={{ opacity: 0.8 }} />
+                <MaterialCommunityIcons name="clock-alert-outline" size={48} color="#f06209" style={{ opacity: 0.8 }} />
                 <Text style={styles.emptyTitle}>Tidak Ada Data Absensi</Text>
                 <Text style={styles.emptySubtitle}>Tidak ditemukan riwayat absensi pada tanggal tersebut.</Text>
               </View>
@@ -1082,12 +1082,12 @@ export default function EmployeeManagementScreen() {
           >
             {payLoading && payrolls.length === 0 ? (
               <View style={styles.loaderContainer}>
-                <ActivityIndicator size="large" color="#C23A00" />
+                <ActivityIndicator size="large" color="#f06209" />
                 <Text style={styles.loaderText}>Memuat data payroll...</Text>
               </View>
             ) : payrolls.length === 0 ? (
               <View style={styles.emptyCard}>
-                <MaterialCommunityIcons name="cash-multiple" size={48} color="#C23A00" style={{ opacity: 0.8 }} />
+                <MaterialCommunityIcons name="cash-multiple" size={48} color="#f06209" style={{ opacity: 0.8 }} />
                 <Text style={styles.emptyTitle}>Belum Ada Payroll</Text>
                 <Text style={styles.emptySubtitle}>{"Pilih cabang & periode lalu tekan \"Proses Payroll\" untuk generate."}</Text>
               </View>
@@ -1224,7 +1224,7 @@ export default function EmployeeManagementScreen() {
                   onPress={() => setGender(g as any)}
                   style={[
                     styles.periodButton,
-                    gender === g && { backgroundColor: '#C23A00', borderColor: '#C23A00' }
+                    gender === g && { backgroundColor: '#f06209', borderColor: '#f06209' }
                   ]}
                   activeOpacity={0.8}
                 >
@@ -1294,7 +1294,7 @@ export default function EmployeeManagementScreen() {
                       onPress={() => setBranchId(b.id)}
                       style={[
                         styles.chipFilter,
-                        branchId === b.id && { backgroundColor: '#C23A00', borderColor: '#C23A00' }
+                        branchId === b.id && { backgroundColor: '#f06209', borderColor: '#f06209' }
                       ]}
                       activeOpacity={0.8}
                     >
@@ -1320,7 +1320,7 @@ export default function EmployeeManagementScreen() {
                   onPress={() => setEmploymentType(item.id as any)}
                   style={[
                     styles.chipFilter,
-                    employmentType === item.id && { backgroundColor: '#C23A00', borderColor: '#C23A00' }
+                    employmentType === item.id && { backgroundColor: '#f06209', borderColor: '#f06209' }
                   ]}
                   activeOpacity={0.8}
                 >
@@ -1349,7 +1349,7 @@ export default function EmployeeManagementScreen() {
                     onPress={() => setSalaryType(item.id as any)}
                     style={[
                       styles.chipFilter,
-                      salaryType === item.id && { backgroundColor: '#C23A00', borderColor: '#C23A00' }
+                      salaryType === item.id && { backgroundColor: '#f06209', borderColor: '#f06209' }
                     ]}
                     activeOpacity={0.8}
                   >
@@ -1452,7 +1452,7 @@ export default function EmployeeManagementScreen() {
               value={requireAttendance}
               onValueChange={setRequireAttendance}
               trackColor={{ false: '#E2E8F0', true: '#FCDAD0' }}
-              thumbColor={requireAttendance ? '#C23A00' : '#94A3B8'}
+              thumbColor={requireAttendance ? '#f06209' : '#94A3B8'}
               disabled={activePlan ? !activePlan.has_attendance : false}
             />
           </View>
@@ -1466,7 +1466,7 @@ export default function EmployeeManagementScreen() {
               value={createLogin}
               onValueChange={setCreateLogin}
               trackColor={{ false: '#E2E8F0', true: '#FCDAD0' }}
-              thumbColor={createLogin ? '#C23A00' : '#94A3B8'}
+              thumbColor={createLogin ? '#f06209' : '#94A3B8'}
             />
           </View>
 
@@ -1519,7 +1519,7 @@ export default function EmployeeManagementScreen() {
                         onPress={() => setLoginRole(role as any)}
                         style={[
                           styles.chipFilter,
-                          loginRole === role && { backgroundColor: '#C23A00', borderColor: '#C23A00' }
+                          loginRole === role && { backgroundColor: '#f06209', borderColor: '#f06209' }
                         ]}
                         activeOpacity={0.8}
                       >
@@ -1540,7 +1540,7 @@ export default function EmployeeManagementScreen() {
                   {PERMISSION_GROUPS.map((group, gIdx) => (
                     <View key={gIdx} style={{ marginBottom: 4 }}>
                       {gIdx > 0 && <View style={{ height: 1.2, backgroundColor: '#E6D8CE', marginVertical: 12 }} />}
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#C23A00', marginBottom: 8, letterSpacing: 0.3 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#f06209', marginBottom: 8, letterSpacing: 0.3 }}>
                         {group.title.toUpperCase()}
                       </Text>
                       <View style={{ gap: 8 }}>
@@ -1556,7 +1556,7 @@ export default function EmployeeManagementScreen() {
                               <MaterialCommunityIcons
                                 name={isChecked ? "checkbox-marked" : "checkbox-blank-outline"}
                                 size={22}
-                                color={isChecked ? "#C23A00" : "#8A7A71"}
+                                color={isChecked ? "#f06209" : "#8A7A71"}
                                 style={{ marginRight: 8 }}
                               />
                               <Text style={{ fontSize: 14, color: '#2A1C15', fontWeight: '500' }}>{perm.label}</Text>
@@ -1583,7 +1583,7 @@ export default function EmployeeManagementScreen() {
             </Button>
             <Button
               mode="contained"
-              buttonColor="#C23A00"
+              buttonColor="#f06209"
               textColor="#FFF"
               style={{ flex: 1.5, borderRadius: 12 }}
               onPress={handleSaveEmployee}
@@ -1607,7 +1607,7 @@ export default function EmployeeManagementScreen() {
                   size={52}
                   label={selectedEmployee.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase()}
                   style={{ backgroundColor: '#FEF0ED', marginBottom: 8 }}
-                  color="#C23A00"
+                  color="#f06209"
                 />
                 <Text style={styles.dialogTitle}>{selectedEmployee.name}</Text>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: '#8A7A71', marginTop: 2 }}>
@@ -1692,7 +1692,7 @@ export default function EmployeeManagementScreen() {
               </ScrollView>
 
               <View style={{ paddingHorizontal: 20, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#F0E5DE', alignItems: 'center' }}>
-                <Button mode="contained" buttonColor="#C23A00" textColor="#FFF" onPress={() => setDetailVisible(false)} style={{ width: '100%', borderRadius: 12 }}>
+                <Button mode="contained" buttonColor="#f06209" textColor="#FFF" onPress={() => setDetailVisible(false)} style={{ width: '100%', borderRadius: 12 }}>
                   Tutup Slip Detail
                 </Button>
               </View>
@@ -1750,11 +1750,11 @@ export default function EmployeeManagementScreen() {
                     }}
                     activeOpacity={0.75}
                   >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: position === pos.name ? '#C23A00' : '#1E293B' }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: position === pos.name ? '#f06209' : '#1E293B' }}>
                       {pos.name}
                     </Text>
                     {position === pos.name && (
-                      <MaterialCommunityIcons name="check-circle" size={18} color="#C23A00" />
+                      <MaterialCommunityIcons name="check-circle" size={18} color="#f06209" />
                     )}
                   </TouchableOpacity>
                 ))}
@@ -1811,7 +1811,7 @@ export default function EmployeeManagementScreen() {
                 <Text style={{ fontWeight: '700', color: '#8A7A71' }}>Batal</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={{ flex: 1.5, height: 46, borderRadius: 12, backgroundColor: '#C23A00', alignItems: 'center', justifyContent: 'center', opacity: posSaving ? 0.6 : 1 }}
+                style={{ flex: 1.5, height: 46, borderRadius: 12, backgroundColor: '#f06209', alignItems: 'center', justifyContent: 'center', opacity: posSaving ? 0.6 : 1 }}
                 onPress={savePosModal}
                 disabled={posSaving}
               >
@@ -1945,7 +1945,7 @@ const styles = StyleSheet.create({
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     textAlign: 'center',
   },
   headerIconBtn: {
@@ -2104,10 +2104,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#C23A00',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -2163,7 +2163,7 @@ const styles = StyleSheet.create({
   dialogSectionTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     marginBottom: 10,
     marginTop: 6,
     letterSpacing: 0.5,
@@ -2213,7 +2213,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabLabel: {
     fontSize: 12,
@@ -2221,7 +2221,7 @@ const styles = StyleSheet.create({
     color: '#8A7A71',
   },
   tabLabelActive: {
-    color: '#C23A00',
+    color: '#f06209',
     fontWeight: '800',
   },
 });

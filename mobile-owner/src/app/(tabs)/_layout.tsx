@@ -1,67 +1,98 @@
 import React, { useEffect } from 'react';
 import { Tabs } from 'expo-router';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Platform, View, Text } from 'react-native';
+import { Platform, View, Text, Image, StyleSheet } from 'react-native';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#E8472B';
+const BRAND = '#f06209';
+const GRAY = '#8A7A71';
 
-function TabIcon({ icon, label, focused, badgeCount }: { icon: string; label: string; focused: boolean; badgeCount?: number }) {
+// Pre-bundled PNG icons (work in Expo Go without any font loading)
+const TAB_ICONS = {
+  home:       require('../../../assets/icons/tab-home.png'),
+  shop:       require('../../../assets/icons/tab-shop.png'),
+  boxes:      require('../../../assets/icons/tab-boxes.png'),
+  profile:    require('../../../assets/icons/tab-profile.png'),
+};
+
+type TabKey = keyof typeof TAB_ICONS;
+
+function TabIcon({
+  icon,
+  label,
+  focused,
+  badgeCount,
+}: {
+  icon: TabKey;
+  label: string;
+  focused: boolean;
+  badgeCount?: number;
+}) {
   return (
-    <View style={{
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: 76,
-      height: 48,
-      borderRadius: 16,
-      backgroundColor: focused ? '#FEECE9' : 'transparent',
-      paddingVertical: 4,
-      marginTop: Platform.OS === 'ios' ? 18 : 12,
-    }}>
+    <View style={[styles.tabItem, focused && styles.tabItemFocused]}>
       <View>
-        <MaterialCommunityIcons
-          name={icon as any}
-          size={20}
-          color={focused ? BRAND : '#8A7A71'}
+        <Image
+          source={TAB_ICONS[icon]}
+          style={[styles.icon, { tintColor: focused ? BRAND : GRAY }]}
+          resizeMode="contain"
         />
         {badgeCount !== undefined && badgeCount > 0 && (
-          <View style={{
-            position: 'absolute',
-            right: -6,
-            top: -6,
-            backgroundColor: '#FF750F',
-            borderRadius: 7,
-            minWidth: 14,
-            height: 14,
-            justifyContent: 'center',
-            alignItems: 'center',
-            paddingHorizontal: 2,
-            borderWidth: 1.2,
-            borderColor: '#FFFFFF',
-          }}>
-            <Text style={{
-              color: '#FFFFFF',
-              fontSize: 8,
-              fontWeight: '900',
-              textAlign: 'center',
-            }}>
-              {badgeCount}
-            </Text>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badgeCount}</Text>
           </View>
         )}
       </View>
-      <Text style={{
-        fontSize: 10,
-        fontWeight: '900',
-        color: focused ? BRAND : '#8A7A71',
-        marginTop: 2,
-      }}>
+      <Text style={[styles.label, { color: focused ? BRAND : GRAY }]}>
         {label}
       </Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  tabItem: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 76,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+    paddingVertical: 4,
+    marginTop: Platform.OS === 'ios' ? 18 : 12,
+  },
+  tabItemFocused: {
+    backgroundColor: '#FFF5EB',
+  },
+  icon: {
+    width: 22,
+    height: 22,
+  },
+  badge: {
+    position: 'absolute',
+    right: -6,
+    top: -6,
+    backgroundColor: '#FF750F',
+    borderRadius: 7,
+    minWidth: 14,
+    height: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 2,
+    borderWidth: 1.2,
+    borderColor: '#FFFFFF',
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 8,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  label: {
+    fontSize: 10,
+    fontWeight: '900',
+    marginTop: 2,
+  },
+});
 
 export default function TabLayout() {
   const token = useAuthStore((state) => state.token);
@@ -74,9 +105,12 @@ export default function TabLayout() {
     }
   }, [token]);
 
-  // Determine if current user is owner or admin (non-cashier)
   const roleName = user?.role?.toLowerCase() || '';
-  const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
+  const isOwnerOrAdmin =
+    roleName === 'owner' ||
+    roleName === 'admin' ||
+    (user as any)?.roles?.[0] === 'owner' ||
+    (user as any)?.roles?.[0] === 'admin';
   const userPermissions = user?.permissions || [];
 
   const canViewBranches = isOwnerOrAdmin || userPermissions.includes('branches_view');
@@ -127,17 +161,17 @@ export default function TabLayout() {
           title: 'Cabang',
           href: canViewBranches ? undefined : null,
           tabBarIcon: ({ focused }) => (
-            <TabIcon icon="store" label="Cabang" focused={focused} />
+            <TabIcon icon="shop" label="Cabang" focused={focused} />
           ),
         }}
       />
       <Tabs.Screen
         name="inventory"
         options={{
-          title: 'Stok',
+          title: 'Inventori',
           href: canViewInventory ? undefined : null,
           tabBarIcon: ({ focused }) => (
-            <TabIcon icon="package-variant" label="Stok" focused={focused} badgeCount={lowStockCount} />
+            <TabIcon icon="boxes" label="Inventori" focused={focused} badgeCount={lowStockCount} />
           ),
         }}
       />
@@ -146,67 +180,25 @@ export default function TabLayout() {
         options={{
           title: 'Profil',
           tabBarIcon: ({ focused }) => (
-            <TabIcon icon="account-circle" label="Profil" focused={focused} />
+            <TabIcon icon="profile" label="Profil" focused={focused} />
           ),
         }}
       />
 
-      <Tabs.Screen
-        name="crm"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="reports"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="branch-details"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="product-management"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="employee-management"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="suppliers"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="warehouse"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="loyalty"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="ppob"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="cash-reconciliation"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="ai-analyst"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="store-settings"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="modules"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
-      <Tabs.Screen
-        name="cashier-customize"
-        options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }}
-      />
+      <Tabs.Screen name="crm" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="reports" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="branch-details" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="product-management" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="employee-management" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="suppliers" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="warehouse" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="loyalty" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="ppob" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="cash-reconciliation" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="ai-analyst" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="store-settings" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="modules" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="cashier-customize" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

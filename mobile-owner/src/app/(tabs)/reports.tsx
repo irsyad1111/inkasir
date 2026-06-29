@@ -18,7 +18,7 @@ import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useOfflineStore } from '../../store/offlineStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 export default function MasterReportScreen() {
@@ -1528,7 +1528,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tabBtnActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabBtnText: {
     fontSize: 12,

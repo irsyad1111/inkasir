@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FCFCFC';
 const fmt = (v: number | string) => {
   const num = Math.round(Number(v || 0));
@@ -89,7 +89,6 @@ export default function BranchesScreen() {
       {/* Redesigned White Header */}
       <View style={styles.whiteHeader}>
         <View style={styles.headerLeft}>
-          <MaterialCommunityIcons name="store" size={24} color={BRAND} />
           <Text style={styles.brandName}>Cabang</Text>
         </View>
         <TouchableOpacity
@@ -239,7 +238,7 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
     letterSpacing: -0.5,
   },
   searchIconBtn: {
@@ -290,7 +289,7 @@ const styles = StyleSheet.create({
   heroAmount: {
     fontSize: 32,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
     letterSpacing: -0.5,
     marginBottom: 8,
   },
@@ -302,7 +301,7 @@ const styles = StyleSheet.create({
   heroGrowthText: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
   },
 
   // MOCKUP-PERFECT FLOATING BRANCH CARD
@@ -400,10 +399,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#C23A00',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,

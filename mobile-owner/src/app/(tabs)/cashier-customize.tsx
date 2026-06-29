@@ -17,7 +17,7 @@ import { router } from 'expo-router';
 import { Portal, Snackbar } from 'react-native-paper';
 import api from '../../services/api';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 export default function CashierCustomizeScreen() {
@@ -327,7 +327,7 @@ export default function CashierCustomizeScreen() {
               // Greens & Yellows
               '#10B981', '#057857', '#22C55E', '#84CC16', '#EAB308', '#D97706',
               // Oranges, Browns & Grays
-              '#F97316', '#FF4F18', '#C23A00', '#854D0E', '#78350F', '#4B5563'
+              '#F97316', '#FF4F18', '#f06209', '#854D0E', '#78350F', '#4B5563'
             ].map((color) => (
               <TouchableOpacity
                 key={color}
@@ -344,7 +344,7 @@ export default function CashierCustomizeScreen() {
             style={styles.textInput}
             value={kasirPrimaryColor}
             onChangeText={setKasirPrimaryColor}
-            placeholder="Atau input kode HEX (e.g. #C23A00)..."
+            placeholder="Atau input kode HEX (e.g. #f06209)..."
             placeholderTextColor="#A39081"
           />
 

@@ -19,7 +19,7 @@ import { router } from 'expo-router';
 import { Portal, Dialog, Divider, Button, Switch } from 'react-native-paper';
 import api from '../../services/api';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatCurrency = (val: number | string) => {
@@ -335,7 +335,7 @@ export default function LoyaltyScreen() {
 
               {/* Earn Rules Config Section */}
               <Text style={styles.sectionHeader}>
-                <MaterialCommunityIcons name="star-circle" size={16} color="#E8472B" /> Perhitungan Perolehan Poin
+                <MaterialCommunityIcons name="star-circle" size={16} color="#f06209" /> Perhitungan Perolehan Poin
               </Text>
 
               <View style={styles.card}>
@@ -407,7 +407,7 @@ export default function LoyaltyScreen() {
 
               {/* Redemption Rules Config Section */}
               <Text style={styles.sectionHeader}>
-                <MaterialCommunityIcons name="ticket-percent" size={16} color="#E8472B" /> Aturan Penukaran Poin
+                <MaterialCommunityIcons name="ticket-percent" size={16} color="#f06209" /> Aturan Penukaran Poin
               </Text>
 
               <View style={styles.card}>
@@ -438,7 +438,7 @@ export default function LoyaltyScreen() {
               {/* Premium Simulation Card */}
               <View style={styles.simulationCard}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-                  <MaterialCommunityIcons name="calculator" size={18} color="#C23A00" />
+                  <MaterialCommunityIcons name="calculator" size={18} color="#f06209" />
                   <Text style={styles.simulationTitle}>Simulasi Penukaran Poin</Text>
                 </View>
 
@@ -448,7 +448,7 @@ export default function LoyaltyScreen() {
                 </View>
                 <View style={styles.simRow}>
                   <Text style={styles.simLabel}>Poin Dimiliki Member</Text>
-                  <Text style={[styles.simValue, { color: '#E8472B' }]}>50 Poin</Text>
+                  <Text style={[styles.simValue, { color: '#f06209' }]}>50 Poin</Text>
                 </View>
                 <View style={styles.simRow}>
                   <Text style={styles.simLabel}>Nilai Tukar Poin (1 Poin)</Text>
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabBtnText: {
     fontSize: 12,
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
   simulationTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
   },
   simRow: {
     flexDirection: 'row',

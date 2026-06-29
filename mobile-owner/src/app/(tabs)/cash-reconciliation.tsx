@@ -10,7 +10,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import api from '../../services/api';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatRp = (v: number | string) => {
@@ -416,7 +416,7 @@ const s = StyleSheet.create({
   tabBar:       { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1' },
   tabBarInner:  { flexDirection: 'row', backgroundColor: '#FDF8F5', borderRadius: 10, padding: 4, borderWidth: 1, borderColor: '#F5EAE4' },
   tabBtn:       { flex: 1, flexDirection: 'row', height: 36, borderRadius: 8, justifyContent: 'center', alignItems: 'center', gap: 6 },
-  tabBtnActive: { backgroundColor: '#FEECE9' },
+  tabBtnActive: { backgroundColor: '#FFF5EB' },
   tabBtnText:   { fontSize: 12, fontWeight: '700', color: '#8A7A71' },
   tabBtnTextActive: { color: BRAND, fontWeight: '800' },
 

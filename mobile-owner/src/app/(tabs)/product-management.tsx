@@ -19,7 +19,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#E8472B';
+const BRAND = '#f06209';
 const BG = '#F7F7F7';
 
 // Helper: ambil singkatan 2 huruf dari nama produk
@@ -629,13 +629,13 @@ export default function ProductManagementScreen() {
         {/* White Custom Header */}
         <View style={styles.whiteHeader}>
           <TouchableOpacity onPress={() => setViewMode('list')} style={styles.headerIconBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
           </TouchableOpacity>
-          <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+          <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
             {viewMode === 'edit_product' ? 'Ubah Produk' : 'Tambah Produk Baru'}
           </Text>
           <TouchableOpacity style={styles.headerIconBtn}>
-            <MaterialCommunityIcons name="help-circle-outline" size={24} color="#C23A00" />
+            <MaterialCommunityIcons name="help-circle-outline" size={24} color="#f06209" />
           </TouchableOpacity>
         </View>
 
@@ -1079,7 +1079,7 @@ export default function ProductManagementScreen() {
           ))}
 
           <TouchableOpacity onPress={handleAddVariant} style={styles.variantAddBtn} activeOpacity={0.8}>
-            <MaterialCommunityIcons name="plus" size={20} color="#C23A00" style={{ marginRight: 6 }} />
+            <MaterialCommunityIcons name="plus" size={20} color="#f06209" style={{ marginRight: 6 }} />
             <Text style={styles.variantAddBtnText}>Tambah Varian Baru</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -1107,7 +1107,7 @@ export default function ProductManagementScreen() {
           <View style={styles.scannerModalContainer}>
             {!cameraPermission ? (
               <View style={styles.permissionFallback}>
-                <ActivityIndicator size="large" color="#E8472B" />
+                <ActivityIndicator size="large" color="#f06209" />
                 <Text style={[styles.permissionDesc, { marginTop: 12, color: '#A78B7A' }]}>Memuat status kamera...</Text>
               </View>
             ) : cameraPermission.granted ? (
@@ -1154,7 +1154,7 @@ export default function ProductManagementScreen() {
               </>
             ) : (
               <View style={styles.permissionFallback}>
-                <MaterialCommunityIcons name="camera-off" size={64} color="#E8472B" style={{ marginBottom: 16 }} />
+                <MaterialCommunityIcons name="camera-off" size={64} color="#f06209" style={{ marginBottom: 16 }} />
                 <Text style={styles.permissionTitle}>Akses Kamera Diperlukan</Text>
                 <Text style={styles.permissionDesc}>
                   Aplikasi membutuhkan izin akses kamera untuk memindai barcode produk. Silakan aktifkan izin kamera.
@@ -1184,9 +1184,9 @@ export default function ProductManagementScreen() {
       {/* Premium White Header */}
       <View style={styles.whiteHeader}>
         <TouchableOpacity onPress={() => router.back()} style={styles.headerIconBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
         </TouchableOpacity>
-        <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+        <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           Kelola Produk
         </Text>
         <View style={{ width: 40 }} />
@@ -1240,7 +1240,7 @@ export default function ProductManagementScreen() {
 
       <ScrollView
         style={{ flex: 1, paddingHorizontal: 16 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#C23A00']} tintColor="#C23A00" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f06209']} tintColor="#f06209" />}
         showsVerticalScrollIndicator={false}
       >
         {activeTab === 'products' ? (
@@ -1657,7 +1657,7 @@ export default function ProductManagementScreen() {
         <View style={styles.scannerModalContainer}>
           {!cameraPermission ? (
             <View style={styles.permissionFallback}>
-              <ActivityIndicator size="large" color="#E8472B" />
+              <ActivityIndicator size="large" color="#f06209" />
               <Text style={[styles.permissionDesc, { marginTop: 12, color: '#A78B7A' }]}>Memuat status kamera...</Text>
             </View>
           ) : cameraPermission.granted ? (
@@ -1704,7 +1704,7 @@ export default function ProductManagementScreen() {
             </>
           ) : (
             <View style={styles.permissionFallback}>
-              <MaterialCommunityIcons name="camera-off" size={64} color="#E8472B" style={{ marginBottom: 16 }} />
+              <MaterialCommunityIcons name="camera-off" size={64} color="#f06209" style={{ marginBottom: 16 }} />
               <Text style={styles.permissionTitle}>Akses Kamera Diperlukan</Text>
               <Text style={styles.permissionDesc}>
                 Aplikasi membutuhkan izin akses kamera untuk memindai barcode produk. Silakan aktifkan izin kamera.
@@ -2294,7 +2294,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#E8472B',
+    backgroundColor: '#f06209',
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 24,
@@ -2331,7 +2331,7 @@ const styles = StyleSheet.create({
   generateBtn: {
     height: 46,
     borderRadius: 12,
-    backgroundColor: '#E8472B',
+    backgroundColor: '#f06209',
     paddingHorizontal: 14,
     justifyContent: 'center',
     alignItems: 'center',
@@ -2372,7 +2372,7 @@ const styles = StyleSheet.create({
     width: 250,
     height: 250,
     borderWidth: 2,
-    borderColor: '#E8472B',
+    borderColor: '#f06209',
     backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
@@ -2441,7 +2441,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   permissionBtn: {
-    backgroundColor: '#E8472B',
+    backgroundColor: '#f06209',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 24,
@@ -2509,7 +2509,7 @@ const styles = StyleSheet.create({
   marginPercentage: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
   },
   selectorSection: {
     marginBottom: 16,
@@ -2528,8 +2528,8 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   formChipActive: {
-    backgroundColor: '#C23A00',
-    borderColor: '#C23A00',
+    backgroundColor: '#f06209',
+    borderColor: '#f06209',
   },
   formChipText: {
     fontSize: 12,
@@ -2586,7 +2586,7 @@ const styles = StyleSheet.create({
     flex: 1.5,
     height: 48,
     borderRadius: 12,
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -2634,7 +2634,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   catFilterChipActive: {
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
   },
   catFilterChipText: {
     fontSize: 12,
@@ -2693,7 +2693,7 @@ const styles = StyleSheet.create({
   mockupPrice: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     marginTop: 4,
   },
   mockupCardRight: {
@@ -2753,10 +2753,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#C23A00',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -2772,7 +2772,7 @@ const styles = StyleSheet.create({
   variantSectionTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#C23A00',
+    color: '#f06209',
   },
   variantSectionSubtitle: {
     fontSize: 11,
@@ -2823,7 +2823,7 @@ const styles = StyleSheet.create({
   variantAddBtn: {
     flexDirection: 'row',
     borderWidth: 1.5,
-    borderColor: '#C23A00',
+    borderColor: '#f06209',
     borderStyle: 'dashed',
     borderRadius: 12,
     height: 48,
@@ -2836,7 +2836,7 @@ const styles = StyleSheet.create({
   variantAddBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
   },
   suggestionsContainer: {
     position: 'absolute',
@@ -2879,6 +2879,6 @@ const styles = StyleSheet.create({
   suggestionPrice: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#C23A00',
+    color: '#f06209',
   },
 });

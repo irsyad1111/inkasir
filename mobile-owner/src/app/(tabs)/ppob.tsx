@@ -20,7 +20,7 @@ import { Portal, Dialog, Button, Divider } from 'react-native-paper';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatCurrency = (val: number | string) => {

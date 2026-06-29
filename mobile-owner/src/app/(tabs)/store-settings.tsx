@@ -25,7 +25,7 @@ import axios from 'axios';
 import { usePrinterStore } from '../../store/printerStore';
 import { scanPrinters, connectToPrinter, printTestPage } from '../../utils/printer-utility';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 export default function StoreSettingsScreen() {
@@ -1514,7 +1514,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tabBtnActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabLabel: {
     fontSize: 12,

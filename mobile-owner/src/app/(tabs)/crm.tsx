@@ -13,7 +13,7 @@ import api from '../../services/api';
 import { showAlert } from '../../utils/showAlert';
 import * as SecureStore from 'expo-secure-store';
 
-const BRAND = '#E8472B';
+const BRAND = '#f06209';
 const BG = '#F7F7F7';
 
 const formatCurrency = (val: number | string) => {
@@ -353,9 +353,9 @@ export default function CRMScreen() {
       {/* Dynamic Status-Bar proofed Custom White Header */}
       <View style={styles.whiteHeader}>
         <TouchableOpacity onPress={() => router.back()} style={styles.headerIconBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
         </TouchableOpacity>
-        <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+        <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           CRM & Keanggotaan
         </Text>
         <View style={{ width: 40 }} />
@@ -393,7 +393,7 @@ export default function CRMScreen() {
 
       <ScrollView
         style={{ flex: 1, paddingHorizontal: 16 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#C23A00']} tintColor="#C23A00" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f06209']} tintColor="#f06209" />}
         showsVerticalScrollIndicator={false}
       >
         <View style={{ paddingTop: 12, paddingBottom: 100 }}>
@@ -737,8 +737,8 @@ export default function CRMScreen() {
                         onPress={() => handleTemplateChange(key)}
                         style={{
                           flex: 1,
-                          backgroundColor: selectedTemplateKey === key ? '#FEECE9' : '#F8FAFC',
-                          borderColor: selectedTemplateKey === key ? '#C23A00' : '#E2E8F0',
+                          backgroundColor: selectedTemplateKey === key ? '#FFF5EB' : '#F8FAFC',
+                          borderColor: selectedTemplateKey === key ? '#f06209' : '#E2E8F0',
                           borderWidth: 1,
                           borderRadius: 8,
                           paddingVertical: 8,
@@ -749,7 +749,7 @@ export default function CRMScreen() {
                         <Text style={{
                           fontSize: 11,
                           fontWeight: '800',
-                          color: selectedTemplateKey === key ? '#C23A00' : '#64748B'
+                          color: selectedTemplateKey === key ? '#f06209' : '#64748B'
                         }}>
                           Template {idx + 1}
                         </Text>
@@ -770,7 +770,7 @@ export default function CRMScreen() {
                       marginBottom: 14,
                     }}
                   >
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#C23A00' }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#f06209' }}>
                       💾 Simpan Perubahan Template
                     </Text>
                   </TouchableOpacity>
@@ -914,7 +914,7 @@ export default function CRMScreen() {
           onDismiss={() => !deletingLoading && setDeleteModalVisible(false)}
           style={{ backgroundColor: '#FFF', borderRadius: 16 }}
         >
-          <Dialog.Title style={{ color: '#E8472B', fontWeight: 'bold', fontSize: 18 }}>
+          <Dialog.Title style={{ color: '#f06209', fontWeight: 'bold', fontSize: 18 }}>
             Verifikasi Hapus Member
           </Dialog.Title>
           <Dialog.Content>
@@ -958,7 +958,7 @@ export default function CRMScreen() {
             </Button>
             <Button
               textColor="#FFF"
-              buttonColor="#E8472B"
+              buttonColor="#f06209"
               loading={deletingLoading}
               disabled={deletingLoading || deleteConfirmInput !== deleteConfirmCode}
               onPress={handleDeleteMember}
@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     textAlign: 'center',
   },
   headerIconBtn: {
@@ -1104,7 +1104,7 @@ const styles = StyleSheet.create({
   mockupPrice: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     marginTop: 4,
   },
   mockupCardRight: {

@@ -10,7 +10,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FCFCFC';
 const fmt = (v: number | string) => {
   const num = Math.round(Number(v || 0));
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     paddingLeft: 4,
   },
   headerTitle: {
-    color: '#C23A00',
+    color: '#f06209',
     fontSize: 18,
     fontWeight: '900',
     letterSpacing: -0.5,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   tabItemActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabLabel: {
     fontSize: 12,
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
     justifyContent: 'center',
     alignItems: 'center',
   },

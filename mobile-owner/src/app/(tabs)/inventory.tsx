@@ -20,7 +20,7 @@ import * as Sharing from "expo-sharing";
 import api from "../../services/api";
 import { useInventoryStore } from "../../store/inventoryStore";
 
-const BRAND = "#C23A00";
+const BRAND = "#f06209";
 const BG = "#FCFCFC";
 
 const cleanQty = (val: any) => {
@@ -273,7 +273,7 @@ export default function InventoryScreen() {
                 <Text style={styles.productName}>{item.name}</Text>
                 <Text style={styles.skuText}>SKU: {item.sku}</Text>
               </View>
-              <StatusBadge label="KRITIS" color={BRAND} bg="#FEECE9" />
+              <StatusBadge label="KRITIS" color={BRAND} bg="#FFF5EB" />
             </View>
             <View style={styles.metricsBox}>
               <View style={styles.metricItem}>
@@ -309,7 +309,6 @@ export default function InventoryScreen() {
       {/* Header */}
       <View style={styles.whiteHeader}>
         <View style={styles.headerLeft}>
-          <MaterialCommunityIcons name="package-variant" size={24} color={BRAND} />
           <Text style={styles.brandName}>Inventori</Text>
         </View>
         <View style={styles.headerRight}>
@@ -755,7 +754,7 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   exportIconBtn: { width: 36, height: 36, justifyContent: 'center', alignItems: 'center' },
-  brandName: { fontSize: 22, fontWeight: '900', color: '#C23A00', letterSpacing: -0.5 },
+  brandName: { fontSize: 22, fontWeight: '900', color: '#f06209', letterSpacing: -0.5 },
 
   scroll: { paddingHorizontal: 20, paddingTop: 16 },
 
@@ -789,12 +788,12 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 15, fontWeight: '900', color: '#2A1C15', flex: 1 },
   sectionBadge: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
     borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  sectionBadgeText: { fontSize: 12, fontWeight: '900', color: '#C23A00' },
+  sectionBadgeText: { fontSize: 12, fontWeight: '900', color: '#f06209' },
 
   // Empty state
   emptyCard: {
@@ -877,7 +876,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   modalItemTextActive: {
-    color: '#C23A00',
+    color: '#f06209',
     fontWeight: '700',
   },
   modalOverlayCenter: {
@@ -1005,13 +1004,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   saveBtn: {
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     borderRadius: 12,
     height: 48,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 16,
-    shadowColor: '#C23A00',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -1029,10 +1028,10 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: '#C23A00',
+    backgroundColor: '#f06209',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#C23A00',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,

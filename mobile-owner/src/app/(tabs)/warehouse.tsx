@@ -20,7 +20,7 @@ import { Portal, Dialog, Divider, Button } from 'react-native-paper';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatCurrency = (val: number | string) => {
@@ -540,9 +540,9 @@ export default function WarehouseScreen() {
       {/* ── WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8} style={styles.headerIconBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
         </TouchableOpacity>
-        <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+        <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           Gudang & Stok
         </Text>
         {((activeTab === 'po' && canCreatePO) || (activeTab === 'opname' && canCreateOpname)) && (
@@ -859,7 +859,7 @@ export default function WarehouseScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.dateSelectorText}>{formatDayDateYear(poOrderDate)}</Text>
-                <MaterialCommunityIcons name="calendar" size={18} color="#C23A00" />
+                <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
               </TouchableOpacity>
 
               <Text style={styles.inputLabel}>Tgl Estimasi Tiba (Opsional)</Text>
@@ -871,7 +871,7 @@ export default function WarehouseScreen() {
                 <Text style={styles.dateSelectorText}>
                   {poExpectedDate ? formatDayDateYear(poExpectedDate) : 'Pilih tanggal estimasi tiba...'}
                 </Text>
-                <MaterialCommunityIcons name="calendar" size={18} color="#C23A00" />
+                <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
               </TouchableOpacity>
 
               <Text style={styles.inputLabel}>Catatan</Text>
@@ -1096,7 +1096,7 @@ export default function WarehouseScreen() {
                                 <Text style={styles.dateSelectorText} numberOfLines={1} ellipsizeMode="tail">
                                   {poReceiveExpInput[`exp_${idx}`] || 'Pilih...'}
                                 </Text>
-                                <MaterialCommunityIcons name="calendar" size={16} color="#C23A00" />
+                                <MaterialCommunityIcons name="calendar" size={16} color="#f06209" />
                               </TouchableOpacity>
                               {poReceiveExpInput[`exp_${idx}`] ? (
                                 <TouchableOpacity
@@ -1161,7 +1161,7 @@ export default function WarehouseScreen() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.dateSelectorText}>{formatDayDateYear(opnameDate)}</Text>
-                <MaterialCommunityIcons name="calendar" size={18} color="#C23A00" />
+                <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
               </TouchableOpacity>
 
               <Text style={styles.inputLabel}>Catatan Sesi</Text>
@@ -1235,7 +1235,7 @@ export default function WarehouseScreen() {
                                   styles.diffBadge,
                                   {
                                     backgroundColor:
-                                      diff === 0 ? '#ECFDF5' : diff > 0 ? '#EFF6FF' : '#FEECE9',
+                                      diff === 0 ? '#ECFDF5' : diff > 0 ? '#EFF6FF' : '#FFF5EB',
                                   },
                                 ]}
                               >
@@ -1473,7 +1473,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabBtnActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
   },
   tabLabel: {
     fontSize: 12,
@@ -1514,7 +1514,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   filterChipActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
     borderColor: BRAND,
   },
   filterChipText: {
@@ -1751,7 +1751,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDFCFB',
   },
   pickerItemActive: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
     borderColor: BRAND,
   },
   pickerItemText: {

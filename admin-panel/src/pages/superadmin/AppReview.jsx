@@ -441,6 +441,24 @@ const CHECKLIST_DATA = [
     location: 'mobile-owner push services',
     type: 'Fullstack'
   },
+  {
+    id: 'mob_4',
+    category: '7. Mobile Owner App (Expo)',
+    title: 'Kustomisasi Icon Bottom Navbar (Flaticon)',
+    action: 'Periksa 4 tab di bottom navbar (Home, Cabang, Stok, Profil) pada aplikasi mobile.',
+    expected: 'Icon menggunakan style Flaticon (Home, Shop, Boxes, House-User) yang bersih dan berubah warna secara dinamis saat aktif.',
+    location: '_layout.tsx, tab-*.png',
+    type: 'Frontend'
+  },
+  {
+    id: 'mob_5',
+    category: '7. Mobile Owner App (Expo)',
+    title: 'Icon Menu Dashboard 3D & Efek Shadow',
+    action: 'Buka Dashboard Mobile, periksa semua 15 menu utama dan modal Semua Menu.',
+    expected: 'Icon menu menggunakan gambar 3D yang diperbesar (46x46 px), tanpa background rounded di bawahnya, dan memiliki efek shadow (ketinggian 3D) yang premium.',
+    location: 'index.tsx, assets/images',
+    type: 'Frontend'
+  },
 
   // 8. InWhatsApp Multi-Session Gateway
   {

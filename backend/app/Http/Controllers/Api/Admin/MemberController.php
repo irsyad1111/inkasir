@@ -50,7 +50,9 @@ class MemberController extends Controller
             $tenantId = $emp?->tenant_id;
         }
 
-        $data = $request->validate([
+        $isPos = $request->is('*pos/*');
+
+        $rules = [
             'name' => 'required|string|max:150',
             'phone' => 'required|string|max:20|unique:members,phone,NULL,id,tenant_id,' . $tenantId,
             'email' => 'nullable|email|max:100',
@@ -58,7 +60,32 @@ class MemberController extends Controller
             'address' => 'nullable|string',
             'birthdate' => 'nullable|date',
             'is_active' => 'boolean',
-        ]);
+        ];
+
+        if ($isPos) {
+            $rules['otp_code'] = 'required|string|size:6';
+        }
+
+        $data = $request->validate($rules);
+
+        if ($isPos) {
+            $phone = preg_replace('/[^0-9]/', '', $data['phone']);
+            if (str_starts_with($phone, '0')) {
+                $phone = '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '8')) {
+                $phone = '62' . $phone;
+            }
+
+            $cachedOtp = \Illuminate\Support\Facades\Cache::get('reg_otp_' . $tenantId . '_' . $phone);
+            if (!$cachedOtp || $cachedOtp !== $data['otp_code']) {
+                return response()->json(['message' => 'Kode OTP tidak valid atau telah kedaluwarsa.'], 422);
+            }
+
+            // Hapus dari cache
+            \Illuminate\Support\Facades\Cache::forget('reg_otp_' . $tenantId . '_' . $phone);
+            $data['phone'] = $phone;
+            unset($data['otp_code']);
+        }
 
         $data['tenant_id'] = $tenantId;
         $data['member_code'] = Member::generateCode($tenantId);
@@ -547,6 +574,89 @@ class MemberController extends Controller
                 'message' => 'Error: ' . $e->getMessage()
             ], 200); // return 200 so frontend doesn't throw unhandled error and can read the status payload
         }
+    }
+
+    public function sendRegistrationOtp(Request $request)
+    {
+        $user = $request->user();
+        $tenantId = $user->tenant_id;
+        if (!$tenantId) {
+            $emp = \App\Models\Employee::where('user_id', $request->user()->id)->first();
+            $tenantId = $emp?->tenant_id;
+        }
+
+        $request->validate([
+            'phone' => 'required|string|max:20',
+        ]);
+
+        $phone = preg_replace('/[^0-9]/', '', $request->phone);
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        } elseif (str_starts_with($phone, '8')) {
+            $phone = '62' . $phone;
+        }
+
+        // Cek jika nomor ini sudah menjadi member
+        $exists = Member::where('tenant_id', $tenantId)->where('phone', $phone)->exists();
+        if ($exists) {
+            return response()->json(['message' => 'Nomor WhatsApp ini sudah terdaftar sebagai member.'], 422);
+        }
+
+        $otpCode = str_pad(random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+        
+        // Simpan ke cache selama 5 menit
+        \Illuminate\Support\Facades\Cache::put('reg_otp_' . $tenantId . '_' . $phone, $otpCode, now()->addMinutes(5));
+
+        $tenant = \App\Models\Tenant::find($tenantId);
+        $settings = $tenant?->settings ?? [];
+        
+        $waMessage = "Halo,\n\n"
+            . "Kode OTP pendaftaran member baru Anda di *{$tenant->name}* adalah:\n\n"
+            . "*{$otpCode}*\n\n"
+            . "Kode berlaku selama *5 menit*.\n"
+            . "Jangan bagikan kode ini kepada siapapun.";
+
+        if ($tenant && $tenant->hasModule('inwhatsapp')) {
+            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+            $customDelay = $settings['blast_delay'] ?? 5;
+
+            try {
+                \Illuminate\Support\Facades\Http::withHeaders([
+                    'Authorization' => $inwhatsappApiKey,
+                ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
+                    'number'    => $phone,
+                    'message'   => $waMessage,
+                    'delay'     => $customDelay,
+                    'sessionId' => 'tenant_' . $tenant->id,
+                ]);
+            } catch (\Exception $e) {
+                \Log::error('Gagal kirim OTP registrasi member via InWhatsApp: ' . $e->getMessage());
+            }
+        } else {
+            // Kirim via Fonnte
+            $fonnteToken = $settings['fonnte_token'] ?? '';
+            if (!empty($fonnteToken)) {
+                try {
+                    \Illuminate\Support\Facades\Http::withHeaders([
+                        'Authorization' => $fonnteToken,
+                    ])->post('https://api.fonnte.com/send', [
+                        'target'      => $phone,
+                        'message'     => $waMessage,
+                        'countryCode' => '62',
+                    ]);
+                } catch (\Exception $e) {
+                    \Log::error('Gagal kirim OTP registrasi member via Fonnte: ' . $e->getMessage());
+                }
+            } else {
+                \Log::warning('Konfigurasi WA tidak ditemukan. OTP registrasi dicetak di log: ' . $otpCode);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Kode OTP berhasil dikirim ke WhatsApp ' . $phone,
+            'debug_otp' => app()->isLocal() ? $otpCode : null,
+        ]);
     }
 }
 

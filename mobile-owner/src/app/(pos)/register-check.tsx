@@ -7,7 +7,7 @@ import { useAuthStore } from '../../store/authStore';
 import { usePosStore } from '../../store/posStore';
 import api from '../../services/api';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 
 export default function RegisterCheckScreen() {
   const { user } = useAuthStore();

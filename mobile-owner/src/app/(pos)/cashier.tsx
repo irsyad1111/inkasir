@@ -33,13 +33,13 @@ import { printReceipt, printQueueTicket, printKitchenSlip } from '../../utils/pr
 import axios from 'axios';
 import * as Location from 'expo-location';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 const GREEN = '#10B981';
 
 const getProductPlaceholderColors = (name: string) => {
   const colors = [
-    { bg: '#FFF0E6', text: '#C23A00' }, // Terracotta/Peach
+    { bg: '#FFF0E6', text: '#f06209' }, // Terracotta/Peach
     { bg: '#EBF7ED', text: '#10B981' }, // Emerald
     { bg: '#EBF5FF', text: '#3B82F6' }, // Blue
     { bg: '#F5F3FF', text: '#8B5CF6' }, // Purple
@@ -279,7 +279,7 @@ export default function CashierScreen() {
 
   // ─── Cashier Custom Theme Options ───
   const settings = storeSettings?.settings ?? {};
-  const themePrimary = settings.kasir_primary_color || '#C23A00';
+  const themePrimary = settings.kasir_primary_color || '#f06209';
   const themeBg = settings.kasir_bg_color || '#FDFCFB';
   const themeMode = settings.kasir_theme_mode || 'light';
   const isDark = themeMode === 'dark';
@@ -340,6 +340,11 @@ export default function CashierScreen() {
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberPhone, setNewMemberPhone] = useState('');
   const [savingMember, setSavingMember] = useState(false);
+  const [registrationOtpSent, setRegistrationOtpSent] = useState(false);
+  const [newMemberOtp, setNewMemberOtp] = useState('');
+  const [registrationCountdown, setRegistrationCountdown] = useState(0);
+  const [sendingRegOtp, setSendingRegOtp] = useState(false);
+  const regTimerRef = useRef<any>(null);
 
   // FnB Mode states
   const [orderType, setOrderType] = useState<'dine_in' | 'takeaway' | null>(null);
@@ -1266,6 +1271,56 @@ export default function CashierScreen() {
     }
   };
 
+  const resetRegistrationStates = () => {
+    setRegisteringMember(false);
+    setRegistrationOtpSent(false);
+    setNewMemberOtp('');
+    setNewMemberName('');
+    setNewMemberPhone('');
+    if (regTimerRef.current) clearInterval(regTimerRef.current);
+    setRegistrationCountdown(0);
+  };
+
+  const handleSendRegistrationOtp = async () => {
+    if (!newMemberName.trim()) {
+      showAlert('Gagal', 'Masukkan nama lengkap member');
+      return;
+    }
+    if (!newMemberPhone.trim()) {
+      showAlert('Gagal', 'Masukkan nomor telepon member');
+      return;
+    }
+
+    setSendingRegOtp(true);
+    try {
+      const { data } = await api.post('/pos/members/send-registration-otp', {
+        phone: newMemberPhone
+      });
+      showAlert('Sukses', data.message || 'Kode OTP berhasil dikirim.');
+      setRegistrationOtpSent(true);
+      setNewMemberOtp('');
+      
+      // Start Countdown Timer
+      setRegistrationCountdown(60);
+      if (regTimerRef.current) clearInterval(regTimerRef.current);
+      regTimerRef.current = setInterval(() => {
+        setRegistrationCountdown((prev) => {
+          if (prev <= 1) {
+            if (regTimerRef.current) clearInterval(regTimerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+
+    } catch (err: any) {
+      console.error(err);
+      showAlert('Gagal', err.response?.data?.message || 'Gagal mengirimkan kode OTP');
+    } finally {
+      setSendingRegOtp(false);
+    }
+  };
+
   const handleCreateMember = async () => {
     if (!newMemberName.trim()) {
       showAlert('Gagal', 'Masukkan nama lengkap member');
@@ -1275,21 +1330,26 @@ export default function CashierScreen() {
       showAlert('Gagal', 'Masukkan nomor telepon member');
       return;
     }
+    if (!newMemberOtp.trim()) {
+      showAlert('Gagal', 'Masukkan kode OTP verifikasi');
+      return;
+    }
     setSavingMember(true);
     try {
       const { data } = await api.post('/pos/members', {
         name: newMemberName,
         phone: newMemberPhone,
+        otp_code: newMemberOtp,
         is_active: 1
       });
       setMember(data.member);
       setUsePoints(false);
       setPointsRedeemed(0);
       showAlert('Sukses', 'Member baru berhasil didaftarkan & diterapkan!');
+      
+      // Reset state
       setMemberModalVisible(false);
-      setRegisteringMember(false);
-      setNewMemberName('');
-      setNewMemberPhone('');
+      resetRegistrationStates();
     } catch (err: any) {
       console.error(err);
       showAlert('Gagal', err.response?.data?.message || 'Gagal mendaftarkan member baru');
@@ -1851,7 +1911,7 @@ export default function CashierScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FDFCFB' }}>
         <StatusBar style="dark" />
-        <ActivityIndicator size="large" color="#C23A00" />
+        <ActivityIndicator size="large" color="#f06209" />
         <Text style={{ marginTop: 12, fontSize: 13, color: '#8A7A71', fontWeight: '600' }}>Menyiapkan Kasir...</Text>
       </View>
     );
@@ -1988,7 +2048,7 @@ export default function CashierScreen() {
                 activeView === 'register' && { backgroundColor: themePrimary }
               ]}
             >
-              <Text style={[styles.tabSwitchText, activeView === 'register' && styles.tabSwitchTextActive]}>Menu POS</Text>
+              <Text style={[styles.tabSwitchText, activeView === 'register' && { color: '#ffffff' }]}>Menu POS</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
@@ -2009,7 +2069,7 @@ export default function CashierScreen() {
                 activeView === 'ppob' && { backgroundColor: themePrimary }
               ]}
             >
-              <Text style={[styles.tabSwitchText, activeView === 'ppob' && styles.tabSwitchTextActive]}>Tagihan PPOB</Text>
+              <Text style={[styles.tabSwitchText, activeView === 'ppob' && { color: '#ffffff' }]}>Tagihan PPOB</Text>
             </TouchableOpacity>
           </View>
 
@@ -3155,7 +3215,7 @@ export default function CashierScreen() {
 
                   <View style={styles.btnRow}>
                     <TouchableOpacity
-                      onPress={() => setMemberModalVisible(false)}
+                      onPress={() => { setMemberModalVisible(false); resetRegistrationStates(); }}
                       style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
                     >
                       <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
@@ -3181,47 +3241,108 @@ export default function CashierScreen() {
                 </View>
               ) : (
                 <View style={{ width: '100%' }}>
-                  <Text style={styles.modalTitle}>Pendaftaran Member Baru</Text>
+                  <Text style={styles.modalTitle}>
+                    {registrationOtpSent ? 'Verifikasi Pendaftaran Member' : 'Pendaftaran Member Baru'}
+                  </Text>
 
-                  <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
-                  <TextInput
-                    value={newMemberName}
-                    onChangeText={setNewMemberName}
-                    placeholder="Contoh: Bambang Pamungkas"
-                    placeholderTextColor="#A39081"
-                    style={{ marginBottom: 12, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                  />
+                  {!registrationOtpSent ? (
+                    <>
+                      <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
+                      <TextInput
+                        value={newMemberName}
+                        onChangeText={setNewMemberName}
+                        placeholder="Contoh: Bambang Pamungkas"
+                        placeholderTextColor="#A39081"
+                        editable={!sendingRegOtp}
+                        style={{ marginBottom: 12, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                      />
 
-                  <Text style={styles.inputLabel}>NOMOR HP / TELEPON</Text>
-                  <TextInput
-                    value={newMemberPhone}
-                    onChangeText={setNewMemberPhone}
-                    placeholder="Contoh: 08123456xxx"
-                    keyboardType="phone-pad"
-                    placeholderTextColor="#A39081"
-                    style={{ marginBottom: 16, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                  />
+                      <Text style={styles.inputLabel}>NOMOR HP / TELEPON</Text>
+                      <TextInput
+                        value={newMemberPhone}
+                        onChangeText={setNewMemberPhone}
+                        placeholder="Contoh: 08123456xxx"
+                        keyboardType="phone-pad"
+                        placeholderTextColor="#A39081"
+                        editable={!sendingRegOtp}
+                        style={{ marginBottom: 16, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                      />
 
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity
-                      onPress={() => setRegisteringMember(false)}
-                      style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                    >
-                      <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                    </TouchableOpacity>
+                      <View style={styles.btnRow}>
+                        <TouchableOpacity
+                          onPress={resetRegistrationStates}
+                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                        >
+                          <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                        </TouchableOpacity>
 
-                    <TouchableOpacity
-                      onPress={handleCreateMember}
-                      style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
-                      disabled={savingMember}
-                    >
-                      {savingMember ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text style={styles.modalActionText}>Daftar & Terapkan</Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
+                        <TouchableOpacity
+                          onPress={handleSendRegistrationOtp}
+                          style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                          disabled={sendingRegOtp}
+                        >
+                          {sendingRegOtp ? (
+                            <ActivityIndicator color="#fff" />
+                          ) : (
+                            <Text style={styles.modalActionText}>Kirim OTP via WA</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={{ fontSize: 12, color: '#5C4A41', marginBottom: 16, textAlign: 'center', lineHeight: 18 }}>
+                        Masukkan 6 digit kode verifikasi OTP yang telah dikirim ke WhatsApp nomor <Text style={{ fontWeight: '700' }}>{newMemberPhone}</Text>
+                      </Text>
+
+                      <Text style={styles.inputLabel}>KODE OTP VERIFIKASI</Text>
+                      <TextInput
+                        value={newMemberOtp}
+                        onChangeText={setNewMemberOtp}
+                        placeholder="Contoh: 123456"
+                        keyboardType="number-pad"
+                        maxLength={6}
+                        placeholderTextColor="#A39081"
+                        style={{ marginBottom: 16, textAlign: 'center', letterSpacing: 4, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 18, color: '#2A1C15', fontWeight: '700', backgroundColor: '#FDFCFB' }}
+                      />
+
+                      <View style={styles.btnRow}>
+                        <TouchableOpacity
+                          onPress={() => setRegistrationOtpSent(false)}
+                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                        >
+                          <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Kembali</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          onPress={handleCreateMember}
+                          style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                          disabled={savingMember}
+                        >
+                          {savingMember ? (
+                            <ActivityIndicator color="#fff" />
+                          ) : (
+                            <Text style={styles.modalActionText}>Verifikasi & Daftar</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+
+                      {/* Resend Timer */}
+                      <View style={{ alignItems: 'center', marginTop: 16 }}>
+                        {registrationCountdown > 0 ? (
+                          <Text style={{ fontSize: 12, color: '#8A7A71' }}>
+                            Kirim ulang kode OTP dalam <Text style={{ fontWeight: '700', color: BRAND }}>{registrationCountdown}s</Text>
+                          </Text>
+                        ) : (
+                          <TouchableOpacity onPress={handleSendRegistrationOtp}>
+                            <Text style={{ fontSize: 12, color: BRAND, fontWeight: '800', textDecorationLine: 'underline' }}>
+                              Kirim Ulang Kode OTP
+                            </Text>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    </>
+                  )}
                 </View>
               )}
               </View>
@@ -3388,7 +3509,7 @@ export default function CashierScreen() {
                     <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
-                      <Text style={{ fontSize: 18, fontWeight: '900', color: '#C23A00' }}>
+                      <Text style={{ fontSize: 18, fontWeight: '900', color: '#f06209' }}>
                         Rp {Math.round(successOrder?.total || successOrder?.grand_total || successOrder?.total_amount || 0).toLocaleString('id-ID')}
                       </Text>
                     </View>
@@ -3423,7 +3544,7 @@ export default function CashierScreen() {
                         }
                       </Text>
                       <TouchableOpacity onPress={checkFonnteConnection} style={{ marginLeft: 'auto', padding: 2 }}>
-                        <MaterialCommunityIcons name="refresh" size={16} color="#C23A00" />
+                        <MaterialCommunityIcons name="refresh" size={16} color="#f06209" />
                       </TouchableOpacity>
                     </View>
 
@@ -4462,7 +4583,7 @@ const styles = StyleSheet.create({
     width: 250,
     height: 250,
     borderWidth: 2,
-    borderColor: '#E8472B',
+    borderColor: '#f06209',
     backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
@@ -5407,7 +5528,7 @@ const styles = StyleSheet.create({
   variantPrice: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#C23A00',
+    color: '#f06209',
     marginTop: 2,
   },
   variantStock: {

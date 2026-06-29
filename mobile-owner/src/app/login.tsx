@@ -139,14 +139,14 @@ export default function LoginScreen() {
           </View>
 
           {/* Header Title & Subtitle */}
-          <Text style={styles.cardTitle}>Selamat Datang Kembali</Text>
+          <Text style={styles.cardTitle}>Masuk ke Akun Anda</Text>
           <Text style={styles.cardSubtitle}>
-            Masuk ke akun InKasir Anda untuk mulai mengelola bisnis.
+            Silakan masuk untuk mulai mengelola kasir dan toko Anda.
           </Text>
 
           {/* Form Fields */}
-          <Text style={styles.inputLabel}>Email atau Nomor Telepon</Text>
           <TextInput
+            label="Email atau Nomor Telepon"
             value={email}
             onChangeText={setEmail}
             placeholder="user@email.com"
@@ -154,22 +154,22 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             style={styles.input}
-            activeOutlineColor="#FF750F"
+            activeOutlineColor="#f06209"
             outlineColor="#E2E8F0"
             placeholderTextColor="#94A3B8"
             theme={{ roundness: 12 }}
             left={<TextInput.Icon icon="account" color="#94A3B8" />}
           />
 
-          <Text style={styles.inputLabel}>Password</Text>
           <TextInput
+            label="Password"
             value={password}
             onChangeText={setPassword}
             placeholder="••••••••"
             mode="outlined"
             secureTextEntry={!isPasswordVisible}
             style={styles.input}
-            activeOutlineColor="#FF750F"
+            activeOutlineColor="#f06209"
             outlineColor="#E2E8F0"
             placeholderTextColor="#94A3B8"
             theme={{ roundness: 12 }}
@@ -208,7 +208,7 @@ export default function LoginScreen() {
             labelStyle={styles.submitButtonLabel}
             contentStyle={styles.submitButtonContent}
           >
-            Masuk →
+            Masuk
           </Button>
 
           {/* Divider */}
@@ -225,11 +225,11 @@ export default function LoginScreen() {
           {/* Legal Footer Links */}
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 20 }}>
             <TouchableOpacity onPress={() => setHelpVisible(true)} activeOpacity={0.7}>
-              <Text style={{ color: '#FF750F', fontWeight: '600', fontSize: 13 }}>Butuh Bantuan?</Text>
+              <Text style={{ color: '#f06209', fontWeight: '600', fontSize: 13 }}>Butuh Bantuan?</Text>
             </TouchableOpacity>
             <Text style={{ color: '#E2E8F0' }}>|</Text>
             <TouchableOpacity onPress={() => setPrivacyVisible(true)} activeOpacity={0.7}>
-              <Text style={{ color: '#FF750F', fontWeight: '600', fontSize: 13 }}>Kebijakan Privasi</Text>
+              <Text style={{ color: '#f06209', fontWeight: '600', fontSize: 13 }}>Kebijakan Privasi</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -324,7 +324,7 @@ const mobileModalStyles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#FF750F',
+    color: '#f06209',
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -338,38 +338,29 @@ const mobileModalStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F6', // light warm grey
+    backgroundColor: '#FFFFFF', // Clean flat white background
   },
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
+    padding: 24,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    paddingHorizontal: 24,
-    paddingVertical: 36,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.8)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 3,
+    backgroundColor: '#FFFFFF', // Laid flat on screen
   },
   logoWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
+    marginTop: 20,
   },
   logo: {
-    width: 140,
-    height: 48,
+    width: '100%',
+    height: 160,
     resizeMode: 'contain',
   },
   cardTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
@@ -382,12 +373,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 28,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#475569',
-    marginBottom: 6,
   },
   input: {
     marginBottom: 16,
@@ -409,19 +394,19 @@ const styles = StyleSheet.create({
   forgotPasswordText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#FF750F',
+    color: '#f06209',
   },
   submitButton: {
-    backgroundColor: '#FF750F',
+    backgroundColor: '#f06209',
     borderRadius: 12,
-    shadowColor: '#FF750F',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 3,
   },
   submitButtonContent: {
-    height: 48,
+    height: 54,
   },
   submitButtonLabel: {
     fontSize: 15,
@@ -430,7 +415,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
     marginVertical: 24,
   },
   footerRow: {
@@ -446,7 +431,7 @@ const styles = StyleSheet.create({
   footerLink: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#FF750F',
+    color: '#f06209',
   },
   configToggle: {
     marginTop: 20,

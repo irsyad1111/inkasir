@@ -21,7 +21,7 @@ import { router } from 'expo-router';
 import { Portal, Dialog, Divider, Button } from 'react-native-paper';
 import api from '../../services/api';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatCurrency = (val: number | string) => {
@@ -231,9 +231,9 @@ export default function SuppliersScreen() {
       {/* ── REDESIGNED WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8} style={styles.headerIconBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={24} color="#C23A00" />
+          <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
         </TouchableOpacity>
-        <Text style={[styles.whiteHeaderTitle, { color: '#C23A00', fontWeight: '900' }]}>
+        <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           Pemasok & UMKM
         </Text>
         <TouchableOpacity style={styles.plusBtn} onPress={() => handleOpenForm()} activeOpacity={0.8}>
@@ -361,7 +361,7 @@ export default function SuppliersScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: '#FEECE9' }]}
+                  style={[styles.actionBtn, { backgroundColor: '#FFF5EB' }]}
                   onPress={() => handleDelete(item.id)}
                   activeOpacity={0.7}
                 >
@@ -509,7 +509,7 @@ export default function SuppliersScreen() {
                               <View
                                 style={[
                                   styles.stockBadge,
-                                  { backgroundColor: qty > 0 ? '#ECFDF5' : '#FEECE9' },
+                                  { backgroundColor: qty > 0 ? '#ECFDF5' : '#FFF5EB' },
                                 ]}
                               >
                                 <Text
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   debtBadge: {
-    backgroundColor: '#FEECE9',
+    backgroundColor: '#FFF5EB',
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,

@@ -22,7 +22,7 @@ import api from '../../services/api';
 import { showAlert } from '../../utils/showAlert';
 import { useAuthStore } from '../../store/authStore';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 export default function ModulesScreen() {
@@ -427,7 +427,7 @@ export default function ModulesScreen() {
                     </View>
                     <View style={styles.statCard}>
                       <Text style={styles.statTitle}>Tipe Gateway</Text>
-                      <Text style={[styles.statValue, { color: '#C23A00' }]}>
+                      <Text style={[styles.statValue, { color: '#f06209' }]}>
                         InWhatsApp
                       </Text>
                     </View>

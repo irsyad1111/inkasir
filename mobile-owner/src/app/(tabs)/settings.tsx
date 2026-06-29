@@ -25,7 +25,7 @@ import { usePrinterStore } from '../../store/printerStore';
 import { scanPrinters, connectToPrinter, printTestPage } from '../../utils/printer-utility';
 import { useLocalSearchParams } from 'expo-router';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 export default function SettingsScreen() {
@@ -348,7 +348,6 @@ export default function SettingsScreen() {
       {/* ── PURE WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
         <View style={styles.headerLeft}>
-          <MaterialCommunityIcons name="account-circle-outline" size={24} color={BRAND} />
           <Text style={styles.brandName}>Profil Anda</Text>
         </View>
       </View>

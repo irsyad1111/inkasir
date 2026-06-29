@@ -293,6 +293,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('ipaymu/check-status/{id}', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkIpaymuStatus']);
 
         Route::post('members/find', [\App\Http\Controllers\Api\Admin\MemberController::class, 'findByPhone']);
+        Route::post('members/send-registration-otp', [\App\Http\Controllers\Api\Admin\MemberController::class, 'sendRegistrationOtp']);
         Route::post('members', [\App\Http\Controllers\Api\Admin\MemberController::class, 'store']);
         Route::post('members/{member}/send-point-otp', [\App\Http\Controllers\Api\Admin\MemberController::class, 'sendPointOtp']);
         Route::post('members/{member}/verify-point-otp', [\App\Http\Controllers\Api\Admin\MemberController::class, 'verifyPointOtp']);

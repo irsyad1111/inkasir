@@ -26,7 +26,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
 import { showAlert } from '../../utils/showAlert';
 
-const BRAND = '#C23A00';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatCurrency = (val: number | string) => {
@@ -106,6 +106,7 @@ const menuItems = [
     label: 'POS Kasir',
     bg: '#EEE8F5',
     color: '#673AB7',
+    image: require('../../../assets/images/pos-kasir.png'),
     onPress: () => router.push('/(pos)/register-check'),
   },
   {
@@ -113,6 +114,7 @@ const menuItems = [
     label: 'Produk',
     bg: '#EFF6FF',
     color: '#1E40AF',
+    image: require('../../../assets/images/produk.png'),
     onPress: () => router.push('/(tabs)/product-management'),
   },
   {
@@ -120,6 +122,7 @@ const menuItems = [
     label: 'Gudang & Opname',
     bg: '#ECFEFF',
     color: '#0891B2',
+    image: require('../../../assets/images/gudang.png'),
     onPress: () => router.push('/(tabs)/warehouse'),
   },
   {
@@ -127,6 +130,7 @@ const menuItems = [
     label: 'Karyawan',
     bg: '#F0FDF4',
     color: '#166534',
+    image: require('../../../assets/images/karyawan.png'),
     onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'employees' } }),
   },
   {
@@ -134,6 +138,7 @@ const menuItems = [
     label: 'Absensi',
     bg: '#FEF3C7',
     color: '#D97706',
+    image: require('../../../assets/images/absensi.png'),
     onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } }),
   },
   {
@@ -141,6 +146,7 @@ const menuItems = [
     label: 'Member',
     bg: '#FEF2F2',
     color: '#991B1B',
+    image: require('../../../assets/images/member.png'),
     onPress: () => router.push('/(tabs)/crm'),
   },
   {
@@ -148,6 +154,7 @@ const menuItems = [
     label: 'Loyalty',
     bg: '#FFFBEB',
     color: '#92400E',
+    image: require('../../../assets/images/loyalty.png'),
     onPress: () => router.push('/(tabs)/loyalty'),
   },
   {
@@ -155,6 +162,7 @@ const menuItems = [
     label: 'PPOB',
     bg: '#ECFEFF',
     color: '#155E75',
+    image: require('../../../assets/images/ppob.png'),
     onPress: () => router.push('/(tabs)/ppob'),
   },
   {
@@ -162,6 +170,7 @@ const menuItems = [
     label: 'Analisis AI',
     bg: '#FAF5FF',
     color: '#6B21A8',
+    image: require('../../../assets/images/ai-analyst.png'),
     onPress: () => router.push('/(tabs)/ai-analyst'),
   },
   {
@@ -169,6 +178,7 @@ const menuItems = [
     label: 'Laporan',
     bg: '#FDF2F8',
     color: '#9D174D',
+    image: require('../../../assets/images/laporan.png'),
     onPress: () => router.push('/(tabs)/reports'),
   },
   {
@@ -176,6 +186,7 @@ const menuItems = [
     label: 'Supplier',
     bg: '#FFF1F2',
     color: '#9F1239',
+    image: require('../../../assets/images/supplier.png'),
     onPress: () => router.push('/(tabs)/suppliers'),
   },
   {
@@ -183,6 +194,7 @@ const menuItems = [
     label: 'Kas/Rekonsiliasi',
     bg: '#FFF7ED',
     color: '#C2410C',
+    image: require('../../../assets/images/kas.png'),
     onPress: () => router.push('/(tabs)/cash-reconciliation'),
   },
   {
@@ -190,6 +202,7 @@ const menuItems = [
     label: 'Tampilan Kasir',
     bg: '#F5F3FF',
     color: '#7C3AED',
+    image: require('../../../assets/images/tampilan-kasir.png'),
     onPress: () => router.push('/(tabs)/cashier-customize'),
   },
   {
@@ -197,6 +210,7 @@ const menuItems = [
     label: 'Pengaturan Toko',
     bg: '#FAF8F5',
     color: '#475569',
+    image: require('../../../assets/images/pengaturan-toko.png'),
     onPress: () => router.push('/(tabs)/store-settings'),
   },
   {
@@ -204,6 +218,7 @@ const menuItems = [
     label: 'Modul',
     bg: '#FFF7ED',
     color: '#EA580C',
+    image: require('../../../assets/images/modul.png'),
     onPress: () => router.push('/(tabs)/modules' as any),
   },
 ];
@@ -700,7 +715,6 @@ export default function DashboardScreen() {
       {/* ── REDESIGNED PURE WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
         <View style={styles.headerLeft}>
-          <MaterialCommunityIcons name="store" size={24} color={BRAND} />
           <Text style={styles.brandName}>InKasir</Text>
         </View>
         <TouchableOpacity style={styles.bellBtn} activeOpacity={0.8} onPress={() => router.push('/notifications')}>
@@ -963,7 +977,7 @@ export default function DashboardScreen() {
           {displayedMenuItems.map((item: any) => (
             <TouchableOpacity
               key={item.label}
-              style={styles.actionCard}
+              style={styles.menuItemContainer}
               onPress={() => {
                 if (item.label === 'Absensi' && user?.role === 'employee') {
                   setAttendanceModalVisible(true);
@@ -974,10 +988,16 @@ export default function DashboardScreen() {
               }}
               activeOpacity={0.8}
             >
-              <View style={[styles.actionIconWrap, { backgroundColor: item.bg }]}>
-                <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+              <View style={styles.actionCard}>
+                <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                  {item.image ? (
+                    <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                  ) : (
+                    <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+                  )}
+                </View>
               </View>
-              <Text style={styles.actionLabel}>{item.label}</Text>
+              <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -1587,7 +1607,7 @@ export default function DashboardScreen() {
                 {filteredMenuItems.map((item: any) => (
                   <TouchableOpacity
                     key={item.label}
-                    style={styles.bottomSheetActionCard}
+                    style={styles.bottomSheetMenuItemContainer}
                     onPress={() => {
                       setAllMenusOpen(false);
                       if (item.label === 'Absensi' && user?.role === 'employee') {
@@ -1599,10 +1619,16 @@ export default function DashboardScreen() {
                     }}
                     activeOpacity={0.8}
                   >
-                    <View style={[styles.actionIconWrap, { backgroundColor: item.bg }]}>
-                      <MaterialCommunityIcons name={item.icon as any} size={22} color={item.color} />
+                    <View style={styles.bottomSheetActionCard}>
+                      <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                        {item.image ? (
+                          <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                        ) : (
+                          <MaterialCommunityIcons name={item.icon as any} size={22} color={item.color} />
+                        )}
+                      </View>
                     </View>
-                    <Text style={styles.actionLabel}>{item.label}</Text>
+                    <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -1874,11 +1900,11 @@ const styles = StyleSheet.create({
 
   // REDESIGNED HERO SALES CARD
   heroCard: {
-    backgroundColor: '#E8472B',
+    backgroundColor: '#f06209',
     borderRadius: 10,
     padding: 22,
     marginBottom: 24,
-    shadowColor: '#E8472B',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 24,
@@ -1961,20 +1987,26 @@ const styles = StyleSheet.create({
     rowGap: 10,
     marginBottom: 26,
   },
-  actionCard: {
+  menuItemContainer: {
     width: '23%',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  actionCard: {
+    width: 56,
+    height: 56,
     backgroundColor: '#ffffff',
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    paddingVertical: 14,
-    paddingHorizontal: 6,
+    justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 10,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+    marginBottom: 8,
   },
   actionIconWrap: {
     width: 40,
@@ -1982,14 +2014,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
   },
   actionLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#2A1C15',
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 14,
+    minHeight: 28,
   },
 
   // MOCKUP TRANSACTION CARD (MATCHES REPORTS.TSX)
@@ -2429,22 +2461,27 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'flex-start',
   },
-  bottomSheetActionCard: {
+  bottomSheetMenuItemContainer: {
     width: '22%',
     marginHorizontal: '1.5%',
+    alignItems: 'center',
     marginBottom: 16,
+  },
+  bottomSheetActionCard: {
+    width: 56,
+    height: 56,
     backgroundColor: '#ffffff',
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    paddingVertical: 14,
-    paddingHorizontal: 6,
+    justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 10,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+    marginBottom: 8,
   },
   popupOverlay: {
     flex: 1,
