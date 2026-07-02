@@ -4,6 +4,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Auth
+Route::get('/', function () {
+    return response()->json([
+        'status' => 'success',
+        'message' => 'InKasir API Gateway is running',
+        'version' => '1.0.0'
+    ]);
+});
+
 Route::post('login', [\App\Http\Controllers\Api\Auth\AuthController::class, 'login']);
 Route::post('pos/login', [\App\Http\Controllers\Api\Auth\AuthController::class, 'pinLogin']);
 

@@ -112,21 +112,14 @@ export default function LoginScreen() {
     }
   };
 
-  // Load custom API URL preference and fetch legal contents
+  // Fetch legal contents on startup
   useEffect(() => {
     const initData = async () => {
-      let activeUrl = DEFAULT_API_URL;
-      try {
-        const storedUrl = await SecureStore.getItemAsync('custom_api_url');
-        if (storedUrl) {
-          activeUrl = storedUrl;
-          setApiUrl(storedUrl);
-        }
-      } catch (e) {}
+      setApiUrl(DEFAULT_API_URL);
 
       // Fetch dynamic branding & legal documents
       try {
-        const { data } = await axios.get(`${activeUrl}/public/system-settings`);
+        const { data } = await axios.get(`${DEFAULT_API_URL}/public/system-settings`);
         if (data?.help_content) setHelpContent(data.help_content);
         if (data?.privacy_policy_content) setPrivacyContent(data.privacy_policy_content);
       } catch (err) {
@@ -146,9 +139,6 @@ export default function LoginScreen() {
     setLoading(true);
 
     try {
-      // Save the custom API URL preference
-      await SecureStore.setItemAsync('custom_api_url', apiUrl);
-
       // Perform request
       const response = await axios.post(`${apiUrl}/login`, {
         email,
@@ -328,42 +318,13 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* Toggle Server Config for easier local networking */}
-        <Button 
-          mode="text" 
-          onPress={() => setShowConfig(!showConfig)}
-          style={styles.configToggle}
-          textColor="#64748B"
-        >
-          {showConfig ? 'Sembunyikan Pengaturan Server' : 'Pengaturan Alamat Server API'}
-        </Button>
-
-        {showConfig ? (
-          <Card style={styles.configCard} mode="outlined">
-            <Card.Content>
-              <TextInput
-                label="Base API URL"
-                value={apiUrl}
-                onChangeText={setApiUrl}
-                mode="outlined"
-                dense
-                autoCapitalize="none"
-                style={styles.input}
-              />
-              <Text style={styles.configHint}>
-                * Gunakan alamat IP komputer server Anda (misal: http://192.168.1.100:8000/api) jika menguji menggunakan HP fisik di jaringan Wi-Fi yang sama.
-              </Text>
-            </Card.Content>
-          </Card>
-        ) : null}
       </ScrollView>
 
       {/* ── MOBILE LOGIN: HELP MODAL ── */}
       <Modal visible={helpVisible} transparent animationType="fade" onRequestClose={() => setHelpVisible(false)}>
         <View style={mobileModalStyles.modalOverlay}>
           <View style={mobileModalStyles.modalContainer}>
-            <Text style={mobileModalStyles.modalTitle}>ℹ️ Bantuan & FAQ</Text>
+            <Text style={mobileModalStyles.modalTitle}>Bantuan & FAQ</Text>
             <ScrollView style={{ maxHeight: 300, marginBottom: 16 }}>
               <Text style={mobileModalStyles.modalBody}>
                 {helpContent || 'Panduan bantuan belum diatur oleh superadmin platform.'}
@@ -380,13 +341,13 @@ export default function LoginScreen() {
       <Modal visible={privacyVisible} transparent animationType="fade" onRequestClose={() => setPrivacyVisible(false)}>
         <View style={mobileModalStyles.modalOverlay}>
           <View style={mobileModalStyles.modalContainer}>
-            <Text style={[mobileModalStyles.modalTitle, { color: '#10B981' }]}>🛡️ Kebijakan Privasi</Text>
+            <Text style={mobileModalStyles.modalTitle}>Kebijakan Privasi</Text>
             <ScrollView style={{ maxHeight: 300, marginBottom: 16 }}>
               <Text style={mobileModalStyles.modalBody}>
                 {privacyContent || 'Kebijakan privasi belum diatur oleh superadmin platform.'}
               </Text>
             </ScrollView>
-            <Button mode="contained" onPress={() => setPrivacyVisible(false)} style={[styles.submitButton, { backgroundColor: '#10B981' }]}>
+            <Button mode="contained" onPress={() => setPrivacyVisible(false)} style={styles.submitButton}>
               Saya Mengerti
             </Button>
           </View>
@@ -397,7 +358,7 @@ export default function LoginScreen() {
       <Modal visible={forgotVisible} transparent animationType="fade" onRequestClose={() => setForgotVisible(false)}>
         <View style={mobileModalStyles.modalOverlay}>
           <View style={mobileModalStyles.modalContainer}>
-            <Text style={mobileModalStyles.modalTitle}>🔐 Lupa Password</Text>
+            <Text style={mobileModalStyles.modalTitle}>Lupa Password</Text>
             
             {forgotStep === 1 ? (
               <View style={{ gap: 14 }}>

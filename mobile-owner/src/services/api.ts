@@ -15,40 +15,21 @@ const api = axios.create({
   },
 });
 
-let cachedCustomApiUrl: string | null = null;
-
-// Pre-load the custom URL from SecureStore in the background on startup
-SecureStore.getItemAsync('custom_api_url')
-  .then((url) => {
-    if (url) {
-      cachedCustomApiUrl = url;
-      api.defaults.baseURL = url;
-    }
-  })
-  .catch((err) => {
-    console.log('Failed to pre-load custom_api_url:', err);
-  });
+// Always clear custom_api_url on startup to ensure we use default API URL
+SecureStore.deleteItemAsync('custom_api_url').catch(() => {});
 
 export const setCustomApiUrl = async (url: string) => {
-  cachedCustomApiUrl = url;
-  api.defaults.baseURL = url;
-  await SecureStore.setItemAsync('custom_api_url', url);
+  // disabled
 };
 
 export const clearCustomApiUrl = async () => {
-  cachedCustomApiUrl = null;
-  api.defaults.baseURL = DEFAULT_API_URL;
-  await SecureStore.deleteItemAsync('custom_api_url');
+  // disabled
 };
 
 // Interceptor to inject JWT Token dynamically
 api.interceptors.request.use(
   (config) => {
-    if (cachedCustomApiUrl) {
-      config.baseURL = cachedCustomApiUrl;
-    } else {
-      config.baseURL = DEFAULT_API_URL;
-    }
+    config.baseURL = DEFAULT_API_URL;
 
     const token = useAuthStore.getState().token;
     if (token) {

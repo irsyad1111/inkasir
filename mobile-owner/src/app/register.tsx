@@ -106,21 +106,14 @@ export default function RegisterScreen() {
   const [helpVisible, setHelpVisible] = useState(false);
   const [privacyVisible, setPrivacyVisible] = useState(false);
 
-  // Load custom API URL preference & legal/plans
+  // Load dynamic settings & plans on startup
   useEffect(() => {
     const initData = async () => {
-      let activeUrl = DEFAULT_API_URL;
-      try {
-        const storedUrl = await SecureStore.getItemAsync('custom_api_url');
-        if (storedUrl) {
-          activeUrl = storedUrl;
-          setApiUrl(storedUrl);
-        }
-      } catch (e) {}
+      setApiUrl(DEFAULT_API_URL);
 
       // Fetch dynamic settings & plans
       try {
-        const settingsRes = await axios.get(`${activeUrl}/public/system-settings`);
+        const settingsRes = await axios.get(`${DEFAULT_API_URL}/public/system-settings`);
         if (settingsRes.data?.app_name) setAppName(settingsRes.data.app_name);
         if (settingsRes.data?.help_content) setHelpContent(settingsRes.data.help_content);
         if (settingsRes.data?.privacy_policy_content) setPrivacyContent(settingsRes.data.privacy_policy_content);
@@ -129,7 +122,7 @@ export default function RegisterScreen() {
       }
 
       try {
-        const plansRes = await axios.get(`${activeUrl}/public/plans`);
+        const plansRes = await axios.get(`${DEFAULT_API_URL}/public/plans`);
         if (plansRes.data && Array.isArray(plansRes.data) && plansRes.data.length > 0) {
           setPlans(plansRes.data);
         }
