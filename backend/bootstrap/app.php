@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Sanctum token abilities
             'abilities'            => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
             'ability'              => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
+            'log.diagnostic'       => \App\Http\Middleware\LogDiagnosticMiddleware::class,
         ]);    })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

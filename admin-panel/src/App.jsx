@@ -60,6 +60,7 @@ import ApiTransactionLogs from './pages/superadmin/ApiTransactionLogs';
 import FeatureGuide from './pages/superadmin/FeatureGuide';
 import BlogManagement from './pages/superadmin/BlogManagement';
 import GitGuide from './pages/superadmin/GitGuide';
+import DiagnosticLogs from './pages/superadmin/DiagnosticLogs';
 
 // Sales Pages
 import SalesDashboard from './pages/sales/SalesDashboard';
@@ -208,6 +209,7 @@ function App() {
             <Route path="blogs" element={<BlogManagement />} />
             <Route path="git-guide" element={<GitGuide />} />
             <Route path="settings" element={<SuperAdminSettings />} />
+            <Route path="diagnostics" element={<DiagnosticLogs />} />
             <Route path="profile" element={<Profile />} />
           </Route>
 

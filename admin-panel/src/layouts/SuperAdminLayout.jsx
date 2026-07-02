@@ -23,6 +23,7 @@ import {
   FileTextOutlined,
   GithubOutlined,
   RocketOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -136,6 +137,7 @@ export default function SuperAdminLayout() {
       )
     },
     { key: '/superadmin/api-transactions', icon: <CreditCardOutlined />, label: 'Log Transaksi API' },
+    { key: '/superadmin/diagnostics', icon: <ThunderboltOutlined />, label: 'Log Diagnostik ISP' },
     { key: '/superadmin/app-review', icon: <CheckSquareOutlined />, label: 'Review Kesiapan Aplikasi' },
     { key: '/superadmin/feature-guide', icon: <BookOutlined />, label: 'Panduan Detail Fitur' },
     { key: '/superadmin/marketing-material', icon: <RocketOutlined />, label: 'Bahan & Analisa Marketing' },

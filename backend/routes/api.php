@@ -33,7 +33,7 @@ Route::prefix('public')->group(function () {
     Route::get('blogs/{slug}', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'publicShow']);
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
 
     Route::post('logout', [\App\Http\Controllers\Api\Auth\AuthController::class, 'logout']);
     Route::get('me', [\App\Http\Controllers\Api\Auth\AuthController::class, 'me']);
@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('inwhatsapp/logout', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'logoutInwhatsapp']);
 
         Route::get('stats', [\App\Http\Controllers\Api\SuperAdmin\TenantController::class, 'stats']);
+        Route::get('diagnostic-logs', [\App\Http\Controllers\Api\SuperAdmin\DiagnosticController::class, 'index']);
         Route::apiResource('tenants', \App\Http\Controllers\Api\SuperAdmin\TenantController::class);
         Route::post('tenants/{tenant}/reset-password', [\App\Http\Controllers\Api\SuperAdmin\TenantController::class, 'resetPassword']);
         Route::post('tenants/{tenant}/impersonate', [\App\Http\Controllers\Api\SuperAdmin\TenantController::class, 'impersonate']);
