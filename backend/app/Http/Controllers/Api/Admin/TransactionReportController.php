@@ -270,10 +270,11 @@ class TransactionReportController extends Controller
             $settingsQuery = \Illuminate\Support\Facades\DB::table('system_settings')->pluck('value', 'key')->all();
             $appLogo = $settingsQuery['app_logo'] ?? null;
             $popupImage = $settingsQuery['home_popup_image'] ?? null;
+            $baseUrl = request()->schemeAndHttpHost() . '/storage/';
             return [
                 'home_popup_enabled' => $settingsQuery['home_popup_enabled'] ?? '0',
-                'home_popup_image'   => $popupImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($popupImage) : null,
-                'app_logo'           => $appLogo ? \Illuminate\Support\Facades\Storage::disk('public')->url($appLogo) : null,
+                'home_popup_image'   => $popupImage ? $baseUrl . $popupImage : null,
+                'app_logo'           => $appLogo ? $baseUrl . $appLogo : null,
                 'app_name'           => $settingsQuery['app_name'] ?? 'InKasir',
             ];
         });
@@ -304,12 +305,13 @@ class TransactionReportController extends Controller
 
         // 7. Public Blogs (Cached for 10 minutes)
         $blogs = \Illuminate\Support\Facades\Cache::remember('public_blogs_aggregated', 600, function () {
+            $baseUrl = request()->schemeAndHttpHost() . '/storage/';
             return \App\Models\Blog::where('status', 'published')
                 ->latest('created_at')
                 ->limit(5)
                 ->get()
-                ->map(function ($blog) {
-                    $blog->image_url = $blog->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($blog->image) : null;
+                ->map(function ($blog) use ($baseUrl) {
+                    $blog->image_url = $blog->image ? $baseUrl . $blog->image : null;
                     return $blog;
                 })
                 ->toArray();
