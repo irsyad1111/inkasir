@@ -252,6 +252,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::prefix('reports/transactions')->group(function () {
             Route::get('/', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'index']);
             Route::get('summary', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'summary']);
+            Route::get('homescreen-summary', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'homescreenSummary']);
             Route::get('trend', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'trend']);
             Route::get('payment-breakdown', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'paymentBreakdown']);
             Route::get('branch-comparison', [\App\Http\Controllers\Api\Admin\TransactionReportController::class, 'branchComparison']);

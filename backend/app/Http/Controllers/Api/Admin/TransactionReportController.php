@@ -160,6 +160,173 @@ class TransactionReportController extends Controller
     }
 
     /**
+     * GET /api/admin/reports/transactions/homescreen-summary
+     * Combined data endpoint for mobile app homescreen (BFF).
+     */
+    public function homescreenSummary(Request $request)
+    {
+        $user = $request->user();
+        $tenantId = $this->getTenantId($request);
+
+        // 1. License Check
+        $hasActiveSub = false;
+        $activePlan = null;
+        $tenantStatus = 'expired';
+        
+        $subscription = \App\Models\TenantSubscription::with(['plan', 'tenant'])
+            ->where('tenant_id', $tenantId)
+            ->orderByDesc('created_at')
+            ->first();
+            
+        if ($subscription) {
+            $tenantStatus = $subscription->tenant->status ?? 'expired';
+            $isActive = ($subscription->status === 'active' && !$subscription->is_expired && ($tenantStatus === 'active' || $tenantStatus === 'trial'));
+            if ($isActive) {
+                $hasActiveSub = true;
+                $activePlan = $subscription->plan;
+            }
+        }
+
+        // 2. Transaction Summary & Recent Transactions (Only if has report_view permission or is admin/superadmin)
+        $hasReportAccess = true;
+        if ($user && !$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('report_view', $user->custom_permissions)) {
+                $hasReportAccess = false;
+            }
+        }
+
+        $summary = [
+            'total_revenue'           => 0.0,
+            'total_transactions'      => 0,
+            'total_items_sold'        => 0.0,
+            'average_order_value'     => 0.0,
+            'total_profit'            => 0.0,
+            'total_ppob_revenue'      => 0.0,
+            'total_ppob_transactions' => 0,
+        ];
+        $recentTransactions = [];
+
+        if ($hasReportAccess) {
+            $query = Transaction::query();
+            $query = $this->applyFilters($query, $request);
+            $transactions = $query->with('items')->get();
+
+            $totalRevenue = $transactions->sum('total');
+            $totalTransactions = $transactions->count();
+            $averageOrderValue = $totalTransactions > 0 ? $totalRevenue / $totalTransactions : 0;
+            
+            $totalItemsSold = 0;
+            $totalProfit = 0;
+
+            foreach ($transactions as $tx) {
+                $totalProfit += $tx->net_profit;
+                foreach ($tx->items as $item) {
+                    $totalItemsSold += $item->quantity;
+                }
+            }
+
+            $ppobTransactions = $transactions->where('type', 'ppob');
+            $totalPpobRevenue = $ppobTransactions->sum('total');
+            $totalPpobTransactions = $ppobTransactions->count();
+
+            $summary = [
+                'total_revenue'           => (float) $totalRevenue,
+                'total_transactions'      => $totalTransactions,
+                'total_items_sold'        => (float) $totalItemsSold,
+                'average_order_value'     => (float) $averageOrderValue,
+                'total_profit'            => (float) $totalProfit,
+                'total_ppob_revenue'      => (float) $totalPpobRevenue,
+                'total_ppob_transactions' => $totalPpobTransactions,
+            ];
+
+            // Recent 3 completed transactions
+            $recentTransactions = Transaction::where('tenant_id', $tenantId)
+                ->where('status', 'completed');
+            if ($request->filled('branch_id')) {
+                $recentTransactions->where('branch_id', $request->branch_id);
+            }
+            $recentTransactions = $recentTransactions->latest('created_at')
+                ->limit(3)
+                ->get();
+        }
+
+        // 3. Low stock count
+        $lowStocksCount = \App\Models\Stock::whereHas('product', function($q) use ($tenantId) {
+                $q->where('tenant_id', $tenantId)->where('is_active', true);
+            })
+            ->whereColumn('quantity', '<=', 'min_stock')
+            ->count();
+
+        // 4. Notifications count
+        $notifications = \App\Models\AppNotification::where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                  ->orWhereNull('user_id');
+            })
+            ->whereNull('read_at')
+            ->count();
+
+        // 5. Public System Settings (Cached for 10 minutes)
+        $systemSettings = \Illuminate\Support\Facades\Cache::remember('public_system_settings_aggregated', 600, function () {
+            $settingsQuery = \Illuminate\Support\Facades\DB::table('system_settings')->pluck('value', 'key')->all();
+            return [
+                'home_popup_enabled' => $settingsQuery['home_popup_enabled'] ?? '0',
+                'home_popup_image'   => $settingsQuery['home_popup_image'] ?? null,
+                'app_logo'           => $settingsQuery['app_logo'] ?? null,
+                'app_name'           => $settingsQuery['app_name'] ?? 'InKasir',
+            ];
+        });
+
+        // 6. Attendance Status (only if employee role)
+        $attendanceStatus = null;
+        if ($user->role === 'employee' || $user->hasRole('employee')) {
+            $employee = \App\Models\Employee::where('user_id', $user->id)->first();
+            if ($employee) {
+                $todayStr = Carbon::now()->toDateString();
+                $attendance = \App\Models\Attendance::where('employee_id', $employee->id)
+                    ->where('date', $todayStr)
+                    ->first();
+                
+                $tenant = \App\Models\Tenant::find($employee->tenant_id);
+                $settings = $tenant->settings ?? [];
+                $hasAttendance = $tenant && $tenant->hasModule('inabsen');
+
+                $attendanceStatus = [
+                    'attendance'       => $attendance,
+                    'require_attendance' => (bool) ($hasAttendance && $employee->require_attendance),
+                    'require_location' => (bool) ($settings['attendance_require_location'] ?? false),
+                    'require_selfie'   => (bool) ($settings['attendance_require_selfie'] ?? false),
+                    'plan_has_attendance' => (bool) $hasAttendance,
+                ];
+            }
+        }
+
+        // 7. Public Blogs (Cached for 10 minutes)
+        $blogs = \Illuminate\Support\Facades\Cache::remember('public_blogs_aggregated', 600, function () {
+            return \App\Models\Blog::where('is_published', true)
+                ->latest('published_at')
+                ->limit(5)
+                ->get()
+                ->toArray();
+        });
+
+        return response()->json([
+            'license' => [
+                'has_subscription' => $hasActiveSub,
+                'subscription'     => $subscription,
+                'tenant_status'    => $tenantStatus,
+                'plan'             => $activePlan,
+            ],
+            'summary' => $summary,
+            'recent_transactions' => $recentTransactions,
+            'low_stock_count' => $lowStocksCount,
+            'unread_notifications_count' => $notifications,
+            'system_settings' => $systemSettings,
+            'attendance_status' => $attendanceStatus,
+            'blogs' => $blogs,
+        ]);
+    }
+
+    /**
      * GET /api/admin/reports/transactions/trend
      * Date-wise breakdown of revenue and profit for line charts.
      */

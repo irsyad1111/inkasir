@@ -296,7 +296,7 @@ export default function DashboardScreen() {
 
 
   const navigation = useNavigation();
-  const { fetchLowStockCount } = useInventoryStore();
+  const { setLowStockCount } = useInventoryStore();
 
   const roleName = user?.role?.toLowerCase() || '';
   const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
@@ -311,44 +311,40 @@ export default function DashboardScreen() {
 
   const load = async () => {
     try {
-      // Cek lisensi secara real-time (Hanya untuk Owner atau Admin)
-      
+      const today = new Date();
+      let startDate = today.toISOString().split('T')[0];
+      if (dashPeriod === 'week') {
+        startDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      } else if (dashPeriod === 'month') {
+        startDate = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      }
+      const filterParams: any = { start_date: startDate };
+      if (selectedDashBranch !== 'all') filterParams.branch_id = selectedDashBranch;
+
+      // Single aggregated API endpoint fetch (BFF)
+      const res = await api.get('/admin/reports/transactions/homescreen-summary', { params: filterParams });
+      const aggregatedData = res.data || {};
+
+      // 1. License Check
       if (user && (user as any).roles?.[0] !== 'super_admin' && isOwnerOrAdmin) {
-        try {
-          const licRes = await api.get('/admin/license');
-          const { has_subscription, subscription, tenant_status, plan } = licRes.data || {};
-          if (!has_subscription || subscription?.status !== 'active' || subscription?.is_expired || (tenant_status !== 'active' && tenant_status !== 'trial')) {
-            setHasActiveSub(false);
-            setActivePlan(null);
-          } else {
-            setHasActiveSub(true);
-            setActivePlan(plan || null);
-          }
-        } catch (err: any) {
-          if (err.response?.status === 403) {
-            setHasActiveSub(false);
-            setActivePlan(null);
-          }
+        const { has_subscription, subscription, tenant_status, plan } = aggregatedData.license || {};
+        if (!has_subscription || subscription?.status !== 'active' || subscription?.is_expired || (tenant_status !== 'active' && tenant_status !== 'trial')) {
+          setHasActiveSub(false);
+          setActivePlan(null);
+        } else {
+          setHasActiveSub(true);
+          setActivePlan(plan || null);
         }
       }
 
+      // 2. Transaction Summary & Recent Transactions
       if (hasReportView) {
-        const today = new Date();
-        let startDate = today.toISOString().split('T')[0];
-        if (dashPeriod === 'week') {
-          startDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-        } else if (dashPeriod === 'month') {
-          startDate = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-        }
-        const filterParams: any = { start_date: startDate };
-        if (selectedDashBranch !== 'all') filterParams.branch_id = selectedDashBranch;
-
-        const [sumRes, txRes] = await Promise.all([
-          api.get('/admin/reports/transactions/summary', { params: filterParams }),
-          api.get('/admin/reports/transactions?limit=3&per_page=3', { params: filterParams }),
-        ]);
-        setSummary(sumRes.data);
-        const list = txRes.data?.data ?? txRes.data ?? [];
+        setSummary(aggregatedData.summary || {
+          total_revenue: 0,
+          total_transactions: 0,
+          growth_percent: 0,
+        });
+        const list = aggregatedData.recent_transactions ?? [];
         setRecentTx(Array.isArray(list) ? list.slice(0, 3) : []);
       } else {
         setSummary({
@@ -358,7 +354,7 @@ export default function DashboardScreen() {
         });
         setRecentTx([]);
 
-        // Fetch customized data based on permissions
+        // Fallbacks for non-reporting cashier view
         if (hasProductAccess) {
           try {
             const [prodRes, catRes] = await Promise.all([
@@ -447,6 +443,31 @@ export default function DashboardScreen() {
           }
         }
       }
+
+      // 3. Low stock count
+      setLowStockCount(aggregatedData.low_stock_count || 0);
+
+      // 4. Notifications count
+      setUnreadCount(aggregatedData.unread_notifications_count || 0);
+
+      // 5. Public System Settings (e.g. popups)
+      if (aggregatedData.system_settings) {
+        const enabledPopup = aggregatedData.system_settings.home_popup_enabled ?? '0';
+        const imagePopup = aggregatedData.system_settings.home_popup_image ?? null;
+        setPopupImage(imagePopup);
+        if (enabledPopup === '1' && imagePopup && !popupDismissed) {
+          setShowPopup(true);
+        }
+      }
+
+      // 6. Attendance Status
+      if (user?.role === 'employee' && aggregatedData.attendance_status) {
+        setAttStatus(aggregatedData.attendance_status);
+      }
+
+      // 7. Public Blogs
+      setBlogs(Array.isArray(aggregatedData.blogs) ? aggregatedData.blogs : []);
+
     } catch (e: any) {
       console.log('Failed loading dashboard summary:', e);
       if (e.response?.status === 403 && isOwnerOrAdmin) {
@@ -458,53 +479,6 @@ export default function DashboardScreen() {
         growth_percent: 0,
       });
       setRecentTx([]);
-    }
-
-    try {
-      const notifRes = await api.get('/notifications');
-      const notifs = Array.isArray(notifRes.data) ? notifRes.data : [];
-      const unread = notifs.filter((n: any) => !n.read_at).length;
-      setUnreadCount(unread);
-    } catch (err) {
-      console.log('Failed loading notifications count:', err);
-    }
-
-    try {
-      await fetchLowStockCount();
-    } catch (err) {
-      console.log('Failed loading low stock count on dashboard load:', err);
-    }
-
-    try {
-      const { data } = await api.get('/public/system-settings');
-      if (data) {
-        const enabledPopup = data.home_popup_enabled ?? '0';
-        const imagePopup = data.home_popup_image ?? null;
-
-        setPopupImage(imagePopup);
-
-        if (enabledPopup === '1' && imagePopup && !popupDismissed) {
-          setShowPopup(true);
-        }
-      }
-    } catch (err) {
-      console.log('Failed loading public system settings on dashboard load:', err);
-    }
-
-    if (user?.role === 'employee') {
-      try {
-        const res = await api.get('/employee/today-attendance');
-        setAttStatus(res.data);
-      } catch (err) {
-        console.log('Failed loading today attendance status on dashboard load:', err);
-      }
-    }
-
-    try {
-      const blogRes = await api.get('/public/blogs');
-      setBlogs(Array.isArray(blogRes.data) ? blogRes.data : []);
-    } catch (err) {
-      console.log('Failed loading public blogs on dashboard load:', err);
     }
 
     setLoading(false);
