@@ -11,6 +11,7 @@ import {
   Image,
   TextInput,
   Modal,
+  Linking,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -32,6 +33,31 @@ const formatOnlyDate = (isoString: string) => {
   } catch {
     return isoString;
   }
+};
+
+const renderContentWithLinks = (text: string) => {
+  if (!text) return null;
+  const cleanText = text.replace(/<[^>]*>/g, '');
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = cleanText.split(urlRegex);
+  return parts.map((part, index) => {
+    if (urlRegex.test(part)) {
+      return (
+        <Text
+          key={index}
+          style={{ color: '#0284c7', textDecorationLine: 'underline', fontWeight: 'bold' }}
+          onPress={() => {
+            Linking.openURL(part).catch((err) =>
+              console.warn('Failed to open link:', err)
+            );
+          }}
+        >
+          {part}
+        </Text>
+      );
+    }
+    return <Text key={index}>{part}</Text>;
+  });
 };
 
 export default function BlogScreen() {
@@ -211,7 +237,7 @@ export default function BlogScreen() {
                   <Divider style={styles.modalDivider} />
 
                   <Text style={styles.modalContent}>
-                    {selectedBlog.content ? selectedBlog.content.replace(/<[^>]*>/g, '') : ''}
+                    {renderContentWithLinks(selectedBlog.content)}
                   </Text>
                 </View>
               </ScrollView>

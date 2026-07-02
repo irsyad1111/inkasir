@@ -64,6 +64,31 @@ const formatOnlyDate = (isoString: string) => {
   }
 };
 
+const renderContentWithLinks = (text: string) => {
+  if (!text) return null;
+  const cleanText = text.replace(/<[^>]*>/g, '');
+  const urlRegex = /(https?:\/\/[^\s]+)/g;
+  const parts = cleanText.split(urlRegex);
+  return parts.map((part, index) => {
+    if (urlRegex.test(part)) {
+      return (
+        <Text
+          key={index}
+          style={{ color: '#0284c7', textDecorationLine: 'underline', fontWeight: 'bold' }}
+          onPress={() => {
+            Linking.openURL(part).catch((err) =>
+              console.warn('Failed to open link:', err)
+            );
+          }}
+        >
+          {part}
+        </Text>
+      );
+    }
+    return <Text key={index}>{part}</Text>;
+  });
+};
+
 
 const getPaymentLabel = (method: string) => {
   const labels: Record<string, string> = {
@@ -1269,7 +1294,7 @@ export default function DashboardScreen() {
                   activeOpacity={0.9}
                 >
                   {item.image_url ? (
-                    <Image source={{ uri: item.image_url }} style={styles.blogGridImage} />
+                    <RNImage source={{ uri: item.image_url }} style={styles.blogGridImage} />
                   ) : (
                     <View style={styles.blogGridImagePlaceholder}>
                       <MaterialCommunityIcons name="image-outline" size={24} color="#C4B5AC" />
@@ -1877,7 +1902,7 @@ export default function DashboardScreen() {
 
             <ScrollView contentContainerStyle={styles.modalScroll} showsVerticalScrollIndicator={false}>
               {selectedBlog.image_url ? (
-                <Image source={{ uri: selectedBlog.image_url }} style={styles.modalImage} />
+                <RNImage source={{ uri: selectedBlog.image_url }} style={styles.modalImage} />
               ) : (
                 <View style={styles.modalImagePlaceholder}>
                   <MaterialCommunityIcons name="image-outline" size={48} color="#C4B5AC" />
@@ -1900,7 +1925,7 @@ export default function DashboardScreen() {
                 <View style={{ height: 1, backgroundColor: '#F0ECE8', marginBottom: 20 }} />
 
                 <Text style={styles.modalContent}>
-                  {selectedBlog.content ? selectedBlog.content.replace(/<[^>]*>/g, '') : ''}
+                  {renderContentWithLinks(selectedBlog.content)}
                 </Text>
               </View>
             </ScrollView>

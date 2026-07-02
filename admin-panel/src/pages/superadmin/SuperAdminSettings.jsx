@@ -689,6 +689,26 @@ export default function SuperAdminSettings() {
                         </Card>
                       </Col>
                     </Row>
+                    <Card title="Dukungan Customer Support (Kontak CS Aplikasi)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                      <Row gutter={16}>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            name="support_whatsapp"
+                            label="WhatsApp Support (Format: 6281234567890)"
+                          >
+                            <Input placeholder="6281234567890" style={{ fontSize: 13 }} />
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            name="support_email"
+                            label="Email Support"
+                          >
+                            <Input placeholder="support@inkasir.com" style={{ fontSize: 13 }} />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    </Card>
 
                     {/* Previews */}
                     <Row gutter={24} style={{ marginTop: 8 }}>

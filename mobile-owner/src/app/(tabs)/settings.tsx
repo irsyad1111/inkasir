@@ -70,6 +70,8 @@ export default function SettingsScreen() {
   const [privacyContent, setPrivacyContent] = useState('');
   const [appVersion, setAppVersion] = useState('v1.0.0');
   const [appName, setAppName] = useState('InKasir POS');
+  const [supportWhatsapp, setSupportWhatsapp] = useState('6281234567890');
+  const [supportEmail, setSupportEmail] = useState('support@inkasir.com');
 
   // ─── License States ───
   const [licenseVisible, setLicenseVisible] = useState(false);
@@ -102,6 +104,8 @@ export default function SettingsScreen() {
       if (data?.privacy_policy_content) setPrivacyContent(data.privacy_policy_content);
       if (data?.app_version) setAppVersion(data.app_version);
       if (data?.app_name) setAppName(data.app_name);
+      if (data?.support_whatsapp) setSupportWhatsapp(data.support_whatsapp);
+      if (data?.support_email) setSupportEmail(data.support_email);
     } catch (e) {
       console.log('Failed to fetch public legal content', e);
     }
@@ -663,23 +667,25 @@ export default function SettingsScreen() {
                   </Text>
                   <TouchableOpacity 
                     style={styles.contactItem}
-                    onPress={() => Linking.openURL('https://wa.me/6281234567890')}
+                    onPress={() => Linking.openURL(`https://wa.me/${supportWhatsapp}`)}
                   >
                     <MaterialCommunityIcons name="whatsapp" size={24} color="#25D366" />
                     <View>
                       <Text style={styles.contactTitle}>WhatsApp Support</Text>
-                      <Text style={styles.contactDetail}>+62 812-3456-7890</Text>
+                      <Text style={styles.contactDetail}>
+                        {supportWhatsapp.startsWith('62') ? `+62 ${supportWhatsapp.slice(2).replace(/(\d{3,4})/g, '$1-').replace(/-$/, '')}` : supportWhatsapp}
+                      </Text>
                     </View>
                   </TouchableOpacity>
 
                   <TouchableOpacity 
                     style={styles.contactItem}
-                    onPress={() => Linking.openURL('mailto:support@inkasir.com')}
+                    onPress={() => Linking.openURL(`mailto:${supportEmail}`)}
                   >
                     <MaterialCommunityIcons name="email-outline" size={24} color={BRAND} />
                     <View>
                       <Text style={styles.contactTitle}>Email Support</Text>
-                      <Text style={styles.contactDetail}>support@inkasir.com</Text>
+                      <Text style={styles.contactDetail}>{supportEmail}</Text>
                     </View>
                   </TouchableOpacity>
                 </View>
