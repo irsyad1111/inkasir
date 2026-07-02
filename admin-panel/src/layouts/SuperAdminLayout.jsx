@@ -24,6 +24,8 @@ import {
   GithubOutlined,
   RocketOutlined,
   ThunderboltOutlined,
+  LineChartOutlined,
+  ToolOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -107,44 +109,69 @@ export default function SuperAdminLayout() {
   };
 
   const menuItems = [
-    { key: '/superadmin/dashboard', icon: <DashboardOutlined />, label: 'Dashboard SaaS' },
-    { key: '/superadmin/tenants',   icon: <ShopOutlined />,       label: 'Manajemen Toko' },
-    { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Toko' },
-    { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
-    { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
-    { key: '/superadmin/plans',     icon: <WalletOutlined />,     label: 'Paket Langganan' },
-    { key: '/superadmin/coupons',   icon: <PercentageOutlined />, label: 'Kupon Diskon' },
-    { key: '/superadmin/ppob',      icon: <GlobalOutlined />,     label: 'Master PPOB' },
-    { key: '/superadmin/sales',     icon: <UserOutlined />,       label: 'Kemitraan Sales' },
-    { 
-      key: '/superadmin/approvals', 
-      icon: (
-        <Badge count={pendingCount} size="small" offset={[10, 0]} dot={collapsed}>
-          <SafetyCertificateOutlined />
-        </Badge>
-      ),
-      label: (
-        <span>
-          Persetujuan Pembayaran
-          {!collapsed && pendingCount > 0 && (
-            <Badge 
-              count={pendingCount} 
-              size="small" 
-              style={{ marginLeft: 8, backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }} 
-            />
-          )}
-        </span>
-      )
-    },
-    { key: '/superadmin/api-transactions', icon: <CreditCardOutlined />, label: 'Log Transaksi API' },
-    { key: '/superadmin/diagnostics', icon: <ThunderboltOutlined />, label: 'Log Diagnostik ISP' },
-    { key: '/superadmin/app-review', icon: <CheckSquareOutlined />, label: 'Review Kesiapan Aplikasi' },
-    { key: '/superadmin/feature-guide', icon: <BookOutlined />, label: 'Panduan Detail Fitur' },
-    { key: '/superadmin/marketing-material', icon: <RocketOutlined />, label: 'Bahan & Analisa Marketing' },
-    { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
-    { key: '/superadmin/blogs',     icon: <FileTextOutlined />,   label: 'Manajemen Blog' },
-    { key: '/superadmin/git-guide', icon: <GithubOutlined />,     label: 'Panduan Git & Update' },
-    { key: '/superadmin/settings',  icon: <SettingOutlined />,    label: 'Pengaturan Sistem' },
+    // ─── Utama ───────────────────────────────────────────
+    { key: '/superadmin/dashboard', icon: <DashboardOutlined />, label: 'Dashboard' },
+
+    // ─── Merchant & Pengguna ─────────────────────────────
+    { type: 'group', label: 'Merchant & Pengguna', children: [
+      { key: '/superadmin/tenants',   icon: <ShopOutlined />,       label: 'Manajemen Toko' },
+      { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
+      { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
+      { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Global' },
+    ]},
+
+    // ─── Bisnis & Monetisasi ─────────────────────────────
+    { type: 'group', label: 'Bisnis & Monetisasi', children: [
+      { key: '/superadmin/plans',   icon: <WalletOutlined />,     label: 'Paket Langganan' },
+      { key: '/superadmin/coupons', icon: <PercentageOutlined />, label: 'Kupon Diskon' },
+      { key: '/superadmin/ppob',    icon: <GlobalOutlined />,     label: 'Master PPOB' },
+      { key: '/superadmin/sales',   icon: <UserOutlined />,       label: 'Kemitraan Sales' },
+      {
+        key: '/superadmin/approvals',
+        icon: (
+          <Badge count={pendingCount} size="small" offset={[10, 0]} dot={collapsed}>
+            <SafetyCertificateOutlined />
+          </Badge>
+        ),
+        label: (
+          <span>
+            Persetujuan Pembayaran
+            {!collapsed && pendingCount > 0 && (
+              <Badge
+                count={pendingCount}
+                size="small"
+                style={{ marginLeft: 8, backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }}
+              />
+            )}
+          </span>
+        ),
+      },
+    ]},
+
+    // ─── Log & Monitoring ────────────────────────────────
+    { type: 'group', label: 'Log & Monitoring', children: [
+      { key: '/superadmin/api-transactions', icon: <LineChartOutlined />,   label: 'Log Transaksi API' },
+      { key: '/superadmin/diagnostics',      icon: <ThunderboltOutlined />, label: 'Log Diagnostik ISP' },
+    ]},
+
+    // ─── Konten & Komunikasi ─────────────────────────────
+    { type: 'group', label: 'Konten & Komunikasi', children: [
+      { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
+      { key: '/superadmin/blogs',         icon: <FileTextOutlined />,     label: 'Manajemen Blog' },
+    ]},
+
+    // ─── Internal Tools ──────────────────────────────────
+    { type: 'group', label: 'Internal Tools', children: [
+      { key: '/superadmin/app-review',        icon: <CheckSquareOutlined />, label: 'Review Aplikasi' },
+      { key: '/superadmin/feature-guide',     icon: <BookOutlined />,        label: 'Panduan Fitur' },
+      { key: '/superadmin/marketing-material',icon: <RocketOutlined />,      label: 'Bahan Marketing' },
+      { key: '/superadmin/git-guide',         icon: <GithubOutlined />,      label: 'Panduan Git & Update' },
+    ]},
+
+    // ─── Sistem ──────────────────────────────────────────
+    { type: 'group', label: 'Sistem', children: [
+      { key: '/superadmin/settings', icon: <SettingOutlined />,  label: 'Pengaturan Sistem' },
+    ]},
   ];
 
   const userMenu = {
