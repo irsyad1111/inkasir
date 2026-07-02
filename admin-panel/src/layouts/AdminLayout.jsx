@@ -281,6 +281,57 @@ export default function AdminLayout() {
     });
   };
 
+  /* ── Group filtered items for display ───────────────── */
+  const getGroupedMenuItems = (filtered) => {
+    const find = (key) => filtered.find(i => i.key === key);
+
+    const groups = [
+      {
+        type: 'group',
+        label: 'UTAMA',
+        keys: ['/admin/dashboard', '__pos__'],
+      },
+      {
+        type: 'group',
+        label: 'TOKO & PRODUK',
+        keys: ['/admin/branches', 'products_parent', '/admin/suppliers'],
+      },
+      {
+        type: 'group',
+        label: 'GUDANG & INVENTORI',
+        keys: ['inventory'],
+      },
+      {
+        type: 'group',
+        label: 'SDM & KEHADIRAN',
+        keys: ['/admin/employees', '/admin/attendance-payroll'],
+      },
+      {
+        type: 'group',
+        label: 'CRM & LOYALTY',
+        keys: ['/admin/members', '/admin/loyalty', '/admin/ppob'],
+      },
+      {
+        type: 'group',
+        label: 'LAPORAN & KEUANGAN',
+        keys: ['reports_parent', '/admin/ai-analyst', '/admin/cash-reconciliation', '/admin/reports/offline-sync'],
+      },
+      {
+        type: 'group',
+        label: 'SISTEM',
+        keys: ['/admin/modules', 'settings_parent'],
+      },
+    ];
+
+    return groups
+      .map(group => ({
+        type: 'group',
+        label: group.label,
+        children: group.keys.map(key => find(key)).filter(Boolean),
+      }))
+      .filter(group => group.children.length > 0);
+  };
+
   /* ── Shared sidebar content ─────────────────────────── */
   const SidebarContent = ({ inDrawer = false }) => (
     <>
@@ -348,7 +399,7 @@ export default function AdminLayout() {
           }
           if (key.startsWith('/')) navigate(key);
         }}
-        items={getFilteredMenuItems()}
+        items={getGroupedMenuItems(getFilteredMenuItems())}
         style={{ borderRight: 0, paddingTop: 8 }}
       />
     </>
