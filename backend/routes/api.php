@@ -350,3 +350,10 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('member-point-config', [\App\Http\Controllers\Api\Admin\MemberController::class, 'pointConfig']);
     });
 });
+
+Route::fallback(function () {
+    return response()->json([
+        'status' => 'error',
+        'message' => 'API Route not found.'
+    ], 404);
+});
