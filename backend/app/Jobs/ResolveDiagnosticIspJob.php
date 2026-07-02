@@ -21,35 +21,43 @@ class ResolveDiagnosticIspJob implements ShouldQueue
         $this->ipAddress = $ipAddress;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        if ($this->ipAddress === '127.0.0.1' || $this->ipAddress === '::1' || str_starts_with($this->ipAddress, '192.168.')) {
-            $log = \App\Models\DiagnosticLog::find($this->logId);
-            if ($log) {
-                $log->update(['isp' => 'Localhost / LAN Network']);
-            }
+        $log = \App\Models\DiagnosticLog::find($this->logId);
+        if (!$log) return;
+
+        $ip = $this->ipAddress;
+
+        // Check for loopback and private IP ranges (e.g. Docker, LAN, VM networks)
+        if ($ip === '127.0.0.1' || $ip === '::1' 
+            || str_starts_with($ip, '192.168.') 
+            || str_starts_with($ip, '10.') 
+            || str_starts_with($ip, '127.')
+            || preg_match('/^172\.(1[6-9]|2[0-9]|3[0-1])\./', $ip)
+        ) {
+            $log->update(['isp' => 'Localhost / Private Network']);
             return;
         }
 
         try {
-            $response = \Illuminate\Support\Facades\Http::timeout(5)->get("http://ip-api.com/json/{$this->ipAddress}");
+            $response = \Illuminate\Support\Facades\Http::timeout(5)->get("http://ip-api.com/json/{$ip}");
             
             if ($response->successful()) {
                 $data = $response->json();
-                $isp = $data['isp'] ?? $data['org'] ?? $data['as'] ?? 'Unknown ISP';
                 
-                $log = \App\Models\DiagnosticLog::find($this->logId);
-                if ($log) {
-                    $log->update(['isp' => $isp]);
+                if (isset($data['status']) && $data['status'] === 'fail') {
+                    $log->update(['isp' => 'Private IP / ' . ($data['message'] ?? 'Unknown')]);
+                    return;
                 }
+
+                $isp = $data['isp'] ?? $data['org'] ?? $data['as'] ?? 'Unknown ISP';
+                $log->update(['isp' => $isp]);
             } else {
-                \Illuminate\Support\Facades\Log::warning("Failed to resolve ISP for IP: {$this->ipAddress}");
+                $log->update(['isp' => 'Unknown ISP (HTTP ' . $response->status() . ')']);
             }
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error("Error resolving ISP for IP: {$this->ipAddress} - " . $e->getMessage());
+            $log->update(['isp' => 'Unknown ISP (Timeout / Offline)']);
+            \Illuminate\Support\Facades\Log::error("Error resolving ISP for IP: {$ip} - " . $e->getMessage());
         }
     }
 }
