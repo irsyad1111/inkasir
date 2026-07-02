@@ -58,6 +58,10 @@ class LogDiagnosticMiddleware
                             'user_id'       => $user->id,
                             'user_agent'    => substr($userAgent, 0, 500),
                         ]);
+
+                        if ($log->isp === 'Resolving...' || $log->isp === 'Unknown') {
+                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip);
+                        }
                     } else {
                         $newLog = \App\Models\DiagnosticLog::create([
                             'tenant_id'     => $tenantId,
