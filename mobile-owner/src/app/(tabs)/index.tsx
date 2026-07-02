@@ -235,6 +235,9 @@ export default function DashboardScreen() {
   const [activePlan, setActivePlan] = useState<any>(null);
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [blogs, setBlogs] = useState<any[]>([]);
+  const [selectedBlog, setSelectedBlog] = useState<any>(null);
+  const [blogModalVisible, setBlogModalVisible] = useState(false);
 
   // ─── Custom Staff Dashboard States ───
   const [productStats, setProductStats] = useState({ total_products: 0, total_categories: 0 });
@@ -470,6 +473,13 @@ export default function DashboardScreen() {
       } catch (err) {
         console.log('Failed loading today attendance status on dashboard load:', err);
       }
+    }
+
+    try {
+      const blogRes = await api.get('/public/blogs');
+      setBlogs(Array.isArray(blogRes.data) ? blogRes.data : []);
+    } catch (err) {
+      console.log('Failed loading public blogs on dashboard load:', err);
     }
 
     setLoading(false);
@@ -1237,8 +1247,50 @@ export default function DashboardScreen() {
             )}
           </>
         )}
+        {/* ── REDESIGNED BLOG & EDUKASI GRID ── */}
+        {blogs && blogs.length > 0 && (
+          <View style={{ marginTop: 24 }}>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>EDUKASI & BLOG BISNIS</Text>
+              <TouchableOpacity onPress={() => router.push('/blog')}>
+                <Text style={styles.seeAll}>Lihat Semua</Text>
+              </TouchableOpacity>
+            </View>
 
-
+            <View style={styles.blogGridContainer}>
+              {blogs.slice(0, 4).map((item: any) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.blogGridCard}
+                  onPress={() => {
+                    setSelectedBlog(item);
+                    setBlogModalVisible(true);
+                  }}
+                  activeOpacity={0.9}
+                >
+                  {item.image_url ? (
+                    <Image source={{ uri: item.image_url }} style={styles.blogGridImage} />
+                  ) : (
+                    <View style={styles.blogGridImagePlaceholder}>
+                      <MaterialCommunityIcons name="image-outline" size={24} color="#C4B5AC" />
+                    </View>
+                  )}
+                  <View style={styles.blogGridContent}>
+                    <Text style={styles.blogGridTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.blogGridSnippet} numberOfLines={1}>
+                      {item.content ? item.content.replace(/<[^>]*>/g, '') : ''}
+                    </Text>
+                    <Text style={styles.blogGridDate}>
+                      {formatOnlyDate(item.created_at)}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -1805,6 +1857,56 @@ export default function DashboardScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* ── DETAIL READER MODAL FOR BLOG ── */}
+      {selectedBlog && (
+        <Modal
+          animationType="slide"
+          transparent={false}
+          visible={blogModalVisible}
+          onRequestClose={() => setBlogModalVisible(false)}
+        >
+          <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity style={styles.closeBtn} onPress={() => setBlogModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={24} color="#2A1C15" />
+              </TouchableOpacity>
+              <Text style={styles.modalHeaderTitle} numberOfLines={1}>Baca Artikel</Text>
+              <View style={{ width: 40 }} />
+            </View>
+
+            <ScrollView contentContainerStyle={styles.modalScroll} showsVerticalScrollIndicator={false}>
+              {selectedBlog.image_url ? (
+                <Image source={{ uri: selectedBlog.image_url }} style={styles.modalImage} />
+              ) : (
+                <View style={styles.modalImagePlaceholder}>
+                  <MaterialCommunityIcons name="image-outline" size={48} color="#C4B5AC" />
+                </View>
+              )}
+
+              <View style={styles.modalBody}>
+                <Text style={styles.modalTitle}>{selectedBlog.title}</Text>
+                
+                <View style={styles.modalMetaRow}>
+                  <View style={styles.authorBadge}>
+                    <MaterialCommunityIcons name="account-circle-outline" size={16} color={BRAND} />
+                    <Text style={styles.authorBadgeText}>{selectedBlog.author || 'Admin'}</Text>
+                  </View>
+                  <Text style={styles.modalDate}>
+                    {formatOnlyDate(selectedBlog.created_at)}
+                  </Text>
+                </View>
+
+                <View style={{ height: 1, backgroundColor: '#F0ECE8', marginBottom: 20 }} />
+
+                <Text style={styles.modalContent}>
+                  {selectedBlog.content ? selectedBlog.content.replace(/<[^>]*>/g, '') : ''}
+                </Text>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
+      )}
     </View>
     </SafeAreaView>
   );
@@ -2568,5 +2670,145 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#2A1C15',
+  },
+  blogGridContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  blogGridCard: {
+    width: '48%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    marginBottom: 16,
+    overflow: 'hidden',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2A1C15',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.04,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 1,
+      },
+    }),
+  },
+  blogGridImage: {
+    width: '100%',
+    height: 100,
+    resizeMode: 'cover',
+  },
+  blogGridImagePlaceholder: {
+    width: '100%',
+    height: 100,
+    backgroundColor: '#FAF8F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blogGridContent: {
+    padding: 10,
+  },
+  blogGridTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#2A1C15',
+    marginBottom: 4,
+    lineHeight: 16,
+  },
+  blogGridSnippet: {
+    fontSize: 10,
+    color: '#8A7A71',
+    lineHeight: 14,
+    marginBottom: 6,
+  },
+  blogGridDate: {
+    fontSize: 9,
+    color: '#A39288',
+    fontWeight: '600',
+  },
+  modalHeader: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F2EBE5',
+    backgroundColor: '#FFFFFF',
+  },
+  closeBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    backgroundColor: '#FDFCFB',
+  },
+  modalHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2A1C15',
+    flex: 1,
+    textAlign: 'center',
+  },
+  modalScroll: {
+    flexGrow: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  modalImage: {
+    width: '100%',
+    height: 220,
+    resizeMode: 'cover',
+  },
+  modalImagePlaceholder: {
+    width: '100%',
+    height: 220,
+    backgroundColor: '#FAF8F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBody: {
+    padding: 20,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#2A1C15',
+    lineHeight: 28,
+    marginBottom: 16,
+  },
+  modalMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  authorBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF0E6',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    gap: 4,
+  },
+  authorBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#f06209',
+  },
+  modalDate: {
+    fontSize: 12,
+    color: '#8A7A71',
+    fontWeight: '600',
+  },
+  modalContent: {
+    fontSize: 15,
+    color: '#473A33',
+    lineHeight: 24,
+    fontWeight: '500',
   },
 });
