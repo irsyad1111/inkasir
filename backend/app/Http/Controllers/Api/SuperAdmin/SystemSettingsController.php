@@ -304,6 +304,10 @@ class SystemSettingsController extends Controller
             'inmarketplace_url'      => SystemSetting::getVal('inmarketplace_url') ?? env('INMARKETPLACE_URL', 'http://localhost:5002'),
             'tutorial_inwhatsapp_url'=> SystemSetting::getVal('tutorial_inwhatsapp_url') ?? 'http://localhost:5001/qr',
             'tutorial_duitku_url'    => SystemSetting::getVal('tutorial_duitku_url') ?? 'https://www.duitku.com',
+            
+            // Support contacts
+            'support_whatsapp'       => SystemSetting::getVal('support_whatsapp') ?? '6281234567890',
+            'support_email'          => SystemSetting::getVal('support_email') ?? 'support@inkasir.com',
         ]);
     }
 
