@@ -8,19 +8,46 @@ export const DEFAULT_API_URL = 'https://backend.inkasir.com/api';
 
 const api = axios.create({
   baseURL: DEFAULT_API_URL,
+  timeout: 15000, // 15 seconds request timeout limit
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
 });
 
+let cachedCustomApiUrl: string | null = null;
+
+// Pre-load the custom URL from SecureStore in the background on startup
+SecureStore.getItemAsync('custom_api_url')
+  .then((url) => {
+    if (url) {
+      cachedCustomApiUrl = url;
+      api.defaults.baseURL = url;
+    }
+  })
+  .catch((err) => {
+    console.log('Failed to pre-load custom_api_url:', err);
+  });
+
+export const setCustomApiUrl = async (url: string) => {
+  cachedCustomApiUrl = url;
+  api.defaults.baseURL = url;
+  await SecureStore.setItemAsync('custom_api_url', url);
+};
+
+export const clearCustomApiUrl = async () => {
+  cachedCustomApiUrl = null;
+  api.defaults.baseURL = DEFAULT_API_URL;
+  await SecureStore.deleteItemAsync('custom_api_url');
+};
+
 // Interceptor to inject JWT Token dynamically
 api.interceptors.request.use(
-  async (config) => {
-    // Attempt to read custom API URL if owner set it
-    const customUrl = await SecureStore.getItemAsync('custom_api_url');
-    if (customUrl) {
-      config.baseURL = customUrl;
+  (config) => {
+    if (cachedCustomApiUrl) {
+      config.baseURL = cachedCustomApiUrl;
+    } else {
+      config.baseURL = DEFAULT_API_URL;
     }
 
     const token = useAuthStore.getState().token;
