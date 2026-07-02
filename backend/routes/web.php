@@ -2,16 +2,26 @@
 
 use Illuminate\Support\Facades\Route;
 
+// Serve the Admin Panel SPA from root
 Route::get('/', function () {
-    return view('welcome');
+    if (file_exists(public_path('index.html'))) {
+        return response(file_get_contents(public_path('index.html')), 200)->header('Content-Type', 'text/html');
+    }
+    return response()->json(['status' => 'ok', 'message' => 'InKasir Backend is running.']);
 });
 
 Route::get('/login', function () {
-    return redirect('http://localhost:5173/login');
+    if (file_exists(public_path('index.html'))) {
+        return response(file_get_contents(public_path('index.html')), 200)->header('Content-Type', 'text/html');
+    }
+    return redirect('/');
 })->name('login');
 
 Route::get('/register', function () {
-    return redirect('http://localhost:5173/register');
+    if (file_exists(public_path('index.html'))) {
+        return response(file_get_contents(public_path('index.html')), 200)->header('Content-Type', 'text/html');
+    }
+    return redirect('/');
 })->name('register');
 
 Route::get('/test-route', function () {
