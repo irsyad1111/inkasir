@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Card, Form, Input, Button, Tabs, Upload, message, Row, Col, Divider, Typography, Switch, Select, InputNumber, Modal } from 'antd';
-import { LoadingOutlined, PlusOutlined, SettingOutlined, ApiOutlined, CreditCardOutlined, AppstoreOutlined, UserOutlined, FileTextOutlined, NotificationOutlined, MobileOutlined, PoweroffOutlined, SyncOutlined, CheckCircleOutlined, WarningOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { LoadingOutlined, PlusOutlined, SettingOutlined, ApiOutlined, CreditCardOutlined, AppstoreOutlined, UserOutlined, FileTextOutlined, NotificationOutlined, MobileOutlined, PoweroffOutlined, SyncOutlined, CheckCircleOutlined, WarningOutlined, QuestionCircleOutlined, HistoryOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 const { Title, Text, Paragraph } = Typography;
@@ -778,6 +778,62 @@ export default function SuperAdminSettings() {
                                 popupUploadButton
                               )}
                             </Upload>
+                          </Form.Item>
+                        </Card>
+                      </Col>
+                    </Row>
+                  </div>
+                )
+              },
+              {
+                key: 'version_management',
+                label: (
+                  <span>
+                    <HistoryOutlined />
+                    Versi & Rilis
+                  </span>
+                ),
+                children: (
+                  <div style={{ padding: '16px 0' }}>
+                    <Title level={4} style={{ marginBottom: 8 }}>Manajemen Versi & Pembaruan Sistem</Title>
+                    <Paragraph type="secondary" style={{ marginBottom: 24 }}>
+                      Kelola versi rilis dan catatan pembaruan (release notes) untuk Web Panel dan Aplikasi Mobile Pemilik Toko.
+                    </Paragraph>
+                    <Divider />
+                    
+                    <Row gutter={24}>
+                      <Col xs={24} lg={12}>
+                        <Card title="Pembaruan Web Panel (Aplikasi Kasir & Owner Web)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                          <Form.Item
+                            name="web_version"
+                            label="Versi Web Panel"
+                            rules={[{ required: true, message: 'Versi Web Panel wajib diisi!' }]}
+                          >
+                            <Input placeholder="v1.2.0" size="large" />
+                          </Form.Item>
+                          <Form.Item
+                            name="web_release_notes"
+                            label="Catatan Pembaruan Web (Mendukung Teks / Markdown)"
+                          >
+                            <TextArea rows={10} placeholder="Tulis rincian pembaruan di sini..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
+                          </Form.Item>
+                        </Card>
+                      </Col>
+                      
+                      <Col xs={24} lg={12}>
+                        <Card title="Pembaruan Aplikasi Mobile (React Native)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                          <Form.Item
+                            name="app_version"
+                            label="Versi Aplikasi Mobile"
+                            rules={[{ required: true, message: 'Versi Aplikasi Mobile wajib diisi!' }]}
+                          >
+                            <Input placeholder="v1.0.0" size="large" />
+                          </Form.Item>
+                          <Form.Item
+                            name="app_release_notes"
+                            label="Catatan Pembaruan Mobile (Mendukung Teks / Markdown)"
+                          >
+                            <TextArea rows={10} placeholder="Tulis rincian pembaruan di sini..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
                           </Form.Item>
                         </Card>
                       </Col>

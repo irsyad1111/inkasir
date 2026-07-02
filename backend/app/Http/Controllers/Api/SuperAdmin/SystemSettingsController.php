@@ -63,6 +63,11 @@ class SystemSettingsController extends Controller
             // CS Support Contacts
             'support_whatsapp'                     => '6281234567890',
             'support_email'                        => 'support@inkasir.com',
+
+            // Version & Release Management
+            'web_version'                          => 'v1.0.0',
+            'web_release_notes'                    => "• Rilis perdana Web Panel InKasir\n• Manajemen produk dan multi-cabang\n• Analisis laporan keuangan terpadu",
+            'app_release_notes'                    => "• Rilis perdana Aplikasi Mobile InKasir Owner\n• Log transaksi real-time dan notifikasi penjualan\n• Dashboard statistik performa outlet",
         ];
     }
 
@@ -143,6 +148,11 @@ class SystemSettingsController extends Controller
             // CS Support Contacts
             'support_whatsapp'                     => 'nullable|string|max:50',
             'support_email'                        => 'nullable|string|max:100',
+
+            // Version & Release Management
+            'web_version'                          => 'nullable|string|max:50',
+            'web_release_notes'                    => 'nullable|string',
+            'app_release_notes'                    => 'nullable|string',
         ]);
 
         foreach ($data as $key => $val) {
@@ -308,6 +318,11 @@ class SystemSettingsController extends Controller
             // Support contacts
             'support_whatsapp'       => SystemSetting::getVal('support_whatsapp') ?? '6281234567890',
             'support_email'          => SystemSetting::getVal('support_email') ?? 'support@inkasir.com',
+
+            // Version & Release Management
+            'web_version'            => SystemSetting::getVal('web_version') ?? 'v1.0.0',
+            'web_release_notes'      => SystemSetting::getVal('web_release_notes') ?? $this->getDefaults()['web_release_notes'],
+            'app_release_notes'      => SystemSetting::getVal('app_release_notes') ?? $this->getDefaults()['app_release_notes'],
         ]);
     }
 
