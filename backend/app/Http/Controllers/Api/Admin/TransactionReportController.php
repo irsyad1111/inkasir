@@ -302,8 +302,8 @@ class TransactionReportController extends Controller
 
         // 7. Public Blogs (Cached for 10 minutes)
         $blogs = \Illuminate\Support\Facades\Cache::remember('public_blogs_aggregated', 600, function () {
-            return \App\Models\Blog::where('is_published', true)
-                ->latest('published_at')
+            return \App\Models\Blog::where('status', 'published')
+                ->latest('created_at')
                 ->limit(5)
                 ->get()
                 ->toArray();
