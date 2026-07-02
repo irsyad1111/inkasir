@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -6,
     top: -6,
-    backgroundColor: '#FF750F',
+    backgroundColor: '#f06209',
     borderRadius: 7,
     minWidth: 14,
     height: 14,

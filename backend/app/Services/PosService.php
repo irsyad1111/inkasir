@@ -289,7 +289,7 @@ class PosService
             $appUrl = config('app.url', 'http://localhost');
             $loginUrl = rtrim($appUrl, '/') . '/login';
 
-            // 1. KIRIM WHATSAPP NOTIFIKASI VIA INWHATSAPP / FONNTE (IMMEDIATELY)
+            // 1. KIRIM WHATSAPP NOTIFIKASI VIA INWHATSAPP (IMMEDIATELY)
             if (!empty($tenant->phone)) {
                 try {
                     $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
@@ -315,18 +315,7 @@ class PosService
                             'sessionId' => 'superadmin',
                         ]);
                     } else {
-                        $fonnteToken = \App\Models\SystemSetting::getVal('fonnte_token') ?? env('FONNTE_TOKEN', '');
-                        if (!empty($fonnteToken)) {
-                            \Illuminate\Support\Facades\Http::withHeaders([
-                                'Authorization' => $fonnteToken,
-                            ])->post('https://api.fonnte.com/send', [
-                                'target'      => $tenant->phone,
-                                'message'     => $waMessage,
-                                'countryCode' => '62',
-                            ]);
-                        } else {
-                            \Illuminate\Support\Facades\Log::info("Fonnte WA Token empty. Skipping low stock WhatsApp alert for tenant [{$tenantName}]");
-                        }
+                        \Illuminate\Support\Facades\Log::info("InWhatsApp URL empty. Skipping low stock WhatsApp alert for tenant [{$tenantName}]");
                     }
                 } catch (\Exception $e) {
                     \Illuminate\Support\Facades\Log::error("Failed to send low stock WhatsApp: " . $e->getMessage());
@@ -804,7 +793,7 @@ class PosService
             }
         }
 
-        // 2. KIRIM VIA WHATSAPP (INWHATSAPP / FONNTE)
+        // 2. KIRIM VIA WHATSAPP (INWHATSAPP)
         if ($sendWa && !empty($member->phone)) {
             try {
                 // Buat teks nota yang rapi
@@ -850,16 +839,7 @@ class PosService
                         'sessionId' => 'tenant_' . $tenant->id,
                     ]);
                 } else {
-                    $fonnteToken = $settings['fonnte_token'] ?? \App\Models\SystemSetting::getVal('fonnte_token') ?? env('FONNTE_TOKEN', '');
-                    if (!empty($fonnteToken)) {
-                        \Illuminate\Support\Facades\Http::withHeaders([
-                            'Authorization' => $fonnteToken,
-                        ])->post('https://api.fonnte.com/send', [
-                            'target'      => $member->phone,
-                            'message'     => $waMessage,
-                            'countryCode' => '62',
-                        ]);
-                    }
+                    \Illuminate\Support\Facades\Log::info("InWhatsApp module is inactive. Skipping WhatsApp receipt for tenant [{$tenant->name}]");
                 }
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error("Failed to auto send WA receipt: " . $e->getMessage());

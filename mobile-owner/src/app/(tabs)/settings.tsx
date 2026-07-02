@@ -16,6 +16,7 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/authStore';
 import * as SecureStore from 'expo-secure-store';
@@ -342,8 +343,9 @@ export default function SettingsScreen() {
     : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80';
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: BG }}>
+        <StatusBar style="dark" />
 
       {/* ── PURE WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
@@ -380,17 +382,6 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* ── Stats Row ── */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNum}>{user?.tenant ? '1' : '0'}</Text>
-            <Text style={styles.statLabel}>Bisnis Aktif</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statNum}>{user?.branch?.name ? '1' : '0'}</Text>
-            <Text style={styles.statLabel}>Cabang Utama</Text>
-          </View>
-        </View>
 
         {/* ── Menu List Container ── */}
         <View style={styles.menuContainer}>
@@ -1053,19 +1044,19 @@ export default function SettingsScreen() {
         </View>
       </Modal>
     </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   // REDESIGNED WHITE HEADER (100% matched to index.tsx)
   whiteHeader: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
     shadowColor: '#2A1C15',
@@ -1349,7 +1340,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  // Store Settings (Fonnte API Layout)
+  // Store Settings (InWhatsApp API Layout)
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',

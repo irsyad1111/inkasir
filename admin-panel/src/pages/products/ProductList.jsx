@@ -258,7 +258,7 @@ export default function ProductList() {
         branch_id: stockBranchId,
         is_active: record.is_active ? true : false,
         track_stock: record.track_stock ? true : false,
-        expiry_date: record.expiry_date ? dayjs(record.expiry_date) : null,
+        expiry_date: record.expiry_date ? dayjs(record.expiry_date).format('YYYY-MM-DD') : null,
         image: record.image ? [{
           uid: '-1',
           name: 'image.jpg',
@@ -301,9 +301,12 @@ export default function ProductList() {
         }
       });
 
-      // Handle expiry_date (dayjs object → YYYY-MM-DD string)
+      // Handle expiry_date (string/dayjs object → YYYY-MM-DD string)
       if (values.expiry_date) {
-        formData.append('expiry_date', dayjs(values.expiry_date).format('YYYY-MM-DD'));
+        const dateStr = typeof values.expiry_date === 'string'
+          ? values.expiry_date
+          : dayjs(values.expiry_date).format('YYYY-MM-DD');
+        formData.append('expiry_date', dateStr);
       }
 
       // Handle Variants array
@@ -923,7 +926,7 @@ export default function ProductList() {
             </Col>
             <Col xs={24} md={12}>
               <Form.Item name="expiry_date" label={<span><CalendarOutlined style={{ marginRight: 6, color: '#fa8c16' }} />Tanggal Kadaluarsa (Opsional)</span>} tooltip="Isi jika produk ini memiliki tanggal kadaluarsa.">
-                <DatePicker style={{ width: '100%' }} format="DD/MM/YYYY" placeholder="Pilih tanggal kadaluarsa" />
+                <Input type="date" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>

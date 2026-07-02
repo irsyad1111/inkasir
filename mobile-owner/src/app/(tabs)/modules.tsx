@@ -88,7 +88,7 @@ export default function ModulesScreen() {
   const checkInWhatsAppStatus = async () => {
     setCheckingConnection(true);
     try {
-      const { data } = await api.get('/admin/fonnte/status');
+      const { data } = await api.get('/admin/inwhatsapp/status');
       setConnectionInfo(data);
     } catch {
       setConnectionInfo({

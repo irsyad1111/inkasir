@@ -15,6 +15,7 @@ import {
   Modal,
   TextInput,
 } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import api from "../../services/api";
@@ -254,11 +255,13 @@ export default function InventoryScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadWrap}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color={BRAND} />
-        <Text style={styles.loadText}>Menganalisis inventori...</Text>
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={styles.loadWrap}>
+          <StatusBar style="dark" />
+          <ActivityIndicator size="large" color={BRAND} />
+          <Text style={styles.loadText}>Menganalisis inventori...</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
@@ -303,8 +306,9 @@ export default function InventoryScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: BG }}>
+        <StatusBar style="dark" />
 
       {/* Header */}
       <View style={styles.whiteHeader}>
@@ -732,6 +736,7 @@ export default function InventoryScreen() {
         <MaterialCommunityIcons name="plus" size={28} color="#fff" />
       </TouchableOpacity>
     </View>
+    </SafeAreaView>
   );
 }
 
@@ -740,13 +745,12 @@ const styles = StyleSheet.create({
   loadText: { marginTop: 12, color: '#8A7A71', fontSize: 14, fontWeight: '600' },
 
   whiteHeader: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ?? 24) + 56,
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ?? 24) + 4,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
     elevation: 1,

@@ -18,6 +18,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Portal, Dialog, Divider, Button } from 'react-native-paper';
 import { useAuthStore } from '../../store/authStore';
 import { useInventoryStore } from '../../store/inventoryStore';
@@ -245,8 +246,6 @@ export default function DashboardScreen() {
   const [ppobStats, setPpobStats] = useState({ balance: 0, total_tx: 0, recent: [] as any[] });
 
   // Mobile settings states
-  const [tipsEnabled, setTipsEnabled] = useState('1');
-  const [tipsText, setTipsText] = useState("Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.");
   const [popupImage, setPopupImage] = useState<string | null>(null);
   const [showPopup, setShowPopup] = useState(false);
 
@@ -451,13 +450,9 @@ export default function DashboardScreen() {
     try {
       const { data } = await api.get('/public/system-settings');
       if (data) {
-        const enabledTips = data.tips_hari_ini_enabled ?? '1';
-        const textTips = data.tips_hari_ini_text ?? "Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.";
         const enabledPopup = data.home_popup_enabled ?? '0';
         const imagePopup = data.home_popup_image ?? null;
 
-        setTipsEnabled(enabledTips);
-        setTipsText(textTips);
         setPopupImage(imagePopup);
 
         if (enabledPopup === '1' && imagePopup && !popupDismissed) {
@@ -709,8 +704,9 @@ export default function DashboardScreen() {
       ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: BG }}>
+        <StatusBar style="dark" />
 
       {/* ── REDESIGNED PURE WHITE HEADER ── */}
       <View style={styles.whiteHeader}>
@@ -1242,21 +1238,7 @@ export default function DashboardScreen() {
           </>
         )}
 
-        {/* ── REDESIGNED TIPS HARI INI ── */}
-        {tipsEnabled === '1' && (
-          <View style={styles.tipCard}>
-            <View style={styles.tipLeft}>
-              <Text style={styles.tipTitle}>Tips Hari Ini</Text>
-              <Text style={styles.tipBody}>
-                {tipsText}
-              </Text>
-            </View>
-            <RNImage
-              source={require('../../../assets/images/coffee_latte_art.jpg')}
-              style={styles.tipImage}
-            />
-          </View>
-        )}
+
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -1449,7 +1431,11 @@ export default function DashboardScreen() {
         onPress={() => router.push('/(pos)/register-check')}
         activeOpacity={0.85}
       >
-        <MaterialCommunityIcons name="cash-register" size={28} color="#FFFFFF" />
+        <RNImage
+          source={require('../../../assets/images/pos-kasir.png')}
+          style={{ width: 36, height: 36 }}
+          resizeMode="contain"
+        />
       </TouchableOpacity>
 
       {/* ── PERSISTENT SUBSCRIPTION LOCK MODAL ── */}
@@ -1820,6 +1806,7 @@ export default function DashboardScreen() {
         </View>
       </Modal>
     </View>
+    </SafeAreaView>
   );
 }
 
@@ -1844,13 +1831,12 @@ const styles = StyleSheet.create({
 
   // REDESIGNED WHITE HEADER
   whiteHeader: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
     shadowColor: '#2A1C15',
@@ -2229,17 +2215,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 24,
     right: 20,
-    backgroundColor: '#00A877',
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    backgroundColor: '#FFFFFF',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#00A877',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
     shadowRadius: 10,
-    elevation: 6,
+    elevation: 4,
+    borderWidth: 1.5,
+    borderColor: '#F1ECE8',
     zIndex: 99,
   },
   receiptPaper: {

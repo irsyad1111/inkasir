@@ -98,7 +98,7 @@ class NotificationControllerTest extends TestCase
         $mockFirebase->expects($this->once())
             ->method('sendNotification')
             ->with($this->regularUser->fcm_token, 'Alert Title', 'Alert Body', [])
-            ->willReturn(true);
+            ->willReturn(['success' => true]);
         $this->app->instance(FirebaseService::class, $mockFirebase);
 
         $response = $this->actingAs($this->superAdmin, 'sanctum')
@@ -125,7 +125,7 @@ class NotificationControllerTest extends TestCase
         $mockFirebase->expects($this->once())
             ->method('sendNotification')
             ->with($this->regularUser->fcm_token, 'Target Title', 'Target Body', [])
-            ->willReturn(true);
+            ->willReturn(['success' => true]);
         $this->app->instance(FirebaseService::class, $mockFirebase);
 
         $response = $this->actingAs($this->superAdmin, 'sanctum')

@@ -13,8 +13,9 @@ import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import api from '../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-const BRAND = '#FF750F';
+const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
 const formatRelativeTime = (isoString: string) => {
@@ -107,90 +108,96 @@ export default function NotificationsScreen() {
   const hasUnread = notifications.some((item) => !item.read_at);
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={styles.container}>
+        <StatusBar style="dark" />
 
-      {/* ── WHITE HEADER ── */}
-      <View style={styles.header}>
-        <View style={{ width: 80, alignItems: 'flex-start' }}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.headerTitle}>Notifikasi</Text>
-        <View style={{ width: 80, alignItems: 'flex-end' }}>
-          {hasUnread && (
-            <TouchableOpacity onPress={handleMarkAllAsRead} activeOpacity={0.7} style={styles.readAllBtn}>
-              <Text style={styles.readAllText}>Baca Semua</Text>
+        {/* ── WHITE HEADER ── */}
+        <View style={styles.header}>
+          <View style={{ width: 80, alignItems: 'flex-start' }}>
+            <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
             </TouchableOpacity>
-          )}
+          </View>
+          <Text style={styles.headerTitle}>Notifikasi</Text>
+          <View style={{ width: 80, alignItems: 'flex-end' }}>
+            {hasUnread && (
+              <TouchableOpacity onPress={handleMarkAllAsRead} activeOpacity={0.7} style={styles.readAllBtn}>
+                <Text style={styles.readAllText}>Baca Semua</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
-      </View>
 
-      {loading ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={BRAND} />
-          <Text style={styles.loadingText}>Memuat pesan...</Text>
-        </View>
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              colors={[BRAND]}
-              tintColor={BRAND}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-        >
-          {notifications.length === 0 ? (
-            <View style={styles.emptyWrap}>
-              <View style={styles.emptyIconCircle}>
-                <MaterialCommunityIcons name="bell-outline" size={48} color="#C4B5AC" />
+        {loading ? (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator size="large" color={BRAND} />
+            <Text style={styles.loadingText}>Memuat pesan...</Text>
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                colors={[BRAND]}
+                tintColor={BRAND}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+          >
+            {notifications.length === 0 ? (
+              <View style={styles.emptyWrap}>
+                <View style={styles.emptyIconCircle}>
+                  <MaterialCommunityIcons name="bell-outline" size={48} color="#C4B5AC" />
+                </View>
+                <Text style={styles.emptyTitle}>Belum Ada Notifikasi</Text>
+                <Text style={styles.emptyDesc}>
+                  Semua kabar terbaru, update sistem, dan informasi promosi akan muncul di sini.
+                </Text>
               </View>
-              <Text style={styles.emptyTitle}>Belum Ada Notifikasi</Text>
-              <Text style={styles.emptyDesc}>
-                Semua kabar terbaru, update sistem, dan informasi promosi akan muncul di sini.
-              </Text>
-            </View>
-          ) : (
-            notifications.map((item) => {
-              const isUnread = !item.read_at;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[styles.notifCard, isUnread && styles.unreadCard]}
-                  onPress={() => handleMarkAsRead(item)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.cardHeader}>
-                    <View style={[styles.iconBadge, isUnread && styles.unreadIconBadge]}>
+            ) : (
+              notifications.map((item) => {
+                const isUnread = !item.read_at;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.notifRow}
+                    onPress={() => handleMarkAsRead(item)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[
+                      styles.iconBadge,
+                      isUnread ? styles.unreadIconBadge : styles.readIconBadge
+                    ]}>
                       <MaterialCommunityIcons
-                        name={isUnread ? 'bell-ring-outline' : 'bell-outline'}
-                        size={20}
-                        color={isUnread ? BRAND : '#8A7A71'}
+                        name={isUnread ? 'bell-ring' : 'bell-outline'}
+                        size={22}
+                        color={isUnread ? '#ffffff' : BRAND}
                       />
                     </View>
-                    <View style={styles.headerText}>
-                      <Text style={[styles.notifTitle, isUnread && styles.unreadTitle]}>
-                        {item.title}
+                    <View style={styles.textContent}>
+                      <Text style={styles.messageFlow} numberOfLines={3}>
+                        <Text style={[styles.notifTitle, isUnread && styles.unreadTitle]}>
+                          {item.title}:{' '}
+                        </Text>
+                        <Text style={[styles.notifBody, isUnread && styles.unreadBody]}>
+                          {item.body}
+                        </Text>
                       </Text>
-                      <Text style={styles.notifTime}>{formatRelativeTime(item.created_at)}</Text>
+                      <Text style={styles.notifTime}>
+                        {formatRelativeTime(item.created_at)}
+                      </Text>
                     </View>
-                    {isUnread && <View style={styles.unreadDot} />}
-                  </View>
-                  <Text style={[styles.notifBody, isUnread && styles.unreadBody]}>
-                    {item.body}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })
-          )}
-        </ScrollView>
-      )}
-    </View>
+                  </TouchableOpacity>
+                );
+              })
+            )}
+          </ScrollView>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -200,8 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: BG,
   },
   header: {
-    height: Platform.OS === 'ios' ? 90 : 64,
-    paddingTop: Platform.OS === 'ios' ? 44 : 12,
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,7 +227,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#2A1C15',
+    color: BRAND,
     fontFamily: Platform.OS === 'ios' ? 'System' : 'normal',
   },
   loadingWrap: {
@@ -269,72 +275,63 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
   },
-  notifCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#F2EBE5',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  unreadCard: {
-    backgroundColor: '#FFF9F5',
-    borderColor: '#FFE3D1',
-  },
-  cardHeader: {
+  notifRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    marginBottom: 8,
+    backgroundColor: 'transparent',
   },
   iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FAF8F5',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 16,
   },
   unreadIconBadge: {
-    backgroundColor: '#FFF0E6',
+    backgroundColor: BRAND,
+    shadowColor: BRAND,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  headerText: {
+  readIconBadge: {
+    backgroundColor: '#FAF0E6',
+  },
+  textContent: {
     flex: 1,
+    justifyContent: 'center',
+  },
+  messageFlow: {
+    lineHeight: 18,
+    marginBottom: 4,
   },
   notifTitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
     color: '#5C4A41',
   },
   unreadTitle: {
     color: '#2A1C15',
-    fontWeight: '800',
+    fontWeight: '850' as any,
   },
   notifTime: {
     fontSize: 11,
-    color: '#8A7A71',
-    marginTop: 2,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: BRAND,
-    marginLeft: 8,
+    color: '#A39288',
+    fontWeight: '600',
   },
   notifBody: {
-    fontSize: 13,
+    fontSize: 13.5,
     color: '#8A7A71',
-    lineHeight: 20,
-    paddingLeft: 48,
+    fontWeight: '500',
   },
   unreadBody: {
-    color: '#5C4A41',
+    color: '#473A33',
+    fontWeight: '600',
   },
   readAllBtn: {
     paddingVertical: 6,

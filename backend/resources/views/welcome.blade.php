@@ -197,7 +197,7 @@
                     </p>
                 </div>
 
-                <!-- Fitur 2: Personal WhatsApp Fonnte Gateway -->
+                <!-- Fitur 2: Personal WhatsApp Gateway (InWhatsApp) -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6">
                         <!-- Icon Phone -->
@@ -207,7 +207,7 @@
                     </div>
                     <h3 class="text-xl font-bold text-white mb-3">WhatsApp & Email Gateway</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Gunakan akun Fonnte toko Anda sendiri untuk mengirim struk transaksi digital, kode kupon diskon, dan nota berdesain premium langsung ke WhatsApp pelanggan.
+                        Gunakan akun WhatsApp toko Anda sendiri untuk mengirim struk transaksi digital, kode kupon diskon, dan nota berdesain premium langsung ke WhatsApp pelanggan.
                     </p>
                 </div>
 
@@ -375,7 +375,7 @@
                         <h4 class="text-3xl font-bold text-white mb-4">Rp 199.000<span class="text-xs text-gray-400 font-normal"> / bulan</span></h4>
                         <p class="text-gray-400 text-sm mb-6">Pilihan utama bagi bisnis berkembang dengan multi-cabang.</p>
                         <ul class="space-y-3 text-sm text-gray-300 mb-8">
-                            <li class="flex items-center gap-2 text-indigo-300 font-medium"><span class="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-ping"></span> Integrasi Fonnte WA Send</li>
+                            <li class="flex items-center gap-2 text-indigo-300 font-medium"><span class="h-1.5 w-1.5 rounded-full bg-indigo-400 animate-ping"></span> Integrasi InWhatsApp Gateway</li>
                             <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span> Hingga 5 Cabang Outlet</li>
                             <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span> Sistem Poin & Tiering Member</li>
                             <li class="flex items-center gap-2"><span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span> Peringatan Inventori Otomatis</li>

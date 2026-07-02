@@ -59,7 +59,7 @@ export default function ModuleSettings() {
     setIframeKey(Date.now());
     try {
       // Use the updated status route
-      const { data } = await axios.get('/admin/fonnte/status');
+      const { data } = await axios.get('/admin/inwhatsapp/status');
       setConnectionInfo(data);
     } catch (error) {
       console.warn('Status check failed:', error);

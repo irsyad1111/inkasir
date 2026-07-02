@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuthStore } from '../../store/authStore';
 import { usePosStore } from '../../store/posStore';
 import api from '../../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BRAND = '#f06209';
 
@@ -44,21 +45,23 @@ export default function RegisterCheckScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      <MaterialCommunityIcons name="cash-register" size={64} color={BRAND} />
-      <Text style={styles.title}>Menyiapkan Kasir</Text>
-      <Text style={styles.subtitle}>Selamat datang, {user?.name || 'Kasir'}</Text>
-      {checking && !error && (
-        <ActivityIndicator size="large" color={BRAND} style={{ marginTop: 24 }} />
-      )}
-      {error && (
-        <View style={styles.errorBox}>
-          <MaterialCommunityIcons name="wifi-off" size={20} color="#EF4444" />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
-    </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FDFCFB' }}>
+      <View style={styles.container}>
+        <StatusBar style="dark" />
+        <MaterialCommunityIcons name="cash-register" size={64} color={BRAND} />
+        <Text style={styles.title}>Menyiapkan Kasir</Text>
+        <Text style={styles.subtitle}>Selamat datang, {user?.name || 'Kasir'}</Text>
+        {checking && !error && (
+          <ActivityIndicator size="large" color={BRAND} style={{ marginTop: 24 }} />
+        )}
+        {error && (
+          <View style={styles.errorBox}>
+            <MaterialCommunityIcons name="wifi-off" size={20} color="#EF4444" />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -70,7 +73,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 32,
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
   },
   title: {
     fontSize: 22,

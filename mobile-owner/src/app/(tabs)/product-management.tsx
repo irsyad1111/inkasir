@@ -202,6 +202,9 @@ export default function ProductManagementScreen() {
   // Edit Product State
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
 
+  // Flash / Torch toggle state
+  const [skuTorchEnabled, setSkuTorchEnabled] = useState(false);
+
   // Search
   const [searchText, setSearchText] = useState('');
 
@@ -214,6 +217,34 @@ export default function ProductManagementScreen() {
   const [catIsActive, setCatIsActive] = useState(true);
   const [savingCategory, setSavingCategory] = useState(false);
   const [openedCategoryFromProductForm, setOpenedCategoryFromProductForm] = useState(false);
+  // Expiry Date picker states
+  const [customDatePickerOpen, setCustomDatePickerOpen] = useState(false);
+  const [selDay, setSelDay] = useState('01');
+  const [selMonth, setSelMonth] = useState('01');
+  const [selYear, setSelYear] = useState('2026');
+
+  const confirmDateSelection = () => {
+    const formatted = `${selYear}-${selMonth}-${selDay}`;
+    setProdExpiryDate(formatted);
+    setCustomDatePickerOpen(false);
+  };
+
+  const openDatePicker = () => {
+    if (prodExpiryDate) {
+      const parts = prodExpiryDate.split('-');
+      if (parts.length === 3) {
+        setSelYear(parts[0]);
+        setSelMonth(parts[1]);
+        setSelDay(parts[2]);
+      }
+    } else {
+      const today = new Date();
+      setSelYear(String(today.getFullYear()));
+      setSelMonth(String(today.getMonth() + 1).padStart(2, '0'));
+      setSelDay(String(today.getDate()).padStart(2, '0'));
+    }
+    setCustomDatePickerOpen(true);
+  };
 
   const showToast = (msg: string) => {
     setSnackbarMessage(msg);
@@ -922,29 +953,26 @@ export default function ProductManagementScreen() {
           {/* Tanggal Kadaluarsa */}
           <View style={{ marginBottom: 12 }}>
             <Text style={styles.customLabel}>📅 Tanggal Kadaluarsa (Opsional)</Text>
-            <RNTextInput
-              value={prodExpiryDate}
-              onChangeText={(text) => {
-                // Auto format: insert dashes for YYYY-MM-DD
-                const clean = text.replace(/[^0-9]/g, '');
-                let fmt = clean;
-                if (clean.length > 4) fmt = clean.substring(0,4) + '-' + clean.substring(4);
-                if (clean.length > 6) fmt = clean.substring(0,4) + '-' + clean.substring(4,6) + '-' + clean.substring(6,8);
-                setProdExpiryDate(fmt.substring(0, 10));
-              }}
-              style={[styles.customInput, prodExpiryDate && (() => {
-                const d = new Date(prodExpiryDate);
-                const today = new Date();
-                const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
-                if (daysLeft < 0) return { borderColor: '#EF4444', backgroundColor: '#FEF2F2' };
-                if (daysLeft <= 30) return { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' };
-                return {};
-              })()]}
-              keyboardType="numeric"
-              placeholder="YYYY-MM-DD (cth: 2025-12-31)"
-              placeholderTextColor="#A78B7A"
-              maxLength={10}
-            />
+            <TouchableOpacity
+              style={[
+                styles.customDateSelectorBtn,
+                prodExpiryDate && (() => {
+                  const d = new Date(prodExpiryDate);
+                  const today = new Date();
+                  const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
+                  if (daysLeft < 0) return { borderColor: '#EF4444', backgroundColor: '#FEF2F2' };
+                  if (daysLeft <= 30) return { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' };
+                  return {};
+                })()
+              ]}
+              onPress={openDatePicker}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.customDateSelectorText}>
+                {prodExpiryDate ? prodExpiryDate : 'Pilih tanggal kadaluarsa'}
+              </Text>
+              <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
+            </TouchableOpacity>
             {prodExpiryDate ? (
               <TouchableOpacity onPress={() => setProdExpiryDate('')} style={{ marginTop: 4, alignSelf: 'flex-end' }}>
                 <Text style={{ fontSize: 12, color: '#9CA3AF' }}>Hapus tanggal</Text>
@@ -1115,6 +1143,7 @@ export default function ProductManagementScreen() {
                 <CameraView
                   style={StyleSheet.absoluteFillObject}
                   facing={skuCameraFacing}
+                  enableTorch={skuTorchEnabled}
                   barcodeScannerSettings={{
                     barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'],
                   }}
@@ -1134,19 +1163,38 @@ export default function ProductManagementScreen() {
                   <Text style={styles.scannerInstructionText}>
                     Arahkan kamera ke barcode produk
                   </Text>
-                  {/* Flip Camera Button */}
-                  <TouchableOpacity
-                    style={styles.scannerFlipButton}
-                    onPress={() => setSkuCameraFacing(f => f === 'back' ? 'front' : 'back')}
-                  >
-                    <MaterialCommunityIcons name="camera-flip-outline" size={24} color="#ffffff" />
-                    <Text style={styles.scannerFlipButtonText}>
-                      {skuCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
-                    </Text>
-                  </TouchableOpacity>
+                  
+                  {/* Action buttons row */}
+                  <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20 }}>
+                    {/* Flip Camera Button */}
+                    <TouchableOpacity
+                      style={[styles.scannerFlipButton, { flex: 1, marginTop: 0 }]}
+                      onPress={() => setSkuCameraFacing(f => f === 'back' ? 'front' : 'back')}
+                    >
+                      <MaterialCommunityIcons name="camera-flip-outline" size={20} color="#ffffff" />
+                      <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                        {skuCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
+                      </Text>
+                    </TouchableOpacity>
+
+                    {/* Toggle Flash/Torch Button */}
+                    <TouchableOpacity
+                      style={[styles.scannerFlipButton, { flex: 1, marginTop: 0, backgroundColor: skuTorchEnabled ? BRAND : '#374151' }]}
+                      onPress={() => setSkuTorchEnabled(t => !t)}
+                    >
+                      <MaterialCommunityIcons name={skuTorchEnabled ? "flash" : "flash-off"} size={20} color="#ffffff" />
+                      <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                        {skuTorchEnabled ? 'Flash ON' : 'Flash OFF'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
                   <TouchableOpacity
                     style={styles.scannerCloseButton}
-                    onPress={() => setSkuScannerOpen(false)}
+                    onPress={() => {
+                      setSkuScannerOpen(false);
+                      setSkuTorchEnabled(false); // reset
+                    }}
                   >
                     <Text style={styles.scannerCloseButtonText}>Batal</Text>
                   </TouchableOpacity>
@@ -1172,6 +1220,131 @@ export default function ProductManagementScreen() {
             )}
           </View>
         </RNModal>
+
+        {/* dialog for Add Category (when in Add Product view mode) */}
+        <Portal>
+          <Dialog visible={catDialogVisible} onDismiss={() => setCatDialogVisible(false)} style={styles.dialog}>
+            <View style={{ paddingVertical: 10 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+                <Text style={styles.dialogTitle}>{editingCategory ? 'Edit Kategori' : 'Tambah Kategori Baru'}</Text>
+              </View>
+              
+              <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+                <View>
+                  <Text style={styles.inputLabel}>Nama Kategori *</Text>
+                  <RNTextInput
+                    value={catName}
+                    onChangeText={setCatName}
+                    style={styles.textInput}
+                    placeholder="Snack Ringan..."
+                    placeholderTextColor="#CBD5E1"
+                  />
+
+                  <Text style={styles.inputLabel}>Slug / Kode Kategori (Opsional)</Text>
+                  <RNTextInput
+                    value={catSlug}
+                    onChangeText={setCatSlug}
+                    style={styles.textInput}
+                    placeholder="snack-ringan..."
+                    placeholderTextColor="#CBD5E1"
+                  />
+
+                  <Text style={styles.inputLabel}>Urutan Tampilan</Text>
+                  <RNTextInput
+                    value={catSortOrder}
+                    onChangeText={setCatSortOrder}
+                    style={styles.textInput}
+                    placeholder="0"
+                    placeholderTextColor="#CBD5E1"
+                    keyboardType="numeric"
+                  />
+
+                  <View style={styles.switchRow}>
+                    <Text style={styles.switchLabel}>Kategori Aktif</Text>
+                    <Switch
+                      value={catIsActive}
+                      onValueChange={setCatIsActive}
+                      trackColor={{ false: '#E2D8D0', true: '#FCDAD0' }}
+                      thumbColor={catIsActive ? BRAND : '#C4B4A9'}
+                    />
+                  </View>
+                </View>
+              </View>
+              
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
+                <Button textColor="#64748B" onPress={() => setCatDialogVisible(false)}>Batal</Button>
+                <Button loading={savingCategory} disabled={savingCategory} textColor="#10B981" onPress={handleCreateCategory}>
+                  Simpan Kategori
+                </Button>
+              </View>
+            </View>
+          </Dialog>
+        </Portal>
+
+        {/* ── CUSTOM PREMIUM DATE PICKER FOR PRODUCT EXPIRY ── */}
+        <Portal>
+          <Dialog visible={customDatePickerOpen} onDismiss={() => setCustomDatePickerOpen(false)} style={styles.dialog}>
+            <View style={{ paddingVertical: 12 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
+                <Text style={styles.dialogTitle}>Pilih Tanggal Kadaluarsa</Text>
+              </View>
+
+              <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
+                {/* Day selection */}
+                <Text style={styles.inputLabel}>Tanggal (Hari)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                  {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
+                    <TouchableOpacity
+                      key={d}
+                      style={[styles.pickerItem, selDay === d && styles.pickerItemActive]}
+                      onPress={() => setSelDay(d)}
+                    >
+                      <Text style={[styles.pickerItemText, selDay === d && styles.pickerItemTextActive]}>{d}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+
+                {/* Month selection */}
+                <Text style={styles.inputLabel}>Bulan</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                  {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => {
+                    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+                    return (
+                      <TouchableOpacity
+                        key={m}
+                        style={[styles.pickerItem, selMonth === m && styles.pickerItemActive]}
+                        onPress={() => setSelMonth(m)}
+                      >
+                        <Text style={[styles.pickerItemText, selMonth === m && styles.pickerItemTextActive]}>
+                          {monthNames[parseInt(m, 10) - 1]}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                {/* Year selection */}
+                <Text style={styles.inputLabel}>Tahun</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
+                  {['2025', '2026', '2027', '2028', '2029', '2030', '2031', '2032', '2033', '2034', '2035'].map((y) => (
+                    <TouchableOpacity
+                      key={y}
+                      style={[styles.pickerItem, selYear === y && styles.pickerItemActive]}
+                      onPress={() => setSelYear(y)}
+                    >
+                      <Text style={[styles.pickerItemText, selYear === y && styles.pickerItemTextActive]}>{y}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
+                <Button textColor="#64748B" onPress={() => setCustomDatePickerOpen(false)}>Batal</Button>
+                <Button textColor={BRAND} onPress={confirmDateSelection}>Pilih</Button>
+              </View>
+            </View>
+          </Dialog>
+        </Portal>
       </View>
     );
   }
@@ -1730,6 +1903,49 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
+  },
+  customDateSelectorBtn: {
+    height: 44,
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  customDateSelectorText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2A1C15',
+  },
+  pickerContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  pickerItem: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    backgroundColor: '#FDFCFB',
+  },
+  pickerItemActive: {
+    backgroundColor: '#FFF5EB',
+    borderColor: BRAND,
+  },
+  pickerItemText: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '700',
+  },
+  pickerItemTextActive: {
+    color: BRAND,
+    fontWeight: '800',
   },
   loadingContainer: {
     flex: 1,

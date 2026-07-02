@@ -86,12 +86,20 @@ class EmployeeController extends Controller
         if (!empty($data['login_email']) && !empty($data['login_password'])) {
             $tenant = \App\Models\Tenant::find($tenantId);
             $sub = $tenant->activeSubscription()->with('plan')->first();
+            
+            $max = 2; // Default fallback for starter / no subscription
             if ($sub && $sub->plan) {
                 $max = $sub->plan->max_users;
-                $count = User::where('tenant_id', $tenantId)->count();
-                if ($count >= $max) {
-                    return response()->json(['message' => "Limitasi paket terlampaui. Maksimal akun staff Anda adalah {$max}."], 422);
+            } else {
+                $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+                if ($starterPlan) {
+                    $max = $starterPlan->max_users;
                 }
+            }
+
+            $count = User::where('tenant_id', $tenantId)->count();
+            if ($count >= $max) {
+                return response()->json(['message' => "Limitasi paket terlampaui. Maksimal akun staff Anda adalah {$max}."], 422);
             }
         }
 
@@ -174,12 +182,20 @@ class EmployeeController extends Controller
         if (!empty($data['login_email']) && (!$employee->user_id || !$employee->user)) {
             $tenant = \App\Models\Tenant::find($employee->tenant_id);
             $sub = $tenant->activeSubscription()->with('plan')->first();
+            
+            $max = 2; // Default fallback for starter / no subscription
             if ($sub && $sub->plan) {
                 $max = $sub->plan->max_users;
-                $count = User::where('tenant_id', $employee->tenant_id)->count();
-                if ($count >= $max) {
-                    return response()->json(['message' => "Limitasi paket terlampaui. Maksimal akun staff Anda adalah {$max}."], 422);
+            } else {
+                $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+                if ($starterPlan) {
+                    $max = $starterPlan->max_users;
                 }
+            }
+
+            $count = User::where('tenant_id', $employee->tenant_id)->count();
+            if ($count >= $max) {
+                return response()->json(['message' => "Limitasi paket terlampaui. Maksimal akun staff Anda adalah {$max}."], 422);
             }
         }
 

@@ -104,9 +104,9 @@ class OtpService
     }
 
     /**
-     * Send OTP via WhatsApp using Fonnte API.
-     * Fonnte is a popular Indonesian WhatsApp gateway.
-     * Set FONNTE_TOKEN in .env to use this.
+     * Send OTP via WhatsApp using InWhatsApp API.
+     * InWhatsApp is a self-hosted WhatsApp gateway.
+     * Configured via System Settings in Superadmin Dashboard.
      */
     private function sendWhatsApp(string $phone, string $code, string $appName): array
     {

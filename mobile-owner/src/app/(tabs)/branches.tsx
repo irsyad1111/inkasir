@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Platform, ActivityIndicator, TextInput,
-  StatusBar as RNStatusBar,
+  StatusBar as RNStatusBar, Alert, Modal,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BRAND = '#f06209';
 const BG = '#FCFCFC';
@@ -35,6 +36,47 @@ export default function BranchesScreen() {
   const [growth, setGrowth] = useState(12);
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Form states for adding branch
+  const [addVisible, setAddVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newCode, setNewCode] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newCity, setNewCity] = useState('');
+  const [newAddress, setNewAddress] = useState('');
+
+  const handleAddBranch = async () => {
+    if (!newName.trim()) {
+      Alert.alert('Validasi', 'Nama cabang wajib diisi.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await api.post('/admin/branches', {
+        name: newName,
+        code: newCode,
+        phone: newPhone,
+        city: newCity,
+        address: newAddress,
+        is_active: true,
+      });
+      Alert.alert('Sukses', res.data.message || 'Cabang berhasil ditambahkan.');
+      setAddVisible(false);
+      setNewName('');
+      setNewCode('');
+      setNewPhone('');
+      setNewCity('');
+      setNewAddress('');
+      fetchBranches();
+    } catch (err: any) {
+      console.log('Failed to add branch:', err);
+      const errMsg = err.response?.data?.message || 'Gagal menambahkan cabang.';
+      Alert.alert('Gagal Tambah Cabang', errMsg);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const fetchBranches = async () => {
     try {
@@ -74,17 +116,20 @@ export default function BranchesScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadWrap}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color={BRAND} />
-        <Text style={styles.loadText}>Memuat data cabang...</Text>
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <View style={styles.loadWrap}>
+          <StatusBar style="dark" />
+          <ActivityIndicator size="large" color={BRAND} />
+          <Text style={styles.loadText}>Memuat data cabang...</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG }}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={{ flex: 1, backgroundColor: BG }}>
+        <StatusBar style="dark" />
 
       {/* Redesigned White Header */}
       <View style={styles.whiteHeader}>
@@ -191,11 +236,62 @@ export default function BranchesScreen() {
 
       {/* Floating Action Button (Rounded Square styled FAB) */}
       {canCreateBranch && (
-        <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
+        <TouchableOpacity 
+          style={styles.fab} 
+          activeOpacity={0.85}
+          onPress={() => setAddVisible(true)}
+        >
           <MaterialCommunityIcons name="plus" size={28} color="#fff" />
         </TouchableOpacity>
       )}
+
+      {/* ── Add Branch Modal ── */}
+      <Modal visible={addVisible} transparent animationType="slide" onRequestClose={() => setAddVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Tambah Cabang / Outlet Baru</Text>
+
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+              {[
+                { label: 'Nama Cabang *', value: newName, onChange: setNewName, placeholder: 'Cabang Jakarta Pusat...' },
+                { label: 'Kode Cabang',   value: newCode, onChange: setNewCode, placeholder: 'JKT-PUSAT...' },
+                { label: 'No. Telepon',   value: newPhone, onChange: setNewPhone, placeholder: '0812...', keyboard: 'phone-pad' as any },
+                { label: 'Kota',          value: newCity, onChange: setNewCity, placeholder: 'Jakarta...' },
+                { label: 'Alamat',        value: newAddress, onChange: setNewAddress, placeholder: 'Jl. Sudirman...', multi: true },
+              ].map((f, i) => (
+                <View key={i}>
+                  <Text style={styles.fieldLabel}>{f.label}</Text>
+                  <TextInput
+                    style={[styles.fieldInput, f.multi && { height: 72, textAlignVertical: 'top', paddingTop: 10 }]}
+                    value={f.value}
+                    onChangeText={f.onChange}
+                    placeholder={f.placeholder}
+                    placeholderTextColor="#8A7A71"
+                    keyboardType={f.keyboard}
+                    multiline={f.multi}
+                  />
+                </View>
+              ))}
+            </ScrollView>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setAddVisible(false)}>
+                <Text style={styles.cancelText}>Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.saveBtn, (!newName.trim() || saving) && { opacity: 0.5 }]}
+                onPress={handleAddBranch}
+                disabled={!newName.trim() || saving}
+              >
+                <Text style={styles.saveText}>{saving ? 'Menyimpan...' : 'Simpan'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
+    </SafeAreaView>
   );
 }
 
@@ -215,13 +311,12 @@ const styles = StyleSheet.create({
 
   // REDESIGNED WHITE HEADER
   whiteHeader: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
     shadowColor: '#2A1C15',
@@ -407,5 +502,81 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
+  },
+
+  // MODAL STYLES FOR ADD BRANCH
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#2A1C15',
+    marginBottom: 16,
+  },
+  fieldLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#5C4A41',
+    marginBottom: 6,
+    marginTop: 10,
+  },
+  fieldInput: {
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 44,
+    fontSize: 14,
+    color: '#2A1C15',
+    backgroundColor: '#ffffff',
+    fontWeight: '600',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  cancelBtn: {
+    flex: 1,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 10,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  cancelText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#8A7A71',
+  },
+  saveBtn: {
+    flex: 2,
+    backgroundColor: BRAND,
+    borderRadius: 10,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  saveText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#ffffff',
   },
 });

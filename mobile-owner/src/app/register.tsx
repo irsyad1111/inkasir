@@ -6,12 +6,11 @@ import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import { DEFAULT_API_URL } from '../services/api';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BUSINESS_TYPES = [
   { value: 'retail',  label: 'Toko Ritel / Minimarket' },
   { value: 'fnb',     label: 'Warung Makan / Restoran / Café' },
-  { value: 'salon',   label: 'Salon / Barbershop' },
-  { value: 'laundry', label: 'Laundry' },
   { value: 'other',   label: 'Lainnya' },
 ];
 
@@ -23,6 +22,27 @@ interface Plan {
   price_monthly: number;
   price_yearly: number;
 }
+
+const DEFAULT_PLANS: Plan[] = [
+  {
+    id: 1,
+    name: 'Standart',
+    price_monthly: 35000,
+    price_yearly: 350000,
+  },
+  {
+    id: 2,
+    name: 'Premium',
+    price_monthly: 199000,
+    price_yearly: 1990000,
+  },
+  {
+    id: 3,
+    name: 'Enterprise',
+    price_monthly: 499000,
+    price_yearly: 4990000,
+  }
+];
 
 const formatCurrency = (val: number | string) => {
   const num = Math.round(Number(val || 0));
@@ -70,7 +90,7 @@ export default function RegisterScreen() {
     agree: false,
   });
 
-  const [plans, setPlans] = useState<Plan[]>([]);
+  const [plans, setPlans] = useState<Plan[]>(DEFAULT_PLANS);
 
   // Password visibility
   const [showPass, setShowPass] = useState(false);
@@ -110,7 +130,9 @@ export default function RegisterScreen() {
 
       try {
         const plansRes = await axios.get(`${activeUrl}/public/plans`);
-        setPlans(plansRes.data || []);
+        if (plansRes.data && Array.isArray(plansRes.data) && plansRes.data.length > 0) {
+          setPlans(plansRes.data);
+        }
       } catch (err) {
         console.log('Failed to fetch plans on registration', err);
       }
@@ -394,10 +416,11 @@ export default function RegisterScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}
+      >
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {/* Back navigation */}
         <TouchableOpacity 
@@ -430,8 +453,8 @@ export default function RegisterScreen() {
                   <View style={[
                     styles.stepBadge,
                     {
-                      backgroundColor: i < step ? '#10B981' : i === step ? '#FF750F' : '#F1F5F9',
-                      borderColor: i === step ? '#FF750F' : '#E2E8F0',
+                      backgroundColor: i < step ? '#10B981' : i === step ? '#f06209' : '#F1F5F9',
+                      borderColor: i === step ? '#f06209' : '#E2E8F0',
                     }
                   ]}>
                     <Text style={[
@@ -459,58 +482,59 @@ export default function RegisterScreen() {
           )}
 
           {/* Step 0: Informasi Toko */}
+          {/* Step 0: Informasi Toko */}
           {step === 0 && (
             <View>
-              <Text style={styles.inputLabel}>Nama Toko / Outlet *</Text>
               <TextInput
+                label="Nama Toko / Outlet *"
                 value={form.store_name}
                 onChangeText={val => set('store_name', val)}
                 placeholder="Contoh: Warung Soto Pak Budi"
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.store_name ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="store" color="#94A3B8" />}
               />
               {errors.store_name && <HelperText type="error" visible>{errors.store_name}</HelperText>}
 
-              <Text style={styles.inputLabel}>Nomor Telepon WhatsApp Toko *</Text>
               <TextInput
+                label="Nomor Telepon WhatsApp Toko *"
                 value={form.store_phone}
                 onChangeText={val => set('store_phone', val)}
                 placeholder="Contoh: 081234567890"
                 mode="outlined"
                 keyboardType="phone-pad"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.store_phone ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="phone" color="#94A3B8" />}
               />
               {errors.store_phone && <HelperText type="error" visible>{errors.store_phone}</HelperText>}
 
-              <Text style={styles.inputLabel}>Alamat Toko (opsional)</Text>
               <TextInput
+                label="Alamat Toko (opsional)"
                 value={form.store_address}
                 onChangeText={val => set('store_address', val)}
                 placeholder="Jl. Merdeka No. 1, Jakarta"
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor="#E2E8F0"
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="map-marker" color="#94A3B8" />}
               />
 
-              <Text style={styles.inputLabel}>Kode Referral Sales (opsional)</Text>
               <TextInput
+                label="Kode Referral Sales (opsional)"
                 value={form.referral_code}
                 onChangeText={val => set('referral_code', val)}
                 placeholder="Contoh: KHOIRUL"
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor="#E2E8F0"
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="tag" color="#94A3B8" />}
@@ -554,16 +578,16 @@ export default function RegisterScreen() {
               {/* Discount Coupon code entry */}
               {getSelectedPlanPrice() > 0 && (
                 <View style={{ marginTop: 12 }}>
-                  <Text style={styles.inputLabel}>Kupon Diskon (opsional)</Text>
                   <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                     <TextInput
+                      label="Kupon Diskon (opsional)"
                       value={couponCode}
                       onChangeText={val => setCouponCode(val.toUpperCase())}
                       placeholder="Contoh: PROMO100"
                       mode="outlined"
                       dense
                       style={{ flex: 1, backgroundColor: '#FFFFFF' }}
-                      activeOutlineColor="#FF750F"
+                      activeOutlineColor="#f06209"
                       outlineColor="#E2E8F0"
                       theme={{ roundness: 12 }}
                     />
@@ -601,10 +625,10 @@ export default function RegisterScreen() {
                     </View>
                   )}
                   <View style={[styles.priceRow, styles.priceTotalRow]}>
-                    <Text style={styles.priceTotalLabel}>Total Bayar:</Text>
-                    <Text style={styles.priceTotalVal}>
-                      Rp {formatCurrency(appliedCoupon ? appliedCoupon.final_amount : getSelectedPlanPrice())}
-                    </Text>
+                     <Text style={styles.priceTotalLabel}>Total Bayar:</Text>
+                     <Text style={styles.priceTotalVal}>
+                       Rp {formatCurrency(appliedCoupon ? appliedCoupon.final_amount : getSelectedPlanPrice())}
+                     </Text>
                   </View>
                 </View>
               )}
@@ -624,12 +648,18 @@ export default function RegisterScreen() {
           {/* Step 1: Verifikasi OTP */}
           {step === 1 && (
             <View>
-              <Text style={styles.inputLabel}>Pilih Saluran Pengiriman OTP:</Text>
+              <Text style={[styles.inputLabel, { marginBottom: 8 }]}>Pilih Saluran Pengiriman OTP</Text>
               <View style={styles.channelWrapper}>
                 <TouchableOpacity
                   style={[styles.channelCard, otpChannel === 'whatsapp' ? styles.channelCardActive : {}]}
                   onPress={() => { setOtpChannel('whatsapp'); setOtpSent(false); }}
                 >
+                  <MaterialCommunityIcons 
+                    name="whatsapp" 
+                    size={22} 
+                    color={otpChannel === 'whatsapp' ? '#f06209' : '#94A3B8'} 
+                    style={{ marginBottom: 4 }}
+                  />
                   <Text style={[styles.channelText, otpChannel === 'whatsapp' ? styles.channelTextActive : {}]}>WhatsApp</Text>
                 </TouchableOpacity>
 
@@ -637,14 +667,20 @@ export default function RegisterScreen() {
                   style={[styles.channelCard, otpChannel === 'email' ? styles.channelCardActive : {}]}
                   onPress={() => { setOtpChannel('email'); setOtpSent(false); }}
                 >
+                  <MaterialCommunityIcons 
+                    name="email-outline" 
+                    size={22} 
+                    color={otpChannel === 'email' ? '#f06209' : '#94A3B8'} 
+                    style={{ marginBottom: 4 }}
+                  />
                   <Text style={[styles.channelText, otpChannel === 'email' ? styles.channelTextActive : {}]}>Email</Text>
                 </TouchableOpacity>
               </View>
 
               {otpChannel === 'email' && (
                 <View style={{ marginBottom: 16 }}>
-                  <Text style={styles.inputLabel}>Alamat Email Owner *</Text>
                   <TextInput
+                    label="Alamat Email Owner *"
                     value={form.email}
                     onChangeText={val => set('email', val)}
                     placeholder="Masukkan email Anda"
@@ -652,7 +688,7 @@ export default function RegisterScreen() {
                     keyboardType="email-address"
                     autoCapitalize="none"
                     style={styles.input}
-                    activeOutlineColor="#FF750F"
+                    activeOutlineColor="#f06209"
                     outlineColor="#E2E8F0"
                     theme={{ roundness: 12 }}
                     left={<TextInput.Icon icon="email" color="#94A3B8" />}
@@ -661,7 +697,8 @@ export default function RegisterScreen() {
               )}
 
               <View style={styles.otpInfoBox}>
-                <Text style={styles.otpInfoTitle}>OTP akan dikirimkan ke:</Text>
+                <MaterialCommunityIcons name="shield-check-outline" size={24} color="#f06209" style={{ marginBottom: 6 }} />
+                <Text style={styles.otpInfoTitle}>Kode OTP akan dikirimkan ke:</Text>
                 <Text style={styles.otpInfoIdentifier}>
                   {otpChannel === 'whatsapp' ? form.store_phone : form.email || 'Email belum diisi'}
                 </Text>
@@ -675,10 +712,10 @@ export default function RegisterScreen() {
                     style={styles.sendOtpBtn}
                     labelStyle={{ fontSize: 13, fontWeight: '700' }}
                   >
-                    📲 Kirim Kode OTP
+                    Kirim Kode OTP
                   </Button>
                 ) : (
-                  <View style={{ marginTop: 12 }}>
+                  <View style={{ marginTop: 12, alignItems: 'center' }}>
                     <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center' }}>Sudah menerima kode?</Text>
                     <TouchableOpacity
                       disabled={countdown > 0 || loading}
@@ -686,7 +723,7 @@ export default function RegisterScreen() {
                       style={[styles.resendBtn, countdown > 0 ? { borderColor: '#E2E8F0' } : {}]}
                     >
                       <Text style={[styles.resendBtnText, countdown > 0 ? { color: '#94A3B8' } : {}]}>
-                        🔄 Kirim Ulang {countdown > 0 ? `(${countdown}s)` : ''}
+                        Kirim Ulang {countdown > 0 ? `(${countdown}s)` : ''}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -698,7 +735,7 @@ export default function RegisterScreen() {
               {/* OTP Code Entry */}
               {otpSent && !otpVerified && (
                 <View style={{ alignItems: 'center', marginVertical: 16 }}>
-                  <Text style={[styles.inputLabel, { textAlign: 'center' }]}>Masukkan 6 Digit OTP *</Text>
+                  <Text style={[styles.inputLabel, { textAlign: 'center', marginBottom: 8 }]}>Masukkan 6 Digit Kode OTP</Text>
                   <TextInput
                     value={otpCode}
                     onChangeText={val => setOtpCode(val.replace(/\D/g, ''))}
@@ -707,15 +744,15 @@ export default function RegisterScreen() {
                     placeholder="######"
                     mode="outlined"
                     style={styles.otpCodeInput}
-                    activeOutlineColor="#FF750F"
-                    outlineColor="#FF750F"
+                    activeOutlineColor="#f06209"
+                    outlineColor="#f06209"
                     theme={{ roundness: 12 }}
                   />
                   {errors.otp_code && <Text style={styles.couponErrorText}>{errors.otp_code}</Text>}
 
                   {devOtp ? (
                     <View style={styles.devOtpBox}>
-                      <Text style={styles.devOtpText}>🛠️ OTP Pengujian: {devOtp}</Text>
+                      <Text style={styles.devOtpText}>Kode OTP Pengujian: {devOtp}</Text>
                     </View>
                   ) : null}
 
@@ -760,22 +797,22 @@ export default function RegisterScreen() {
           {/* Step 2: Akun Owner */}
           {step === 2 && (
             <View>
-              <Text style={styles.inputLabel}>Nama Lengkap Owner *</Text>
               <TextInput
+                label="Nama Lengkap Owner *"
                 value={form.owner_name}
                 onChangeText={val => set('owner_name', val)}
                 placeholder="Nama lengkap Anda"
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.owner_name ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="account" color="#94A3B8" />}
               />
               {errors.owner_name && <HelperText type="error" visible>{errors.owner_name}</HelperText>}
 
-              <Text style={styles.inputLabel}>Email *</Text>
               <TextInput
+                label="Email *"
                 value={form.email}
                 onChangeText={val => set('email', val)}
                 placeholder="email@example.com"
@@ -783,22 +820,22 @@ export default function RegisterScreen() {
                 keyboardType="email-address"
                 autoCapitalize="none"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.email ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="email" color="#94A3B8" />}
               />
               {errors.email && <HelperText type="error" visible>{errors.email}</HelperText>}
 
-              <Text style={styles.inputLabel}>Password *</Text>
               <TextInput
+                label="Password *"
                 value={form.password}
                 onChangeText={val => set('password', val)}
                 placeholder="Minimal 8 karakter"
                 secureTextEntry={!showPass}
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.password ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="lock" color="#94A3B8" />}
@@ -806,15 +843,15 @@ export default function RegisterScreen() {
               />
               {errors.password && <HelperText type="error" visible>{errors.password}</HelperText>}
 
-              <Text style={styles.inputLabel}>Konfirmasi Password *</Text>
               <TextInput
+                label="Konfirmasi Password *"
                 value={form.password_confirmation}
                 onChangeText={val => set('password_confirmation', val)}
                 placeholder="Ulangi password"
                 secureTextEntry={!showConfirmPass}
                 mode="outlined"
                 style={styles.input}
-                activeOutlineColor="#FF750F"
+                activeOutlineColor="#f06209"
                 outlineColor={errors.password_confirmation ? '#EF4444' : '#E2E8F0'}
                 theme={{ roundness: 12 }}
                 left={<TextInput.Icon icon="lock" color="#94A3B8" />}
@@ -870,7 +907,7 @@ export default function RegisterScreen() {
 
                 <View style={styles.otpSuccessBadge}>
                   <Text style={styles.otpSuccessBadgeText}>
-                    ✅ OTP Terverifikasi ({otpChannel === 'whatsapp' ? 'WhatsApp' : 'Email'})
+                    OTP Terverifikasi ({otpChannel === 'whatsapp' ? 'WhatsApp' : 'Email'})
                   </Text>
                 </View>
               </View>
@@ -879,7 +916,7 @@ export default function RegisterScreen() {
                 <Checkbox.Android
                   status={form.agree ? 'checked' : 'unchecked'}
                   onPress={() => set('agree', !form.agree)}
-                  color="#FF750F"
+                  color="#f06209"
                 />
                 <Text style={styles.agreeText}>
                   Saya menyetujui{' '}
@@ -912,7 +949,7 @@ export default function RegisterScreen() {
 
           <TouchableOpacity style={{ marginTop: 24, alignSelf: 'center' }} onPress={() => router.replace('/login')}>
             <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>
-              Sudah punya akun? <Text style={{ color: '#FF750F', fontWeight: '700' }}>Masuk di sini</Text>
+              Sudah punya akun? <Text style={{ color: '#f06209', fontWeight: '700' }}>Masuk di sini</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -1012,19 +1049,19 @@ export default function RegisterScreen() {
         </Modal>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F6', // light warm grey
+    backgroundColor: '#FFFFFF', // Clean flat white background
   },
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
-    paddingTop: 40,
+    padding: 24,
   },
   backButton: {
     flexDirection: 'row',
@@ -1037,11 +1074,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
   },
   backButtonText: {
     fontSize: 13,
@@ -1050,26 +1082,17 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    paddingVertical: 32,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.8)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 3,
+    backgroundColor: '#FFFFFF', // Laid flat on screen
   },
   logoWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 20,
+    marginBottom: 24,
+    marginTop: 10,
   },
   logo: {
-    width: 120,
-    height: 40,
+    width: 280,
+    height: 96,
     resizeMode: 'contain',
   },
   cardTitle: {
@@ -1139,7 +1162,7 @@ const styles = StyleSheet.create({
   input: {
     marginBottom: 4,
     backgroundColor: '#FFFFFF',
-    height: 46,
+    height: 48,
     fontSize: 14,
   },
   selectorTrigger: {
@@ -1150,7 +1173,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     borderRadius: 12,
     paddingHorizontal: 14,
-    height: 46,
+    height: 48,
     backgroundColor: '#FFFFFF',
     marginBottom: 12,
   },
@@ -1170,7 +1193,7 @@ const styles = StyleSheet.create({
   },
   cycleBtn: {
     flex: 1,
-    height: 40,
+    height: 44,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 10,
@@ -1179,8 +1202,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   cycleBtnActive: {
-    borderColor: '#FF750F',
-    backgroundColor: 'rgba(255, 117, 15, 0.05)',
+    borderColor: '#f06209',
+    backgroundColor: 'rgba(240, 98, 9, 0.05)',
   },
   cycleBtnText: {
     fontSize: 13,
@@ -1188,7 +1211,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cycleBtnTextActive: {
-    color: '#FF750F',
+    color: '#f06209',
     fontWeight: '700',
   },
   applyCouponBtn: {
@@ -1259,20 +1282,20 @@ const styles = StyleSheet.create({
   },
   priceTotalVal: {
     fontSize: 15,
-    color: '#FF750F',
+    color: '#f06209',
     fontWeight: '800',
   },
   submitButton: {
-    backgroundColor: '#FF750F',
+    backgroundColor: '#f06209',
     borderRadius: 12,
-    shadowColor: '#FF750F',
+    shadowColor: '#f06209',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 3,
   },
   submitButtonContent: {
-    height: 46,
+    height: 54, // Match login page button height
   },
   submitButtonLabel: {
     fontSize: 14,
@@ -1296,8 +1319,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   channelCardActive: {
-    borderColor: '#FF750F',
-    backgroundColor: 'rgba(255, 117, 15, 0.05)',
+    borderColor: '#f06209',
+    backgroundColor: 'rgba(240, 98, 9, 0.05)',
     borderWidth: 1.5,
   },
   channelText: {
@@ -1306,7 +1329,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   channelTextActive: {
-    color: '#FF750F',
+    color: '#f06209',
   },
   otpInfoBox: {
     backgroundColor: '#F8FAFC',
@@ -1329,7 +1352,7 @@ const styles = StyleSheet.create({
   },
   sendOtpBtn: {
     marginTop: 10,
-    backgroundColor: '#FF750F',
+    backgroundColor: '#f06209',
     borderRadius: 10,
   },
   resendBtn: {
@@ -1394,7 +1417,7 @@ const styles = StyleSheet.create({
   },
   navBtnNext: {
     flex: 2,
-    backgroundColor: '#FF750F',
+    backgroundColor: '#f06209',
     borderRadius: 12,
   },
   // Step 3: Confirmation Styles
@@ -1454,7 +1477,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   agreeLink: {
-    color: '#FF750F',
+    color: '#f06209',
     fontWeight: '700',
   },
   divider: {
@@ -1500,7 +1523,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#F8FAFC',
   },
   modalItemActive: {
-    backgroundColor: 'rgba(255, 117, 15, 0.05)',
+    backgroundColor: 'rgba(240, 98, 9, 0.05)',
     borderRadius: 8,
     paddingHorizontal: 8,
   },
@@ -1510,7 +1533,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   modalItemTextActive: {
-    color: '#FF750F',
+    color: '#f06209',
     fontWeight: '700',
   },
   // Legal Center modals
@@ -1536,7 +1559,7 @@ const styles = StyleSheet.create({
   modalTitleCenter: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#FF750F',
+    color: '#f06209',
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -1552,17 +1575,9 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   successCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
+    backgroundColor: '#FFFFFF', // Laid flat on screen
     paddingHorizontal: 20,
     paddingVertical: 40,
-    borderWidth: 1,
-    borderColor: 'rgba(226, 232, 240, 0.8)',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 3,
     alignItems: 'stretch',
   },
   successTitle: {

@@ -40,12 +40,20 @@ class BranchController extends Controller
         
         $tenant = \App\Models\Tenant::find($tenantId);
         $sub = $tenant->activeSubscription()->with('plan')->first();
+        
+        $max = 1; // Default fallback for starter / no subscription
         if ($sub && $sub->plan) {
             $max = $sub->plan->max_branches;
-            $count = Branch::where('tenant_id', $tenantId)->count();
-            if ($count >= $max) {
-                return response()->json(['message' => "Limitasi paket terlampaui. Maksimal outlet Anda adalah {$max}."], 422);
+        } else {
+            $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+            if ($starterPlan) {
+                $max = $starterPlan->max_branches;
             }
+        }
+
+        $count = Branch::where('tenant_id', $tenantId)->count();
+        if ($count >= $max) {
+            return response()->json(['message' => "Limitasi paket terlampaui. Maksimal outlet Anda adalah {$max}."], 422);
         }
 
         $data = $request->validate([

@@ -399,7 +399,7 @@ export default function StoreSettingsScreen() {
     }
   };
 
-  const handleTestFonnteConnection = async () => {
+  const handleTestInwhatsappConnection = async () => {
     setLoadingTest(true);
     try {
       const inwhatsappUrl = publicSettings?.inwhatsapp_url || 'https://inwhatsapp.inkasir.com';
@@ -1405,7 +1405,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
 
-  // Store Settings (Fonnte API Layout)
+  // Store Settings (InWhatsApp API Layout)
   sectionSubtitle: {
     fontSize: 11,
     color: '#5C4A41',

@@ -75,7 +75,7 @@ class SystemSettingTemplateTest extends TestCase
         // Mock Mail and Http to check reminders are sent
         \Illuminate\Support\Facades\Mail::fake();
         \Illuminate\Support\Facades\Http::fake([
-            'https://api.fonnte.com/*' => \Illuminate\Support\Facades\Http::response(['status' => true], 200)
+            '*' => \Illuminate\Support\Facades\Http::response(['status' => true], 200)
         ]);
 
         // 4. Run the Artisan command

@@ -24,10 +24,10 @@ export default function MemberList() {
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [deletingLoading, setDeletingLoading] = useState(false);
 
-  // Fonnte status states
-  const [fonnteStatus, setFonnteStatus] = useState('checking'); // checking, connected, disconnected
-  const [fonnteDevice, setFonnteDevice] = useState('');
-  const [fonnteMessage, setFonnteMessage] = useState('');
+  // InWhatsApp status states
+  const [inwhatsappStatus, setInwhatsappStatus] = useState('checking'); // checking, connected, disconnected
+  const [inwhatsappDevice, setInwhatsappDevice] = useState('');
+  const [inwhatsappMessage, setInwhatsappMessage] = useState('');
 
   // WhatsApp states & refs
   const [isWaModalOpen, setIsWaModalOpen] = useState(false);
@@ -219,26 +219,26 @@ export default function MemberList() {
     }
   };
 
-  const checkFonnteStatus = async () => {
-    setFonnteStatus('checking');
+  const checkInwhatsappStatus = async () => {
+    setInwhatsappStatus('checking');
     try {
-      const { data } = await axios.get('/admin/fonnte/status');
+      const { data } = await axios.get('/admin/inwhatsapp/status');
       if (data.status === 'connected') {
-        setFonnteStatus('connected');
-        setFonnteDevice(data.device || data.name || 'WhatsApp');
+        setInwhatsappStatus('connected');
+        setInwhatsappDevice(data.device || data.name || 'WhatsApp');
       } else {
-        setFonnteStatus('disconnected');
-        setFonnteMessage(data.message || 'Fonnte tidak terhubung');
+        setInwhatsappStatus('disconnected');
+        setInwhatsappMessage(data.message || 'InWhatsApp tidak terhubung');
       }
     } catch (err) {
-      setFonnteStatus('disconnected');
-      setFonnteMessage(err.response?.data?.message || 'Gagal mengecek status');
+      setInwhatsappStatus('disconnected');
+      setInwhatsappMessage(err.response?.data?.message || 'Gagal mengecek status');
     }
   };
 
   useEffect(() => { 
     fetchMembers(); 
-    checkFonnteStatus();
+    checkInwhatsappStatus();
   }, []);
 
   const handleSearch = (value) => {
@@ -386,21 +386,21 @@ export default function MemberList() {
           enterButton={<SearchOutlined />}
         />
         <Space>
-          {fonnteStatus === 'checking' && (
+          {inwhatsappStatus === 'checking' && (
             <Tag icon={<LoadingOutlined spin />} color="processing">
               Mengecek WA...
             </Tag>
           )}
-          {fonnteStatus === 'connected' && (
-            <Tooltip title={`Terhubung ke Fonnte: ${fonnteDevice}. Klik untuk cek ulang.`}>
-              <Tag color="success" style={{ cursor: 'pointer' }} onClick={checkFonnteStatus}>
-                WA Terhubung ({fonnteDevice})
+          {inwhatsappStatus === 'connected' && (
+            <Tooltip title={`Terhubung ke InWhatsApp: ${inwhatsappDevice}. Klik untuk cek ulang.`}>
+              <Tag color="success" style={{ cursor: 'pointer' }} onClick={checkInwhatsappStatus}>
+                WA Terhubung ({inwhatsappDevice})
               </Tag>
             </Tooltip>
           )}
-          {fonnteStatus === 'disconnected' && (
-            <Tooltip title={fonnteMessage || "Klik untuk cek ulang koneksi WA"}>
-              <Tag color="error" style={{ cursor: 'pointer' }} onClick={checkFonnteStatus}>
+          {inwhatsappStatus === 'disconnected' && (
+            <Tooltip title={inwhatsappMessage || "Klik untuk cek ulang koneksi WA"}>
+              <Tag color="error" style={{ cursor: 'pointer' }} onClick={checkInwhatsappStatus}>
                 WA Terputus (Klik untuk Cek)
               </Tag>
             </Tooltip>

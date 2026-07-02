@@ -9,6 +9,7 @@ import api from '../services/api';
 import Constants from 'expo-constants';
 import CustomAlert from '../components/CustomAlert';
 import * as Location from 'expo-location';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const isExpoGo = Constants.appOwnership === 'expo';
 
@@ -233,11 +234,13 @@ export default function RootLayout() {
   }
 
   return (
-    <PaperProvider theme={customTheme}>
-      <StatusBar style="auto" />
-      <Slot />
-      <CustomAlert />
-    </PaperProvider>
+    <SafeAreaProvider>
+      <PaperProvider theme={customTheme}>
+        <StatusBar style="auto" />
+        <Slot />
+        <CustomAlert />
+      </PaperProvider>
+    </SafeAreaProvider>
   );
 }
 

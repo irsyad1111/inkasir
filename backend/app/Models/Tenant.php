@@ -73,6 +73,9 @@ class Tenant extends Model
 
     public function hasModule(string $moduleKey): bool
     {
+        if ($moduleKey === 'inmarketplace') {
+            return false;
+        }
         $module = $this->modules()->where('module_key', $moduleKey)->first();
         return $module ? $module->isActive() : false;
     }

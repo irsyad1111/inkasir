@@ -727,28 +727,7 @@ export default function SuperAdminSettings() {
                     <Divider />
                     
                     <Row gutter={24}>
-                      <Col xs={24} lg={12}>
-                        <Card title="Tips Hari Ini (Tips of the Day)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
-                          <Form.Item
-                            name="tips_hari_ini_enabled"
-                            label="Tampilkan Tips Hari Ini"
-                            valuePropName="checked"
-                            normalize={(value) => value ? '1' : '0'}
-                            getValueProps={(value) => ({ checked: value === '1' })}
-                          >
-                            <Switch checkedChildren="Tampil" unCheckedChildren="Sembunyi" size="large" />
-                          </Form.Item>
-                          <Form.Item
-                            name="tips_hari_ini_text"
-                            label="Teks Tips"
-                            rules={[{ required: true, message: 'Teks tips wajib diisi jika diaktifkan!' }]}
-                          >
-                            <TextArea rows={6} placeholder="Tulis tips hari ini untuk pengguna mobile..." style={{ fontSize: 13 }} />
-                          </Form.Item>
-                        </Card>
-                      </Col>
-
-                      <Col xs={24} lg={12}>
+                      <Col xs={24} lg={24}>
                         <Card title="Popup Iklan / Promo" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                           <Form.Item
                             name="home_popup_enabled"
@@ -944,16 +923,16 @@ export default function SuperAdminSettings() {
                                 </Row>
                               </Card>
 
-                              <Card title="Pengaturan & Tutorial Fonnte (Toko/Outlet)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                              <Card title="Pengaturan & Tutorial InWhatsApp (Toko/Outlet)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                                 <Paragraph type="secondary" style={{ marginBottom: 16 }}>
-                                  Fonnte digunakan oleh masing-masing pemilik toko (tenant) jika mereka mengaktifkan modul WhatsApp toko mereka sendiri.
+                                  InWhatsApp digunakan oleh masing-masing pemilik toko (tenant) jika mereka mengaktifkan modul WhatsApp toko mereka.
                                 </Paragraph>
                                 <Form.Item
-                                  name="tutorial_fonnte_url"
-                                  label="Link Tutorial Fonnte"
+                                  name="tutorial_inwhatsapp_url"
+                                  label="Link Tutorial InWhatsApp"
                                   rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
                                 >
-                                  <Input placeholder="Contoh: https://fonnte.com/docs/" size="large" />
+                                  <Input placeholder="Contoh: https://inwhatsapp.inkasir.com/docs/" size="large" />
                                 </Form.Item>
                               </Card>
 

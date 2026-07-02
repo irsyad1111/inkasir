@@ -28,6 +28,7 @@ import { usePosStore } from '../../store/posStore';
 import { useOfflineStore } from '../../store/offlineStore';
 import * as SecureStore from 'expo-secure-store';
 import api from '../../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePrinterStore } from '../../store/printerStore';
 import { printReceipt, printQueueTicket, printKitchenSlip } from '../../utils/printer-utility';
 import axios from 'axios';
@@ -236,6 +237,10 @@ export default function CashierScreen() {
   const [closing, setClosing] = useState(false);
   const [actualCash, setActualCash] = useState('');
 
+  // Scanner success alert states
+  const [scanSuccessVisible, setScanSuccessVisible] = useState(false);
+  const [scannedProductName, setScannedProductName] = useState('');
+
   // Duitku Payment states
   const [ipaymuModalVisible, setIpaymuModalVisible] = useState(false);
   const [ipaymuData, setIpaymuData] = useState<any>(null); // { url, qr_string, ipaymu_id, transaction_id, total }
@@ -379,13 +384,14 @@ export default function CashierScreen() {
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [barcodeScannerOpen, setBarcodeScannerOpen] = useState(false);
   const [barcodeCameraFacing, setBarcodeCameraFacing] = useState<'back' | 'front'>('back');
+  const [barcodeTorchEnabled, setBarcodeTorchEnabled] = useState(false);
   const isScanningRef = useRef(false);
 
   // Fitur Struk Sukses & Berbagi WA
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [successOrder, setSuccessOrder] = useState<any>(null);
-  const [fonnteStatus, setFonnteStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
-  const [fonnteDevice, setFonnteDevice] = useState('');
+  const [inwhatsappStatus, setInwhatsappStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
+  const [inwhatsappDevice, setInwhatsappDevice] = useState('');
   const [isInwhatsappActive, setIsInwhatsappActive] = useState(false);
   const [waTargetPhone, setWaTargetPhone] = useState('');
   const [allMembers, setAllMembers] = useState<any[]>([]);
@@ -566,6 +572,12 @@ export default function CashierScreen() {
         // Add to cart
         addToCart(matchedProduct);
         setBarcodeScannerOpen(false);
+        // Show brief success alert
+        setScannedProductName(matchedProduct.name);
+        setScanSuccessVisible(true);
+        setTimeout(() => {
+          setScanSuccessVisible(false);
+        }, 1500);
       } else {
         showAlert(
           'Tidak Ditemukan',
@@ -697,16 +709,16 @@ export default function CashierScreen() {
     }
   };
 
-  const checkFonnteConnection = async () => {
-    setFonnteStatus('checking');
+  const checkInwhatsappConnection = async () => {
+    setInwhatsappStatus('checking');
     try {
-      const { data } = await api.get('/admin/fonnte/status');
-      setFonnteStatus(data.status === 'connected' ? 'connected' : 'disconnected');
-      setFonnteDevice(data.device || data.name || '');
+      const { data } = await api.get('/admin/inwhatsapp/status');
+      setInwhatsappStatus(data.status === 'connected' ? 'connected' : 'disconnected');
+      setInwhatsappDevice(data.device || data.name || '');
       setIsInwhatsappActive(!!data.is_inwhatsapp_active);
     } catch (err) {
-      setFonnteStatus('disconnected');
-      setFonnteDevice('');
+      setInwhatsappStatus('disconnected');
+      setInwhatsappDevice('');
       setIsInwhatsappActive(false);
     }
   };
@@ -838,36 +850,7 @@ export default function CashierScreen() {
         setMemberSearchQuery('');
         setShowMemberDropdown(false);
       } else {
-        // Fallback Fonnte
-        if (!storeSettings?.settings?.fonnte_token) {
-          showAlert('Peringatan', 'Token WhatsApp Fonnte belum dikonfigurasi di Pengaturan Toko Anda.');
-          setSendingWa(false);
-          return;
-        }
-
-        const messageText = buildReceiptWaText(successOrder, storeSettings);
-        const response = await axios.post(
-          'https://api.fonnte.com/send',
-          {
-            target: formattedPhone,
-            message: messageText,
-            countryCode: '62',
-          },
-          {
-            headers: {
-              Authorization: storeSettings.settings.fonnte_token,
-            },
-          }
-        );
-
-        if (response.data.status === true || response.data.status === 'true') {
-          showAlert('Sukses', 'Struk berhasil dikirim ke WhatsApp!');
-          setWaTargetPhone('');
-          setMemberSearchQuery('');
-          setShowMemberDropdown(false);
-        } else {
-          showAlert('Gagal Kirim', `Fonnte mengembalikan respon error: ${response.data.reason || 'Kredensial atau nomor salah'}`);
-        }
+        showAlert('Peringatan', 'Layanan InWhatsApp Gateway belum aktif untuk toko Anda. Silakan hubungkan WhatsApp Anda di menu Modul Add-on.');
       }
     } catch (err: any) {
       console.warn(err);
@@ -1577,7 +1560,7 @@ export default function CashierScreen() {
           setSuccessOrder(enrichedMockOrder);
           setSuccessModalVisible(true);
           setWaTargetPhone(member?.phone || '');
-          checkFonnteConnection();
+          checkInwhatsappConnection();
           fetchCrmMembers();
         }
 
@@ -1672,7 +1655,7 @@ export default function CashierScreen() {
         setSuccessOrder(createdOrder);
         setSuccessModalVisible(true);
         setWaTargetPhone(member?.phone || '');
-        checkFonnteConnection();
+        checkInwhatsappConnection();
         fetchCrmMembers();
       }
 
@@ -1721,7 +1704,7 @@ export default function CashierScreen() {
           setSuccessOrder(data.transaction);
           setSuccessModalVisible(true);
           setWaTargetPhone(member?.phone || '');
-          checkFonnteConnection();
+          checkInwhatsappConnection();
           fetchCrmMembers();
         }
       } else {
@@ -1909,17 +1892,20 @@ export default function CashierScreen() {
 
   if (!storeSettings) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FDFCFB' }}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color="#f06209" />
-        <Text style={{ marginTop: 12, fontSize: 13, color: '#8A7A71', fontWeight: '600' }}>Menyiapkan Kasir...</Text>
-      </View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#FDFCFB' }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FDFCFB' }}>
+          <StatusBar style="dark" />
+          <ActivityIndicator size="large" color="#f06209" />
+          <Text style={{ marginTop: 12, fontSize: 13, color: '#8A7A71', fontWeight: '600' }}>Menyiapkan Kasir...</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={[styles.root, overrideStyles.root]}>
-      <StatusBar style={isDark ? "light" : "dark"} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#1C1917' : '#FDFCFB' }}>
+      <View style={[styles.root, overrideStyles.root]}>
+        <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* ── HEADER KASIR ── */}
       <View style={[styles.header, overrideStyles.header]}>
@@ -2075,44 +2061,60 @@ export default function CashierScreen() {
 
           {activeView === 'register' ? (
             <View style={{ flex: 1 }}>
-              {/* Search bar */}
-              <View style={[styles.searchWrap, overrideStyles.searchWrap]}>
-                <MaterialCommunityIcons name="magnify" size={20} color={subText} style={styles.searchIcon} />
-                <TextInput
-                  style={[styles.searchInput, overrideStyles.searchInput]}
-                  value={searchQuery}
-                  onChangeText={handleSearch}
-                  placeholder="Cari menu atau scan barcode..."
-                  placeholderTextColor={subText}
-                />
-                <TouchableOpacity 
-                  onPress={() => setBarcodeScannerOpen(true)}
-                  style={{ padding: 4, marginLeft: 8 }}
-                  activeOpacity={0.7}
-                >
-                  <MaterialCommunityIcons name="barcode-scan" size={22} color={themePrimary} />
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  onPress={() => setViewMode(prev => prev === 'grid' ? 'list' : 'grid')}
-                  style={{ padding: 4, marginLeft: 8 }}
-                  activeOpacity={0.7}
-                >
-                  <MaterialCommunityIcons 
-                    name={viewMode === 'grid' ? "view-list" : "view-grid"} 
-                    size={22} 
-                    color={themePrimary} 
+               {/* Search bar & Camera Scan Row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, paddingHorizontal: 2, gap: 10 }}>
+                <View style={[styles.searchWrap, overrideStyles.searchWrap, { flex: 1, marginBottom: 0, height: 50 }]}>
+                  <MaterialCommunityIcons name="magnify" size={20} color={subText} style={styles.searchIcon} />
+                  <TextInput
+                    style={[styles.searchInput, overrideStyles.searchInput]}
+                    value={searchQuery}
+                    onChangeText={handleSearch}
+                    placeholder="Cari menu..."
+                    placeholderTextColor={subText}
                   />
-                </TouchableOpacity>
-                {viewMode === 'grid' && (
                   <TouchableOpacity 
-                    onPress={() => setGridColumns(prev => prev >= 5 ? 2 : prev + 1)}
-                    style={{ padding: 4, marginLeft: 8, flexDirection: 'row', alignItems: 'center', backgroundColor: isDark ? '#2c2c2c' : '#FFF5F0', borderRadius: 6, paddingHorizontal: 6 }}
+                    onPress={() => setViewMode(prev => prev === 'grid' ? 'list' : 'grid')}
+                    style={{ padding: 6, marginLeft: 4, justifyContent: 'center', alignItems: 'center' }}
                     activeOpacity={0.7}
                   >
-                    <MaterialCommunityIcons name="view-column-outline" size={20} color={themePrimary} />
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: themePrimary, marginLeft: 2 }}>{gridColumns}</Text>
+                    <MaterialCommunityIcons 
+                      name={viewMode === 'grid' ? "view-list" : "view-grid"} 
+                      size={24} 
+                      color={themePrimary} 
+                    />
                   </TouchableOpacity>
-                )}
+                  {viewMode === 'grid' && (
+                    <TouchableOpacity 
+                      onPress={() => setGridColumns(prev => prev >= 5 ? 2 : prev + 1)}
+                      style={{ padding: 4, marginLeft: 4, flexDirection: 'row', alignItems: 'center', backgroundColor: isDark ? '#2c2c2c' : '#FFF5F0', borderRadius: 6, paddingHorizontal: 6 }}
+                      activeOpacity={0.7}
+                    >
+                      <MaterialCommunityIcons name="view-column-outline" size={20} color={themePrimary} />
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: themePrimary, marginLeft: 2 }}>{gridColumns}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {/* Prominent orange camera scanner button */}
+                <TouchableOpacity 
+                  onPress={() => setBarcodeScannerOpen(true)}
+                  style={{ 
+                    width: 50, 
+                    height: 50, 
+                    borderRadius: 10, 
+                    backgroundColor: themePrimary, 
+                    justifyContent: 'center', 
+                    alignItems: 'center',
+                    shadowColor: themePrimary,
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.25,
+                    shadowRadius: 6,
+                    elevation: 3,
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
+                </TouchableOpacity>
               </View>
 
               {/* Categories Chips */}
@@ -3064,6 +3066,67 @@ export default function CashierScreen() {
                 </View>
               )}
 
+              {/* QRIS Manual Panel */}
+              {paymentMethod === 'qris' && (
+                <View style={styles.manualPayContainer}>
+                  <Text style={styles.manualPayTitle}>Scan QRIS Toko</Text>
+                  <ScrollView contentContainerStyle={{ alignItems: 'center', paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
+                    {storeSettings?.settings?.payment_qris_manual_image ? (
+                      <View style={styles.qrisImageWrapper}>
+                        <Image
+                          source={{ uri: getImageUrl(storeSettings.settings.payment_qris_manual_image) }}
+                          style={styles.manualQrisImage}
+                          resizeMode="contain"
+                        />
+                      </View>
+                    ) : (
+                      <View style={styles.noImageFallback}>
+                        <MaterialCommunityIcons name="image-off" size={48} color="#C4B4A9" />
+                        <Text style={styles.noImageText}>Gambar QRIS belum diunggah</Text>
+                        <Text style={styles.noImageSub}>Silakan atur di menu Pengaturan Toko</Text>
+                      </View>
+                    )}
+                    <Text style={styles.manualInstruction}>
+                      Minta pelanggan scan QRIS di atas dan pastikan pembayaran sukses sebelum menekan tombol bayar.
+                    </Text>
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Bank Transfer Manual Panel */}
+              {paymentMethod === 'bank_transfer' && (
+                <View style={styles.manualPayContainer}>
+                  <Text style={styles.manualPayTitle}>Transfer Bank Manual</Text>
+                  <ScrollView contentContainerStyle={{ paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
+                    <View style={styles.bankInfoCard}>
+                      <View style={styles.bankDetailRow}>
+                        <Text style={styles.bankLabel}>BANK</Text>
+                        <Text style={styles.bankValue}>
+                          {storeSettings?.settings?.payment_bank_name || 'Belum diatur'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.bankDetailRow}>
+                        <Text style={styles.bankLabel}>NO. REKENING</Text>
+                        <Text style={[styles.bankValue, { fontSize: 18, color: BRAND, fontWeight: '800' }]}>
+                          {storeSettings?.settings?.payment_bank_account_number || 'Belum diatur'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.bankDetailRow}>
+                        <Text style={styles.bankLabel}>ATAS NAMA</Text>
+                        <Text style={styles.bankValue}>
+                          {storeSettings?.settings?.payment_bank_account_name || 'Belum diatur'}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text style={styles.manualInstruction}>
+                      Minta pelanggan mentransfer nominal pas ke rekening di atas dan pastikan dana sudah masuk.
+                    </Text>
+                  </ScrollView>
+                </View>
+              )}
+
               {/* Non-cash payment */}
               {paymentMethod !== 'cash' && (
                 <View style={styles.payNonCashFooter}>
@@ -3528,22 +3591,22 @@ export default function CashierScreen() {
                       BAGIKAN STRUK VIA WHATSAPP
                     </Text>
 
-                    {/* Fonnte status check */}
+                    {/* InWhatsApp status check */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
                       <View style={{ 
                         width: 8, 
                         height: 8, 
                         borderRadius: 4, 
-                        backgroundColor: fonnteStatus === 'connected' ? '#10B981' : fonnteStatus === 'disconnected' ? '#EF4444' : '#3B82F6',
+                        backgroundColor: inwhatsappStatus === 'connected' ? '#10B981' : inwhatsappStatus === 'disconnected' ? '#EF4444' : '#3B82F6',
                         marginRight: 6
                       }} />
                       <Text style={{ fontSize: 11, fontWeight: '700', color: '#8A7A71' }}>
-                        {isInwhatsappActive ? 'InWhatsApp Gateway' : 'Fonnte Gateway'}: {
-                          fonnteStatus === 'checking' ? 'Mengecek...' :
-                          fonnteStatus === 'connected' ? `Terhubung (${fonnteDevice})` : 'Tidak Terhubung'
+                        InWhatsApp Gateway: {
+                          inwhatsappStatus === 'checking' ? 'Mengecek...' :
+                          inwhatsappStatus === 'connected' ? `Terhubung (${inwhatsappDevice})` : 'Tidak Terhubung'
                         }
                       </Text>
-                      <TouchableOpacity onPress={checkFonnteConnection} style={{ marginLeft: 'auto', padding: 2 }}>
+                      <TouchableOpacity onPress={checkInwhatsappConnection} style={{ marginLeft: 'auto', padding: 2 }}>
                         <MaterialCommunityIcons name="refresh" size={16} color="#f06209" />
                       </TouchableOpacity>
                     </View>
@@ -4340,6 +4403,7 @@ export default function CashierScreen() {
             <CameraView
               style={StyleSheet.absoluteFillObject}
               facing={barcodeCameraFacing}
+              enableTorch={barcodeTorchEnabled}
               onBarcodeScanned={({ data }) => {
                 if (data) {
                   handleBarcodeScanned(data);
@@ -4356,18 +4420,37 @@ export default function CashierScreen() {
                 <Text style={styles.scannerInstructionText}>
                   Arahkan kamera ke barcode SKU produk
                 </Text>
-                {/* Flip Camera Button */}
+                
+                {/* Action buttons row */}
+                <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20 }}>
+                  {/* Flip Camera Button */}
+                  <TouchableOpacity
+                    style={[styles.scannerFlipButton, { flex: 1, marginTop: 0 }]}
+                    onPress={() => setBarcodeCameraFacing(f => f === 'back' ? 'front' : 'back')}
+                  >
+                    <MaterialCommunityIcons name="camera-flip-outline" size={20} color="#ffffff" />
+                    <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                      {barcodeCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Toggle Flash/Torch Button */}
+                  <TouchableOpacity
+                    style={[styles.scannerFlipButton, { flex: 1, marginTop: 0, backgroundColor: barcodeTorchEnabled ? BRAND : '#374151' }]}
+                    onPress={() => setBarcodeTorchEnabled(t => !t)}
+                  >
+                    <MaterialCommunityIcons name={barcodeTorchEnabled ? "flash" : "flash-off"} size={20} color="#ffffff" />
+                    <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                      {barcodeTorchEnabled ? 'Flash ON' : 'Flash OFF'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
                 <TouchableOpacity
-                  style={styles.scannerFlipButton}
-                  onPress={() => setBarcodeCameraFacing(f => f === 'back' ? 'front' : 'back')}
-                >
-                  <MaterialCommunityIcons name="camera-flip-outline" size={24} color="#ffffff" />
-                  <Text style={styles.scannerFlipButtonText}>
-                    {barcodeCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setBarcodeScannerOpen(false)}
+                  onPress={() => {
+                    setBarcodeScannerOpen(false);
+                    setBarcodeTorchEnabled(false); // reset
+                  }}
                   style={styles.scannerCloseButton}
                 >
                   <Text style={styles.scannerCloseButtonText}>Batal</Text>
@@ -4560,7 +4643,38 @@ export default function CashierScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Scanned product success brief alert toast */}
+      {scanSuccessVisible && (
+        <View style={{
+          position: 'absolute',
+          top: '40%',
+          left: '10%',
+          right: '10%',
+          backgroundColor: 'rgba(42, 28, 21, 0.95)',
+          borderRadius: 16,
+          paddingVertical: 20,
+          paddingHorizontal: 24,
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.35,
+          shadowRadius: 12,
+          elevation: 10,
+        }}>
+          <MaterialCommunityIcons name="check-circle" size={40} color="#10B981" style={{ marginBottom: 10 }} />
+          <Text style={{ color: '#ffffff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>
+            Berhasil Di-scan
+          </Text>
+          <Text style={{ color: '#E5E7EB', fontSize: 13, fontWeight: '600', marginTop: 6, textAlign: 'center' }}>
+            {scannedProductName}
+          </Text>
+        </View>
+      )}
     </View>
+    </SafeAreaView>
   );
 }
 
@@ -4568,6 +4682,97 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: BG,
+  },
+  manualPayContainer: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  manualPayTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2A1C15',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  qrisImageWrapper: {
+    width: 200,
+    height: 200,
+    borderWidth: 1.2,
+    borderColor: '#E2D8D0',
+    borderRadius: 16,
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 10,
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    marginBottom: 16,
+  },
+  manualQrisImage: {
+    width: '100%',
+    height: '100%',
+  },
+  noImageFallback: {
+    width: 200,
+    height: 200,
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: '#E6D8CE',
+    backgroundColor: '#FDFCFB',
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+    marginBottom: 16,
+  },
+  noImageText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#8A7A71',
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  noImageSub: {
+    fontSize: 10,
+    color: '#A39081',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  manualInstruction: {
+    fontSize: 12,
+    color: '#8A7A71',
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 18,
+    paddingHorizontal: 16,
+  },
+  bankInfoCard: {
+    backgroundColor: '#FAF8F5',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 12,
+    padding: 16,
+    gap: 12,
+  },
+  bankDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  bankLabel: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#8A7A71',
+    letterSpacing: 0.5,
+  },
+  bankValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2A1C15',
   },
   scannerModalContainer: {
     flex: 1,
@@ -4637,13 +4842,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   header: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ?? 24) + 56,
+    height: 56,
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ?? 24) + 4,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
     shadowColor: '#2A1C15',

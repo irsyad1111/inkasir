@@ -49,6 +49,7 @@ import PlanManagement from './pages/superadmin/PlanManagement';
 import CouponManagement from './pages/superadmin/CouponManagement';
 import PpobManagement from './pages/superadmin/PpobManagement';
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
+import MarketingMaterial from './pages/superadmin/MarketingMaterial';
 import SalesManagement from './pages/superadmin/SalesManagement';
 import ApprovalManagement from './pages/superadmin/ApprovalManagement';
 import AppReview from './pages/superadmin/AppReview';
@@ -202,6 +203,7 @@ function App() {
             <Route path="approvals" element={<ApprovalManagement />} />
             <Route path="app-review" element={<AppReview />} />
             <Route path="feature-guide" element={<FeatureGuide />} />
+            <Route path="marketing-material" element={<MarketingMaterial />} />
             <Route path="notifications" element={<NotificationManagement />} />
             <Route path="blogs" element={<BlogManagement />} />
             <Route path="git-guide" element={<GitGuide />} />

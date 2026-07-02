@@ -172,8 +172,7 @@ class ConsignmentBalanceTest extends TestCase
 
         // Mock Http for external integrations
         \Illuminate\Support\Facades\Http::fake([
-            'https://api.fonnte.com/*' => \Illuminate\Support\Facades\Http::response(['status' => true], 200),
-            'https://inmarketplace.test/*' => \Illuminate\Support\Facades\Http::response(['status' => true], 200),
+            '*' => \Illuminate\Support\Facades\Http::response(['status' => true], 200),
         ]);
     }
 

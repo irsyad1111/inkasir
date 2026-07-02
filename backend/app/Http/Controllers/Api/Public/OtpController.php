@@ -77,4 +77,45 @@ class OtpController extends Controller
         $status = $result['success'] ? 200 : 422;
         return response()->json(['message' => $result['message'], 'verified' => $result['success']], $status);
     }
+
+    /**
+     * POST /api/public/reset-password
+     * Reset password dengan memverifikasi kode OTP.
+     */
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'identifier' => 'required|string|max:255',
+            'channel'    => 'required|in:email,whatsapp',
+            'code'       => 'required|string|size:6',
+            'password'   => 'required|string|min:8|confirmed',
+        ]);
+
+        // Verifikasi OTP untuk tujuan reset_password
+        $result = $this->otpService->verify(
+            $data['identifier'],
+            $data['channel'],
+            $data['code'],
+            'reset_password'
+        );
+
+        if (!$result['success']) {
+            return response()->json(['message' => $result['message']], 422);
+        }
+
+        // Cari user berdasarkan email atau nomor telepon
+        $user = \App\Models\User::where('email', $data['identifier'])
+            ->orWhere('phone', $data['identifier'])
+            ->first();
+
+        if (!$user) {
+            return response()->json(['message' => 'Pengguna dengan email atau nomor WhatsApp tersebut tidak ditemukan.'], 404);
+        }
+
+        // Update password
+        $user->password = \Illuminate\Support\Facades\Hash::make($data['password']);
+        $user->save();
+
+        return response()->json(['message' => 'Password Anda berhasil diperbarui. Silakan login kembali dengan password baru Anda.']);
+    }
 }

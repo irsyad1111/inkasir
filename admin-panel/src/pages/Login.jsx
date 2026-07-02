@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Button, message, Typography, Modal } from 'antd';
+import { Form, Input, Button, message, Typography, Modal, Radio } from 'antd';
 import { UserOutlined, LockOutlined, InfoCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore, getDefaultRoute } from '../store/authStore';
@@ -22,6 +22,80 @@ export default function Login() {
   const [privacyContent, setPrivacyContent] = useState('');
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
+
+  // Forgot Password States
+  const [forgotModalVisible, setForgotModalVisible] = useState(false);
+  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotChannel, setForgotChannel] = useState('email');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotForm] = Form.useForm();
+
+  const handleSendForgotOtp = async () => {
+    try {
+      setForgotLoading(true);
+      const values = await forgotForm.validateFields(['identifier', 'channel']);
+      const response = await axios.post('/public/otp/send', {
+        identifier: values.identifier,
+        channel: values.channel,
+        purpose: 'reset_password'
+      });
+      messageApi.success(response.data.message || 'Kode OTP berhasil dikirim!');
+      setForgotIdentifier(values.identifier);
+      setForgotChannel(values.channel);
+      setForgotStep(2);
+    } catch (err) {
+      if (err.response?.data?.message) {
+        messageApi.error(err.response.data.message);
+      } else {
+        messageApi.error('Gagal mengirim OTP. Pastikan email atau nomor WhatsApp terdaftar.');
+      }
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResendForgotOtp = async () => {
+    try {
+      setForgotLoading(true);
+      const response = await axios.post('/public/otp/send', {
+        identifier: forgotIdentifier,
+        channel: forgotChannel,
+        purpose: 'reset_password'
+      });
+      messageApi.success(response.data.message || 'Kode OTP berhasil dikirim ulang!');
+    } catch (err) {
+      messageApi.error(err.response?.data?.message || 'Gagal mengirim ulang OTP.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    try {
+      setForgotLoading(true);
+      const values = await forgotForm.validateFields(['code', 'password', 'password_confirmation']);
+      const response = await axios.post('/public/reset-password', {
+        identifier: forgotIdentifier,
+        channel: forgotChannel,
+        code: values.code,
+        password: values.password,
+        password_confirmation: values.password_confirmation
+      });
+      messageApi.success(response.data.message || 'Password berhasil diperbarui. Silakan login dengan password baru.');
+      setForgotModalVisible(false);
+      forgotForm.resetFields();
+      setForgotStep(1);
+    } catch (err) {
+      if (err.response?.data?.message) {
+        messageApi.error(err.response.data.message);
+      } else {
+        messageApi.error('Gagal memperbarui password. Periksa kembali kode OTP Anda.');
+      }
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth <= 768);
@@ -158,6 +232,19 @@ export default function Login() {
               />
             </Form.Item>
 
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24, marginTop: -8 }}>
+              <a 
+                onClick={() => {
+                  forgotForm.resetFields();
+                  setForgotStep(1);
+                  setForgotModalVisible(true);
+                }} 
+                style={{ color: '#FF750F', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Lupa Password?
+              </a>
+            </div>
+
             <Form.Item style={{ marginTop: 8 }}>
               <Button
                 type="primary"
@@ -231,6 +318,146 @@ export default function Login() {
         <div style={{ whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 14, color: '#434343', padding: '8px 0' }}>
           {privacyContent || 'Memuat kebijakan privasi...'}
         </div>
+      </Modal>
+
+      {/* ── LUPA PASSWORD MODAL ── */}
+      <Modal
+        title={
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 800 }}>
+            <LockOutlined style={{ color: '#FF750F' }} />
+            Lupa Password Akun
+          </span>
+        }
+        open={forgotModalVisible}
+        onCancel={() => setForgotModalVisible(false)}
+        footer={null}
+        style={{ borderRadius: 12, overflow: 'hidden' }}
+      >
+        <Form
+          form={forgotForm}
+          layout="vertical"
+          size="large"
+          initialValues={{ channel: 'email' }}
+        >
+          {forgotStep === 1 ? (
+            <>
+              <Text type="secondary" style={{ display: 'block', marginBottom: 20 }}>
+                Masukkan Email atau nomor WhatsApp terdaftar Anda untuk menerima kode verifikasi OTP.
+              </Text>
+              
+              <Form.Item
+                name="identifier"
+                label="Email / Nomor WhatsApp"
+                rules={[
+                  { required: true, message: 'Masukkan email atau nomor WhatsApp!' },
+                ]}
+              >
+                <Input placeholder="contoh: email@anda.com atau 081234567890" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Form.Item
+                name="channel"
+                label="Metode Pengiriman OTP"
+                rules={[{ required: true }]}
+              >
+                <Radio.Group style={{ width: '100%' }}>
+                  <Radio value="email">Email</Radio>
+                  <Radio value="whatsapp">WhatsApp</Radio>
+                </Radio.Group>
+              </Form.Item>
+
+              <Button
+                type="primary"
+                onClick={handleSendForgotOtp}
+                loading={forgotLoading}
+                style={{
+                  width: '100%',
+                  height: 48,
+                  borderRadius: 8,
+                  background: 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)',
+                  border: 'none',
+                  fontWeight: 600,
+                  marginTop: 12,
+                }}
+              >
+                Kirim Kode OTP
+              </Button>
+            </>
+          ) : (
+            <>
+              <Text type="secondary" style={{ display: 'block', marginBottom: 20 }}>
+                Masukkan kode verifikasi OTP yang kami kirim ke <strong>{forgotIdentifier}</strong> dan buat password baru Anda.
+              </Text>
+
+              <Form.Item
+                name="code"
+                label="Kode OTP (6 Digit)"
+                rules={[
+                  { required: true, message: 'Masukkan kode OTP!' },
+                  { len: 6, message: 'Kode OTP harus berupa 6 digit angka!' },
+                ]}
+              >
+                <Input placeholder="Masukkan 6 digit angka" maxLength={6} style={{ borderRadius: 8, textAlign: 'center', letterSpacing: 4, fontWeight: 700 }} />
+              </Form.Item>
+
+              <Form.Item
+                name="password"
+                label="Password Baru"
+                rules={[
+                  { required: true, message: 'Masukkan password baru!' },
+                  { min: 8, message: 'Password minimal terdiri dari 8 karakter!' },
+                ]}
+              >
+                <Input.Password placeholder="Password minimal 8 karakter" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Form.Item
+                name="password_confirmation"
+                label="Konfirmasi Password Baru"
+                dependencies={['password']}
+                rules={[
+                  { required: true, message: 'Masukkan konfirmasi password baru!' },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('password') === value) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error('Konfirmasi password tidak cocok!'));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password placeholder="Ulangi password baru Anda" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Button
+                type="primary"
+                onClick={handleResetPassword}
+                loading={forgotLoading}
+                style={{
+                  width: '100%',
+                  height: 48,
+                  borderRadius: 8,
+                  background: 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)',
+                  border: 'none',
+                  fontWeight: 600,
+                  marginTop: 12,
+                }}
+              >
+                Reset Password
+              </Button>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16 }}>
+                <a onClick={() => setForgotStep(1)} style={{ color: '#8c8c8c', fontSize: 13, cursor: 'pointer' }}>
+                  Kembali
+                </a>
+                <a onClick={handleResendForgotOtp} disabled={forgotLoading} style={{ color: '#FF750F', fontSize: 13, cursor: forgotLoading ? 'not-allowed' : 'pointer' }}>
+                  Kirim Ulang OTP
+                </a>
+              </div>
+            </>
+          )}
+        </Form>
       </Modal>
     </div>
   );

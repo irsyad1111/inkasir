@@ -52,24 +52,24 @@ export default function CRMScreen() {
   const [isBlasting, setIsBlasting] = useState(false);
   const blastCancelRef = React.useRef(false);
 
-  // Fonnte connection status
-  const [fonnteStatus, setFonnteStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
-  const [fonnteMessage, setFonnteMessage] = useState('');
-  const [fonnteDevice, setFonnteDevice] = useState('');
+  // InWhatsApp connection status
+  const [inwhatsappStatus, setInwhatsappStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
+  const [inwhatsappMessage, setInwhatsappMessage] = useState('');
+  const [inwhatsappDevice, setInwhatsappDevice] = useState('');
 
-  const checkFonnteStatus = async () => {
-    setFonnteStatus('checking');
-    setFonnteMessage('');
+  const checkInwhatsappStatus = async () => {
+    setInwhatsappStatus('checking');
+    setInwhatsappMessage('');
     try {
-      const res = await api.get('/admin/fonnte/status');
+      const res = await api.get('/admin/inwhatsapp/status');
       const data = res.data;
-      setFonnteStatus(data.status === 'connected' ? 'connected' : 'disconnected');
-      setFonnteMessage(data.message || '');
-      setFonnteDevice(data.device || data.name || '');
+      setInwhatsappStatus(data.status === 'connected' ? 'connected' : 'disconnected');
+      setInwhatsappMessage(data.message || '');
+      setInwhatsappDevice(data.device || data.name || '');
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Gagal cek status Fonnte.';
-      setFonnteStatus('disconnected');
-      setFonnteMessage(msg);
+      const msg = err.response?.data?.message || 'Gagal cek status InWhatsApp.';
+      setInwhatsappStatus('disconnected');
+      setInwhatsappMessage(msg);
     }
   };
 
@@ -99,7 +99,7 @@ export default function CRMScreen() {
     }
     
     setBlastModalVisible(true);
-    checkFonnteStatus();
+    checkInwhatsappStatus();
   };
 
   const handleTemplateChange = (key: 'template_1' | 'template_2' | 'template_3') => {
@@ -653,7 +653,7 @@ export default function CRMScreen() {
               <Text style={styles.dialogTitle}>Blast WhatsApp Massal</Text>
             </View>
 
-            {/* Fonnte Status Badge */}
+            {/* InWhatsApp Status Badge */}
             <View style={{
               marginHorizontal: 20,
               marginBottom: 10,
@@ -663,27 +663,27 @@ export default function CRMScreen() {
               alignItems: 'center',
               gap: 10,
               backgroundColor:
-                fonnteStatus === 'connected' ? '#ECFDF5' :
-                fonnteStatus === 'disconnected' ? '#FEF2F2' :
-                fonnteStatus === 'checking' ? '#EFF6FF' : '#F8FAFC',
+                inwhatsappStatus === 'connected' ? '#ECFDF5' :
+                inwhatsappStatus === 'disconnected' ? '#FEF2F2' :
+                inwhatsappStatus === 'checking' ? '#EFF6FF' : '#F8FAFC',
               borderWidth: 1,
               borderColor:
-                fonnteStatus === 'connected' ? '#10B981' :
-                fonnteStatus === 'disconnected' ? '#EF4444' :
-                fonnteStatus === 'checking' ? '#3B82F6' : '#E2E8F0',
+                inwhatsappStatus === 'connected' ? '#10B981' :
+                inwhatsappStatus === 'disconnected' ? '#EF4444' :
+                inwhatsappStatus === 'checking' ? '#3B82F6' : '#E2E8F0',
             }}>
-              {fonnteStatus === 'checking' ? (
+              {inwhatsappStatus === 'checking' ? (
                 <ActivityIndicator size={16} color="#3B82F6" />
               ) : (
                 <MaterialCommunityIcons
-                  name={
-                    fonnteStatus === 'connected' ? 'check-circle' :
-                    fonnteStatus === 'disconnected' ? 'close-circle' : 'help-circle-outline'
+                   name={
+                    inwhatsappStatus === 'connected' ? 'check-circle' :
+                    inwhatsappStatus === 'disconnected' ? 'close-circle' : 'help-circle-outline'
                   }
                   size={20}
                   color={
-                    fonnteStatus === 'connected' ? '#10B981' :
-                    fonnteStatus === 'disconnected' ? '#EF4444' : '#94A3B8'
+                    inwhatsappStatus === 'connected' ? '#10B981' :
+                    inwhatsappStatus === 'disconnected' ? '#EF4444' : '#94A3B8'
                   }
                 />
               )}
@@ -692,28 +692,28 @@ export default function CRMScreen() {
                   fontSize: 12,
                   fontWeight: '800',
                   color:
-                    fonnteStatus === 'connected' ? '#059669' :
-                    fonnteStatus === 'disconnected' ? '#DC2626' :
-                    fonnteStatus === 'checking' ? '#2563EB' : '#64748B',
+                    inwhatsappStatus === 'connected' ? '#059669' :
+                    inwhatsappStatus === 'disconnected' ? '#DC2626' :
+                    inwhatsappStatus === 'checking' ? '#2563EB' : '#64748B',
                 }}>
-                  {fonnteStatus === 'checking' ? 'Mengecek koneksi Fonnte...' :
-                   fonnteStatus === 'connected' ? `✅ Fonnte Terhubung${fonnteDevice ? ` (${fonnteDevice})` : ''}` :
-                   fonnteStatus === 'disconnected' ? '❌ Fonnte Tidak Terhubung' :
-                   'Status Fonnte belum dicek'}
+                  {inwhatsappStatus === 'checking' ? 'Mengecek koneksi InWhatsApp...' :
+                   inwhatsappStatus === 'connected' ? `✅ InWhatsApp Terhubung${inwhatsappDevice ? ` (${inwhatsappDevice})` : ''}` :
+                   inwhatsappStatus === 'disconnected' ? '❌ InWhatsApp Tidak Terhubung' :
+                   'Status InWhatsApp belum dicek'}
                 </Text>
-                {fonnteMessage !== '' && fonnteStatus !== 'checking' && (
-                  <Text style={{ fontSize: 10, color: '#64748B', marginTop: 2 }}>{fonnteMessage}</Text>
+                {inwhatsappMessage !== '' && inwhatsappStatus !== 'checking' && (
+                  <Text style={{ fontSize: 10, color: '#64748B', marginTop: 2 }}>{inwhatsappMessage}</Text>
                 )}
               </View>
               <TouchableOpacity
-                onPress={checkFonnteStatus}
-                disabled={fonnteStatus === 'checking'}
+                onPress={checkInwhatsappStatus}
+                disabled={inwhatsappStatus === 'checking'}
                 style={{ padding: 4 }}
               >
                 <MaterialCommunityIcons
                   name="refresh"
                   size={18}
-                  color={fonnteStatus === 'checking' ? '#CBD5E1' : '#64748B'}
+                  color={inwhatsappStatus === 'checking' ? '#CBD5E1' : '#64748B'}
                 />
               </TouchableOpacity>
             </View>
@@ -877,7 +877,7 @@ export default function CRMScreen() {
                     style={[styles.dialogCloseBtn, { backgroundColor: '#25D366' }]}
                     onPress={handleStartBlast}
                     activeOpacity={0.85}
-                    disabled={fonnteStatus !== 'connected'}
+                    disabled={inwhatsappStatus !== 'connected'}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <MaterialCommunityIcons name="whatsapp" size={18} color="#FFF" />

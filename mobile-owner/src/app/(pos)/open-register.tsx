@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useAuthStore } from '../../store/authStore';
 import { usePosStore } from '../../store/posStore';
 import api from '../../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BRAND = '#f06209';
 const GREEN = '#10B981';
@@ -98,101 +99,103 @@ export default function OpenRegisterScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FDFCFB' }}>
+      <View style={styles.root}>
+        <StatusBar style="dark" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          {!user?.branch_id && (
-            <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={{ marginRight: 12, padding: 2 }}>
-              <MaterialCommunityIcons name="arrow-left" size={26} color="#2A1C15" />
-            </TouchableOpacity>
-          )}
-          <MaterialCommunityIcons name="cash-register" size={22} color={BRAND} />
-          <Text style={styles.headerTitle}>Buka Kasir</Text>
-        </View>
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
-          <MaterialCommunityIcons name="logout" size={20} color="#A39081" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Welcome card */}
-        <View style={styles.welcomeCard}>
-          <View style={styles.avatarCircle}>
-            <Text style={styles.avatarText}>{(user?.name || 'K').charAt(0).toUpperCase()}</Text>
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            {!user?.branch_id && (
+              <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={{ marginRight: 12, padding: 2 }}>
+                <MaterialCommunityIcons name="arrow-left" size={26} color="#2A1C15" />
+              </TouchableOpacity>
+            )}
+            <MaterialCommunityIcons name="cash-register" size={22} color={BRAND} />
+            <Text style={styles.headerTitle}>Buka Kasir</Text>
           </View>
-          <Text style={styles.welcomeName}>{user?.name || 'Kasir'}</Text>
-          <Text style={styles.welcomeSub}>Siap memulai shift kerja Anda?</Text>
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+            <MaterialCommunityIcons name="logout" size={20} color="#A39081" />
+          </TouchableOpacity>
         </View>
 
-        {/* Branch selection */}
-        <Text style={styles.sectionLabel}>PILIH OUTLET</Text>
-        {fetchingBranches ? (
-          <ActivityIndicator color={BRAND} style={{ marginVertical: 20 }} />
-        ) : (
-          <View style={styles.branchList}>
-            {branches.map((branch) => {
-              const isSelected = selectedBranch?.id === branch.id;
-              return (
-                <TouchableOpacity
-                  key={branch.id}
-                  style={[styles.branchCard, isSelected && styles.branchCardActive]}
-                  onPress={() => setSelectedBranch(branch)}
-                  activeOpacity={0.8}
-                >
-                  <MaterialCommunityIcons
-                    name="store-outline"
-                    size={20}
-                    color={isSelected ? BRAND : '#A39081'}
-                  />
-                  <Text style={[styles.branchName, isSelected && styles.branchNameActive]}>
-                    {branch.name}
-                  </Text>
-                  {isSelected && (
-                    <MaterialCommunityIcons name="check-circle" size={18} color={BRAND} />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          {/* Welcome card */}
+          <View style={styles.welcomeCard}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{(user?.name || 'K').charAt(0).toUpperCase()}</Text>
+            </View>
+            <Text style={styles.welcomeName}>{user?.name || 'Kasir'}</Text>
+            <Text style={styles.welcomeSub}>Siap memulai shift kerja Anda?</Text>
           </View>
-        )}
 
-        {/* Opening cash */}
-        <Text style={styles.sectionLabel}>UANG AWAL (OPTIONAL)</Text>
-        <View style={styles.inputRow}>
-          <Text style={styles.currencyPrefix}>Rp</Text>
-          <TextInput
-            style={styles.cashInput}
-            value={openingCash}
-            onChangeText={(t) => setOpeningCash(formatThousands(t))}
-            keyboardType="numeric"
-            placeholder="0"
-            placeholderTextColor="#CDBEB3"
-          />
-        </View>
-
-        {/* Open button */}
-        <TouchableOpacity
-          style={[styles.openBtn, (!selectedBranch || loading) && styles.openBtnDisabled]}
-          onPress={handleOpenRegister}
-          disabled={!selectedBranch || loading}
-          activeOpacity={0.85}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
+          {/* Branch selection */}
+          <Text style={styles.sectionLabel}>PILIH OUTLET</Text>
+          {fetchingBranches ? (
+            <ActivityIndicator color={BRAND} style={{ marginVertical: 20 }} />
           ) : (
-            <>
-              <MaterialCommunityIcons name="play-circle-outline" size={22} color="#fff" />
-              <Text style={styles.openBtnText}>Mulai Shift Kasir</Text>
-            </>
+            <View style={styles.branchList}>
+              {branches.map((branch) => {
+                const isSelected = selectedBranch?.id === branch.id;
+                return (
+                  <TouchableOpacity
+                    key={branch.id}
+                    style={[styles.branchCard, isSelected && styles.branchCardActive]}
+                    onPress={() => setSelectedBranch(branch)}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons
+                      name="store-outline"
+                      size={20}
+                      color={isSelected ? BRAND : '#A39081'}
+                    />
+                    <Text style={[styles.branchName, isSelected && styles.branchNameActive]}>
+                      {branch.name}
+                    </Text>
+                    {isSelected && (
+                      <MaterialCommunityIcons name="check-circle" size={18} color={BRAND} />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           )}
-        </TouchableOpacity>
 
-        <View style={{ height: 32 }} />
-      </ScrollView>
-    </View>
+          {/* Opening cash */}
+          <Text style={styles.sectionLabel}>UANG AWAL (OPTIONAL)</Text>
+          <View style={styles.inputRow}>
+            <Text style={styles.currencyPrefix}>Rp</Text>
+            <TextInput
+              style={styles.cashInput}
+              value={openingCash}
+              onChangeText={(t) => setOpeningCash(formatThousands(t))}
+              keyboardType="numeric"
+              placeholder="0"
+              placeholderTextColor="#CDBEB3"
+            />
+          </View>
+
+          {/* Open button */}
+          <TouchableOpacity
+            style={[styles.openBtn, (!selectedBranch || loading) && styles.openBtnDisabled]}
+            onPress={handleOpenRegister}
+            disabled={!selectedBranch || loading}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <MaterialCommunityIcons name="play-circle-outline" size={22} color="#fff" />
+                <Text style={styles.openBtnText}>Mulai Shift Kasir</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <View style={{ height: 32 }} />
+        </ScrollView>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -202,13 +205,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDFCFB',
   },
   header: {
-    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ?? 24) + 56,
+    height: 56,
     backgroundColor: '#fff',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ?? 24) + 4,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
   },

@@ -6,6 +6,7 @@ import { useAuthStore } from '../store/authStore';
 import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import api, { DEFAULT_API_URL } from '../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -25,6 +26,91 @@ export default function LoginScreen() {
   const [privacyVisible, setPrivacyVisible] = useState(false);
 
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+
+  // Forgot Password States
+  const [forgotVisible, setForgotVisible] = useState(false);
+  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotChannel, setForgotChannel] = useState<'email' | 'whatsapp'>('email');
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+
+  const handleSendForgotOtp = async () => {
+    if (!forgotIdentifier) {
+      setForgotError('Email / nomor WhatsApp wajib diisi.');
+      return;
+    }
+    setForgotError('');
+    setForgotLoading(true);
+    try {
+      await axios.post(`${apiUrl}/public/otp/send`, {
+        identifier: forgotIdentifier,
+        channel: forgotChannel,
+        purpose: 'reset_password',
+      });
+      setForgotStep(2);
+    } catch (err: any) {
+      setForgotError(err.response?.data?.message || 'Gagal mengirim kode OTP.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResendForgotOtp = async () => {
+    setForgotError('');
+    setForgotLoading(true);
+    try {
+      await axios.post(`${apiUrl}/public/otp/send`, {
+        identifier: forgotIdentifier,
+        channel: forgotChannel,
+        purpose: 'reset_password',
+      });
+    } catch (err: any) {
+      setForgotError(err.response?.data?.message || 'Gagal mengirim ulang kode OTP.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!forgotCode || !forgotNewPassword || !forgotConfirmPassword) {
+      setForgotError('Semua kolom wajib diisi.');
+      return;
+    }
+    if (forgotNewPassword.length < 8) {
+      setForgotError('Password minimal 8 karakter.');
+      return;
+    }
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setForgotError('Konfirmasi password tidak cocok.');
+      return;
+    }
+    setForgotError('');
+    setForgotLoading(true);
+    try {
+      await axios.post(`${apiUrl}/public/reset-password`, {
+        identifier: forgotIdentifier,
+        channel: forgotChannel,
+        code: forgotCode,
+        password: forgotNewPassword,
+        password_confirmation: forgotConfirmPassword,
+      });
+      setForgotVisible(false);
+      setForgotStep(1);
+      setForgotIdentifier('');
+      setForgotCode('');
+      setForgotNewPassword('');
+      setForgotConfirmPassword('');
+      alert('Password berhasil diperbarui. Silakan login dengan password baru.');
+    } catch (err: any) {
+      setForgotError(err.response?.data?.message || 'Gagal mereset password. Pastikan kode OTP benar.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   // Load custom API URL preference and fetch legal contents
   useEffect(() => {
@@ -123,10 +209,11 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}
+      >
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
         <View style={styles.card}>
@@ -192,7 +279,15 @@ export default function LoginScreen() {
           {/* Lupa Password Link */}
           <TouchableOpacity 
             style={styles.forgotPasswordContainer} 
-            onPress={() => setHelpVisible(true)}
+            onPress={() => {
+              setForgotStep(1);
+              setForgotIdentifier('');
+              setForgotCode('');
+              setForgotNewPassword('');
+              setForgotConfirmPassword('');
+              setForgotError('');
+              setForgotVisible(true);
+            }}
             activeOpacity={0.7}
           >
             <Text style={styles.forgotPasswordText}>Lupa Password?</Text>
@@ -297,7 +392,167 @@ export default function LoginScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* ── MOBILE LOGIN: FORGOT PASSWORD MODAL ── */}
+      <Modal visible={forgotVisible} transparent animationType="fade" onRequestClose={() => setForgotVisible(false)}>
+        <View style={mobileModalStyles.modalOverlay}>
+          <View style={mobileModalStyles.modalContainer}>
+            <Text style={mobileModalStyles.modalTitle}>🔐 Lupa Password</Text>
+            
+            {forgotStep === 1 ? (
+              <View style={{ gap: 14 }}>
+                <Text style={{ fontSize: 13, color: '#64748B', lineHeight: 18, marginBottom: 4 }}>
+                  Masukkan Email atau nomor WhatsApp terdaftar Anda untuk menerima kode verifikasi OTP.
+                </Text>
+
+                <TextInput
+                  label="Email / WhatsApp"
+                  value={forgotIdentifier}
+                  onChangeText={setForgotIdentifier}
+                  placeholder="contoh: user@email.com atau 0812..."
+                  mode="outlined"
+                  autoCapitalize="none"
+                  style={styles.input}
+                  activeOutlineColor="#f06209"
+                  outlineColor="#E2E8F0"
+                  theme={{ roundness: 12 }}
+                />
+
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#334155', marginTop: 4 }}>
+                  Saluran Pengiriman OTP:
+                </Text>
+                
+                <View style={{ flexDirection: 'row', gap: 16, marginBottom: 8 }}>
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderWidth: 1.5,
+                      borderColor: forgotChannel === 'email' ? '#f06209' : '#E2E8F0',
+                      borderRadius: 10,
+                      padding: 10,
+                      justifyContent: 'center',
+                      backgroundColor: forgotChannel === 'email' ? '#FFF5EB' : '#FFFFFF',
+                    }}
+                    onPress={() => setForgotChannel('email')}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: forgotChannel === 'email' ? '#f06209' : '#64748B' }}>Email</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderWidth: 1.5,
+                      borderColor: forgotChannel === 'whatsapp' ? '#f06209' : '#E2E8F0',
+                      borderRadius: 10,
+                      padding: 10,
+                      justifyContent: 'center',
+                      backgroundColor: forgotChannel === 'whatsapp' ? '#FFF5EB' : '#FFFFFF',
+                    }}
+                    onPress={() => setForgotChannel('whatsapp')}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: forgotChannel === 'whatsapp' ? '#f06209' : '#64748B' }}>WhatsApp</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {forgotError ? (
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{forgotError}</Text>
+                ) : null}
+
+                <Button
+                  mode="contained"
+                  onPress={handleSendForgotOtp}
+                  loading={forgotLoading}
+                  disabled={forgotLoading}
+                  style={styles.submitButton}
+                >
+                  Kirim OTP
+                </Button>
+
+                <Button mode="text" onPress={() => setForgotVisible(false)} textColor="#64748B" style={{ marginTop: -4 }}>
+                  Batal
+                </Button>
+              </View>
+            ) : (
+              <View style={{ gap: 14 }}>
+                <Text style={{ fontSize: 13, color: '#64748B', lineHeight: 18, marginBottom: 4 }}>
+                  Kami mengirimkan kode OTP ke <Text style={{ fontWeight: '700', color: '#1E293B' }}>{forgotIdentifier}</Text>. Masukkan kode tersebut beserta password baru Anda.
+                </Text>
+
+                <TextInput
+                  label="Kode OTP (6 Digit)"
+                  value={forgotCode}
+                  onChangeText={setForgotCode}
+                  placeholder="123456"
+                  maxLength={6}
+                  keyboardType="number-pad"
+                  mode="outlined"
+                  style={styles.input}
+                  activeOutlineColor="#f06209"
+                  outlineColor="#E2E8F0"
+                  theme={{ roundness: 12 }}
+                />
+
+                <TextInput
+                  label="Password Baru"
+                  value={forgotNewPassword}
+                  onChangeText={setForgotNewPassword}
+                  placeholder="Minimal 8 karakter"
+                  secureTextEntry
+                  mode="outlined"
+                  style={styles.input}
+                  activeOutlineColor="#f06209"
+                  outlineColor="#E2E8F0"
+                  theme={{ roundness: 12 }}
+                />
+
+                <TextInput
+                  label="Konfirmasi Password Baru"
+                  value={forgotConfirmPassword}
+                  onChangeText={setForgotConfirmPassword}
+                  placeholder="Ulangi password baru"
+                  secureTextEntry
+                  mode="outlined"
+                  style={styles.input}
+                  activeOutlineColor="#f06209"
+                  outlineColor="#E2E8F0"
+                  theme={{ roundness: 12 }}
+                />
+
+                {forgotError ? (
+                  <Text style={{ color: '#EF4444', fontSize: 12, fontWeight: '600' }}>{forgotError}</Text>
+                ) : null}
+
+                <Button
+                  mode="contained"
+                  onPress={handleResetPassword}
+                  loading={forgotLoading}
+                  disabled={forgotLoading}
+                  style={styles.submitButton}
+                >
+                  Reset Password
+                </Button>
+
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                  <TouchableOpacity onPress={() => setForgotStep(1)}>
+                    <Text style={{ color: '#64748B', fontSize: 12, fontWeight: '600' }}>Kembali</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={handleResendForgotOtp} disabled={forgotLoading}>
+                    <Text style={{ color: '#f06209', fontSize: 12, fontWeight: '700' }}>Kirim Ulang OTP</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

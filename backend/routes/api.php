@@ -26,6 +26,7 @@ Route::prefix('public')->group(function () {
     // OTP
     Route::post('otp/send',   [\App\Http\Controllers\Api\Public\OtpController::class, 'send']);
     Route::post('otp/verify', [\App\Http\Controllers\Api\Public\OtpController::class, 'verify']);
+    Route::post('reset-password', [\App\Http\Controllers\Api\Public\OtpController::class, 'resetPassword']);
 
     // Blogs Public
     Route::get('blogs', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'publicIndex']);
@@ -173,7 +174,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('members/{member}/points', [\App\Http\Controllers\Api\Admin\MemberController::class, 'pointHistory']);
         Route::post('members/{member}/adjust-points', [\App\Http\Controllers\Api\Admin\MemberController::class, 'adjustPoints']);
         Route::post('members/{member}/send-whatsapp', [\App\Http\Controllers\Api\Admin\MemberController::class, 'sendWhatsapp']);
-        Route::get('fonnte/status', [\App\Http\Controllers\Api\Admin\MemberController::class, 'checkFonnteStatus']);
+        Route::get('inwhatsapp/status', [\App\Http\Controllers\Api\Admin\MemberController::class, 'checkInWhatsappStatus']);
         Route::get('point-config', [\App\Http\Controllers\Api\Admin\MemberController::class, 'pointConfig']);
         Route::put('point-config', [\App\Http\Controllers\Api\Admin\MemberController::class, 'updatePointConfig']);
         Route::get('tiers', [\App\Http\Controllers\Api\Admin\MemberController::class, 'tiers']);

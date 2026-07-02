@@ -391,32 +391,16 @@ class MemberController extends Controller
                 Log::error('Gagal kirim OTP WhatsApp via InWhatsApp: ' . $e->getMessage());
             }
         } else {
-            // Kirim via Fonnte WhatsApp
-            $fonnteToken = $settings['fonnte_token'] ?? '';
-
-            if (empty($fonnteToken)) {
-                // Tetap berhasil buat OTP, tapi log peringatan
-                Log::warning('Fonnte token tidak dikonfigurasi — OTP tidak terkirim via WhatsApp', [
-                    'member_id' => $member->id,
-                    'otp'       => $otpCode,
-                ]);
-                return response()->json([
-                    'message' => 'Token WhatsApp belum dikonfigurasi. Gunakan kode OTP yang dicetak di log server (mode debug).',
-                    'otp_id'  => $otp->id,
-                    'debug_otp' => app()->isLocal() ? $otpCode : null,
-                ], 200);
-            }
-
-            try {
-                Http::withHeaders(['Authorization' => $fonnteToken])
-                    ->post('https://api.fonnte.com/send', [
-                        'target'      => $phone,
-                        'message'     => $waMessage,
-                        'countryCode' => '62',
-                    ]);
-            } catch (\Exception $e) {
-                Log::error('Gagal kirim OTP WhatsApp via Fonnte: ' . $e->getMessage());
-            }
+            // WhatsApp not configured for tenant
+            Log::warning('InWhatsApp belum diaktifkan — OTP tidak terkirim via WhatsApp', [
+                'member_id' => $member->id,
+                'otp'       => $otpCode,
+            ]);
+            return response()->json([
+                'message' => 'Layanan WhatsApp belum aktif untuk toko Anda. Gunakan kode OTP yang dicetak di log server (mode debug).',
+                'otp_id'  => $otp->id,
+                'debug_otp' => app()->isLocal() ? $otpCode : null,
+            ], 200);
         }
 
         return response()->json([
@@ -469,7 +453,7 @@ class MemberController extends Controller
     }
 
     /**
-     * Kirim WhatsApp ke member (menggunakan Fonnte toko sendiri)
+     * Kirim WhatsApp ke member (menggunakan InWhatsApp toko sendiri)
      */
     public function sendWhatsapp(Request $request, Member $member)
     {
@@ -518,9 +502,9 @@ class MemberController extends Controller
     }
 
     /**
-     * Check Fonnte connection status for the current tenant.
+     * Check InWhatsApp connection status for the current tenant.
      */
-    public function checkFonnteStatus(Request $request)
+    public function checkInWhatsappStatus(Request $request)
     {
         $tenantId = $request->user()->tenant_id;
         if (!$tenantId) {
@@ -634,23 +618,7 @@ class MemberController extends Controller
                 \Log::error('Gagal kirim OTP registrasi member via InWhatsApp: ' . $e->getMessage());
             }
         } else {
-            // Kirim via Fonnte
-            $fonnteToken = $settings['fonnte_token'] ?? '';
-            if (!empty($fonnteToken)) {
-                try {
-                    \Illuminate\Support\Facades\Http::withHeaders([
-                        'Authorization' => $fonnteToken,
-                    ])->post('https://api.fonnte.com/send', [
-                        'target'      => $phone,
-                        'message'     => $waMessage,
-                        'countryCode' => '62',
-                    ]);
-                } catch (\Exception $e) {
-                    \Log::error('Gagal kirim OTP registrasi member via Fonnte: ' . $e->getMessage());
-                }
-            } else {
-                \Log::warning('Konfigurasi WA tidak ditemukan. OTP registrasi dicetak di log: ' . $otpCode);
-            }
+            \Log::warning('Konfigurasi WA (InWhatsApp) tidak aktif. OTP registrasi dicetak di log: ' . $otpCode);
         }
 
         return response()->json([

@@ -31,7 +31,7 @@ class SystemSettingsController extends Controller
             'inmarketplace_price_monthly'    => '50000',
             'inmarketplace_price_yearly'     => '500000',
             'inmarketplace_url'              => env('INMARKETPLACE_URL', 'http://localhost:5002'),
-            'tutorial_fonnte_url'            => 'http://localhost:5001/qr',
+            'tutorial_inwhatsapp_url'        => 'http://localhost:5001/qr',
             'tutorial_duitku_url'            => 'https://www.duitku.com',
             'firebase_credentials'           => env('FIREBASE_CREDENTIALS', ''), // Firebase service account JSON
             'sales_system_enabled'           => '1',
@@ -117,7 +117,7 @@ class SystemSettingsController extends Controller
             'inmarketplace_price_monthly'    => 'nullable|numeric|min:0',
             'inmarketplace_price_yearly'     => 'nullable|numeric|min:0',
             'inmarketplace_url'              => 'nullable|string|max:255',
-            'tutorial_fonnte_url'            => 'nullable|string|max:255', // Changed to string to allow localhost / non-standard protocols
+            'tutorial_inwhatsapp_url'        => 'nullable|string|max:255',
             'tutorial_duitku_url'            => 'nullable|url|max:255',
             
             // Notification Template Validations
@@ -294,7 +294,7 @@ class SystemSettingsController extends Controller
             'home_popup_image'       => $popupImage ? Storage::disk('public')->url($popupImage) : null,
             'inwhatsapp_url'         => SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001'),
             'inmarketplace_url'      => SystemSetting::getVal('inmarketplace_url') ?? env('INMARKETPLACE_URL', 'http://localhost:5002'),
-            'tutorial_fonnte_url'    => SystemSetting::getVal('tutorial_fonnte_url') ?? 'http://localhost:5001/qr',
+            'tutorial_inwhatsapp_url'=> SystemSetting::getVal('tutorial_inwhatsapp_url') ?? 'http://localhost:5001/qr',
             'tutorial_duitku_url'    => SystemSetting::getVal('tutorial_duitku_url') ?? 'https://www.duitku.com',
         ]);
     }

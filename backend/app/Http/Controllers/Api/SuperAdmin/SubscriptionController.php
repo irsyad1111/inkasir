@@ -162,7 +162,7 @@ class SubscriptionController extends Controller
             \Log::warning("Sales commission record failed: " . $e->getMessage());
         }
 
-        // Kirim WhatsApp notifikasi sukses via Fonnte
+        // Kirim WhatsApp notifikasi sukses via InWhatsApp
         $this->sendPaymentSuccessWhatsApp($subscription);
 
         // Kirim email notifikasi sukses

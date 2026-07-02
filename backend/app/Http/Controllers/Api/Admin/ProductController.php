@@ -61,12 +61,20 @@ class ProductController extends Controller
         
         $tenant = \App\Models\Tenant::find($tenantId);
         $sub = $tenant->activeSubscription()->with('plan')->first();
+        
+        $max = 100; // Default fallback for starter / no subscription
         if ($sub && $sub->plan) {
             $max = $sub->plan->max_products;
-            $count = Product::where('tenant_id', $tenantId)->count();
-            if ($count >= $max) {
-                return response()->json(['message' => "Limitasi paket terlampaui. Maksimal master produk Anda adalah {$max}."], 422);
+        } else {
+            $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+            if ($starterPlan) {
+                $max = $starterPlan->max_products;
             }
+        }
+
+        $count = Product::where('tenant_id', $tenantId)->count();
+        if ($count >= $max) {
+            return response()->json(['message' => "Limitasi paket terlampaui. Maksimal master produk Anda adalah {$max}."], 422);
         }
 
         $data = $request->validate([

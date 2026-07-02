@@ -72,18 +72,6 @@ class ModuleController extends Controller
                 'status' => $inabsenModule ? $inabsenModule->status : 'inactive',
                 'payment_status' => $inabsenModule ? $inabsenModule->payment_status : 'unpaid',
                 'checkout_url' => ($inabsenModule && $inabsenModule->status === 'pending') ? ($inabsenModule->payment_data['url'] ?? null) : null,
-            ],
-            [
-                'key' => 'inmarketplace',
-                'name' => 'InMarketplace (E-Commerce)',
-                'description' => 'Integrasikan inventaris toko fisik Anda dengan website e-commerce instan siap pakai. Terima order online otomatis langsung ke kasir.',
-                'price_monthly' => $inmarketplacePriceMonthly,
-                'price_yearly' => $inmarketplacePriceYearly,
-                'is_active' => $inmarketplaceModule ? $inmarketplaceModule->isActive() : false,
-                'expires_at' => $inmarketplaceModule && $inmarketplaceModule->expires_at ? $inmarketplaceModule->expires_at->format('Y-m-d H:i:s') : null,
-                'status' => $inmarketplaceModule ? $inmarketplaceModule->status : 'inactive',
-                'payment_status' => $inmarketplaceModule ? $inmarketplaceModule->payment_status : 'unpaid',
-                'checkout_url' => ($inmarketplaceModule && $inmarketplaceModule->status === 'pending') ? ($inmarketplaceModule->payment_data['url'] ?? null) : null,
             ]
         ];
 
@@ -103,7 +91,7 @@ class ModuleController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
-        if (!in_array($moduleKey, ['inwhatsapp', 'inabsen', 'inmarketplace'])) {
+        if (!in_array($moduleKey, ['inwhatsapp', 'inabsen'])) {
             return response()->json(['message' => 'Modul tidak dikenal.'], 404);
         }
 
