@@ -268,10 +268,12 @@ class TransactionReportController extends Controller
         // 5. Public System Settings (Cached for 10 minutes)
         $systemSettings = \Illuminate\Support\Facades\Cache::remember('public_system_settings_aggregated', 600, function () {
             $settingsQuery = \Illuminate\Support\Facades\DB::table('system_settings')->pluck('value', 'key')->all();
+            $appLogo = $settingsQuery['app_logo'] ?? null;
+            $popupImage = $settingsQuery['home_popup_image'] ?? null;
             return [
                 'home_popup_enabled' => $settingsQuery['home_popup_enabled'] ?? '0',
-                'home_popup_image'   => $settingsQuery['home_popup_image'] ?? null,
-                'app_logo'           => $settingsQuery['app_logo'] ?? null,
+                'home_popup_image'   => $popupImage ? \Illuminate\Support\Facades\Storage::disk('public')->url($popupImage) : null,
+                'app_logo'           => $appLogo ? \Illuminate\Support\Facades\Storage::disk('public')->url($appLogo) : null,
                 'app_name'           => $settingsQuery['app_name'] ?? 'InKasir',
             ];
         });
@@ -306,6 +308,10 @@ class TransactionReportController extends Controller
                 ->latest('created_at')
                 ->limit(5)
                 ->get()
+                ->map(function ($blog) {
+                    $blog->image_url = $blog->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($blog->image) : null;
+                    return $blog;
+                })
                 ->toArray();
         });
 
