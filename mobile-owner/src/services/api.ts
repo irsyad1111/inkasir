@@ -1,10 +1,9 @@
 import axios from 'axios';
+import { AppState, AppStateStatus } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
 
 export const DEFAULT_API_URL = 'https://backend.inkasir.com/api';
-
 
 const api = axios.create({
   baseURL: DEFAULT_API_URL,
@@ -18,18 +17,36 @@ const api = axios.create({
 // Always clear custom_api_url on startup to ensure we use default API URL
 SecureStore.deleteItemAsync('custom_api_url').catch(() => {});
 
-export const setCustomApiUrl = async (url: string) => {
-  // disabled
+export const setCustomApiUrl = async (_url: string) => { /* disabled */ };
+export const clearCustomApiUrl = async () => { /* disabled */ };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AppState Watcher: detect when app resumes from background/sleep.
+// When Android/iOS sleeps, it silently closes all TCP connections.
+// Axios doesn't know this and tries to reuse stale connections → NetworkError.
+// Fix: set a flag on resume, then use `Connection: close` on the next request
+// to force a fresh TCP connection and bypass the dead connection pool.
+// ─────────────────────────────────────────────────────────────────────────────
+let needsFreshConnection = false;
+
+const _handleAppStateChange = (nextState: AppStateStatus) => {
+  if (nextState === 'active') {
+    needsFreshConnection = true;
+  }
 };
 
-export const clearCustomApiUrl = async () => {
-  // disabled
-};
+AppState.addEventListener('change', _handleAppStateChange);
 
-// Interceptor to inject JWT Token dynamically
+// ── Request Interceptor ────────────────────────────────────────────────────
 api.interceptors.request.use(
   (config) => {
     config.baseURL = DEFAULT_API_URL;
+
+    // Force a new connection if app just resumed from sleep/background
+    if (needsFreshConnection) {
+      needsFreshConnection = false;
+      config.headers['Connection'] = 'close';
+    }
 
     const token = useAuthStore.getState().token;
     if (token) {
@@ -37,31 +54,51 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 import { useOfflineStore } from '../store/offlineStore';
 
-// Interceptor to handle auth errors (e.g. expired tokens) and network connectivity status
+// ── Response Interceptor ───────────────────────────────────────────────────
 api.interceptors.response.use(
   (response) => {
     useOfflineStore.getState().setIsOffline(false);
     return response;
   },
   async (error) => {
-    if (!error.response) {
-      // No response received (network error or timeout)
+    const config = error.config;
+
+    // ── Auto-retry on Network Error (stale connection after sleep) ──────────
+    // Retry up to 2 times with Connection: close to force a fresh TCP handshake.
+    if (!error.response && config) {
+      config._retryCount = config._retryCount ?? 0;
+
+      if (config._retryCount < 2) {
+        config._retryCount += 1;
+
+        // Small delay before retry (800ms, 1600ms)
+        await new Promise(resolve => setTimeout(resolve, 800 * config._retryCount));
+
+        // Force fresh connection on retry
+        config.headers['Connection'] = 'close';
+
+        return api(config);
+      }
+
+      // All retries exhausted — mark as offline
+      useOfflineStore.getState().setIsOffline(true);
+    } else if (!error.response) {
       useOfflineStore.getState().setIsOffline(true);
     } else {
-      // Server responded, meaning we are connected
+      // Server responded — we are connected
       useOfflineStore.getState().setIsOffline(false);
+
       if (error.response.status === 401) {
-        // Automatic logout on unauthorized token
+        // Automatic logout on expired / invalid token
         await useAuthStore.getState().logout();
       }
     }
+
     return Promise.reject(error);
   }
 );
