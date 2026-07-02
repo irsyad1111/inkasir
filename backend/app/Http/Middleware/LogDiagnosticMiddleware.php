@@ -71,8 +71,8 @@ class LogDiagnosticMiddleware
                             'isp'           => 'Resolving...',
                         ]);
 
-                        // Dispatch async ISP lookup
-                        dispatch(new \App\Jobs\ResolveDiagnosticIspJob($newLog->id, $ip));
+                        // Dispatch sync ISP lookup so it resolves instantly
+                        \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($newLog->id, $ip);
                     }
                 }
             }
