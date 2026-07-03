@@ -469,6 +469,12 @@ export default function CashierScreen() {
   const [ppobCashInput, setPpobCashInput] = useState('');
   const [checkingOutPpob, setCheckingOutPpob] = useState(false);
 
+  // Custom PPOB states for mobile
+  const [activePpobView, setActivePpobView] = useState<'menu' | 'service' | 'history'>('menu');
+  const [ppobHistory, setPpobHistory] = useState<any[]>([]);
+  const [loadingPpobHistory, setLoadingPpobHistory] = useState(false);
+  const [ppobHistorySearch, setPpobHistorySearch] = useState('');
+
   // History Drawer/Modal
   const [historyModalVisible, setHistoryModalVisible] = useState(false);
   const [orders, setOrders] = useState<any[]>([]);
@@ -1914,6 +1920,72 @@ export default function CashierScreen() {
     }
   };
 
+  const fetchPpobHistory = async (search = '') => {
+    setLoadingPpobHistory(true);
+    try {
+      const { data } = await api.get('/pos/ppob/transactions', {
+        params: {
+          search,
+          per_page: 50
+        }
+      });
+      setPpobHistory(data.data || []);
+    } catch (err) {
+      console.warn('Gagal mengambil riwayat PPOB:', err);
+    } finally {
+      setLoadingPpobHistory(false);
+    }
+  };
+
+  const getCategoryFormConfig = (catName: string) => {
+    const name = catName?.toLowerCase() || '';
+    if (name.includes('pulsa')) {
+      return {
+        label: 'NOMOR HP PENERIMA PULSA',
+        placeholder: 'Contoh: 081234567890',
+        helpText: 'Masukkan nomor HP tujuan secara teliti.'
+      };
+    } else if (name.includes('data') || name.includes('internet')) {
+      return {
+        label: 'NOMOR HP PAKET DATA',
+        placeholder: 'Contoh: 081234567890',
+        helpText: 'Masukkan nomor HP yang ingin diisi paket data.'
+      };
+    } else if (name.includes('pln') || name.includes('listrik') || name.includes('token')) {
+      return {
+        label: 'NOMOR METER / ID PELANGGAN (PLN)',
+        placeholder: 'Contoh: 14032984729',
+        helpText: 'Masukkan 11 atau 12 digit nomor meter listrik Anda.'
+      };
+    } else if (name.includes('money') || name.includes('wallet') || name.includes('e-money')) {
+      return {
+        label: 'NOMOR HP AKUN E-WALLET',
+        placeholder: 'Contoh: 081234567890 (Gopay/OVO/DANA)',
+        helpText: 'Masukkan nomor HP terdaftar pada akun e-wallet.'
+      };
+    } else if (name.includes('game')) {
+      return {
+        label: 'USER ID / PLAYER ID',
+        placeholder: 'Contoh: 12345678 (Zone ID: 1234)',
+        helpText: 'Masukkan ID Player dan Zone ID (jika ada).'
+      };
+    } else {
+      return {
+        label: 'ID PELANGGAN / NOMOR HP',
+        placeholder: 'Masukkan nomor HP atau ID Pelanggan...',
+        helpText: 'Masukkan ID Pelanggan atau nomor HP tujuan layanan.'
+      };
+    }
+  };
+
+  const getCategoryBySlugOrName = (slugOrName: string) => {
+    const match = ppobCategories.find(c => 
+      c.slug === slugOrName || 
+      c.name.toLowerCase().includes(slugOrName.toLowerCase())
+    );
+    return match ? match.id : null;
+  };
+
   const fetchOrders = async (search = '') => {
     setOrdersLoading(true);
     try {
@@ -2880,123 +2952,336 @@ export default function CashierScreen() {
             </View>
           ) : (
             <View style={{ flex: 1 }}>
-              {/* PPOB Owner Balance Card */}
-              <View style={{
-                padding: 14,
-                backgroundColor: '#7C5C43',
-                borderRadius: 12,
-                marginBottom: 12,
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.08,
-                shadowRadius: 4,
-                elevation: 2,
-              }}>
-                <View>
-                  <Text style={{ fontSize: 11, color: '#F4EAE1', fontWeight: '600', letterSpacing: 0.5 }}>SALDO PPOB TOKO</Text>
-                  <Text style={{ fontSize: 18, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
-                    {formatCurrency(user?.tenant?.ppob_balance || 0)}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={fetchPpobBalance}
-                  style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                    padding: 8,
-                    borderRadius: 8,
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <MaterialCommunityIcons name="refresh" size={20} color="#FFF" />
-                </TouchableOpacity>
-              </View>
-
-              {/* PPOB Customer No Input */}
-              <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
-                <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>NOMOR PELANGGAN / HANDPHONE PPOB</Text>
-                <TextInput
-                  value={ppobCustomerNo}
-                  onChangeText={setPpobCustomerNo}
-                  placeholder="Contoh: 08123456xxx atau nomor PLN"
-                  keyboardType="numeric"
-                  placeholderTextColor="#A39081"
-                  style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                />
-                {detectedProvider && (
+              {/* ============ activePpobView === 'menu' (Mobile Services Grid) ============ */}
+              {activePpobView === 'menu' && (
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+                  {/* PPOB Owner Balance Card */}
                   <View style={{
+                    padding: 16,
+                    backgroundColor: '#7C5C43',
+                    borderRadius: 14,
+                    marginBottom: 16,
                     flexDirection: 'row',
+                    justifyContent: 'space-between',
                     alignItems: 'center',
-                    marginTop: 8,
-                    backgroundColor: '#FDF0EA',
-                    paddingVertical: 6,
-                    paddingHorizontal: 10,
-                    borderRadius: 6,
-                    alignSelf: 'flex-start'
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.08,
+                    shadowRadius: 4,
+                    elevation: 2,
                   }}>
-                    <MaterialCommunityIcons name="cellphone-wireless" size={16} color={BRAND} style={{ marginRight: 6 }} />
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>
-                      Operator: <Text style={{ color: BRAND }}>{getProviderDisplayName(detectedProvider)}</Text>
-                    </Text>
-                  </View>
-                )}
-              </View>
-
-              {/* PPOB Category Chips */}
-              <View style={{ height: 42, marginBottom: 12 }}>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesScroll}>
-                  {ppobCategories.map((cat) => (
-                    <TouchableOpacity
-                      key={cat.id}
-                      onPress={() => {
-                        setSelectedPpobCategory(cat.id);
-                        fetchPpobProducts('', cat.id);
-                      }}
-                      style={[styles.categoryChip, selectedPpobCategory === cat.id && styles.categoryChipActive]}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.categoryChipText, selectedPpobCategory === cat.id && styles.categoryChipTextActive]}>{cat.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-
-              {/* PPOB Products List */}
-              {loadingPpobProducts ? (
-                <ActivityIndicator color={BRAND} size="large" style={{ flex: 1 }} />
-              ) : (
-                <ScrollView contentContainerStyle={styles.productsGrid} showsVerticalScrollIndicator={false}>
-                  {filteredPpobProducts.map((prod) => {
-                    const finalPrice = prod.final_price || (Number(prod.base_price) + Number(prod.admin_fee));
-                    return (
+                    <View>
+                      <Text style={{ fontSize: 11, color: '#F4EAE1', fontWeight: '700', letterSpacing: 0.5 }}>SALDO PPOB TOKO</Text>
+                      <Text style={{ fontSize: 20, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
+                        {formatCurrency(user?.tenant?.ppob_balance || 0)}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
                       <TouchableOpacity
-                        key={prod.id}
-                        style={styles.productCard}
-                        onPress={() => {
-                          if (!ppobCustomerNo.trim()) {
-                            showAlert('Perhatian', 'Harap masukkan nomor pelanggan terlebih dahulu.');
-                            return;
-                          }
-                          setSelectedPpobProduct(prod);
-                          setPpobCashInput(String(finalPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-                          setPpobPayModalVisible(true);
+                        onPress={fetchPpobBalance}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                          padding: 10,
+                          borderRadius: 8,
                         }}
-                        activeOpacity={0.8}
+                        activeOpacity={0.7}
                       >
-                        <View style={styles.placeholderImg}>
-                          <MaterialCommunityIcons name="wallet-membership" size={32} color="#00A877" />
-                        </View>
-                        <View style={styles.productInfo}>
-                          <Text style={styles.productName} numberOfLines={2}>{prod.name}</Text>
-                          <Text style={styles.productPrice}>{formatCurrency(finalPrice)}</Text>
-                          <Text style={styles.productStock}>Admin: {formatCurrency(prod.admin_fee)}</Text>
-                        </View>
+                        <MaterialCommunityIcons name="refresh" size={20} color="#FFF" />
                       </TouchableOpacity>
-                    );
-                  })}
+                      <TouchableOpacity
+                        onPress={() => { setActivePpobView('history'); fetchPpobHistory(''); }}
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                          padding: 10,
+                          borderRadius: 8,
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <MaterialCommunityIcons name="history" size={20} color="#FFF" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#2A1C15', marginBottom: 12, marginLeft: 2 }}>Kategori Layanan</Text>
+
+                  {/* Grid of Menus */}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
+                    {[
+                      { name: 'Pulsa Seluler', slug: 'pulsa', icon: 'cellphone', bg: '#e6f7ff', iconColor: '#1890ff' },
+                      { name: 'Paket Data', slug: 'paket-data', icon: 'wifi', bg: '#f6ffed', iconColor: '#52c41a' },
+                      { name: 'Token PLN', slug: 'token-pln', icon: 'flash', bg: '#fff1f0', iconColor: '#f5222d' },
+                      { name: 'E-Money', slug: 'e-money', icon: 'wallet', bg: '#fffbe6', iconColor: '#faad14' },
+                      { name: 'Game', slug: 'game', icon: 'controller-classic', bg: '#fff0f6', iconColor: '#eb2f96' },
+                      { name: 'Lain-lain', slug: 'lain-lain', icon: 'dots-grid', bg: '#f9f0ff', iconColor: '#722ed1' }
+                    ].map((item) => {
+                      return (
+                        <TouchableOpacity
+                          key={item.slug}
+                          onPress={() => {
+                            const catId = getCategoryBySlugOrName(item.slug);
+                            setSelectedPpobCategory(catId);
+                            setActivePpobView('service');
+                            fetchPpobProducts('', catId);
+                          }}
+                          style={{
+                            width: '48%',
+                            backgroundColor: '#FFF',
+                            borderRadius: 14,
+                            padding: 16,
+                            alignItems: 'center',
+                            borderWidth: 1.2,
+                            borderColor: '#F4EAE1',
+                            marginBottom: 4,
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <View style={{
+                            width: 50,
+                            height: 50,
+                            borderRadius: 12,
+                            backgroundColor: item.bg,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: 10
+                          }}>
+                            <MaterialCommunityIcons name={item.icon as any} size={24} color={item.iconColor} />
+                          </View>
+                          <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>{item.name}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </ScrollView>
+              )}
+
+              {/* ============ activePpobView === 'service' (Active Service Form + Catalog) ============ */}
+              {activePpobView === 'service' && (() => {
+                const activeCat = ppobCategories.find(c => c.id === selectedPpobCategory);
+                const formConfig = getCategoryFormConfig(activeCat?.name || '');
+                return (
+                  <View style={{ flex: 1 }}>
+                    {/* Header back */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                      <TouchableOpacity
+                        onPress={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); }}
+                        style={{ padding: 8, marginRight: 8 }}
+                      >
+                        <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
+                      </TouchableOpacity>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>
+                        {activeCat?.name || 'Layanan PPOB'}
+                      </Text>
+                    </View>
+
+                    {/* Balance */}
+                    <View style={{
+                      padding: 10,
+                      backgroundColor: '#F7F4F0',
+                      borderRadius: 10,
+                      marginBottom: 12,
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                    }}>
+                      <Text style={{ fontSize: 12, color: '#5C4A41', fontWeight: '600' }}>Saldo Toko: {formatCurrency(user?.tenant?.ppob_balance || 0)}</Text>
+                      <TouchableOpacity onPress={fetchPpobBalance}>
+                        <MaterialCommunityIcons name="refresh" size={16} color="#7C5C43" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Dynamic Customer Input Form */}
+                    <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
+                      <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>{formConfig.label}</Text>
+                      <TextInput
+                        value={ppobCustomerNo}
+                        onChangeText={setPpobCustomerNo}
+                        placeholder={formConfig.placeholder}
+                        keyboardType="numeric"
+                        placeholderTextColor="#A39081"
+                        style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                      />
+                      <Text style={{ fontSize: 10, color: '#A39081', marginTop: 4 }}>{formConfig.helpText}</Text>
+                      {selectedPpobCategory !== null && (activeCat?.slug === 'pulsa' || activeCat?.slug === 'paket-data' || activeCat?.name.toLowerCase().includes('pulsa') || activeCat?.name.toLowerCase().includes('data')) && detectedProvider && (
+                        <View style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          marginTop: 8,
+                          backgroundColor: '#FDF0EA',
+                          paddingVertical: 6,
+                          paddingHorizontal: 10,
+                          borderRadius: 6,
+                          alignSelf: 'flex-start'
+                        }}>
+                          <MaterialCommunityIcons name="cellphone-wireless" size={16} color={BRAND} style={{ marginRight: 6 }} />
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>
+                            Operator: <Text style={{ color: BRAND }}>{getProviderDisplayName(detectedProvider)}</Text>
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+
+                    {/* PPOB Products Catalog */}
+                    {loadingPpobProducts ? (
+                      <ActivityIndicator color={BRAND} size="large" style={{ flex: 1 }} />
+                    ) : (
+                      <ScrollView contentContainerStyle={styles.productsGrid} showsVerticalScrollIndicator={false}>
+                        {filteredPpobProducts.length === 0 ? (
+                          <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                            <Text style={{ fontSize: 12, color: '#A39081' }}>Masukkan nomor tujuan untuk menampilkan produk.</Text>
+                          </View>
+                        ) : (
+                          filteredPpobProducts.map((prod) => {
+                            const finalPrice = prod.final_price || (Number(prod.base_price) + Number(prod.admin_fee));
+                            return (
+                              <TouchableOpacity
+                                key={prod.id}
+                                style={styles.productCard}
+                                onPress={() => {
+                                  if (!ppobCustomerNo.trim()) {
+                                    showAlert('Perhatian', `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
+                                    return;
+                                  }
+                                  setSelectedPpobProduct(prod);
+                                  setPpobCashInput(String(finalPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+                                  setPpobPayModalVisible(true);
+                                }}
+                                activeOpacity={0.8}
+                              >
+                                <View style={styles.placeholderImg}>
+                                  <MaterialCommunityIcons name="wallet-membership" size={32} color="#00A877" />
+                                </View>
+                                <View style={styles.productInfo}>
+                                  <Text style={styles.productName} numberOfLines={2}>{prod.name}</Text>
+                                  <Text style={styles.productPrice}>{formatCurrency(finalPrice)}</Text>
+                                  <Text style={styles.productStock}>Admin: {formatCurrency(prod.admin_fee)}</Text>
+                                </View>
+                              </TouchableOpacity>
+                            );
+                          })
+                        )}
+                      </ScrollView>
+                    )}
+                  </View>
+                );
+              })()}
+
+              {/* ============ activePpobView === 'history' (Mobile PPOB Transaction History) ============ */}
+              {activePpobView === 'history' && (
+                <View style={{ flex: 1 }}>
+                  {/* Header back */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <TouchableOpacity
+                        onPress={() => setActivePpobView('menu')}
+                        style={{ padding: 8, marginRight: 8 }}
+                      >
+                        <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
+                      </TouchableOpacity>
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>
+                        Riwayat Transaksi PPOB
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => fetchPpobHistory(ppobHistorySearch)}
+                      style={{ padding: 8 }}
+                    >
+                      <MaterialCommunityIcons name="refresh" size={20} color="#7C5C43" />
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Search bar */}
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                    <TextInput
+                      value={ppobHistorySearch}
+                      onChangeText={setPpobHistorySearch}
+                      onSubmitEditing={() => fetchPpobHistory(ppobHistorySearch)}
+                      placeholder="Cari nomor HP / Ref ID..."
+                      placeholderTextColor="#A39081"
+                      style={{ flex: 1, height: 40, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 13, color: '#2A1C15', backgroundColor: '#FFF' }}
+                    />
+                    <TouchableOpacity
+                      onPress={() => fetchPpobHistory(ppobHistorySearch)}
+                      style={{ backgroundColor: '#7C5C43', paddingHorizontal: 16, borderRadius: 8, justifyContent: 'center' }}
+                    >
+                      <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '700' }}>Cari</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* List of History */}
+                  {loadingPpobHistory ? (
+                    <ActivityIndicator color={BRAND} size="large" style={{ flex: 1 }} />
+                  ) : (
+                    <ScrollView showsVerticalScrollIndicator={false}>
+                      {ppobHistory.length === 0 ? (
+                        <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                          <Text style={{ fontSize: 12, color: '#A39081' }}>Tidak ada riwayat transaksi PPOB.</Text>
+                        </View>
+                      ) : (
+                        ppobHistory.map((record) => {
+                          const dateStr = new Date(record.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+                          const isPending = record.status === 'pending' || record.status === 'processing';
+                          return (
+                            <View key={record.id} style={{ backgroundColor: '#FFF', padding: 12, borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 10 }}>
+                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                                <Text style={{ fontSize: 10, color: '#A39081' }}>{dateStr} • {record.ref_id}</Text>
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                  <View style={{
+                                    backgroundColor: record.status === 'success' ? '#E6F7FF' : record.status === 'failed' ? '#FFF1F0' : '#FFFBE6',
+                                    paddingHorizontal: 8,
+                                    paddingVertical: 2,
+                                    borderRadius: 4
+                                  }}>
+                                    <Text style={{
+                                      fontSize: 10,
+                                      fontWeight: '700',
+                                      color: record.status === 'success' ? '#1890FF' : record.status === 'failed' ? '#F5222D' : '#FAAD14'
+                                    }}>
+                                      {record.status === 'success' ? 'Sukses' : record.status === 'failed' ? 'Gagal' : 'Pending'}
+                                    </Text>
+                                  </View>
+                                  {isPending && (
+                                    <TouchableOpacity
+                                      onPress={async () => {
+                                        try {
+                                          await api.post(`/pos/ppob/transactions/${record.ref_id}/check`);
+                                          showAlert('Berhasil', 'Status transaksi diperbarui.');
+                                          fetchPpobHistory(ppobHistorySearch);
+                                        } catch (err: any) {
+                                          showAlert('Gagal', err.response?.data?.message || 'Gagal memeriksa status');
+                                        }
+                                      }}
+                                    >
+                                      <MaterialCommunityIcons name="sync" size={16} color="#7C5C43" />
+                                    </TouchableOpacity>
+                                  )}
+                                </View>
+                              </View>
+
+                              <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>{record.ppob_product?.name || 'Produk PPOB'}</Text>
+                              <Text style={{ fontSize: 11, color: '#5C4A41', marginTop: 2 }}>{record.ppob_product?.category?.name || 'Kategori'} • <Text style={{ fontWeight: '700' }}>{record.customer_no}</Text></Text>
+
+                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: '#F4EAE1' }}>
+                                <Text style={{ fontSize: 13, fontWeight: '800', color: BRAND }}>{formatCurrency(record.sell_price)}</Text>
+                                {record.serial_number ? (
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: BRAND, fontFamily: 'monospace' }}>SN: {record.serial_number}</Text>
+                                    <TouchableOpacity
+                                      onPress={() => {
+                                        showAlert('Tersalin', `Nomor SN/Token ${record.serial_number} berhasil dicatat.`);
+                                      }}
+                                    >
+                                      <MaterialCommunityIcons name="content-copy" size={14} color="#7C5C43" />
+                                    </TouchableOpacity>
+                                  </View>
+                                ) : null}
+                              </View>
+                            </View>
+                          );
+                        })
+                      )}
+                    </ScrollView>
+                  )}
+                </View>
               )}
             </View>
           )}
