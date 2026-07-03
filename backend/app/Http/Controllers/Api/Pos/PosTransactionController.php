@@ -853,5 +853,50 @@ class PosTransactionController extends Controller
             return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
         }
     }
+
+    public function ppobTransactions(Request $request)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        $branchId = $this->resolveBranchId($request);
+
+        $transactions = \App\Models\PpobTransaction::with(['ppobProduct.category'])
+            ->where('tenant_id', $tenantId)
+            ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($request->status, fn($q) => $q->where('status', $request->status))
+            ->when($request->search, function($q) use ($request) {
+                $q->where(function($sub) use ($request) {
+                    $sub->where('customer_no', 'like', "%{$request->search}%")
+                        ->orWhere('ref_id', 'like', "%{$request->search}%");
+                });
+            })
+            ->latest()
+            ->paginate($request->per_page ?? 15);
+
+        return response()->json($transactions);
+    }
+
+    public function checkPpobStatus(Request $request, string $refId)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        $ppobTrx = \App\Models\PpobTransaction::where('ref_id', $refId)
+            ->where('tenant_id', $tenantId)
+            ->firstOrFail();
+
+        $digiflazz = app(\App\Services\DigiflazzService::class);
+        try {
+            $checkRes = $digiflazz->checkTransaction($refId);
+            if (isset($checkRes['data'])) {
+                $digiflazz->handleCallback($checkRes);
+                $ppobTrx->refresh();
+            }
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Status transaksi diperbarui.',
+                'ppob_transaction' => $ppobTrx->load('ppobProduct.category')
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Gagal cek status: ' . $e->getMessage()], 422);
+        }
+    }
 }
 

@@ -12,6 +12,9 @@ import {
   MobileOutlined, BankOutlined, CheckCircleOutlined, SettingOutlined, QrcodeOutlined,
   BellOutlined, DesktopOutlined, LineChartOutlined, InboxOutlined,
   GlobalOutlined, HomeOutlined,
+  PhoneOutlined, WifiOutlined, ThunderboltOutlined, WalletOutlined,
+  TrophyOutlined, AppstoreOutlined, ArrowLeftOutlined, ReloadOutlined,
+  SyncOutlined, CopyOutlined,
 } from '@ant-design/icons';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -142,6 +145,13 @@ export default function PosCashier() {
   const [ppobPaymentMethod, setPpobPaymentMethod] = useState('cash');
   const [ppobCashInput, setPpobCashInput] = useState(0);
   const [checkingOutPpob, setCheckingOutPpob] = useState(false);
+
+  // Custom PPOB states
+  const [activePpobView, setActivePpobView] = useState('menu'); // 'menu', 'service', 'history'
+  const [ppobHistory, setPpobHistory] = useState([]);
+  const [loadingPpobHistory, setLoadingPpobHistory] = useState(false);
+  const [ppobHistoryPagination, setPpobHistoryPagination] = useState({ current: 1, total: 0, pageSize: 15 });
+  const [ppobHistorySearch, setPpobHistorySearch] = useState('');
 
   const activePpobCat = ppobCategories.find((c) => c.id === selectedPpobCategory);
   const isCellularCategory = !!(activePpobCat && (
@@ -467,6 +477,79 @@ export default function PosCashier() {
     } finally {
       setCheckingOutPpob(false);
     }
+  };
+
+  const fetchPpobHistory = async (page = 1, search = '') => {
+    setLoadingPpobHistory(true);
+    try {
+      const { data } = await posAxios().get('/pos/ppob/transactions', {
+        params: {
+          page,
+          search,
+          per_page: 15
+        }
+      });
+      setPpobHistory(data.data || []);
+      setPpobHistoryPagination({
+        current: data.current_page,
+        total: data.total,
+        pageSize: data.per_page
+      });
+    } catch (err) {
+      console.error('Gagal mengambil riwayat PPOB:', err);
+      message.error('Gagal mengambil riwayat PPOB');
+    } finally {
+      setLoadingPpobHistory(false);
+    }
+  };
+
+  const getCategoryFormConfig = (catName) => {
+    const name = catName?.toLowerCase() || '';
+    if (name.includes('pulsa')) {
+      return {
+        label: 'Nomor Handphone Penerima',
+        placeholder: 'Contoh: 081234567890',
+        helpText: 'Masukkan nomor HP penerima pulsa secara teliti.'
+      };
+    } else if (name.includes('data') || name.includes('internet')) {
+      return {
+        label: 'Nomor Handphone Paket Data',
+        placeholder: 'Contoh: 081234567890',
+        helpText: 'Masukkan nomor HP yang ingin diisi paket data.'
+      };
+    } else if (name.includes('pln') || name.includes('listrik') || name.includes('token')) {
+      return {
+        label: 'Nomor Meter / ID Pelanggan (PLN)',
+        placeholder: 'Contoh: 14032984729',
+        helpText: 'Masukkan 11 atau 12 digit nomor meter listrik Anda.'
+      };
+    } else if (name.includes('money') || name.includes('wallet') || name.includes('e-money')) {
+      return {
+        label: 'Nomor HP Akun E-Wallet',
+        placeholder: 'Contoh: 081234567890 (Gopay/OVO/DANA/ShopeePay)',
+        helpText: 'Masukkan nomor HP terdaftar pada akun e-wallet tujuan.'
+      };
+    } else if (name.includes('game')) {
+      return {
+        label: 'User ID / Player ID',
+        placeholder: 'Contoh: 12345678 (Zone ID: 1234)',
+        helpText: 'Masukkan ID Player dan Zone ID (jika ada).'
+      };
+    } else {
+      return {
+        label: 'ID Pelanggan / Nomor HP',
+        placeholder: 'Masukkan nomor HP atau ID Pelanggan...',
+        helpText: 'Masukkan ID Pelanggan atau nomor HP tujuan layanan.'
+      };
+    }
+  };
+
+  const getCategoryBySlugOrName = (slugOrName) => {
+    const match = ppobCategories.find(c => 
+      c.slug === slugOrName || 
+      c.name.toLowerCase().includes(slugOrName.toLowerCase())
+    );
+    return match ? match.id : null;
   };
 
   const fetchCategories = async () => {
@@ -1443,212 +1526,442 @@ export default function PosCashier() {
                       </div>
                     );
                   })}
+                  </div>
+                )}
+              </Spin>
+            </div>
+          </>
+        ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16 }}>
+          {/* ============ activePpobView === 'menu' (Services Directory Grid) ============ */}
+          {activePpobView === 'menu' && (
+            <div style={{ padding: '10px 4px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <h3 style={{ color: textColor, fontWeight: 800, fontSize: 18, margin: 0 }}>Layanan PPOB</h3>
+                  <p style={{ color: subText, fontSize: 13, margin: '4px 0 0 0' }}>Pilih kategori layanan PPOB yang ingin ditransaksikan</p>
                 </div>
-              )}
-            </Spin>
-          </div>
-        </>
-      ) : (
-            <>
-              {/* Target Customer Input Card */}
-              <div style={{
-                background: panelBg,
-                borderRadius: 16,
-                padding: '20px 24px',
-                border: `1px solid ${borderC}`,
-                marginBottom: 20,
-                boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
-              }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    Nomor Handphone / ID Pelanggan
-                  </label>
-                  <Input
-                    size="large"
-                    placeholder="Contoh: 081234567890 atau 14032984729"
-                    value={ppobCustomerNo}
-                    onChange={e => setPpobCustomerNo(e.target.value)}
-                    style={{
-                      borderRadius: 10,
-                      fontSize: 16,
-                      fontWeight: 600,
-                      padding: '10px 16px',
-                      background: isDark ? '#0f172a' : '#ffffff',
-                      color: textColor,
-                      border: `1px solid ${borderC}`
-                    }}
-                  />
-                  <span style={{ fontSize: 11, color: subText }}>
-                    Masukkan nomor HP untuk pengisian Pulsa/Paket Data, atau ID Pelanggan untuk Token PLN/E-Money.
-                  </span>
-                  {detectedProvider && (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      marginTop: 10,
-                      backgroundColor: isDark ? '#1e293b' : '#fff7ed',
-                      border: `1px solid ${isDark ? borderC : '#ffedd5'}`,
-                      padding: '10px 14px',
-                      borderRadius: 8,
-                      alignSelf: 'flex-start',
-                      width: 'fit-content'
-                    }}>
-                      <MobileOutlined style={{ fontSize: 16, color: themePrimary }} />
-                      <span style={{ fontSize: 13, fontWeight: 700, color: textColor }}>
-                        Operator Terdeteksi: <span style={{ color: themePrimary }}>{getProviderDisplayName(detectedProvider)}</span>
-                      </span>
-                    </div>
-                  )}
-                </div>
+                <Button 
+                  type="default" 
+                  icon={<HistoryOutlined />} 
+                  onClick={() => { setActivePpobView('history'); fetchPpobHistory(1, ''); }}
+                  style={{ borderRadius: 10, fontWeight: 600, height: 40 }}
+                >
+                  Riwayat Transaksi PPOB
+                </Button>
               </div>
 
-              {/* PPOB Category Horizontal Filter Bar */}
+              {/* Grid of menus */}
               <div style={{
-                display: 'flex',
-                gap: 10,
-                overflowX: 'auto',
-                scrollbarWidth: 'none',
-                paddingBottom: 16,
-                flexShrink: 0
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                gap: 16,
+                marginTop: 8
               }}>
-                {ppobCategories.map(c => {
-                  const isActive = selectedPpobCategory === c.id;
+                {[
+                  { name: 'Pulsa Seluler', slug: 'pulsa', icon: <PhoneOutlined style={{ fontSize: 24, color: '#1890ff' }} />, bg: isDark ? '#1e293b' : '#e6f7ff' },
+                  { name: 'Paket Data', slug: 'paket-data', icon: <WifiOutlined style={{ fontSize: 24, color: '#52c41a' }} />, bg: isDark ? '#1e293b' : '#f6ffed' },
+                  { name: 'Token PLN', slug: 'token-pln', icon: <ThunderboltOutlined style={{ fontSize: 24, color: '#f5222d' }} />, bg: isDark ? '#1e293b' : '#fff1f0' },
+                  { name: 'E-Money', slug: 'e-money', icon: <WalletOutlined style={{ fontSize: 24, color: '#faad14' }} />, bg: isDark ? '#1e293b' : '#fffbe6' },
+                  { name: 'Game', slug: 'game', icon: <TrophyOutlined style={{ fontSize: 24, color: '#eb2f96' }} />, bg: isDark ? '#1e293b' : '#fff0f6' },
+                  { name: 'Lain-lain', slug: 'lain-lain', icon: <AppstoreOutlined style={{ fontSize: 24, color: '#722ed1' }} />, bg: isDark ? '#1e293b' : '#f9f0ff' }
+                ].map(item => {
                   return (
-                    <button
-                      key={c.id}
-                      onClick={() => { setSelectedPpobCategory(c.id); fetchPpobProducts(searchQuery, c.id); }}
+                    <div
+                      key={item.slug}
+                      onClick={() => {
+                        const catId = getCategoryBySlugOrName(item.slug);
+                        setSelectedPpobCategory(catId);
+                        setActivePpobView('service');
+                        fetchPpobProducts('', catId);
+                      }}
                       style={{
-                        padding: '8px 18px',
-                        borderRadius: 9999,
-                        fontSize: 13,
-                        fontWeight: isActive ? 600 : 500,
+                        background: panelBg,
+                        border: `1px solid ${borderC}`,
+                        borderRadius: 16,
+                        padding: '24px 16px',
+                        textAlign: 'center',
                         cursor: 'pointer',
-                        border: isActive ? 'none' : `1px solid ${borderC}`,
-                        background: isActive ? themePrimary : panelBg,
-                        color: isActive ? '#ffffff' : subText,
-                        transition: 'all 0.15s',
-                        whiteSpace: 'nowrap',
-                        outline: 'none',
-                        boxShadow: isActive ? `0 4px 10px ${themePrimary}33` : 'none'
+                        transition: 'all 0.2s',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 12,
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)'
+                      }}
+                      onMouseEnter={e => {
+                        e.currentTarget.style.borderColor = themePrimary;
+                        e.currentTarget.style.transform = 'translateY(-2px)';
+                        e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.05)';
+                      }}
+                      onMouseLeave={e => {
+                        e.currentTarget.style.borderColor = borderC;
+                        e.currentTarget.style.transform = 'translateY(0)';
+                        e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.02)';
                       }}
                     >
-                      {c.name}
-                    </button>
+                      <div style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: 14,
+                        background: item.bg,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}>
+                        {item.icon}
+                      </div>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: textColor }}>{item.name}</span>
+                    </div>
                   );
                 })}
               </div>
+            </div>
+          )}
 
-              {/* PPOB Product Catalog Grid Scroll Area */}
-              <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4 }}>
-                <Spin spinning={loadingPpobProducts}>
-                  {filteredPpobProducts.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '100px 0' }}>
-                      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span style={{ color: subText, fontSize: 13 }}>Tidak ada produk PPOB aktif</span>} />
-                    </div>
-                  ) : (
-                    <div style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                      gap: 16,
-                      paddingBottom: 20
-                    }}>
-                      {filteredPpobProducts.map(p => {
-                        const price = p.final_price || (Number(p.base_price) + Number(p.admin_fee));
-                        return (
-                          <div
-                            key={p.id}
-                            onClick={() => {
-                              if (!ppobCustomerNo.trim()) {
-                                message.warning('Masukkan nomor HP / ID Pelanggan terlebih dahulu');
-                                return;
-                              }
-                              setSelectedPpobProduct(p);
-                              setPpobCashInput(price);
-                              setPpobCheckoutOpen(true);
-                            }}
-                            style={{
-                              background: panelBg,
-                              borderRadius: 16,
-                              padding: '16px',
-                              cursor: 'pointer',
-                              border: `1px solid ${borderC}`,
-                              transition: 'all 0.2s ease-in-out',
-                              userSelect: 'none',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              height: '100%',
-                              justifyContent: 'space-between',
-                              position: 'relative'
-                            }}
-                            onMouseEnter={e => {
-                              e.currentTarget.style.borderColor = themePrimary;
-                              e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.05)';
-                            }}
-                            onMouseLeave={e => {
-                              e.currentTarget.style.borderColor = borderC;
-                              e.currentTarget.style.boxShadow = 'none';
-                            }}
-                          >
-                            <div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                                <Tag color="cyan" style={{ fontWeight: 600, textTransform: 'uppercase', fontSize: 10 }}>
-                                  {p.brand}
-                                </Tag>
-                                <span style={{ fontSize: 10, color: subText, fontWeight: 500 }}>
-                                  {p.product_code}
-                                </span>
+          {/* ============ activePpobView === 'service' (Active Service Form + Catalog) ============ */}
+          {activePpobView === 'service' && (() => {
+            const formConfig = getCategoryFormConfig(activePpobCat?.name || '');
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16 }}>
+                {/* Service Header */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <Button 
+                    type="text" 
+                    icon={<ArrowLeftOutlined />} 
+                    onClick={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); }} 
+                    style={{ color: textColor }}
+                  />
+                  <div>
+                    <h3 style={{ color: textColor, fontWeight: 800, fontSize: 16, margin: 0 }}>
+                      {activePpobCat?.name || 'Layanan PPOB'}
+                    </h3>
+                  </div>
+                </div>
+
+                {/* Customized Input Form Card */}
+                <div style={{
+                  background: panelBg,
+                  borderRadius: 16,
+                  padding: '20px 24px',
+                  border: `1px solid ${borderC}`,
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      {formConfig.label}
+                    </label>
+                    <Input
+                      size="large"
+                      placeholder={formConfig.placeholder}
+                      value={ppobCustomerNo}
+                      onChange={e => setPpobCustomerNo(e.target.value)}
+                      style={{
+                        borderRadius: 10,
+                        fontSize: 16,
+                        fontWeight: 600,
+                        padding: '10px 16px',
+                        background: isDark ? '#0f172a' : '#ffffff',
+                        color: textColor,
+                        border: `1px solid ${borderC}`
+                      }}
+                    />
+                    <span style={{ fontSize: 11, color: subText }}>
+                      {formConfig.helpText}
+                    </span>
+
+                    {/* Operator Detection (only for Pulsa & Paket Data) */}
+                    {isCellularCategory && detectedProvider && (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        marginTop: 10,
+                        backgroundColor: isDark ? '#1e293b' : '#fff7ed',
+                        border: `1px solid ${isDark ? borderC : '#ffedd5'}`,
+                        padding: '10px 14px',
+                        borderRadius: 8,
+                        alignSelf: 'flex-start',
+                        width: 'fit-content'
+                      }}>
+                        <MobileOutlined style={{ fontSize: 16, color: themePrimary }} />
+                        <span style={{ fontSize: 13, fontWeight: 700, color: textColor }}>
+                          Operator Terdeteksi: <span style={{ color: themePrimary }}>{getProviderDisplayName(detectedProvider)}</span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Catalog Grid Scroll Area */}
+                <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginTop: 8 }}>
+                  <Spin spinning={loadingPpobProducts}>
+                    {filteredPpobProducts.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span style={{ color: subText, fontSize: 13 }}>Tidak ada produk aktif. Silakan masukkan nomor pelanggan terlebih dahulu untuk memfilter.</span>} />
+                      </div>
+                    ) : (
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                        gap: 16,
+                        paddingBottom: 20
+                      }}>
+                        {filteredPpobProducts.map(p => {
+                          const price = p.final_price || (Number(p.base_price) + Number(p.admin_fee));
+                          return (
+                            <div
+                              key={p.id}
+                              onClick={() => {
+                                if (!ppobCustomerNo.trim()) {
+                                  message.warning(`Harap masukkan ${formConfig.label} terlebih dahulu`);
+                                  return;
+                                }
+                                setSelectedPpobProduct(p);
+                                setPpobCashInput(price);
+                                setPpobCheckoutOpen(true);
+                              }}
+                              style={{
+                                background: panelBg,
+                                borderRadius: 16,
+                                padding: '16px',
+                                cursor: 'pointer',
+                                border: `1px solid ${borderC}`,
+                                transition: 'all 0.2s ease-in-out',
+                                userSelect: 'none',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                height: '100%',
+                                justifyContent: 'space-between',
+                                position: 'relative'
+                              }}
+                              onMouseEnter={e => {
+                                e.currentTarget.style.borderColor = themePrimary;
+                                e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.05)';
+                              }}
+                              onMouseLeave={e => {
+                                e.currentTarget.style.borderColor = borderC;
+                                e.currentTarget.style.boxShadow = 'none';
+                              }}
+                            >
+                              <div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                                  <Tag color="cyan" style={{ fontWeight: 600, textTransform: 'uppercase', fontSize: 10 }}>
+                                    {p.brand}
+                                  </Tag>
+                                  <span style={{ fontSize: 10, color: subText, fontWeight: 500 }}>
+                                    {p.product_code}
+                                  </span>
+                                </div>
+
+                                <div style={{
+                                  color: textColor,
+                                  fontSize: 13,
+                                  fontWeight: 700,
+                                  lineHeight: 1.4,
+                                  marginBottom: 8,
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 2,
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden',
+                                  height: 36
+                                }}>
+                                  {p.name}
+                                </div>
                               </div>
 
                               <div style={{
-                                color: textColor,
-                                fontSize: 13,
-                                fontWeight: 700,
-                                lineHeight: 1.4,
-                                marginBottom: 8,
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden',
-                                height: 36
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginTop: 10,
+                                paddingTop: 10,
+                                borderTop: `1px solid ${borderC}`
                               }}>
-                                {p.name}
+                                <span style={{
+                                  color: themePrimary,
+                                  fontSize: 15,
+                                  fontWeight: 800,
+                                }}>
+                                  {fmt(price)}
+                                </span>
+                                <Button 
+                                  type="primary" 
+                                  size="small" 
+                                  style={{ background: themePrimary, borderColor: themePrimary, borderRadius: 6, fontSize: 11, fontWeight: 600 }}
+                                >
+                                  Beli
+                                </Button>
                               </div>
                             </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Spin>
+                </div>
+              </div>
+            );
+          })()}
 
-                            <div style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              marginTop: 10,
-                              paddingTop: 10,
-                              borderTop: `1px solid ${borderC}`
-                            }}>
-                              <span style={{
-                                color: themePrimary,
-                                fontSize: 15,
-                                fontWeight: 800,
-                              }}>
-                                {fmt(price)}
-                              </span>
-                              <Button 
-                                type="primary" 
-                                size="small" 
-                                style={{ background: themePrimary, borderColor: themePrimary, borderRadius: 6, fontSize: 11, fontWeight: 600 }}
-                              >
-                                Beli
-                              </Button>
-                            </div>
+          {/* ============ activePpobView === 'history' (PPOB Transaction History) ============ */}
+          {activePpobView === 'history' && (
+            <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16 }}>
+              {/* History Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <Button 
+                    type="text" 
+                    icon={<ArrowLeftOutlined />} 
+                    onClick={() => setActivePpobView('menu')} 
+                    style={{ color: textColor }}
+                  />
+                  <h3 style={{ color: textColor, fontWeight: 800, fontSize: 16, margin: 0 }}>
+                    Riwayat Transaksi PPOB
+                  </h3>
+                </div>
+                <Button 
+                  type="primary"
+                  icon={<ReloadOutlined />} 
+                  onClick={() => fetchPpobHistory(ppobHistoryPagination.current, ppobHistorySearch)}
+                  style={{ background: themePrimary, borderColor: themePrimary, borderRadius: 8 }}
+                >
+                  Segarkan
+                </Button>
+              </div>
+
+              {/* History Search Filter */}
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Input
+                  placeholder="Cari berdasarkan Nomor Pelanggan / Ref ID..."
+                  value={ppobHistorySearch}
+                  onChange={e => setPpobHistorySearch(e.target.value)}
+                  onPressEnter={() => fetchPpobHistory(1, ppobHistorySearch)}
+                  style={{ borderRadius: 8 }}
+                />
+                <Button 
+                  onClick={() => fetchPpobHistory(1, ppobHistorySearch)} 
+                  style={{ borderRadius: 8 }}
+                >
+                  Cari
+                </Button>
+              </div>
+
+              {/* History List Table */}
+              <div style={{ flex: 1, overflowY: 'auto' }}>
+                <Table
+                  dataSource={ppobHistory}
+                  rowKey="id"
+                  loading={loadingPpobHistory}
+                  pagination={{
+                    current: ppobHistoryPagination.current,
+                    total: ppobHistoryPagination.total,
+                    pageSize: ppobHistoryPagination.pageSize,
+                    onChange: (page) => fetchPpobHistory(page, ppobHistorySearch),
+                    size: 'small',
+                  }}
+                  size="small"
+                  columns={[
+                    {
+                      title: 'Waktu / Ref ID',
+                      dataIndex: 'ref_id',
+                      key: 'ref_id',
+                      render: (text, record) => (
+                        <div>
+                          <div style={{ fontSize: 10, color: subText }}>
+                            {new Date(record.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}
+                          </div>
+                          <span style={{ fontFamily: 'monospace', fontWeight: 600, fontSize: 11 }}>{text}</span>
+                        </div>
+                      )
+                    },
+                    {
+                      title: 'Produk PPOB',
+                      dataIndex: 'ppob_product',
+                      key: 'ppob_product',
+                      render: (prod, record) => (
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 12 }}>{prod?.name || 'Produk PPOB'}</div>
+                          <div style={{ fontSize: 10, color: subText }}>
+                            {prod?.category?.name || 'Kategori'} • <span style={{ fontWeight: 600 }}>{record.customer_no}</span>
+                          </div>
+                        </div>
+                      )
+                    },
+                    {
+                      title: 'Total Bayar',
+                      dataIndex: 'sell_price',
+                      key: 'sell_price',
+                      render: (price) => <span style={{ fontWeight: 700 }}>{fmt(price)}</span>
+                    },
+                    {
+                      title: 'Status',
+                      dataIndex: 'status',
+                      key: 'status',
+                      render: (status, record) => {
+                        let color = 'default';
+                        let label = 'Pending';
+                        if (status === 'success') { color = 'success'; label = 'Sukses'; }
+                        else if (status === 'failed') { color = 'error'; label = 'Gagal'; }
+                        
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <Tag color={color} style={{ fontWeight: 600, borderRadius: 4 }}>
+                              {label}
+                            </Tag>
+                            {(status === 'pending' || status === 'processing') && (
+                              <Button
+                                size="small"
+                                type="text"
+                                icon={<SyncOutlined spin />}
+                                onClick={async () => {
+                                  message.loading({ content: 'Memeriksa status...', key: record.ref_id });
+                                  try {
+                                    const { data } = await posAxios().post(`/pos/ppob/transactions/${record.ref_id}/check`);
+                                    message.success({ content: data.message, key: record.ref_id });
+                                    fetchPpobHistory(ppobHistoryPagination.current, ppobHistorySearch);
+                                  } catch (err) {
+                                    message.error({ content: err.response?.data?.message || 'Gagal memeriksa status', key: record.ref_id });
+                                  }
+                                }}
+                                style={{ padding: 0, width: 20, height: 20 }}
+                              />
+                            )}
                           </div>
                         );
-                      })}
-                    </div>
-                  )}
-                </Spin>
+                      }
+                    },
+                    {
+                      title: 'SN / Keterangan',
+                      dataIndex: 'serial_number',
+                      key: 'serial_number',
+                      render: (sn, record) => {
+                        if (!sn) return <span style={{ color: subText, fontSize: 11 }}>-</span>;
+                        return (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: themePrimary, fontFamily: 'monospace' }}>{sn}</span>
+                            <Button
+                              size="small"
+                              type="text"
+                              icon={<CopyOutlined style={{ fontSize: 11 }} />}
+                              onClick={() => {
+                                navigator.clipboard.writeText(sn);
+                                message.success('SN berhasil disalin!');
+                              }}
+                              style={{ padding: 0, width: 16, height: 16 }}
+                            />
+                          </div>
+                        );
+                      }
+                    }
+                  ]}
+                />
               </div>
-            </>
+            </div>
           )}
         </div>
+      )}
+    </div>
 
         {/* ============ RIGHT: Transaction Sidebar (Current Order) ============ */}
         {activeView === 'register' && (
