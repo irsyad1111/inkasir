@@ -18,6 +18,8 @@ import {
   KeyboardAvoidingView,
   Switch,
   Vibration,
+  Animated,
+  BackHandler,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -206,6 +208,104 @@ export default function CashierScreen() {
   const placeholderIconSize = gridColumns >= 5 ? 16 : gridColumns >= 4 ? 20 : 28;
 
   const [baseUrl, setBaseUrl] = useState('https://backend.inkasir.com');
+
+  // Flying items for cart animation
+  const [flyingItems, setFlyingItems] = useState<any[]>([]);
+
+  // Page-based flow state on mobile cashier
+  const [activeMobileView, setActiveMobileView] = useState<'catalog' | 'cart' | 'payment'>('catalog');
+
+  // Toast state
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const toastTimeoutRef = useRef<any>(null);
+
+  const showToast = (message: string) => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    setToastMessage(message);
+    setToastVisible(true);
+    
+    // Animate opacity to 1
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
+
+    // Hide toast after 2s
+    toastTimeoutRef.current = setTimeout(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }).start(() => {
+        setToastVisible(false);
+      });
+    }, 2000);
+  };
+
+  const triggerAddAnimation = (pageX?: number, pageY?: number) => {
+    const id = Date.now() + Math.random();
+    
+    // Default coordinates: center of screen if coordinates not provided
+    const startX = pageX !== undefined ? pageX - 15 : width / 2;
+    const startY = pageY !== undefined ? pageY - 15 : height / 2;
+
+    // Destination coordinates
+    // Tablet: right side cart panel
+    // Phone: bottom floating bar
+    const endX = isTablet ? (width - 150) : (width / 2);
+    const endY = isTablet ? 120 : (height - 70);
+
+    const animX = new Animated.Value(startX);
+    const animY = new Animated.Value(startY);
+    const animOpacity = new Animated.Value(1);
+    const animScale = new Animated.Value(1.2);
+
+    const newItem = { id, x: animX, y: animY, opacity: animOpacity, scale: animScale };
+    
+    setFlyingItems(prev => [...prev, newItem]);
+
+    // Animate flying
+    Animated.parallel([
+      Animated.timing(animX, {
+        toValue: endX,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.timing(animY, {
+          toValue: startY - 80, // lift up slightly first for an arc effect
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.timing(animY, {
+          toValue: endY,
+          duration: 350,
+          useNativeDriver: true,
+        })
+      ]),
+      Animated.timing(animScale, {
+        toValue: 0.3,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(350),
+        Animated.timing(animOpacity, {
+          toValue: 0,
+          duration: 150,
+          useNativeDriver: true,
+        })
+      ])
+    ]).start(() => {
+      // Remove item
+      setFlyingItems(prev => prev.filter(item => item.id !== id));
+    });
+  };
 
   // Cart & Transaction States
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -653,6 +753,28 @@ export default function CashierScreen() {
     };
   }, []);
 
+  // Handle hardware back button for page-based cashier flow on mobile
+  useEffect(() => {
+    const handleBackButton = () => {
+      if (!isTablet) {
+        if (activeMobileView === 'payment') {
+          setActiveMobileView('cart');
+          return true;
+        }
+        if (activeMobileView === 'cart') {
+          setActiveMobileView('catalog');
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', handleBackButton);
+    return () => {
+      subscription.remove();
+    };
+  }, [activeMobileView, isTablet]);
+
   // Auto-sync when transitioning to online
   useEffect(() => {
     if (!isOffline && offlineQueue.length > 0) {
@@ -1012,7 +1134,7 @@ export default function CashierScreen() {
     }
   };
 
-  const addDirectVariantToCart = (product: Product, variant: any) => {
+  const addDirectVariantToCart = (product: Product, variant: any, pageX?: number, pageY?: number) => {
     const key = `${product.id}-${variant.variant_id}`;
     const existingIndex = cart.findIndex((item) => item.key === key);
 
@@ -1045,10 +1167,11 @@ export default function CashierScreen() {
       };
       setCart([...cart, newItem]);
     }
-    showAlert('Berhasil', `${product.name} - ${variant.label} ditambahkan ke keranjang.`);
+    triggerAddAnimation(pageX, pageY);
+    showToast(`"${product.name} - ${variant.label}" ditambahkan`);
   };
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, pageX?: number, pageY?: number) => {
     if (product.has_variants || (product.variants && product.variants.length > 0)) {
       setSelectedVariantProduct(product);
       setVariantModalVisible(true);
@@ -1086,9 +1209,11 @@ export default function CashierScreen() {
       };
       setCart([...cart, newItem]);
     }
+    triggerAddAnimation(pageX, pageY);
+    showToast(`"${product.name}" ditambahkan`);
   };
 
-  const addVariantToCart = (variant: any) => {
+  const addVariantToCart = (variant: any, pageX?: number, pageY?: number) => {
     if (!selectedVariantProduct) return;
 
     const key = `${selectedVariantProduct.id}-${variant.variant_id}`;
@@ -1123,6 +1248,8 @@ export default function CashierScreen() {
       };
       setCart([...cart, newItem]);
     }
+    triggerAddAnimation(pageX, pageY);
+    showToast(`"${selectedVariantProduct.name} - ${variant.label}" ditambahkan`);
     setVariantModalVisible(false);
     setSelectedVariantProduct(null);
   };
@@ -1159,6 +1286,7 @@ export default function CashierScreen() {
     setNote('');
     setUsePoints(false);
     setPointsRedeemed(0);
+    setActiveMobileView('catalog');
   };
 
   const startCountdown = () => {
@@ -1902,6 +2030,536 @@ export default function CashierScreen() {
     );
   }
 
+  if (!isTablet && activeMobileView === 'cart') {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#1C1917' : '#FDFCFB' }}>
+        <StatusBar style={isDark ? "light" : "dark"} />
+        {/* Header */}
+        <View style={[styles.header, overrideStyles.header]}>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity onPress={() => setActiveMobileView('catalog')} style={styles.backBtn} activeOpacity={0.7}>
+              <MaterialCommunityIcons name="arrow-left" size={24} color={themePrimary} />
+            </TouchableOpacity>
+            <Text style={[styles.branchTitle, overrideStyles.branchTitle]}>Detail Pesanan</Text>
+          </View>
+          <View style={styles.headerRight}>
+            <TouchableOpacity onPress={clearCart} style={[styles.clearBtn, overrideStyles.clearBtn]} activeOpacity={0.7}>
+              <MaterialCommunityIcons name="trash-can-outline" size={22} color="#EF4444" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Cart items list */}
+        <ScrollView style={{ flex: 1, padding: 20 }} showsVerticalScrollIndicator={false}>
+          {cart.map((item) => (
+            <View key={item.key} style={styles.cartItemRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.cartItemName}>{item.name}</Text>
+                <Text style={styles.cartItemPrice}>{formatCurrency(item.unit_price)}</Text>
+              </View>
+              <View style={styles.qtyControls}>
+                <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
+                  <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
+                </TouchableOpacity>
+                <Text style={styles.qtyText}>{item.quantity}</Text>
+                <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
+                  <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))}
+
+          {/* FnB Order Type and Table Selection */}
+          {storeSettings?.settings?.business_type === 'fnb' && (
+            <View style={[styles.fnbBox, { marginTop: 12 }]}>
+              <Text style={styles.sectionLabel}>TIPE PESANAN</Text>
+              <View style={styles.fnbTypeRow}>
+                <TouchableOpacity
+                  onPress={() => setOrderType('dine_in')}
+                  style={[styles.fnbTypeBtn, orderType === 'dine_in' && styles.fnbTypeBtnActive]}
+                >
+                  <Text style={[styles.fnbTypeText, orderType === 'dine_in' && styles.fnbTypeTextActive]}>Dine In</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setOrderType('takeaway');
+                    setTableNumber('');
+                  }}
+                  style={[styles.fnbTypeBtn, orderType === 'takeaway' && styles.fnbTypeBtnActive]}
+                >
+                  <Text style={[styles.fnbTypeText, orderType === 'takeaway' && styles.fnbTypeTextActive]}>Takeaway</Text>
+                </TouchableOpacity>
+              </View>
+              {orderType === 'dine_in' && (
+                <View style={{ marginTop: 8 }}>
+                  <Text style={styles.inputLabelSmall}>NOMOR MEJA</Text>
+                  <TouchableOpacity
+                    onPress={() => setTableModalVisible(true)}
+                    style={{
+                      height: 40,
+                      borderWidth: 1.2,
+                      borderColor: tableNumber ? BRAND : '#F4EAE1',
+                      borderRadius: 8,
+                      paddingHorizontal: 12,
+                      backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <MaterialCommunityIcons 
+                        name="table-chair" 
+                        size={18} 
+                        color={tableNumber ? BRAND : '#A39081'} 
+                      />
+                      <Text style={{ 
+                        fontSize: 13, 
+                        fontWeight: '700', 
+                        color: tableNumber ? '#2A1C15' : '#A39081' 
+                      }}>
+                        {tableNumber ? `Meja ${tableNumber}` : 'Pilih Nomor Meja'}
+                      </Text>
+                    </View>
+                    {tableNumber ? (
+                      <TouchableOpacity 
+                        onPress={(e) => { e.stopPropagation(); setTableNumber(''); }}
+                        style={{ padding: 4 }}
+                      >
+                        <MaterialCommunityIcons name="close-circle" size={16} color="#A39081" />
+                      </TouchableOpacity>
+                    ) : (
+                      <MaterialCommunityIcons name="chevron-down" size={18} color="#A39081" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Member panel */}
+          <View style={[styles.memberBox, { marginTop: 12 }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={styles.sectionLabel}>MEMBER</Text>
+              <TouchableOpacity onPress={() => setMemberModalVisible(true)}>
+                <Text style={styles.linkText}>{member ? 'Ganti Member' : 'Cari Member'}</Text>
+              </TouchableOpacity>
+            </View>
+            {member && (
+              <View style={{ marginTop: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={styles.memberTag}>
+                    <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
+                    <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
+                  </View>
+                  {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#5C4A41' }}>Gunakan Poin</Text>
+                      <Switch
+                        value={usePoints}
+                        onValueChange={(val) => handleToggleUsePoints(val)}
+                        trackColor={{ false: '#E6D8CE', true: BRAND }}
+                        thumbColor={usePoints ? '#fff' : '#f4f3f4'}
+                      />
+                    </View>
+                  )}
+                </View>
+
+                {usePoints && maxPointsAllowed > 0 && (
+                  <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F9F6F4', padding: 8, borderRadius: 8 }}>
+                    <Text style={{ fontSize: 11, color: '#8C7A6F', fontWeight: '500' }}>Tukarkan Poin:</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <TouchableOpacity
+                        onPress={() => setPointsRedeemed(Math.max(1, pointsRedeemed - 1))}
+                        style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
+                      >
+                        <MaterialCommunityIcons name="minus" size={16} color="#5C4A41" />
+                      </TouchableOpacity>
+                      <TextInput
+                        keyboardType="numeric"
+                        value={String(pointsRedeemed)}
+                        onChangeText={(val) => {
+                          const num = parseInt(val.replace(/[^0-9]/g, ''), 10) || 0;
+                          setPointsRedeemed(Math.min(maxPointsAllowed, num));
+                        }}
+                        style={{ width: 60, height: 28, borderWidth: 1, borderColor: '#D4C3B3', borderRadius: 4, textAlign: 'center', fontSize: 12, backgroundColor: '#fff', color: '#5C4A41', padding: 0 }}
+                      />
+                      <TouchableOpacity
+                        onPress={() => setPointsRedeemed(Math.min(maxPointsAllowed, pointsRedeemed + 1))}
+                        style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
+                      >
+                        <MaterialCommunityIcons name="plus" size={16} color="#5C4A41" />
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={{ fontSize: 11, color: BRAND, fontWeight: '700' }}>
+                      -{formatCurrency(Math.min(pointsRedeemed, maxPointsAllowed) * (pointConfig?.redeem_rate || 1000))}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+
+          {/* Pricing summary */}
+          <View style={[styles.summaryBox, { marginTop: 16, borderTopWidth: 0, paddingHorizontal: 0, paddingBottom: 40 }]}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text>
+            </View>
+            {totalDiscount > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={[styles.summaryLabel, { color: '#EF4444' }]}>Diskon</Text>
+                <Text style={[styles.summaryValue, { color: '#EF4444' }]}>-{formatCurrency(totalDiscount)}</Text>
+              </View>
+            )}
+            {taxAmount > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>{taxLabel} ({taxRate}%)</Text>
+                <Text style={styles.summaryValue}>+{formatCurrency(taxAmount)}</Text>
+              </View>
+            )}
+            {pointValue > 0 && (
+              <View style={styles.summaryRow}>
+                <Text style={[styles.summaryLabel, { color: BRAND }]}>Poin Ditukar</Text>
+                <Text style={[styles.summaryValue, { color: BRAND }]}>-{formatCurrency(pointValue)}</Text>
+              </View>
+            )}
+            <View style={styles.divider} />
+            <View style={styles.summaryRow}>
+              <Text style={styles.grandTotalLabel}>TOTAL AKHIR</Text>
+              <Text style={styles.grandTotalValue}>{formatCurrency(grandTotal)}</Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => setActiveMobileView('payment')}
+              style={[styles.payBtn, { marginTop: 16 }, getThemeBtnStyle(true)]}
+              activeOpacity={0.85}
+            >
+              <MaterialCommunityIcons name="credit-card-outline" size={20} color={getThemeBtnTextStyle(true).color} />
+              <Text style={[styles.payBtnText, getThemeBtnTextStyle(true)]}>Bayar Sekarang ({formatCurrency(grandTotal)})</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+
+        {/* ── CUSTOM ADDED TO CART TOAST ── */}
+        {toastVisible && (
+          <Animated.View style={{
+            position: 'absolute',
+            top: Platform.OS === 'ios' ? 100 : 80,
+            alignSelf: 'center',
+            backgroundColor: 'rgba(42, 28, 21, 0.95)',
+            borderRadius: 30,
+            paddingVertical: 10,
+            paddingHorizontal: 20,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            zIndex: 99999,
+            opacity: toastOpacity,
+            transform: [
+              { translateY: toastOpacity.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-20, 0]
+                })
+              }
+            ],
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 6,
+            elevation: 6,
+          }}>
+            <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
+            <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
+          </Animated.View>
+        )}
+
+        {/* ── FLYING ITEMS ANIMATION LAYER ── */}
+        {flyingItems.map(item => (
+          <Animated.View
+            key={item.id}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              zIndex: 999999,
+              opacity: item.opacity,
+              transform: [
+                { translateX: item.x },
+                { translateY: item.y },
+                { scale: item.scale }
+              ]
+            }}
+            pointerEvents="none"
+          >
+            <View style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: '#f06209',
+              justifyContent: 'center',
+              alignItems: 'center',
+              shadowColor: '#f06209',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.4,
+              shadowRadius: 6,
+              elevation: 5,
+            }}>
+              <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
+            </View>
+          </Animated.View>
+        ))}
+      </SafeAreaView>
+    );
+  }
+
+  if (!isTablet && activeMobileView === 'payment') {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#1C1917' : '#FDFCFB' }}>
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1 }}
+        >
+          {/* Header */}
+          <View style={[styles.header, overrideStyles.header]}>
+            <View style={styles.headerLeft}>
+              <TouchableOpacity onPress={() => setActiveMobileView('cart')} style={styles.backBtn} activeOpacity={0.7}>
+                <MaterialCommunityIcons name="arrow-left" size={24} color={themePrimary} />
+              </TouchableOpacity>
+              <Text style={[styles.branchTitle, overrideStyles.branchTitle]}>Selesaikan Pembayaran</Text>
+            </View>
+          </View>
+
+          {/* Grand Total */}
+          <View style={styles.payTotalBox}>
+            <Text style={styles.payTotalLabel}>TOTAL PEMBAYARAN</Text>
+            <Text style={styles.payTotalValue}>{formatCurrency(grandTotal)}</Text>
+          </View>
+
+          {/* Payment method selector */}
+          <View style={styles.payMethodRow}>
+            {[
+              { key: 'cash', label: 'Tunai', icon: 'cash', active: true },
+              { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
+              { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
+              { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
+            ].filter(m => m.active || m.key === 'cash').map((m) => {
+              const isActive = paymentMethod === m.key;
+              return (
+                <TouchableOpacity
+                  key={m.key}
+                  onPress={() => setPaymentMethod(m.key as any)}
+                  style={[styles.payMethodBtn, isActive && styles.payMethodBtnActive]}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name={m.icon as any} size={22} color={isActive ? '#fff' : '#A39081'} />
+                  <Text style={[styles.payMethodBtnText, isActive && styles.payMethodBtnTextActive]} numberOfLines={1}>{m.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Cash input layout */}
+          {paymentMethod === 'cash' && (
+            <View style={{ flex: 1 }}>
+              {/* Cash display */}
+              <View style={styles.payCashDisplay}>
+                <Text style={styles.payCashLabel}>UANG DITERIMA</Text>
+                <View style={styles.payCashRow}>
+                  <Text style={styles.payCashPrefix}>Rp</Text>
+                  <Text style={[styles.payCashAmount, { color: cashInput ? '#2A1C15' : '#CDBEB3' }]}>
+                    {cashInput ? Number(cashInput.replace(/\D/g, '')).toLocaleString('id-ID') : '0'}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Quick amount chips */}
+              <View style={styles.payQuickRow}>
+                {[{ label: 'Pas', value: grandTotal }, { label: '20rb', value: 20000 }, { label: '50rb', value: 50000 }, { label: '100rb', value: 100000 }].map((q) => (
+                  <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} style={styles.payQuickBtn} activeOpacity={0.75}>
+                    <Text style={styles.payQuickBtnText}>{q.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Numpad + Action buttons */}
+              <View style={styles.payNumpadArea}>
+                {/* Number grid */}
+                <View style={{ flex: 3 }}>
+                  {[
+                    ['1', '2', '3'],
+                    ['4', '5', '6'],
+                    ['7', '8', '9'],
+                    ['00', '0', '000'],
+                  ].map((row, ri) => (
+                    <View key={ri} style={styles.payNumpadRow}>
+                      {row.map((val) => (
+                        <TouchableOpacity
+                          key={val}
+                          onPress={() => handleNumpadPress(val)}
+                          style={styles.payNumpadBtn}
+                          activeOpacity={0.7}
+                        >
+                          <Text style={styles.payNumpadBtnText}>{val}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  ))}
+                </View>
+
+                {/* Right col: Backspace & Check */}
+                <View style={{ flex: 1, gap: 8 }}>
+                  <TouchableOpacity
+                    onPress={() => handleNumpadPress('DEL')}
+                    style={[styles.payNumpadBtn, { backgroundColor: '#F3EFEA', flex: 1 }]}
+                    activeOpacity={0.7}
+                  >
+                    <MaterialCommunityIcons name="backspace-outline" size={22} color="#5C4A41" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleNumpadPress('C')}
+                    style={[styles.payNumpadBtn, { backgroundColor: '#F3EFEA', flex: 1 }]}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.payNumpadBtnText, { color: '#EF4444' }]}>C</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleCheckout}
+                    disabled={paying}
+                    style={[styles.payActionBtnPay, { backgroundColor: GREEN, flex: 2 }]}
+                    activeOpacity={0.8}
+                  >
+                    {paying ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <>
+                        <MaterialCommunityIcons name="check" size={28} color="#fff" />
+                        <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900', marginTop: 4 }}>SELESAI</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {paymentMethod !== 'cash' && (
+            <View style={{ flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center', gap: 16 }}>
+              <MaterialCommunityIcons
+                name={
+                  paymentMethod === 'qris'
+                    ? 'qrcode'
+                    : paymentMethod === 'qris_ipaymu'
+                    ? 'qrcode-scan'
+                    : 'bank'
+                }
+                size={72}
+                color={themePrimary}
+              />
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15', textAlign: 'center' }}>
+                Pembayaran menggunakan {
+                  paymentMethod === 'qris'
+                    ? 'QRIS Manual'
+                    : paymentMethod === 'qris_ipaymu'
+                    ? 'QRIS Otomatis'
+                    : 'Transfer Bank'
+                }
+              </Text>
+              <Text style={{ fontSize: 13, color: '#8A7A71', textAlign: 'center', marginHorizontal: 20 }}>
+                Pastikan pembayaran pelanggan telah diterima sebelum menyelesaikan transaksi.
+              </Text>
+              <TouchableOpacity
+                onPress={handleCheckout}
+                disabled={paying}
+                style={[{ width: '100%', height: 48, justifyContent: 'center', alignItems: 'center', marginTop: 24 }, getThemeBtnStyle(true)]}
+                activeOpacity={0.85}
+              >
+                {paying ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={[{ fontSize: 14, fontWeight: '900' }, getThemeBtnTextStyle(true)]}>
+                    Konfirmasi Pembayaran
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+        </KeyboardAvoidingView>
+
+        {/* ── CUSTOM ADDED TO CART TOAST ── */}
+        {toastVisible && (
+          <Animated.View style={{
+            position: 'absolute',
+            top: Platform.OS === 'ios' ? 100 : 80,
+            alignSelf: 'center',
+            backgroundColor: 'rgba(42, 28, 21, 0.95)',
+            borderRadius: 30,
+            paddingVertical: 10,
+            paddingHorizontal: 20,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            zIndex: 99999,
+            opacity: toastOpacity,
+            transform: [
+              { translateY: toastOpacity.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [-20, 0]
+                })
+              }
+            ],
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.25,
+            shadowRadius: 6,
+            elevation: 6,
+          }}>
+            <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
+            <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
+          </Animated.View>
+        )}
+
+        {/* ── FLYING ITEMS ANIMATION LAYER ── */}
+        {flyingItems.map(item => (
+          <Animated.View
+            key={item.id}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              zIndex: 999999,
+              opacity: item.opacity,
+              transform: [
+                { translateX: item.x },
+                { translateY: item.y },
+                { scale: item.scale }
+              ]
+            }}
+            pointerEvents="none"
+          >
+            <View style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: '#f06209',
+              justifyContent: 'center',
+              alignItems: 'center',
+              shadowColor: '#f06209',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.4,
+              shadowRadius: 6,
+              elevation: 5,
+            }}>
+              <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
+            </View>
+          </Animated.View>
+        ))}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#1C1917' : '#FDFCFB' }}>
       <View style={[styles.root, overrideStyles.root]}>
@@ -2168,7 +2826,7 @@ export default function CashierScreen() {
                     <TouchableOpacity
                       key={prod.id}
                       style={viewMode === 'grid' ? [styles.productCard, overrideStyles.productCard, { width: cardWidth }] : [styles.productCardList, overrideStyles.productCard]}
-                      onPress={() => addToCart(prod)}
+                      onPress={(e) => addToCart(prod, e.nativeEvent.pageX, e.nativeEvent.pageY)}
                       activeOpacity={0.8}
                     >
                       {showImg && (prod.image ? (
@@ -2363,11 +3021,11 @@ export default function CashierScreen() {
                       </View>
                       <View style={styles.qtyControls}>
                         <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
-                          <MaterialCommunityIcons name="minus" size={16} color="#5C4A41" />
+                          <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
                         </TouchableOpacity>
                         <Text style={styles.qtyText}>{item.quantity}</Text>
                         <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
-                          <MaterialCommunityIcons name="plus" size={16} color="#5C4A41" />
+                          <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -2559,7 +3217,7 @@ export default function CashierScreen() {
             { backgroundColor: themePrimary },
             btnStyle === 'rounded' && { borderRadius: 999 }
           ]}
-          onPress={() => setMobileCartVisible(true)}
+          onPress={() => setActiveMobileView('cart')}
           activeOpacity={0.9}
         >
           <View style={styles.floatingLeft}>
@@ -2598,11 +3256,11 @@ export default function CashierScreen() {
                   </View>
                   <View style={styles.qtyControls}>
                     <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
-                      <MaterialCommunityIcons name="minus" size={16} color="#5C4A41" />
+                      <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
                     </TouchableOpacity>
                     <Text style={styles.qtyText}>{item.quantity}</Text>
                     <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
-                      <MaterialCommunityIcons name="plus" size={16} color="#5C4A41" />
+                      <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -4099,7 +4757,7 @@ export default function CashierScreen() {
                 <TouchableOpacity
                   key={v.variant_id}
                   style={styles.variantItemBtn}
-                  onPress={() => addVariantToCart(v)}
+                  onPress={(e) => addVariantToCart(v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
                   activeOpacity={0.8}
                 >
                   <View>
@@ -4257,8 +4915,8 @@ export default function CashierScreen() {
                             )}
                             {!hasVariants && (
                               <TouchableOpacity
-                                onPress={() => {
-                                  addToCart(p);
+                                onPress={(e) => {
+                                  addToCart(p, e.nativeEvent.pageX, e.nativeEvent.pageY);
                                 }}
                                 disabled={Number(p.stock_quantity || 0) <= 0}
                                 style={{
@@ -4322,7 +4980,7 @@ export default function CashierScreen() {
                                       {formatCurrency(Number(v.price) || 0)}
                                     </Text>
                                     <TouchableOpacity
-                                      onPress={() => addDirectVariantToCart(p, v)}
+                                      onPress={(e) => addDirectVariantToCart(p, v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
                                       disabled={vQty <= 0}
                                       style={{
                                         backgroundColor: vQty <= 0 ? '#EFE6DE' : '#FFF5F3',
@@ -4673,6 +5331,75 @@ export default function CashierScreen() {
           </Text>
         </View>
       )}
+
+      {/* ── CUSTOM ADDED TO CART TOAST ── */}
+      {toastVisible && (
+        <Animated.View style={{
+          position: 'absolute',
+          top: Platform.OS === 'ios' ? 100 : 80,
+          alignSelf: 'center',
+          backgroundColor: 'rgba(42, 28, 21, 0.95)',
+          borderRadius: 30,
+          paddingVertical: 10,
+          paddingHorizontal: 20,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          zIndex: 99999,
+          opacity: toastOpacity,
+          transform: [
+            { translateY: toastOpacity.interpolate({
+                inputRange: [0, 1],
+                outputRange: [-20, 0]
+              })
+            }
+          ],
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.25,
+          shadowRadius: 6,
+          elevation: 6,
+        }}>
+          <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
+          <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
+        </Animated.View>
+      )}
+
+      {/* ── FLYING ITEMS ANIMATION LAYER ── */}
+      {flyingItems.map(item => (
+        <Animated.View
+          key={item.id}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            zIndex: 999999,
+            opacity: item.opacity,
+            transform: [
+              { translateX: item.x },
+              { translateY: item.y },
+              { scale: item.scale }
+            ]
+          }}
+          pointerEvents="none"
+        >
+          <View style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: '#f06209',
+            justifyContent: 'center',
+            alignItems: 'center',
+            shadowColor: '#f06209',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.4,
+            shadowRadius: 6,
+            elevation: 5,
+          }}>
+            <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
+          </View>
+        </Animated.View>
+      ))}
     </View>
     </SafeAreaView>
   );
@@ -5082,30 +5809,35 @@ const styles = StyleSheet.create({
     color: BRAND,
     marginTop: 2,
   },
+
   qtyControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     backgroundColor: '#FDFCFB',
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    padding: 4,
+    padding: 3,
   },
   qtyBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FEF0ED',
+    borderWidth: 1,
+    borderColor: '#FCDAD0',
     justifyContent: 'center',
     alignItems: 'center',
   },
   qtyText: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '900',
     color: '#2A1C15',
-    minWidth: 20,
+    minWidth: 24,
     textAlign: 'center',
   },
+
   memberBox: {
     backgroundColor: '#FDFCFB',
     borderRadius: 10,

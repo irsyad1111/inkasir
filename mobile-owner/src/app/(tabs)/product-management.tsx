@@ -5,6 +5,7 @@ import {
   TextInput as RNTextInput, Switch, TouchableOpacity,
   Image as RNImage, Platform, StatusBar as RNStatusBar, Modal as RNModal
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import {
   Text, Card, Title, Paragraph, Button, ActivityIndicator,
   Portal, Dialog, Avatar, Snackbar, Divider
@@ -205,8 +206,16 @@ export default function ProductManagementScreen() {
   // Flash / Torch toggle state
   const [skuTorchEnabled, setSkuTorchEnabled] = useState(false);
 
-  // Search
+  // Search & Filter Lengkap States
   const [searchText, setSearchText] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [filterStock, setFilterStock] = useState<'all' | 'tracked' | 'untracked'>('all');
+  const [filterSort, setFilterSort] = useState<'name_asc' | 'name_desc' | 'price_asc' | 'price_desc' | 'stock_asc'>('name_asc');
+  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [categorySelectVisible, setCategorySelectVisible] = useState(false);
+  const [formCategorySelectVisible, setFormCategorySelectVisible] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [categorySearchQuery, setCategorySearchQuery] = useState('');
 
   // Add/Edit Category Dialog State
   const [catDialogVisible, setCatDialogVisible] = useState(false);
@@ -244,6 +253,18 @@ export default function ProductManagementScreen() {
       setSelDay(String(today.getDate()).padStart(2, '0'));
     }
     setCustomDatePickerOpen(true);
+  };
+
+  const handleDateChangeText = (text: string) => {
+    const clean = text.replace(/[^0-9]/g, '');
+    let formatted = clean;
+    if (clean.length > 4) {
+      formatted = `${clean.slice(0, 4)}-${clean.slice(4)}`;
+    }
+    if (clean.length > 6) {
+      formatted = `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+    }
+    setProdExpiryDate(formatted);
   };
 
   const showToast = (msg: string) => {
@@ -665,9 +686,7 @@ export default function ProductManagementScreen() {
           <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
             {viewMode === 'edit_product' ? 'Ubah Produk' : 'Tambah Produk Baru'}
           </Text>
-          <TouchableOpacity style={styles.headerIconBtn}>
-            <MaterialCommunityIcons name="help-circle-outline" size={24} color="#f06209" />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
 
         <ScrollView style={styles.formScroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -844,40 +863,32 @@ export default function ProductManagementScreen() {
             <Text style={styles.marginPercentage}>{margin}%</Text>
           </View>
 
-          {/* Kategori Horizontal Selector */}
+          {/* Kategori Select (Dropdown style) */}
           <View style={styles.selectorSection}>
-            <Text style={styles.customLabel}>Kategori</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScrollContainer}>
-              <TouchableOpacity
-                style={[styles.formChip, { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1', borderStyle: 'dashed', borderWidth: 1 }]}
-                onPress={() => {
-                  setEditingCategory(null);
-                  setCatName('');
-                  setCatSlug('');
-                  setCatSortOrder('0');
-                  setCatIsActive(true);
-                  setOpenedCategoryFromProductForm(true);
-                  setCatDialogVisible(true);
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.formChipText, { color: '#475569', fontWeight: 'bold' }]}>
-                  + Kategori Baru
-                </Text>
-              </TouchableOpacity>
-              {categories.map((c) => (
-                <TouchableOpacity
-                  key={c.id}
-                  style={[styles.formChip, prodCategoryId === c.id && styles.formChipActive]}
-                  onPress={() => setProdCategoryId(c.id)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.formChipText, prodCategoryId === c.id && styles.formChipTextActive]}>
-                    {c.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            <Text style={styles.customLabel}>Kategori Produk</Text>
+            <TouchableOpacity
+              onPress={() => setFormCategorySelectVisible(true)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: '#FFF',
+                borderWidth: 1.2,
+                borderColor: '#F4EAE1',
+                borderRadius: 10,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                marginBottom: 8,
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: prodCategoryId === null ? '#A78B7A' : '#2A1C15' }}>
+                {prodCategoryId === null
+                  ? 'Pilih Kategori Produk'
+                  : categories.find(c => c.id === prodCategoryId)?.name || 'Pilih Kategori Produk'}
+              </Text>
+              <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
+            </TouchableOpacity>
           </View>
 
           {/* Satuan Horizontal Selector */}
@@ -952,27 +963,36 @@ export default function ProductManagementScreen() {
 
           {/* Tanggal Kadaluarsa */}
           <View style={{ marginBottom: 12 }}>
-            <Text style={styles.customLabel}>📅 Tanggal Kadaluarsa (Opsional)</Text>
-            <TouchableOpacity
-              style={[
-                styles.customDateSelectorBtn,
-                prodExpiryDate && (() => {
-                  const d = new Date(prodExpiryDate);
-                  const today = new Date();
-                  const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
-                  if (daysLeft < 0) return { borderColor: '#EF4444', backgroundColor: '#FEF2F2' };
-                  if (daysLeft <= 30) return { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' };
-                  return {};
-                })()
-              ]}
-              onPress={openDatePicker}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.customDateSelectorText}>
-                {prodExpiryDate ? prodExpiryDate : 'Pilih tanggal kadaluarsa'}
-              </Text>
-              <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
+            <Text style={styles.customLabel}>Tanggal Kadaluarsa</Text>
+            <TouchableOpacity onPress={() => setShowDatePicker(true)} activeOpacity={0.8}>
+              <View pointerEvents="none">
+                <RNTextInput
+                  value={prodExpiryDate}
+                  style={styles.customInput}
+                  placeholder="Pilih tanggal kadaluarsa"
+                  placeholderTextColor="#A78B7A"
+                  editable={false}
+                />
+              </View>
             </TouchableOpacity>
+
+            {showDatePicker && (
+              <DateTimePicker
+                value={prodExpiryDate ? new Date(prodExpiryDate) : new Date()}
+                mode="date"
+                display="default"
+                onChange={(event, selectedDate) => {
+                  setShowDatePicker(false);
+                  if (selectedDate) {
+                    const yyyy = selectedDate.getFullYear();
+                    const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+                    const dd = String(selectedDate.getDate()).padStart(2, '0');
+                    setProdExpiryDate(`${yyyy}-${mm}-${dd}`);
+                  }
+                }}
+              />
+            )}
+
             {prodExpiryDate ? (
               <TouchableOpacity onPress={() => setProdExpiryDate('')} style={{ marginTop: 4, alignSelf: 'flex-end' }}>
                 <Text style={{ fontSize: 12, color: '#9CA3AF' }}>Hapus tanggal</Text>
@@ -1345,6 +1365,149 @@ export default function ProductManagementScreen() {
             </View>
           </Dialog>
         </Portal>
+
+        {/* dialog for Select Category in Add/Edit Form */}
+        <Portal>
+          <Dialog
+            visible={formCategorySelectVisible}
+            onDismiss={() => {
+              setFormCategorySelectVisible(false);
+              setCategorySearchQuery('');
+            }}
+            style={styles.dialog}
+          >
+            <View style={{ paddingVertical: 10 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+                <Text style={styles.dialogTitle}>Pilih Kategori Produk</Text>
+              </View>
+
+              {/* Search bar dalam modal kategori */}
+              <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+                <View style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: '#F1F5F9',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  height: 40
+                }}>
+                  <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
+                  <RNTextInput
+                    placeholder="Cari kategori..."
+                    value={categorySearchQuery}
+                    onChangeText={setCategorySearchQuery}
+                    style={{ flex: 1, marginLeft: 8, fontSize: 13, color: '#1E293B', fontWeight: '600' }}
+                    placeholderTextColor="#A78B7A"
+                  />
+                  {categorySearchQuery ? (
+                    <TouchableOpacity onPress={() => setCategorySearchQuery('')}>
+                      <MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+
+              <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+                <ScrollView style={{ maxHeight: 260 }}>
+                  {/* Opsi tambah kategori baru langsung */}
+                  <TouchableOpacity
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      paddingVertical: 12,
+                      borderBottomWidth: 0.8,
+                      borderBottomColor: '#F1F5F9',
+                    }}
+                    onPress={() => {
+                      setFormCategorySelectVisible(false);
+                      setCategorySearchQuery('');
+                      setEditingCategory(null);
+                      setCatName('');
+                      setCatSlug('');
+                      setCatSortOrder('0');
+                      setCatIsActive(true);
+                      setOpenedCategoryFromProductForm(true);
+                      setCatDialogVisible(true);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="plus" size={18} color="#10B981" />
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#10B981' }}>
+                      + Buat Kategori Baru
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingVertical: 12,
+                      borderBottomWidth: 0.8,
+                      borderBottomColor: '#F1F5F9',
+                    }}
+                    onPress={() => {
+                      setProdCategoryId(null);
+                      setFormCategorySelectVisible(false);
+                      setCategorySearchQuery('');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: prodCategoryId === null ? '900' : '600', color: prodCategoryId === null ? BRAND : '#475569' }}>
+                      Tanpa Kategori (Umum)
+                    </Text>
+                    {prodCategoryId === null && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                  </TouchableOpacity>
+
+                  {categories
+                    .filter((c: any) =>
+                      !categorySearchQuery ||
+                      c.name.toLowerCase().includes(categorySearchQuery.toLowerCase())
+                    )
+                    .map((c) => {
+                      const active = prodCategoryId === c.id;
+                      return (
+                        <TouchableOpacity
+                          key={c.id}
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingVertical: 12,
+                            borderBottomWidth: 0.8,
+                            borderBottomColor: '#F1F5F9',
+                          }}
+                          onPress={() => {
+                            setProdCategoryId(c.id);
+                            setFormCategorySelectVisible(false);
+                            setCategorySearchQuery('');
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={{ fontSize: 13, fontWeight: active ? '900' : '600', color: active ? BRAND : '#475569' }}>
+                            {c.name}
+                          </Text>
+                          {active && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                        </TouchableOpacity>
+                      );
+                    })}
+                </ScrollView>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12 }}>
+                <Button
+                  textColor={BRAND}
+                  onPress={() => {
+                    setFormCategorySelectVisible(false);
+                    setCategorySearchQuery('');
+                  }}
+                >
+                  Tutup
+                </Button>
+              </View>
+            </View>
+          </Dialog>
+        </Portal>
       </View>
     );
   }
@@ -1366,49 +1529,89 @@ export default function ProductManagementScreen() {
       </View>
 
       <View style={styles.listSubHeader}>
-        {/* Customized Search Input */}
-        <View style={styles.customSearchContainer}>
-          <MaterialCommunityIcons name="magnify" size={22} color="#8A7A71" />
-          <RNTextInput
-            placeholder="Cari nama produk atau SKU..."
-            value={searchText}
-            onChangeText={setSearchText}
-            style={styles.customSearchInput}
-            placeholderTextColor="#A78B7A"
-          />
-          {searchText ? (
-            <TouchableOpacity onPress={() => setSearchText('')}>
-              <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
-            </TouchableOpacity>
-          ) : null}
+        {/* Customized Search Input & Filter Button */}
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+          <View style={[styles.customSearchContainer, { flex: 1 }]}>
+            <MaterialCommunityIcons name="magnify" size={22} color="#8A7A71" />
+            <RNTextInput
+              placeholder="Cari nama produk atau SKU..."
+              value={searchText}
+              onChangeText={setSearchText}
+              style={styles.customSearchInput}
+              placeholderTextColor="#A78B7A"
+            />
+            {searchText ? (
+              <TouchableOpacity onPress={() => setSearchText('')}>
+                <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            onPress={() => setFilterModalVisible(true)}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              backgroundColor: '#FFF',
+              borderWidth: 1.2,
+              borderColor: '#F4EAE1',
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons
+              name="tune"
+              size={20}
+              color={
+                filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc'
+                  ? BRAND
+                  : '#8A7A71'
+              }
+            />
+            {(filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc') && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  width: 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: BRAND,
+                }}
+              />
+            )}
+          </TouchableOpacity>
         </View>
 
-        {/* Categories Selector Horizontal Scroll (100% Mockup matching styling) */}
-        <View style={{ height: 42, marginBottom: 8 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChipsScroll}>
-            <TouchableOpacity
-              style={[styles.catFilterChip, selectedListCategoryId === null && styles.catFilterChipActive]}
-              onPress={() => setSelectedListCategoryId(null)}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.catFilterChipText, selectedListCategoryId === null && styles.catFilterChipTextActive]}>
-                Semua
-              </Text>
-            </TouchableOpacity>
-            {categories.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                style={[styles.catFilterChip, selectedListCategoryId === cat.id && styles.catFilterChipActive]}
-                onPress={() => setSelectedListCategoryId(cat.id)}
-                activeOpacity={0.85}
-              >
-                <Text style={[styles.catFilterChipText, selectedListCategoryId === cat.id && styles.catFilterChipTextActive]}>
-                  {cat.name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+        {/* Kategori Selector - Select Dropdown Style */}
+        <TouchableOpacity
+          onPress={() => setCategorySelectVisible(true)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#FFF',
+            borderWidth: 1.2,
+            borderColor: '#F4EAE1',
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            marginBottom: 4,
+          }}
+          activeOpacity={0.8}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <MaterialCommunityIcons name="folder-outline" size={18} color={BRAND} />
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>
+              Kategori: {selectedListCategoryId === null
+                ? 'Semua Kategori'
+                : categories.find(c => c.id === selectedListCategoryId)?.name || 'Kategori'}
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -1451,8 +1654,26 @@ export default function ProductManagementScreen() {
                   (p.sku || '').toLowerCase().includes(searchText.toLowerCase())) &&
                 (selectedListCategoryId === null ||
                   p.category_id === selectedListCategoryId ||
-                  p.category?.id === selectedListCategoryId)
+                  p.category?.id === selectedListCategoryId) &&
+                (filterStatus === 'all' ||
+                  (filterStatus === 'active' && p.is_active) ||
+                  (filterStatus === 'inactive' && !p.is_active)) &&
+                (filterStock === 'all' ||
+                  (filterStock === 'tracked' && p.track_stock) ||
+                  (filterStock === 'untracked' && !p.track_stock))
               )
+              .sort((a, b) => {
+                if (filterSort === 'name_asc') return a.name.localeCompare(b.name);
+                if (filterSort === 'name_desc') return b.name.localeCompare(a.name);
+                if (filterSort === 'price_asc') return Number(a.sell_price || 0) - Number(b.sell_price || 0);
+                if (filterSort === 'price_desc') return Number(b.sell_price || 0) - Number(a.sell_price || 0);
+                if (filterSort === 'stock_asc') {
+                  const stockA = a.track_stock ? (a.stocks || []).reduce((sum: number, s: any) => sum + Number(s.quantity || 0), 0) : 99999;
+                  const stockB = b.track_stock ? (b.stocks || []).reduce((sum: number, s: any) => sum + Number(s.quantity || 0), 0) : 99999;
+                  return stockA - stockB;
+                }
+                return 0;
+              })
               .map((prod) => (
                 <View key={prod.id} style={styles.mockupCard}>
                   <TouchableOpacity onPress={() => handleOpenProductDetail(prod)} activeOpacity={0.8} style={styles.mockupCardPressable}>
@@ -1748,6 +1969,252 @@ export default function ProductManagementScreen() {
               </View>
             </View>
           )}
+        </Dialog>
+      </Portal>
+
+      {/* dialog for Select Category (List view filter) */}
+      <Portal>
+        <Dialog
+          visible={categorySelectVisible}
+          onDismiss={() => {
+            setCategorySelectVisible(false);
+            setCategorySearchQuery('');
+          }}
+          style={styles.dialog}
+        >
+          <View style={{ paddingVertical: 10 }}>
+            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+              <Text style={styles.dialogTitle}>Pilih Kategori Produk</Text>
+            </View>
+
+            {/* Search bar dalam modal kategori */}
+            <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: '#F1F5F9',
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                height: 40
+              }}>
+                <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
+                <RNTextInput
+                  placeholder="Cari kategori..."
+                  value={categorySearchQuery}
+                  onChangeText={setCategorySearchQuery}
+                  style={{ flex: 1, marginLeft: 8, fontSize: 13, color: '#1E293B', fontWeight: '600' }}
+                  placeholderTextColor="#A78B7A"
+                />
+                {categorySearchQuery ? (
+                  <TouchableOpacity onPress={() => setCategorySearchQuery('')}>
+                    <MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+              <ScrollView style={{ maxHeight: 260 }}>
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingVertical: 12,
+                    borderBottomWidth: 0.8,
+                    borderBottomColor: '#F1F5F9',
+                  }}
+                  onPress={() => {
+                    setSelectedListCategoryId(null);
+                    setCategorySelectVisible(false);
+                    setCategorySearchQuery('');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: selectedListCategoryId === null ? '900' : '600', color: selectedListCategoryId === null ? BRAND : '#475569' }}>
+                    Semua Kategori
+                  </Text>
+                  {selectedListCategoryId === null && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                </TouchableOpacity>
+
+                {categories
+                  .filter((c: any) =>
+                    !categorySearchQuery ||
+                    c.name.toLowerCase().includes(categorySearchQuery.toLowerCase())
+                  )
+                  .map((c) => {
+                    const active = selectedListCategoryId === c.id;
+                    return (
+                      <TouchableOpacity
+                        key={c.id}
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          paddingVertical: 12,
+                          borderBottomWidth: 0.8,
+                          borderBottomColor: '#F1F5F9',
+                        }}
+                        onPress={() => {
+                          setSelectedListCategoryId(c.id);
+                          setCategorySelectVisible(false);
+                          setCategorySearchQuery('');
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: active ? '900' : '600', color: active ? BRAND : '#475569' }}>
+                          {c.name}
+                        </Text>
+                        {active && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+              </ScrollView>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12 }}>
+              <Button
+                textColor={BRAND}
+                onPress={() => {
+                  setCategorySelectVisible(false);
+                  setCategorySearchQuery('');
+                }}
+              >
+                Tutup
+              </Button>
+            </View>
+          </View>
+        </Dialog>
+      </Portal>
+
+
+
+      {/* dialog for Filter Lengkap */}
+      <Portal>
+        <Dialog visible={filterModalVisible} onDismiss={() => setFilterModalVisible(false)} style={styles.dialog}>
+          <View style={{ paddingVertical: 10 }}>
+            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+              <Text style={styles.dialogTitle}>Filter Lengkap Produk</Text>
+            </View>
+            
+            <ScrollView style={{ maxHeight: 380, paddingHorizontal: 20 }}>
+              {/* Filter Status */}
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#64748B', marginBottom: 8, marginTop: 4, textTransform: 'uppercase' }}>
+                Status Penjualan
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
+                {[
+                  { key: 'all', label: 'Semua' },
+                  { key: 'active', label: 'Aktif' },
+                  { key: 'inactive', label: 'Non-aktif' }
+                ].map((item) => {
+                  const active = filterStatus === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 8,
+                        borderRadius: 8,
+                        borderWidth: 1.2,
+                        borderColor: active ? BRAND : '#E2E8F0',
+                        backgroundColor: active ? '#FFF5EB' : '#FFF',
+                        alignItems: 'center'
+                      }}
+                      onPress={() => setFilterStatus(item.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: active ? BRAND : '#64748B' }}>{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Filter Track Stock */}
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#64748B', marginBottom: 8, textTransform: 'uppercase' }}>
+                Pelacakan Stok
+              </Text>
+              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
+                {[
+                  { key: 'all', label: 'Semua' },
+                  { key: 'tracked', label: 'Lacak Stok' },
+                  { key: 'untracked', label: 'Tanpa Stok' }
+                ].map((item) => {
+                  const active = filterStock === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 8,
+                        borderRadius: 8,
+                        borderWidth: 1.2,
+                        borderColor: active ? BRAND : '#E2E8F0',
+                        backgroundColor: active ? '#FFF5EB' : '#FFF',
+                        alignItems: 'center'
+                      }}
+                      onPress={() => setFilterStock(item.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: active ? BRAND : '#64748B' }}>{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Filter Sort */}
+              <Text style={{ fontSize: 11, fontWeight: '900', color: '#64748B', marginBottom: 8, textTransform: 'uppercase' }}>
+                Urutkan Berdasarkan
+              </Text>
+              <View style={{ gap: 6, marginBottom: 16 }}>
+                {[
+                  { key: 'name_asc', label: 'Nama A - Z', icon: 'sort-alphabetical-ascending' },
+                  { key: 'name_desc', label: 'Nama Z - A', icon: 'sort-alphabetical-descending' },
+                  { key: 'price_asc', label: 'Harga Terendah', icon: 'sort-numeric-ascending' },
+                  { key: 'price_desc', label: 'Harga Tertinggi', icon: 'sort-numeric-descending' },
+                  { key: 'stock_asc', label: 'Stok Tersedikit', icon: 'sort-variant' }
+                ].map((item) => {
+                  const active = filterSort === item.key;
+                  return (
+                    <TouchableOpacity
+                      key={item.key}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 10,
+                        paddingVertical: 10,
+                        paddingHorizontal: 12,
+                        borderRadius: 8,
+                        borderWidth: 1.2,
+                        borderColor: active ? BRAND : '#E2E8F0',
+                        backgroundColor: active ? '#FFF5EB' : '#FFF',
+                      }}
+                      onPress={() => setFilterSort(item.key as any)}
+                      activeOpacity={0.8}
+                    >
+                      <MaterialCommunityIcons name={item.icon as any} size={18} color={active ? BRAND : '#64748B'} />
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: active ? BRAND : '#475569', flex: 1 }}>{item.label}</Text>
+                      {active && <MaterialCommunityIcons name="check-circle" size={16} color={BRAND} />}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </ScrollView>
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 10, borderTopWidth: 0.8, borderTopColor: '#F1F5F9' }}>
+              <Button
+                textColor="#64748B"
+                onPress={() => {
+                  setFilterStatus('all');
+                  setFilterStock('all');
+                  setFilterSort('name_asc');
+                  setFilterModalVisible(false);
+                }}
+              >
+                Reset
+              </Button>
+              <Button textColor={BRAND} onPress={() => setFilterModalVisible(false)}>Terapkan</Button>
+            </View>
+          </View>
         </Dialog>
       </Portal>
 

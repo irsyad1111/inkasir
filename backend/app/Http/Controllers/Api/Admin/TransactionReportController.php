@@ -317,6 +317,11 @@ class TransactionReportController extends Controller
                 ->toArray();
         });
 
+        // 8. Pending PO count (orders belum diterima)
+        $pendingPoCount = \App\Models\PurchaseOrder::where('tenant_id', $tenantId)
+            ->whereIn('status', ['draft', 'ordered', 'partial'])
+            ->count();
+
         return response()->json([
             'license' => [
                 'has_subscription' => $hasActiveSub,
@@ -327,6 +332,7 @@ class TransactionReportController extends Controller
             'summary' => $summary,
             'recent_transactions' => $recentTransactions,
             'low_stock_count' => $lowStocksCount,
+            'pending_po_count' => $pendingPoCount,
             'unread_notifications_count' => $notifications,
             'system_settings' => $systemSettings,
             'attendance_status' => $attendanceStatus,
@@ -888,6 +894,48 @@ class TransactionReportController extends Controller
         $globalInsights = array_merge($salesInsights, array_slice($inventoryInsights, 0, 2), array_slice($loyaltyInsights, 0, 1));
         $globalRecommendations = array_merge($salesRecommendations, array_slice($inventoryRecommendations, 0, 2), array_slice($loyaltyRecommendations, 0, 1));
 
+        // ── AI HEALTH SCORE CALCULATION (0-100) ──
+        // Formula: margin (0-40pts) + stok sehat (0-20pts) + member aktif (0-20pts) + transaksi ada (0-20pts)
+        $healthScore = 0;
+        // Margin contribution: 40pt max (ideal >= 40%)
+        $healthScore += min(40, round(($marginPercent / 40) * 40));
+        // Stock health: 20pt max (no low stock = 20, each low stock item -2)
+        $stockHealth = max(0, 20 - ($lowStockCount * 2) - ($outOfStockCount * 4));
+        $healthScore += $stockHealth;
+        // Member contribution: 20pt max (>= 30% revenue from members = 20pt)
+        if ($hasMember) {
+            $healthScore += min(20, round(($memberRevenuePercent / 30) * 20));
+        } else {
+            $healthScore += 10; // neutral if feature disabled
+        }
+        // Transaction activity: 20pt max (>= 100 tx = 20pt)
+        $healthScore += min(20, round(($totalTransactions / 100) * 20));
+        $healthScore = min(100, max(0, $healthScore));
+
+        // ── SALES BY DAY ARRAY (for bar chart in mobile) ──
+        $salesByDayArray = [];
+        foreach ($daysOfWeek as $dayNum => $dayName) {
+            $salesByDayArray[] = [
+                'day' => $dayName,
+                'short' => mb_substr($dayName, 0, 3),
+                'revenue' => (float) ($salesByDay[$dayName]['revenue'] ?? 0),
+                'count' => (int) ($salesByDay[$dayName]['count'] ?? 0),
+            ];
+        }
+
+        // ── HOURS BREAKDOWN (top 24h, condensed to every 3h) ──
+        $hoursBreakdown = [];
+        for ($h = 0; $h < 24; $h += 3) {
+            $count = 0;
+            for ($i = $h; $i < min($h + 3, 24); $i++) {
+                $count += $hoursOfDay[$i] ?? 0;
+            }
+            $hoursBreakdown[] = [
+                'label' => sprintf('%02d:00', $h),
+                'count' => $count
+            ];
+        }
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -895,8 +943,9 @@ class TransactionReportController extends Controller
                 'ai_executive_summary' => $globalExecutiveSummary,
                 'ai_insights' => $globalInsights,
                 'ai_recommendations' => $globalRecommendations,
+                'ai_health_score' => $healthScore,
                 
-                // Detailed Domain Analitics
+                // Detailed Domain Analytics
                 'sales' => [
                     'metrics' => [
                         'total_revenue' => $totalRevenue,
@@ -908,7 +957,9 @@ class TransactionReportController extends Controller
                         'peak_day' => $busiestDay,
                         'slowest_day' => $slowestDay,
                         'peak_hour' => $peakHourRange,
-                        'preferred_payment' => $preferredPayment
+                        'preferred_payment' => $preferredPayment,
+                        'sales_by_day' => $salesByDayArray,
+                        'hours_breakdown' => $hoursBreakdown,
                     ],
                     'insights' => $salesInsights,
                     'recommendations' => $salesRecommendations
@@ -930,7 +981,8 @@ class TransactionReportController extends Controller
                         'member_revenue' => $memberRevenue,
                         'member_revenue_percent' => $memberRevenuePercent,
                         'average_member_spent' => $averageMemberSpent,
-                        'top_members' => $topMembers
+                        'top_members' => $topMembers,
+                        'member_tx_count' => $memberTrxCount,
                     ],
                     'insights' => $loyaltyInsights,
                     'recommendations' => $loyaltyRecommendations

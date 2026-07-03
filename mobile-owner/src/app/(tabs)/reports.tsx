@@ -11,9 +11,11 @@ import {
 } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as Print from 'expo-print';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useOfflineStore } from '../../store/offlineStore';
@@ -42,13 +44,15 @@ export default function MasterReportScreen() {
   const [customDateEnabled, setCustomDateEnabled] = useState(false);
   const [branches, setBranches] = useState<any[]>([]);
   
-  // Custom Date Picker States (2016 - 2026)
-  const [startYear, setStartYear] = useState('2026');
-  const [startMonth, setStartMonth] = useState('05');
-  const [startDay, setStartDay] = useState('01');
-  const [endYear, setEndYear] = useState('2026');
-  const [endMonth, setEndMonth] = useState('05');
-  const [endDay, setEndDay] = useState('29');
+  // Native DatePicker States
+  const [startDate, setStartDate] = useState<Date>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 7);
+    return d;
+  });
+  const [endDate, setEndDate] = useState<Date>(new Date());
+  const [showStartPicker, setShowStartPicker] = useState(false);
+  const [showEndPicker, setShowEndPicker] = useState(false);
 
   // Export Action States
   const [downloadModalVisible, setDownloadModalVisible] = useState(false);
@@ -85,30 +89,30 @@ export default function MasterReportScreen() {
   const fetchSalesReport = async () => {
     setLoading(true);
     try {
-      let startDate = '';
-      let endDate = '';
+      let startDateStr = '';
+      let endDateStr = '';
       const today = new Date();
       
       if (customDateEnabled) {
-        startDate = `${startYear}-${startMonth}-${startDay}`;
-        endDate = `${endYear}-${endMonth}-${endDay}`;
+        startDateStr = startDate.toISOString().split('T')[0];
+        endDateStr = endDate.toISOString().split('T')[0];
       } else {
         if (period === 'today') {
-          startDate = today.toISOString().split('T')[0];
+          startDateStr = today.toISOString().split('T')[0];
         } else if (period === 'week') {
           const lastWeek = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-          startDate = lastWeek.toISOString().split('T')[0];
+          startDateStr = lastWeek.toISOString().split('T')[0];
         } else if (period === 'month') {
           const lastMonth = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-          startDate = lastMonth.toISOString().split('T')[0];
+          startDateStr = lastMonth.toISOString().split('T')[0];
         }
       }
 
       // Fetch summary stats
       const summaryRes = await api.get('/admin/reports/transactions/summary', {
         params: { 
-          start_date: startDate, 
-          end_date: endDate || undefined,
+          start_date: startDateStr, 
+          end_date: endDateStr || undefined,
           transaction_type: selectedTxType !== 'all' ? selectedTxType : undefined,
           branch_id: selectedBranch !== 'all' ? selectedBranch : undefined,
           payment_method: selectedPaymentMethod !== 'all' ? selectedPaymentMethod : undefined
@@ -119,8 +123,8 @@ export default function MasterReportScreen() {
       // Fetch transactions
       const txRes = await api.get('/admin/reports/transactions', {
         params: { 
-          start_date: startDate, 
-          end_date: endDate || undefined, 
+          start_date: startDateStr, 
+          end_date: endDateStr || undefined, 
           search: search || undefined,
           transaction_type: selectedTxType !== 'all' ? selectedTxType : undefined,
           branch_id: selectedBranch !== 'all' ? selectedBranch : undefined,
@@ -350,28 +354,28 @@ export default function MasterReportScreen() {
   const handleDownloadReport = async () => {
     setDownloading(true);
     try {
-      let fileContent = '';
+      const fmtDate = (d: Date) => d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
       const periodLabel = customDateEnabled 
-        ? `${startDay}/${startMonth}/${startYear} s/d ${endDay}/${endMonth}/${endYear}` 
+        ? `${fmtDate(startDate)} s/d ${fmtDate(endDate)}` 
         : period.toUpperCase();
       
-      const fileExt = exportFormat === 'excel' ? 'csv' : 'txt';
-      const mimeType = exportFormat === 'excel' ? 'text/csv' : 'text/plain';
+      const fileExt = exportFormat === 'excel' ? 'csv' : 'pdf';
+      const mimeType = exportFormat === 'excel' ? 'text/csv' : 'application/pdf';
 
-      // ─── 1. TAB PENJUALAN ───
-      if (activeTab === 'sales') {
-        if (transactions.length === 0) {
-          showAlert('Data Kosong', 'Tidak ada data transaksi untuk diexport');
-          setDownloading(false);
-          setDownloadModalVisible(false);
-          return;
-        }
-
-        if (exportFormat === 'excel') {
+      if (exportFormat === 'excel') {
+        let fileContent = '';
+        // ─── 1. TAB PENJUALAN (EXCEL/CSV) ───
+        if (activeTab === 'sales') {
+          if (transactions.length === 0) {
+            showAlert('Data Kosong', 'Tidak ada data transaksi untuk diexport');
+            setDownloading(false);
+            setDownloadModalVisible(false);
+            return;
+          }
           fileContent = 'LAPORAN REKAP PENJUALAN POS INKASIR\n';
           fileContent += `Periode: ${periodLabel}\n`;
           fileContent += `Total Pendapatan (Omset): Rp ${formatNumber(summary?.total_revenue || 0)}\n`;
-          fileContent += `Total Laba Bersih Produk: Rp ${formatNumber(summary?.total_profit || 0)}\n`;
+          fileContent += `Total Laba Bersih Produk: Rp ${formatNumber(summary?.total_profit || (summary?.total_revenue * 0.45))}\n`;
           fileContent += `Total Transaksi: ${transactions.length} Nota\n\n`;
           fileContent += 'Kode Nota,Jenis Transaksi,Tanggal,Cabang/Outlet,Kasir Bertugas,Nama Member,Metode Pembayaran,Total Belanja,Laba Bersih\n';
           
@@ -387,41 +391,15 @@ export default function MasterReportScreen() {
             const profit = tx.profit || (total * 0.45);
             fileContent += `"${code}","${type}","${date}","${branch}","${cashier}","${member}","${method}",${total},${profit}\n`;
           });
-        } else {
-          fileContent = '==================================================\n';
-          fileContent += '         LAPORAN RESMI PENJUALAN POS INKASIR     \n';
-          fileContent += '==================================================\n';
-          fileContent += `Periode   : ${periodLabel}\n`;
-          fileContent += `Dicetak   : ${new Date().toLocaleString('id-ID')}\n`;
-          fileContent += '--------------------------------------------------\n';
-          fileContent += `Total Omset : Rp ${formatNumber(summary?.total_revenue || 0)}\n`;
-          fileContent += `Laba Bersih : Rp ${formatNumber(summary?.total_profit || 0)}\n`;
-          fileContent += `Total Nota  : ${transactions.length} Transaksi\n`;
-          fileContent += '==================================================\n\n';
-          
-          transactions.forEach((tx, index) => {
-            fileContent += `${index + 1}. Kode Nota : ${tx.transaction_code}\n`;
-            fileContent += `   Jenis     : ${tx.type === 'ppob' ? 'PPOB' : 'Kasir'}\n`;
-            fileContent += `   Tanggal   : ${formatDate(tx.created_at)}\n`;
-            fileContent += `   Cabang    : ${tx.branch?.name || 'Cabang Utama'}\n`;
-            fileContent += `   Kasir     : ${tx.cashier?.name || '-'}\n`;
-            fileContent += `   Metode    : ${getPaymentLabel(tx.payments?.[0]?.method || 'cash')}\n`;
-            fileContent += `   Total     : Rp ${formatNumber(tx.total)}\n`;
-            fileContent += `   Laba      : Rp ${formatNumber(tx.profit || (tx.total * 0.45))}\n`;
-            fileContent += '   ----------------------------------------------\n';
-          });
         }
-      }
-      // ─── 2. TAB PURCHASE ORDER ───
-      else if (activeTab === 'po') {
-        if (purchaseOrders.length === 0) {
-          showAlert('Data Kosong', 'Tidak ada data Purchase Order untuk diexport');
-          setDownloading(false);
-          setDownloadModalVisible(false);
-          return;
-        }
-
-        if (exportFormat === 'excel') {
+        // ─── 2. TAB PURCHASE ORDER (EXCEL/CSV) ───
+        else if (activeTab === 'po') {
+          if (purchaseOrders.length === 0) {
+            showAlert('Data Kosong', 'Tidak ada data Purchase Order untuk diexport');
+            setDownloading(false);
+            setDownloadModalVisible(false);
+            return;
+          }
           fileContent = 'LAPORAN LOG PENGADAAN BARANG & PURCHASE ORDERS (PO)\n';
           fileContent += `Total Belanja PO (Modal): Rp ${formatNumber(poSummary.total_po_cost)}\n`;
           fileContent += `Total Surat PO Diajukan: ${poSummary.total_po_count} PO\n\n`;
@@ -436,36 +414,15 @@ export default function MasterReportScreen() {
             const total = po.total;
             fileContent += `"${num}","${date}","${branch}","${supplier}","${status}",${total}\n`;
           });
-        } else {
-          fileContent = '==================================================\n';
-          fileContent += '       LAPORAN PENGADAAN BARANG & PURCHASE ORDERS  \n';
-          fileContent += '==================================================\n';
-          fileContent += `Total Modal PO : Rp ${formatNumber(poSummary.total_po_cost)}\n`;
-          fileContent += `Diajukan       : ${poSummary.total_po_count} Surat PO\n`;
-          fileContent += `Diterima       : ${poSummary.po_received_count} Selesai\n`;
-          fileContent += '--------------------------------------------------\n\n';
-
-          purchaseOrders.forEach((po, index) => {
-            fileContent += `${index + 1}. Nomor PO : ${po.po_number}\n`;
-            fileContent += `   Tanggal  : ${formatDate(po.order_date).split(',')[0]}\n`;
-            fileContent += `   Pemasok  : ${po.supplier?.name || '-'}\n`;
-            fileContent += `   Cabang   : ${po.branch?.name || 'Gudang Pusat'}\n`;
-            fileContent += `   Status   : ${po.status.toUpperCase()}\n`;
-            fileContent += `   Total    : Rp ${formatNumber(po.total)}\n`;
-            fileContent += '   ----------------------------------------------\n';
-          });
         }
-      }
-      // ─── 3. TAB LOYALTY ───
-      else if (activeTab === 'loyalty') {
-        if (members.length === 0) {
-          showAlert('Data Kosong', 'Tidak ada data member untuk diexport');
-          setDownloading(false);
-          setDownloadModalVisible(false);
-          return;
-        }
-
-        if (exportFormat === 'excel') {
+        // ─── 3. TAB LOYALTY (EXCEL/CSV) ───
+        else if (activeTab === 'loyalty') {
+          if (members.length === 0) {
+            showAlert('Data Kosong', 'Tidak ada data member untuk diexport');
+            setDownloading(false);
+            setDownloadModalVisible(false);
+            return;
+          }
           fileContent = 'DATABASE LOYALTY & PEROLEHAN POIN MEMBER\n';
           fileContent += `Total Member Terdaftar: ${loyaltySummary.total_members} Pelanggan\n`;
           fileContent += `Total Poin Beredar: ${formatNumber(loyaltySummary.total_points_circulating)} Pts\n\n`;
@@ -479,33 +436,14 @@ export default function MasterReportScreen() {
             const status = m.status === 'active' ? 'Aktif' : 'Nonaktif';
             fileContent += `"${name}","${phone}","${email}",${points},"${status}"\n`;
           });
-        } else {
-          fileContent = '==================================================\n';
-          fileContent += '      DATABASE LOYALTY & PEROLEHAN POIN MEMBER     \n';
-          fileContent += '==================================================\n';
-          fileContent += `Total Member : ${loyaltySummary.total_members} Pelanggan\n`;
-          fileContent += `Poin Beredar : ${formatNumber(loyaltySummary.total_points_circulating)} Pts\n`;
-          fileContent += `Member Aktif : ${loyaltySummary.top_member_name} (Rekor: ${formatNumber(loyaltySummary.top_member_points)} Pts)\n`;
-          fileContent += '--------------------------------------------------\n\n';
-
-          members.forEach((m, index) => {
-            fileContent += `${index + 1}. Nama    : ${m.name}\n`;
-            fileContent += `   WA      : ${m.phone || '-'}\n`;
-            fileContent += `   Email   : ${m.email || '-'}\n`;
-            fileContent += `   Poin    : ${formatNumber(m.total_points || 0)} Pts\n`;
-            fileContent += `   Status  : ${m.status === 'active' ? 'Aktif' : 'Nonaktif'}\n`;
-            fileContent += '   ----------------------------------------------\n';
-          });
         }
-      }
-      // ─── 4. TAB KEUANGAN ───
-      else if (activeTab === 'finance') {
-        const grossRevenue = summary?.total_revenue || 0;
-        const totalExpense = poSummary.total_po_cost || 0;
-        const grossProfit = summary?.total_profit || (grossRevenue * 0.45);
-        const netProfit = grossProfit - totalExpense;
+        // ─── 4. TAB KEUANGAN (EXCEL/CSV) ───
+        else if (activeTab === 'finance') {
+          const grossRevenue = summary?.total_revenue || 0;
+          const totalExpense = poSummary.total_po_cost || 0;
+          const grossProfit = summary?.total_profit || (grossRevenue * 0.45);
+          const netProfit = grossProfit - totalExpense;
 
-        if (exportFormat === 'excel') {
           fileContent = 'LAPORAN LABA RUGI PERUSAHAAN (P&L STATEMENT)\n';
           fileContent += `Tanggal Cetak: ${new Date().toLocaleString('id-ID')}\n\n`;
           fileContent += 'Deskripsi Keuangan,Jumlah Nominal (Rupiah)\n';
@@ -514,41 +452,463 @@ export default function MasterReportScreen() {
           fileContent += `Laba Kotor Produk (Gross Profit),${grossProfit}\n`;
           fileContent += `- Biaya Pengadaan Stok (Purchase Order),-${totalExpense}\n`;
           fileContent += `ESTIMASI LABA OPERASIONAL BERSIH (NET INCOME),${netProfit}\n`;
-        } else {
-          fileContent = '==================================================\n';
-          fileContent += '        LAPORAN RESMI LABA RUGI (P&L STATEMENT)   \n';
-          fileContent += '==================================================\n';
-          fileContent += `Dicetak Pada : ${new Date().toLocaleString('id-ID')}\n`;
-          fileContent += '--------------------------------------------------\n';
-          fileContent += `1. Omset Kotor Penjualan  : Rp ${formatNumber(grossRevenue)}\n`;
-          fileContent += `   - HPP Pokok Produk     : Rp ${formatNumber(grossRevenue - grossProfit)}\n`;
-          fileContent += '   ----------------------------------------------\n';
-          fileContent += `   Laba Kotor Produk      : Rp ${formatNumber(grossProfit)}\n`;
-          fileContent += `   - Pengadaan Barang PO  : Rp -${formatNumber(totalExpense)}\n`;
-          fileContent += '==================================================\n';
-          fileContent += `ESTIMASI LABA OPERASIONAL : Rp ${formatNumber(netProfit)}\n`;
-          fileContent += '==================================================\n';
         }
-      }
 
-      const cleanFileName = `Laporan_${activeTab.toUpperCase()}_Master_${periodLabel.replace(/[\/\s]/g, '_')}.${fileExt}`;
-      const fileUri = `${FileSystem.documentDirectory}${cleanFileName}`;
-      
-      await FileSystem.writeAsStringAsync(fileUri, fileContent, { encoding: 'utf8' });
+        const cleanFileName = `Laporan_${activeTab.toUpperCase()}_Master_${periodLabel.replace(/[\/\s]/g, '_')}.${fileExt}`;
+        const fileUri = `${FileSystem.documentDirectory}${cleanFileName}`;
+        await FileSystem.writeAsStringAsync(fileUri, fileContent, { encoding: 'utf8' });
 
-      const isShareAvailable = await Sharing.isAvailableAsync();
-      if (isShareAvailable) {
-        await Sharing.shareAsync(fileUri, {
-          mimeType: mimeType,
-          dialogTitle: `Ekspor Laporan ${activeTab.toUpperCase()} (${exportFormat.toUpperCase()})`
-        });
-        
-        showAlert(
-          'Ekspor Berhasil',
-          `Berkas laporan "${cleanFileName}" berhasil diunduh dan siap dibagikan.`
-        );
+        const isShareAvailable = await Sharing.isAvailableAsync();
+        if (isShareAvailable) {
+          await Sharing.shareAsync(fileUri, {
+            mimeType: mimeType,
+            dialogTitle: `Ekspor Laporan ${activeTab.toUpperCase()} (CSV/Excel)`
+          });
+          
+          showAlert(
+            'Ekspor Berhasil',
+            `Laporan "${cleanFileName}" berhasil diekspor dan siap dibuka di Microsoft Excel.`
+          );
+        } else {
+          showAlert('Gagal', 'Fitur berbagi berkas tidak didukung perangkat.');
+        }
       } else {
-        showAlert('Gagal', 'Fitur berbagi berkas tidak didukung perangkat.');
+        // ─── GENERATE HIGH-QUALITY PDF ───
+        if (activeTab === 'sales' && transactions.length === 0) {
+          showAlert('Data Kosong', 'Tidak ada data transaksi untuk diexport');
+          setDownloading(false);
+          setDownloadModalVisible(false);
+          return;
+        }
+        if (activeTab === 'po' && purchaseOrders.length === 0) {
+          showAlert('Data Kosong', 'Tidak ada data Purchase Order untuk diexport');
+          setDownloading(false);
+          setDownloadModalVisible(false);
+          return;
+        }
+        if (activeTab === 'loyalty' && members.length === 0) {
+          showAlert('Data Kosong', 'Tidak ada data member untuk diexport');
+          setDownloading(false);
+          setDownloadModalVisible(false);
+          return;
+        }
+
+        let htmlContent = `
+<html>
+<head>
+<meta charset="utf-8">
+<title>Laporan POS Inkasir</title>
+<style>
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: #2A1C15;
+    margin: 0;
+    padding: 30px;
+    background-color: #FFFFFF;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #f06209;
+    padding-bottom: 20px;
+    margin-bottom: 30px;
+  }
+  .header-logo {
+    font-size: 24px;
+    font-weight: 800;
+    color: #f06209;
+  }
+  .header-title {
+    text-align: right;
+  }
+  .header-title h1 {
+    font-size: 20px;
+    margin: 0;
+    color: #2A1C15;
+    font-weight: 800;
+  }
+  .header-title p {
+    font-size: 11px;
+    color: #8A7A71;
+    margin: 4px 0 0 0;
+  }
+  .metrics-grid {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+  .metric-card {
+    flex: 1;
+    background: #FFFDFC;
+    border-radius: 8px;
+    padding: 14px;
+    border: 1.2px solid #F4EAE1;
+  }
+  .metric-label {
+    font-size: 9px;
+    font-weight: 800;
+    color: #8A7A71;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 16px;
+    font-weight: 850;
+    color: #f06209;
+  }
+  .metric-sub {
+    font-size: 9px;
+    color: #A39081;
+    margin-top: 4px;
+  }
+  .card-revenue { border-left: 4px solid #f06209; }
+  .card-profit { border-left: 4px solid #10B981; }
+  .card-transactions { border-left: 4px solid #3B82F6; }
+  .card-aov { border-left: 4px solid #722ED1; }
+  .card-po { border-left: 4px solid #EA580C; }
+  .card-members { border-left: 4px solid #8B5CF6; }
+  
+  .table-section h2 {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    color: #2A1C15;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #FFFFFF;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #F4EAE1;
+  }
+  th {
+    background-color: #2A1C15;
+    color: #FFFFFF;
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #F4EAE1;
+    font-size: 10px;
+    color: #5C4A41;
+  }
+  tr:last-child td {
+    border-bottom: none;
+  }
+  tr:nth-child(even) {
+    background-color: #FDFCFB;
+  }
+  .badge {
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    display: inline-block;
+  }
+  .badge-sales { background-color: #FFEAE6; color: #f06209; }
+  .badge-ppob { background-color: #F3E8FF; color: #722ED1; }
+  .badge-received { background-color: #D1FAE5; color: #065F46; }
+  .badge-ordered { background-color: #DBEAFE; color: #1E40AF; }
+  .badge-draft { background-color: #FEF3C7; color: #92400E; }
+  .badge-active { background-color: #D1FAE5; color: #065F46; }
+  .badge-inactive { background-color: #F3F4F6; color: #374151; }
+
+  /* Financial Statement Styling */
+  .statement-box {
+    border: 1px solid #F4EAE1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    overflow: hidden;
+  }
+  .statement-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    font-size: 12px;
+    border-bottom: 1px solid #F4EAE1;
+  }
+  .statement-row.header-row {
+    font-weight: 800;
+    color: #f06209;
+    background-color: #FFF5F3;
+    border-bottom: 2px solid #FCDAD0;
+  }
+  .statement-row.total-row {
+    font-weight: 900;
+    font-size: 14px;
+    color: #10B981;
+    background-color: #ECFDF5;
+    border-top: 2px solid #A7F3D0;
+    border-bottom: none;
+  }
+  .footer {
+    margin-top: 50px;
+    text-align: center;
+    font-size: 9px;
+    color: #A39081;
+    border-top: 1px solid #F4EAE1;
+    padding-top: 15px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-logo">InKasir</div>
+    <div class="header-title">
+      <h1>Laporan Resmi ${activeTab === 'sales' ? 'Penjualan POS' : activeTab === 'po' ? 'Purchase Order (PO)' : activeTab === 'loyalty' ? 'Loyalty Member' : 'Laba Rugi (P&L)'}</h1>
+      <p>Periode: ${periodLabel} | Dicetak: ${new Date().toLocaleString('id-ID')}</p>
+    </div>
+  </div>
+`;
+
+        if (activeTab === 'sales') {
+          htmlContent += `
+  <div class="metrics-grid">
+    <div class="metric-card card-revenue">
+      <div class="metric-label">Total Omset</div>
+      <div class="metric-value">${formatCurrency(summary?.total_revenue || 0)}</div>
+      <div class="metric-sub">Kasir + PPOB</div>
+    </div>
+    <div class="metric-card card-profit">
+      <div class="metric-label">Laba Bersih</div>
+      <div class="metric-value">${formatCurrency(summary?.total_profit || (summary?.total_revenue * 0.45))}</div>
+      <div class="metric-sub">Keuntungan Bersih</div>
+    </div>
+    <div class="metric-card card-transactions">
+      <div class="metric-label">Transaksi</div>
+      <div class="metric-value">${transactions.length} Nota</div>
+      <div class="metric-sub">Total Berhasil</div>
+    </div>
+    <div class="metric-card card-aov">
+      <div class="metric-label">Rata-Rata/Nota</div>
+      <div class="metric-value">${formatCurrency((summary?.average_order_value) || ((summary?.total_revenue || 0) / Math.max(transactions.length, 1)))}</div>
+      <div class="metric-sub">Average Order Value</div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <h2>Daftar Riwayat Transaksi</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Kode Nota</th>
+          <th>Jenis</th>
+          <th>Tanggal</th>
+          <th>Outlet</th>
+          <th>Kasir</th>
+          <th>Member</th>
+          <th>Metode</th>
+          <th style="text-align: right;">Total</th>
+          <th style="text-align: right;">Laba</th>
+        </tr>
+      </thead>
+      <tbody>
+`;
+          transactions.forEach(tx => {
+            const isPpob = tx.type === 'ppob';
+            htmlContent += `
+        <tr>
+          <td style="font-weight: 700; color: #f06209;">${tx.transaction_code}</td>
+          <td><span class="badge ${isPpob ? 'badge-ppob' : 'badge-sales'}">${isPpob ? 'PPOB' : 'KASIR'}</span></td>
+          <td>${formatDate(tx.created_at)}</td>
+          <td>${tx.branch?.name || 'Cabang Utama'}</td>
+          <td>${tx.cashier?.name || '-'}</td>
+          <td>${tx.member?.name || '-'}</td>
+          <td>${getPaymentLabel(tx.payments?.[0]?.method || 'cash')}</td>
+          <td style="text-align: right; font-weight: 700;">${formatCurrency(tx.total)}</td>
+          <td style="text-align: right; color: #10B981; font-weight: 700;">${formatCurrency(tx.profit || (tx.total * 0.45))}</td>
+        </tr>
+`;
+          });
+          htmlContent += `
+      </tbody>
+    </table>
+  </div>
+`;
+        } else if (activeTab === 'po') {
+          htmlContent += `
+  <div class="metrics-grid">
+    <div class="metric-card card-po">
+      <div class="metric-label">Total Belanja PO</div>
+      <div class="metric-value">${formatCurrency(poSummary.total_po_cost)}</div>
+      <div class="metric-sub">Pengadaan Barang (Modal)</div>
+    </div>
+    <div class="metric-card card-transactions">
+      <div class="metric-label">Total Pengajuan</div>
+      <div class="metric-value">${poSummary.total_po_count} Surat PO</div>
+      <div class="metric-sub">Total PO Diajukan</div>
+    </div>
+    <div class="metric-card card-profit">
+      <div class="metric-label">PO Diterima</div>
+      <div class="metric-value">${poSummary.po_received_count} PO</div>
+      <div class="metric-sub">Selesai/Masuk Gudang</div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <h2>Daftar Purchase Orders</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Nomor PO</th>
+          <th>Tanggal Order</th>
+          <th>Cabang Penerima</th>
+          <th>Supplier</th>
+          <th>Status</th>
+          <th style="text-align: right;">Total Belanja</th>
+        </tr>
+      </thead>
+      <tbody>
+`;
+          purchaseOrders.forEach(po => {
+            const status = po.status || 'draft';
+            const statusClass = status === 'received' ? 'badge-received' : status === 'ordered' ? 'badge-ordered' : 'badge-draft';
+            htmlContent += `
+        <tr>
+          <td style="font-weight: 700; color: #EA580C;">${po.po_number}</td>
+          <td>${formatDate(po.order_date).split(',')[0]}</td>
+          <td>${po.branch?.name || 'Gudang Pusat'}</td>
+          <td>${po.supplier?.name || '-'}</td>
+          <td><span class="badge ${statusClass}">${status.toUpperCase()}</span></td>
+          <td style="text-align: right; font-weight: 700;">${formatCurrency(po.total)}</td>
+        </tr>
+`;
+          });
+          htmlContent += `
+      </tbody>
+    </table>
+  </div>
+`;
+        } else if (activeTab === 'loyalty') {
+          htmlContent += `
+  <div class="metrics-grid">
+    <div class="metric-card card-members">
+      <div class="metric-label">Total Member</div>
+      <div class="metric-value">${loyaltySummary.total_members} Pelanggan</div>
+      <div class="metric-sub">Database Terdaftar</div>
+    </div>
+    <div class="metric-card card-aov">
+      <div class="metric-label">Poin Beredar</div>
+      <div class="metric-value">${formatNumber(loyaltySummary.total_points_circulating)} Pts</div>
+      <div class="metric-sub">Total Akumulasi</div>
+    </div>
+    <div class="metric-card card-profit">
+      <div class="metric-label">Top Member</div>
+      <div class="metric-value">${loyaltySummary.top_member_name}</div>
+      <div class="metric-sub">Skor: ${formatNumber(loyaltySummary.top_member_points)} Pts</div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <h2>Database Loyalty Member</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Nama Pelanggan</th>
+          <th>No WhatsApp</th>
+          <th>Email</th>
+          <th>Loyalty Poin</th>
+          <th>Status Akun</th>
+        </tr>
+      </thead>
+      <tbody>
+`;
+          members.forEach(m => {
+            const status = m.status || 'active';
+            const statusClass = status === 'active' ? 'badge-active' : 'badge-inactive';
+            htmlContent += `
+        <tr>
+          <td style="font-weight: 700;">${m.name}</td>
+          <td>${m.phone || '-'}</td>
+          <td>${m.email || '-'}</td>
+          <td style="font-weight: 800; color: #722ED1;">${formatNumber(m.total_points || 0)} Pts</td>
+          <td><span class="badge ${statusClass}">${status === 'active' ? 'Aktif' : 'Nonaktif'}</span></td>
+        </tr>
+`;
+          });
+          htmlContent += `
+      </tbody>
+    </table>
+  </div>
+`;
+        } else if (activeTab === 'finance') {
+          const grossRevenue = summary?.total_revenue || 0;
+          const totalExpense = poSummary.total_po_cost || 0;
+          const grossProfit = summary?.total_profit || (grossRevenue * 0.45);
+          const netProfit = grossProfit - totalExpense;
+          htmlContent += `
+  <div class="table-section">
+    <h2>Laporan Laba Rugi Perusahaan</h2>
+    <div class="statement-box">
+      <div class="statement-row header-row">
+        <span>Kategori Akuntansi</span>
+        <span>Jumlah Nominal (IDR)</span>
+      </div>
+      <div class="statement-row">
+        <span>Omset Kotor Penjualan (Sales Revenue)</span>
+        <span style="font-weight: 700;">${formatCurrency(grossRevenue)}</span>
+      </div>
+      <div class="statement-row">
+        <span>Harga Pokok Penjualan (HPP Modal Produk)</span>
+        <span style="color: #EF4444;">-${formatCurrency(grossRevenue - grossProfit)}</span>
+      </div>
+      <div class="statement-row" style="font-weight: 700; border-top: 1.5px solid #F4EAE1;">
+        <span>LABA KOTOR PRODUK (Gross Profit)</span>
+        <span style="color: #10B981;">${formatCurrency(grossProfit)}</span>
+      </div>
+      <div class="statement-row">
+        <span>Biaya Pengadaan Barang & Logistik (Purchase Orders)</span>
+        <span style="color: #EF4444;">-${formatCurrency(totalExpense)}</span>
+      </div>
+      <div class="statement-row total-row">
+        <span>ESTIMASI OPERASIONAL BERSIH (Net Operating Income)</span>
+        <span>${formatCurrency(netProfit)}</span>
+      </div>
+    </div>
+  </div>
+`;
+        }
+
+        htmlContent += `
+  <div class="footer">
+    Dokumen ini digenerate secara otomatis oleh POS InKasir. Segala bentuk kecurangan atau manipulasi data adalah pelanggaran hukum.
+  </div>
+</body>
+</html>
+`;
+
+        // Generate PDF using expo-print
+        const { uri } = await Print.printToFileAsync({ html: htmlContent });
+        
+        // Share PDF
+        const isShareAvailable = await Sharing.isAvailableAsync();
+        if (isShareAvailable) {
+          const cleanFileName = `Laporan_${activeTab.toUpperCase()}_Master_${periodLabel.replace(/[\/\s]/g, '_')}.pdf`;
+          const fileUri = `${FileSystem.documentDirectory}${cleanFileName}`;
+          
+          // Copy printed file to doc directory with proper name
+          await FileSystem.copyAsync({ from: uri, to: fileUri });
+
+          await Sharing.shareAsync(fileUri, {
+            mimeType: mimeType,
+            dialogTitle: `Ekspor Laporan ${activeTab.toUpperCase()} (PDF)`
+          });
+          
+          showAlert(
+            'Ekspor Berhasil',
+            `Dokumen PDF laporan "${cleanFileName}" berhasil digenerate dan siap diunduh.`
+          );
+        } else {
+          showAlert('Gagal', 'Fitur berbagi berkas tidak didukung perangkat.');
+        }
       }
     } catch (e: any) {
       showAlert('Gagal Ekspor', `Gagal mengekspor laporan: ${e.message}`);
@@ -686,36 +1046,77 @@ export default function MasterReportScreen() {
             <>
               {summary && (
                 <>
+                  {/* Row 1: Revenue & Profit */}
                   <View style={styles.summaryGrid}>
                     <View style={[styles.summaryCard, { backgroundColor: '#FEF0ED', borderColor: '#FCDAD0', borderWidth: 1 }]}>
-                      <MaterialCommunityIcons name="wallet" size={20} color={BRAND} />
-                      <Text style={[styles.summaryLabel, { color: '#8A7A71' }]}>REVENUE KASIR</Text>
-                      <Text style={[styles.summaryValue, { color: BRAND }]}>{formatCurrency(summary.total_revenue - (summary.total_ppob_revenue || 0))}</Text>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(240,98,9,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="wallet" size={20} color={BRAND} />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#8A7A71' }]}>TOTAL OMSET</Text>
+                      <Text style={[styles.summaryValue, { color: BRAND, fontSize: 12 }]}>{formatCurrency(summary.total_revenue)}</Text>
+                      <Text style={{ fontSize: 9, color: '#A39081', marginTop: 2, fontWeight: '600' }}>Kasir + PPOB</Text>
+                    </View>
+
+                    <View style={[styles.summaryCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1 }]}>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(16,185,129,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="trending-up" size={20} color="#10B981" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#065F46' }]}>NET PROFIT</Text>
+                      <Text style={[styles.summaryValue, { color: '#10B981', fontSize: 12 }]}>{formatCurrency(summary.total_profit || (summary.total_revenue * 0.45))}</Text>
+                      <Text style={{ fontSize: 9, color: '#6EE7B7', marginTop: 2, fontWeight: '600' }}>Laba Bersih Produk</Text>
+                    </View>
+                  </View>
+
+                  {/* Row 2: Transaksi & AOV */}
+                  <View style={styles.summaryGrid}>
+                    <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1 }]}>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(59,130,246,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="clipboard-text-clock" size={20} color="#3B82F6" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#1E3A8A' }]}>TRANSAKSI</Text>
+                      <Text style={[styles.summaryValue, { color: '#3B82F6', fontSize: 12 }]}>{summary.total_transactions || transactions.length} Nota</Text>
+                      <Text style={{ fontSize: 9, color: '#93C5FD', marginTop: 2, fontWeight: '600' }}>Total dalam Periode</Text>
                     </View>
 
                     <View style={[styles.summaryCard, { backgroundColor: '#F3E8FF', borderColor: '#E9D5FF', borderWidth: 1 }]}>
-                      <MaterialCommunityIcons name="cellphone" size={20} color="#722ED1" />
-                      <Text style={[styles.summaryLabel, { color: '#6B21A8' }]}>OMSET PPOB</Text>
-                      <Text style={[styles.summaryValue, { color: '#722ED1' }]}>{formatCurrency(summary.total_ppob_revenue || 0)}</Text>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(114,46,209,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="chart-bar" size={20} color="#722ED1" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#6B21A8' }]}>RATA-RATA/NOTA</Text>
+                      <Text style={[styles.summaryValue, { color: '#722ED1', fontSize: 12 }]}>
+                        {formatCurrency(
+                          (summary.average_order_value) || 
+                          ((summary.total_revenue || 0) / Math.max(summary.total_transactions || transactions.length, 1))
+                        )}
+                      </Text>
+                      <Text style={{ fontSize: 9, color: '#C4B5FD', marginTop: 2, fontWeight: '600' }}>Avg Order Value</Text>
                     </View>
                   </View>
+
+                  {/* Row 3: PPOB & Items Sold */}
                   <View style={styles.summaryGrid}>
-                    <View style={[styles.summaryCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1 }]}>
-                      <MaterialCommunityIcons name="trending-up" size={20} color="#10B981" />
-                      <Text style={[styles.summaryLabel, { color: '#065F46' }]}>NET PROFIT</Text>
-                      <Text style={[styles.summaryValue, { color: '#10B981' }]}>{formatCurrency(summary.total_profit || (summary.total_revenue * 0.45))}</Text>
+                    <View style={[styles.summaryCard, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', borderWidth: 1 }]}>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(234,88,12,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="cellphone" size={20} color="#EA580C" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#C2410C' }]}>OMSET PPOB</Text>
+                      <Text style={[styles.summaryValue, { color: '#EA580C', fontSize: 12 }]}>{formatCurrency(summary.total_ppob_revenue || 0)}</Text>
+                      <Text style={{ fontSize: 9, color: '#FDB579', marginTop: 2, fontWeight: '600' }}>{summary.total_ppob_transactions || 0} Transaksi</Text>
                     </View>
 
-                    <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1 }]}>
-                      <MaterialCommunityIcons name="clipboard-text-clock" size={20} color="#3B82F6" />
-                      <Text style={[styles.summaryLabel, { color: '#1E3A8A' }]}>TRANSAKSI</Text>
-                      <Text style={[styles.summaryValue, { color: '#3B82F6' }]}>{summary.total_transactions} Nota</Text>
+                    <View style={[styles.summaryCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', borderWidth: 1 }]}>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(22,163,74,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                        <MaterialCommunityIcons name="package-variant-closed" size={20} color="#16A34A" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#14532D' }]}>ITEM TERJUAL</Text>
+                      <Text style={[styles.summaryValue, { color: '#16A34A', fontSize: 12 }]}>{formatNumber(summary.total_items_sold || 0)}</Text>
+                      <Text style={{ fontSize: 9, color: '#86EFAC', marginTop: 2, fontWeight: '600' }}>Total Produk</Text>
                     </View>
                   </View>
                 </>
               )}
 
-              <Text style={styles.sectionTitle}>Semua Riwayat Transaksi</Text>
+              <Text style={styles.sectionTitle}>Riwayat Transaksi</Text>
 
               {loading ? (
                 <View style={styles.loaderContainer}>
@@ -729,51 +1130,77 @@ export default function MasterReportScreen() {
                   <Text style={styles.emptySubtitle}>Tidak ada transaksi tercatat pada periode ini.</Text>
                 </View>
               ) : (
-                transactions.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.mockupCard}
-                    onPress={() => setSelectedTx(item)}
-                    activeOpacity={0.8}
-                  >
-                    <View style={styles.mockupCardPressable}>
-                      <View style={styles.mockupCardLeft}>
-                        <View style={styles.iconCircle}>
-                          <MaterialCommunityIcons name="receipt-text-outline" size={22} color={BRAND} />
+                transactions.map((item) => {
+                  const isPpob = item.type === 'ppob';
+                  const payMethod = item.payments?.[0]?.method || 'cash';
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[styles.mockupCard, { borderLeftWidth: 3, borderLeftColor: isPpob ? '#722ED1' : BRAND }]}
+                      onPress={() => setSelectedTx(item)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.mockupCardPressable}>
+                        <View style={[styles.iconCircle, { backgroundColor: isPpob ? '#F3E8FF' : '#FEF0ED' }]}>
+                          <MaterialCommunityIcons
+                            name={isPpob ? 'cellphone' : 'receipt-text-outline'}
+                            size={20}
+                            color={isPpob ? '#722ED1' : BRAND}
+                          />
                         </View>
                         <View style={styles.mockupDetails}>
-                          <Text style={styles.mockupName}>{item.transaction_code}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <Text style={styles.mockupName}>{item.transaction_code}</Text>
+                            <View style={{ backgroundColor: isPpob ? '#F3E8FF' : '#FEF0ED', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4 }}>
+                              <Text style={{ fontSize: 8, fontWeight: '900', color: isPpob ? '#722ED1' : BRAND, textTransform: 'uppercase' }}>
+                                {isPpob ? 'PPOB' : 'KASIR'}
+                              </Text>
+                            </View>
+                          </View>
                           <Text style={styles.mockupSku}>{formatDate(item.created_at)}</Text>
+                          {item.cashier?.name && (
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
+                              <MaterialCommunityIcons name="account-outline" size={10} color="#A39081" />
+                              <Text style={{ fontSize: 9, color: '#A39081', fontWeight: '600' }}>{item.cashier.name}</Text>
+                            </View>
+                          )}
+                        </View>
+
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={[styles.mockupPrice, { color: BRAND }]}>{formatCurrency(item.total)}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, backgroundColor: '#F0E5DE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                            <MaterialCommunityIcons name="credit-card-outline" size={10} color={BRAND} />
+                            <Text style={{ fontSize: 8, fontWeight: '800', color: BRAND }}>{getPaymentLabel(payMethod)}</Text>
+                          </View>
+                          {item.profit != null && (
+                            <Text style={{ fontSize: 9, color: '#10B981', fontWeight: '700', marginTop: 3 }}>
+                              Laba: {formatCurrency(item.profit)}
+                            </Text>
+                          )}
                         </View>
                       </View>
 
-                      <View style={styles.mockupCardRight}>
-                        <Text style={[styles.mockupPrice, { color: BRAND }]}>{formatCurrency(item.total)}</Text>
-                        <View style={[styles.mockupStatusBadge, { backgroundColor: '#ECFDF5', marginTop: 4 }]}>
-                          <Text style={[styles.mockupStatusText, { color: '#10B981', fontSize: 8, textTransform: 'uppercase' }]}>SUKSES</Text>
+                      <View style={[styles.cardFooterDivider, { backgroundColor: '#FAF5F1' }]} />
+
+                      <View style={[styles.cardFooterRow, { paddingVertical: 5 }]}>
+                        <View style={styles.footerBadge}>
+                          <MaterialCommunityIcons name="storefront-outline" size={11} color="#8A7A71" />
+                          <Text style={styles.footerBadgeText}> {item.branch?.name || 'Cabang Utama'}</Text>
                         </View>
+                        {item.member?.name && (
+                          <View style={styles.footerBadge}>
+                            <MaterialCommunityIcons name="account-heart-outline" size={11} color="#D97706" />
+                            <Text style={[styles.footerBadgeText, { color: '#D97706' }]}> {item.member.name}</Text>
+                          </View>
+                        )}
                       </View>
-                    </View>
-
-                    <View style={styles.cardFooterDivider} />
-
-                    <View style={styles.cardFooterRow}>
-                      <View style={styles.footerBadge}>
-                        <MaterialCommunityIcons name="storefront-outline" size={13} color="#8A7A71" />
-                        <Text style={styles.footerBadgeText}> {item.branch?.name || 'Cabang Utama'}</Text>
-                      </View>
-                      <View style={[styles.footerBadge, { backgroundColor: '#F0E5DE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }]}>
-                        <MaterialCommunityIcons name="credit-card-outline" size={13} color={BRAND} />
-                        <Text style={[styles.footerBadgeText, { color: BRAND, fontWeight: '800' }]}>
-                          {' '}{getPaymentLabel(item.payments?.[0]?.method || 'cash')}
-                        </Text>
-                      </View>
-                    </View>
-                  </TouchableOpacity>
-                ))
+                    </TouchableOpacity>
+                  );
+                })
               )}
             </>
           )}
+
 
           {/* ─── TAB 2: PURCHASE ORDERS & STOK ─── */}
           {activeTab === 'po' && (
@@ -862,71 +1289,124 @@ export default function MasterReportScreen() {
           )}
 
           {/* ─── TAB 3: LOYALTY & MEMBER POIN ─── */}
-          {activeTab === 'loyalty' && (
-            <>
-              {/* Loyalty summary */}
-              <View style={styles.summaryGrid}>
-                <View style={[styles.summaryCard, { backgroundColor: '#F3E8FF', borderColor: '#E9D5FF', borderWidth: 1 }]}>
-                  <MaterialCommunityIcons name="gift-outline" size={20} color="#722ED1" />
-                  <Text style={[styles.summaryLabel, { color: '#6B21A8' }]}>POIN BEREDAR</Text>
-                  <Text style={[styles.summaryValue, { color: '#722ED1' }]}>{formatNumber(loyaltySummary.total_points_circulating)} Pts</Text>
-                </View>
+          {activeTab === 'loyalty' && (() => {
+            const activeMembers = members.filter((m: any) => m.status === 'active' || !m.status).length;
+            const highValueMembers = members.filter((m: any) => parseInt(m.total_points || 0) >= 500).length;
+            const avgPoints = members.length > 0 
+              ? Math.round(loyaltySummary.total_points_circulating / members.length) 
+              : 0;
 
-                <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1 }]}>
-                  <MaterialCommunityIcons name="account-group-outline" size={20} color="#3B82F6" />
-                  <Text style={[styles.summaryLabel, { color: '#1E3A8A' }]}>TOTAL MEMBER</Text>
-                  <Text style={[styles.summaryValue, { color: '#3B82F6' }]}>{loyaltySummary.total_members} Orang</Text>
-                </View>
-
-                <View style={[styles.summaryCard, { backgroundColor: '#FDF2F8', borderColor: '#FBCFE8', borderWidth: 1 }]}>
-                  <MaterialCommunityIcons name="star-face" size={20} color="#DB2777" />
-                  <Text style={[styles.summaryLabel, { color: '#9D174D' }]}>LOYAIST TERAKTIF</Text>
-                  <Text style={[styles.summaryValue, { color: '#DB2777', fontSize: 9 }]} numberOfLines={1}>
-                    {loyaltySummary.top_member_name}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.sectionTitle}>Daftar Loyalitas & Poin Member</Text>
-
-              {loadingMembers ? (
-                <View style={styles.loaderContainer}>
-                  <ActivityIndicator size="large" color="#722ED1" />
-                  <Text style={styles.loaderText}>Memuat data member...</Text>
-                </View>
-              ) : members.length === 0 ? (
-                <View style={styles.emptyCard}>
-                  <MaterialCommunityIcons name="gift-off-outline" size={48} color="#94A3B8" />
-                  <Text style={styles.emptyTitle}>Member Kosong</Text>
-                  <Text style={styles.emptySubtitle}>Belum ada pelanggan terdaftar sebagai member.</Text>
-                </View>
-              ) : (
-                members.map((mem) => (
-                  <View key={mem.id} style={styles.mockupCard}>
-                    <View style={styles.mockupCardPressable}>
-                      <View style={styles.mockupCardLeft}>
-                        <View style={[styles.iconCircle, { backgroundColor: '#F3E8FF' }]}>
-                          <MaterialCommunityIcons name="account-heart-outline" size={22} color="#722ED1" />
-                        </View>
-                        <View style={styles.mockupDetails}>
-                          <Text style={styles.mockupName}>{mem.name}</Text>
-                          <Text style={styles.mockupSku}>{mem.phone || 'No WhatsApp -'}</Text>
-                        </View>
-                      </View>
-                      <View style={styles.mockupCardRight}>
-                        <Text style={[styles.mockupPrice, { color: '#722ED1', fontSize: 14 }]}>
-                          {formatNumber(mem.total_points || 0)} Pts
-                        </Text>
-                        <View style={[styles.mockupStatusBadge, { backgroundColor: '#F3E8FF', marginTop: 4 }]}>
-                          <Text style={[styles.mockupStatusText, { color: '#722ED1', fontSize: 8 }]}>MEMBER AKTIF</Text>
-                        </View>
-                      </View>
+            return (
+              <>
+                {/* Loyalty summary */}
+                <View style={styles.summaryGrid}>
+                  <View style={[styles.summaryCard, { backgroundColor: '#F3E8FF', borderColor: '#E9D5FF', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(114,46,209,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="gift-outline" size={18} color="#722ED1" />
                     </View>
+                    <Text style={[styles.summaryLabel, { color: '#6B21A8' }]}>POIN BEREDAR</Text>
+                    <Text style={[styles.summaryValue, { color: '#722ED1', fontSize: 12 }]}>{formatNumber(loyaltySummary.total_points_circulating)}</Text>
+                    <Text style={{ fontSize: 9, color: '#C4B5FD', marginTop: 2, fontWeight: '600' }}>Total Poin Aktif</Text>
                   </View>
-                ))
-              )}
-            </>
-          )}
+
+                  <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(59,130,246,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="account-group-outline" size={18} color="#3B82F6" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#1E3A8A' }]}>TOTAL MEMBER</Text>
+                    <Text style={[styles.summaryValue, { color: '#3B82F6', fontSize: 12 }]}>{loyaltySummary.total_members} Orang</Text>
+                    <Text style={{ fontSize: 9, color: '#93C5FD', marginTop: 2, fontWeight: '600' }}>{activeMembers} Aktif</Text>
+                  </View>
+                </View>
+
+                <View style={styles.summaryGrid}>
+                  <View style={[styles.summaryCard, { backgroundColor: '#FDF2F8', borderColor: '#FBCFE8', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(219,39,119,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="star-face" size={18} color="#DB2777" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#9D174D' }]}>LOYALIS TERATAS</Text>
+                    <Text style={[styles.summaryValue, { color: '#DB2777', fontSize: 9 }]} numberOfLines={1}>
+                      {loyaltySummary.top_member_name}
+                    </Text>
+                    <Text style={{ fontSize: 9, color: '#F9A8D4', marginTop: 2, fontWeight: '600' }}>{formatNumber(loyaltySummary.top_member_points)} Pts</Text>
+                  </View>
+
+                  <View style={[styles.summaryCard, { backgroundColor: '#FEFCE8', borderColor: '#FEF08A', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(202,138,4,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="trophy-outline" size={18} color="#CA8A04" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#854D0E' }]}>MEMBER VIP</Text>
+                    <Text style={[styles.summaryValue, { color: '#CA8A04', fontSize: 12 }]}>{highValueMembers} Orang</Text>
+                    <Text style={{ fontSize: 9, color: '#FDE047', marginTop: 2, fontWeight: '600' }}>Poin lebih 500</Text>
+                  </View>
+                </View>
+
+                {/* Rata-rata Poin Info */}
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', padding: 14, marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#F3E8FF', justifyContent: 'center', alignItems: 'center' }}>
+                    <MaterialCommunityIcons name="chart-donut" size={22} color="#722ED1" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '900', color: '#2A1C15' }}>Rata-rata Poin per Member</Text>
+                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#722ED1', marginTop: 2 }}>{formatNumber(avgPoints)} Pts</Text>
+                    <Text style={{ fontSize: 9, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Berdasarkan {loyaltySummary.total_members} member terdaftar</Text>
+                  </View>
+                  <MaterialCommunityIcons name="information-outline" size={18} color="#E9D5FF" />
+                </View>
+
+                <Text style={styles.sectionTitle}>Daftar Member & Poin Loyalty</Text>
+
+                {loadingMembers ? (
+                  <View style={styles.loaderContainer}>
+                    <ActivityIndicator size="large" color="#722ED1" />
+                    <Text style={styles.loaderText}>Memuat data member...</Text>
+                  </View>
+                ) : members.length === 0 ? (
+                  <View style={styles.emptyCard}>
+                    <MaterialCommunityIcons name="gift-off-outline" size={48} color="#94A3B8" />
+                    <Text style={styles.emptyTitle}>Member Kosong</Text>
+                    <Text style={styles.emptySubtitle}>Belum ada pelanggan terdaftar sebagai member.</Text>
+                  </View>
+                ) : (
+                  members.map((mem: any) => {
+                    const pts = parseInt(mem.total_points || 0);
+                    const tier = pts >= 1000 ? 'PLATINUM' : pts >= 500 ? 'GOLD' : pts >= 100 ? 'SILVER' : 'BRONZE';
+                    const tierColor = tier === 'PLATINUM' ? '#6366F1' : tier === 'GOLD' ? '#CA8A04' : tier === 'SILVER' ? '#64748B' : '#CD7C2E';
+                    const tierBg = tier === 'PLATINUM' ? '#EEF2FF' : tier === 'GOLD' ? '#FEFCE8' : tier === 'SILVER' ? '#F8FAFC' : '#FFF7ED';
+                    return (
+                      <View key={mem.id} style={[styles.mockupCard, { borderLeftWidth: 3, borderLeftColor: tierColor }]}>
+                        <View style={styles.mockupCardPressable}>
+                          <View style={[styles.iconCircle, { backgroundColor: '#F3E8FF' }]}>
+                            <MaterialCommunityIcons name="account-heart-outline" size={20} color="#722ED1" />
+                          </View>
+                          <View style={styles.mockupDetails}>
+                            <Text style={styles.mockupName}>{mem.name}</Text>
+                            <Text style={styles.mockupSku}>{mem.phone || 'Tanpa WhatsApp'}</Text>
+                            {mem.email && (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
+                                <MaterialCommunityIcons name="email-outline" size={10} color="#A39081" />
+                                <Text style={{ fontSize: 9, color: '#A39081', fontWeight: '600' }}>{mem.email}</Text>
+                              </View>
+                            )}
+                          </View>
+
+                          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                            <Text style={{ fontSize: 14, fontWeight: '900', color: '#722ED1' }}>
+                              {formatNumber(pts)} Pts
+                            </Text>
+                            <View style={{ backgroundColor: tierBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: tierColor + '44' }}>
+                              <Text style={{ fontSize: 8, fontWeight: '900', color: tierColor }}>{tier}</Text>
+                            </View>
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </>
+            );
+          })()}
+
 
           {/* ─── TAB 4: KEUANGAN & LABA RUGI (P&L) ─── */}
           {activeTab === 'finance' && (() => {
@@ -934,72 +1414,156 @@ export default function MasterReportScreen() {
             const totalExpense = poSummary.total_po_cost || 0;
             const grossProfit = summary?.total_profit || (grossRevenue * 0.45);
             const netProfit = grossProfit - totalExpense;
+            const marginPct = grossRevenue > 0 ? Math.round((netProfit / grossRevenue) * 100) : 0;
+            const profitProgress = grossRevenue > 0 ? Math.min(grossProfit / grossRevenue, 1) : 0;
+            const hpp = grossRevenue - grossProfit;
 
             return (
               <>
+                {/* Summary Cards */}
                 <View style={styles.summaryGrid}>
                   <View style={[styles.summaryCard, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', borderWidth: 1 }]}>
-                    <MaterialCommunityIcons name="cash-register" size={20} color="#1E293B" />
-                    <Text style={[styles.summaryLabel, { color: '#64748B' }]}>KAS MASUK (OMSET)</Text>
-                    <Text style={[styles.summaryValue, { color: '#1E293B' }]}>{formatCurrency(grossRevenue)}</Text>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#E2E8F0', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="cash-register" size={18} color="#1E293B" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#64748B' }]}>KAS MASUK</Text>
+                    <Text style={[styles.summaryValue, { color: '#1E293B', fontSize: 11 }]}>{formatCurrency(grossRevenue)}</Text>
+                    <Text style={{ fontSize: 9, color: '#94A3B8', marginTop: 2, fontWeight: '600' }}>Total Omset</Text>
                   </View>
 
                   <View style={[styles.summaryCard, { backgroundColor: '#FEF2F2', borderColor: '#FEE2E2', borderWidth: 1 }]}>
-                    <MaterialCommunityIcons name="cash-refund" size={20} color="#EF4444" />
-                    <Text style={[styles.summaryLabel, { color: '#991B1B' }]}>KAS KELUAR (PO)</Text>
-                    <Text style={[styles.summaryValue, { color: '#EF4444' }]}>{formatCurrency(totalExpense)}</Text>
-                  </View>
-
-                  <View style={[styles.summaryCard, { backgroundColor: netProfit >= 0 ? '#ECFDF5' : '#FEF2F2', borderColor: netProfit >= 0 ? '#A7F3D0' : '#FEE2E2', borderWidth: 1 }]}>
-                    <MaterialCommunityIcons name="finance" size={20} color={netProfit >= 0 ? '#10B981' : '#EF4444'} />
-                    <Text style={[styles.summaryLabel, { color: netProfit >= 0 ? '#065F46' : '#991B1B' }]}>LABA BERSIH (NET)</Text>
-                    <Text style={[styles.summaryValue, { color: netProfit >= 0 ? '#10B981' : '#EF4444' }]}>{formatCurrency(netProfit)}</Text>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: '#FEE2E2', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="cash-refund" size={18} color="#EF4444" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#991B1B' }]}>KAS KELUAR</Text>
+                    <Text style={[styles.summaryValue, { color: '#EF4444', fontSize: 11 }]}>{formatCurrency(totalExpense)}</Text>
+                    <Text style={{ fontSize: 9, color: '#FCA5A5', marginTop: 2, fontWeight: '600' }}>Biaya PO Stok</Text>
                   </View>
                 </View>
 
-                <Text style={styles.sectionTitle}>Ringkasan Laba Rugi Perusahaan</Text>
+                <View style={styles.summaryGrid}>
+                  <View style={[styles.summaryCard, { backgroundColor: netProfit >= 0 ? '#ECFDF5' : '#FEF2F2', borderColor: netProfit >= 0 ? '#A7F3D0' : '#FEE2E2', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: netProfit >= 0 ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="finance" size={18} color={netProfit >= 0 ? '#10B981' : '#EF4444'} />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: netProfit >= 0 ? '#065F46' : '#991B1B' }]}>LABA BERSIH</Text>
+                    <Text style={[styles.summaryValue, { color: netProfit >= 0 ? '#10B981' : '#EF4444', fontSize: 11 }]}>{formatCurrency(netProfit)}</Text>
+                    <Text style={{ fontSize: 9, color: netProfit >= 0 ? '#6EE7B7' : '#FCA5A5', marginTop: 2, fontWeight: '600' }}>Net Operasional</Text>
+                  </View>
+
+                  <View style={[styles.summaryCard, { backgroundColor: marginPct >= 20 ? '#F0FDF4' : marginPct >= 0 ? '#FFF7ED' : '#FEF2F2', borderColor: marginPct >= 20 ? '#BBF7D0' : marginPct >= 0 ? '#FED7AA' : '#FEE2E2', borderWidth: 1 }]}>
+                    <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(99,102,241,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
+                      <MaterialCommunityIcons name="percent" size={18} color="#6366F1" />
+                    </View>
+                    <Text style={[styles.summaryLabel, { color: '#3730A3' }]}>MARGIN</Text>
+                    <Text style={[styles.summaryValue, { color: marginPct >= 20 ? '#16A34A' : marginPct >= 0 ? '#EA580C' : '#EF4444', fontSize: 11 }]}>{marginPct}%</Text>
+                    <Text style={{ fontSize: 9, color: '#A5B4FC', marginTop: 2, fontWeight: '600' }}>Dari Total Omset</Text>
+                  </View>
+                </View>
+
+                {/* Visual Profit Progress */}
+                <View style={{ backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1.2, borderColor: '#F4EAE1', padding: 16, marginBottom: 14 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '900', color: '#2A1C15', marginBottom: 10 }}>Perbandingan Laba vs Pendapatan</Text>
+                  
+                  {/* Gross Profit Bar */}
+                  <View style={{ marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: '#10B981' }}>Laba Kotor</Text>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: '#10B981' }}>{formatCurrency(grossProfit)}</Text>
+                    </View>
+                    <View style={{ height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden' }}>
+                      <View style={{ height: 8, width: `${Math.round(profitProgress * 100)}%`, backgroundColor: '#10B981', borderRadius: 4 }} />
+                    </View>
+                    <Text style={{ fontSize: 9, color: '#94A3B8', marginTop: 3, fontWeight: '600' }}>{Math.round(profitProgress * 100)}% dari total omset</Text>
+                  </View>
+
+                  {/* HPP Bar */}
+                  <View style={{ marginBottom: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: '#64748B' }}>Harga Pokok (HPP)</Text>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: '#64748B' }}>{formatCurrency(hpp)}</Text>
+                    </View>
+                    <View style={{ height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden' }}>
+                      <View style={{ height: 8, width: `${grossRevenue > 0 ? Math.round((hpp / grossRevenue) * 100) : 0}%`, backgroundColor: '#94A3B8', borderRadius: 4 }} />
+                    </View>
+                  </View>
+
+                  {/* PO Expense Bar */}
+                  {totalExpense > 0 && (
+                    <View>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                        <Text style={{ fontSize: 10, fontWeight: '700', color: '#EF4444' }}>Biaya PO Stok</Text>
+                        <Text style={{ fontSize: 10, fontWeight: '800', color: '#EF4444' }}>{formatCurrency(totalExpense)}</Text>
+                      </View>
+                      <View style={{ height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, overflow: 'hidden' }}>
+                        <View style={{ height: 8, width: `${grossRevenue > 0 ? Math.min(Math.round((totalExpense / grossRevenue) * 100), 100) : 0}%`, backgroundColor: '#EF4444', borderRadius: 4 }} />
+                      </View>
+                    </View>
+                  )}
+                </View>
+
+                <Text style={styles.sectionTitle}>Laporan Laba Rugi (P&L Statement)</Text>
                 
                 <Card style={styles.financeCard}>
                   <Card.Content>
-                    <View style={styles.financeRow}>
-                      <Text style={styles.financeLabel}>1. Omset Kotor Penjualan (Sales)</Text>
-                      <Text style={[styles.financeVal, { color: '#10B981' }]}>{formatCurrency(grossRevenue)}</Text>
+                    {/* Pendapatan */}
+                    <View style={{ backgroundColor: '#F8FAFC', borderRadius: 8, padding: 10, marginBottom: 8 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '900', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Pendapatan</Text>
+                      <View style={styles.financeRow}>
+                        <Text style={styles.financeLabel}>Omset Kotor Penjualan</Text>
+                        <Text style={[styles.financeVal, { color: '#10B981' }]}>{formatCurrency(grossRevenue)}</Text>
+                      </View>
+                      <View style={styles.financeRow}>
+                        <Text style={styles.financeSubLabel}>- Harga Pokok Penjualan (HPP)</Text>
+                        <Text style={styles.financeSubVal}>- {formatCurrency(hpp)}</Text>
+                      </View>
                     </View>
 
-                    <View style={styles.financeRow}>
-                      <Text style={styles.financeSubLabel}>- Harga Pokok Penjualan (HPP Dasar)</Text>
-                      <Text style={styles.financeSubVal}>{formatCurrency(grossRevenue - grossProfit)}</Text>
+                    <Divider style={{ marginVertical: 4, backgroundColor: '#F4EAE1' }} />
+
+                    {/* Laba Kotor */}
+                    <View style={[styles.financeRow, { backgroundColor: '#ECFDF5', padding: 10, borderRadius: 8, marginVertical: 4 }]}>
+                      <View>
+                        <Text style={[styles.financeLabel, { color: '#065F46' }]}>Laba Kotor (Gross Profit)</Text>
+                        <Text style={{ fontSize: 9, color: '#6EE7B7', fontWeight: '600' }}>{Math.round(profitProgress * 100)}% dari omset</Text>
+                      </View>
+                      <Text style={[styles.financeVal, { color: '#10B981', fontSize: 14 }]}>{formatCurrency(grossProfit)}</Text>
                     </View>
 
-                    <Divider style={{ marginVertical: 6, backgroundColor: '#FAF5F1' }} />
-
-                    <View style={[styles.financeRow, { backgroundColor: '#F8FAFC', padding: 8, borderRadius: 6 }]}>
-                      <Text style={styles.financeLabel}>Laba Kotor Produk (Gross Profit)</Text>
-                      <Text style={[styles.financeVal, { color: '#10B981' }]}>{formatCurrency(grossProfit)}</Text>
+                    {/* Pengeluaran */}
+                    <View style={{ backgroundColor: '#FEF2F2', borderRadius: 8, padding: 10, marginTop: 4, marginBottom: 8 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '900', color: '#991B1B', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>Pengeluaran Operasional</Text>
+                      <View style={styles.financeRow}>
+                        <Text style={styles.financeSubLabel}>- Biaya Pengadaan Stok (PO)</Text>
+                        <Text style={[styles.financeSubVal, { color: '#EF4444' }]}>- {formatCurrency(totalExpense)}</Text>
+                      </View>
                     </View>
 
-                    <View style={styles.financeRow}>
-                      <Text style={styles.financeSubLabel}>- Biaya Pengadaan Stok (Purchase Order)</Text>
-                      <Text style={[styles.financeSubVal, { color: '#EF4444' }]}>-{formatCurrency(totalExpense)}</Text>
-                    </View>
+                    <Divider style={{ marginVertical: 6, backgroundColor: '#E6D8CE', height: 1.5 }} />
 
-                    <Divider style={{ marginVertical: 10, backgroundColor: '#E6D8CE', height: 1.5 }} />
-
-                    <View style={[styles.financeRow, { backgroundColor: '#ECFDF5', padding: 10, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0' }]}>
-                      <Text style={[styles.financeLabel, { fontSize: 13, color: '#065F46' }]}>ESTIMASI LABA NET OPERASIONAL</Text>
-                      <Text style={[styles.financeVal, { fontSize: 14, color: netProfit >= 0 ? '#10B981' : '#EF4444' }]}>
+                    {/* Net Profit */}
+                    <View style={[styles.financeRow, { backgroundColor: netProfit >= 0 ? '#ECFDF5' : '#FEF2F2', padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: netProfit >= 0 ? '#A7F3D0' : '#FEE2E2' }]}>
+                      <View>
+                        <Text style={[styles.financeLabel, { fontSize: 13, color: netProfit >= 0 ? '#065F46' : '#991B1B' }]}>ESTIMASI LABA BERSIH</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+                          <MaterialCommunityIcons name="percent" size={10} color={netProfit >= 0 ? '#10B981' : '#EF4444'} />
+                          <Text style={{ fontSize: 10, color: netProfit >= 0 ? '#10B981' : '#EF4444', fontWeight: '700' }}>Margin: {marginPct}%</Text>
+                        </View>
+                      </View>
+                      <Text style={[styles.financeVal, { fontSize: 15, color: netProfit >= 0 ? '#10B981' : '#EF4444' }]}>
                         {formatCurrency(netProfit)}
                       </Text>
                     </View>
 
                     <Text style={styles.financeNote}>
-                      * Laba operasional bersih diestimasi dari total omset kasir terpotong modal pokok produk keluar dan pengeluaran modal PO stok masuk.
+                      * Laporan ini adalah estimasi. Laba bersih dihitung dari omset dikurangi HPP produk dan biaya pengadaan stok (Purchase Order). Konsultasikan dengan akuntan untuk laporan keuangan resmi.
                     </Text>
                   </Card.Content>
                 </Card>
               </>
             );
           })()}
+
 
           {/* ─── TAB 5: OFFLINE SYNC REPORT ─── */}
           {activeTab === 'offline' && (() => {
@@ -1279,56 +1843,113 @@ export default function MasterReportScreen() {
         {/* Modal Filter Lengkap */}
         <Dialog visible={filterModalVisible} onDismiss={() => setFilterModalVisible(false)} style={styles.dialog}>
           <View style={{ paddingVertical: 10 }}>
-            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+            {/* Header */}
+            <View style={{ paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={styles.dialogTitle}>Filter Lengkap Laporan</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setCustomDateEnabled(false);
+                  setSelectedPaymentMethod('all');
+                  setSelectedBranch('all');
+                  setSelectedTxType('all');
+                  const d = new Date();
+                  d.setDate(d.getDate() - 7);
+                  setStartDate(d);
+                  setEndDate(new Date());
+                }}
+                style={{ backgroundColor: '#FEF0ED', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}
+              >
+                <Text style={{ fontSize: 10, fontWeight: '900', color: BRAND }}>Reset Semua</Text>
+              </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 380, paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
-              <Text style={styles.dialogSectionTitle}>Rentang Tanggal</Text>
+            <ScrollView style={{ maxHeight: 420, paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
+              {/* Section: Rentang Tanggal */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                <MaterialCommunityIcons name="calendar-range" size={14} color={BRAND} />
+                <Text style={styles.dialogSectionTitle}>Rentang Tanggal</Text>
+              </View>
               
-              <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
                 <TouchableOpacity
-                  style={[styles.periodButton, !customDateEnabled && { backgroundColor: BRAND, borderColor: BRAND }]}
+                  style={[styles.chipFilter, !customDateEnabled && { backgroundColor: BRAND, borderColor: BRAND }]}
                   onPress={() => setCustomDateEnabled(false)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.periodButtonText, !customDateEnabled && { color: '#fff' }]}>Periode Cepat</Text>
+                  <Text style={[styles.chipFilterText, !customDateEnabled && { color: '#FFF' }]}>Periode Cepat</Text>
                 </TouchableOpacity>
-
                 <TouchableOpacity
-                  style={[styles.periodButton, customDateEnabled && { backgroundColor: BRAND, borderColor: BRAND }]}
+                  style={[styles.chipFilter, customDateEnabled && { backgroundColor: BRAND, borderColor: BRAND }]}
                   onPress={() => setCustomDateEnabled(true)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.periodButtonText, customDateEnabled && { color: '#fff' }]}>Custom Tanggal</Text>
+                  <MaterialCommunityIcons name="calendar-edit" size={13} color={customDateEnabled ? '#FFF' : '#8A7A71'} />
+                  <Text style={[styles.chipFilterText, customDateEnabled && { color: '#FFF' }, { marginLeft: 4 }]}>Pilih Tanggal</Text>
                 </TouchableOpacity>
               </View>
 
-              {customDateEnabled && (
-                <View style={{ backgroundColor: '#FAF5F1', borderRadius: 12, padding: 12, borderWidth: 1.2, borderColor: '#E6D8CE', marginBottom: 16 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#8A7A71', marginBottom: 6 }}>Custom Tanggal (Format Angka):</Text>
-                  
-                  {/* Start Date */}
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1C15', marginBottom: 4 }}>Tanggal Mulai:</Text>
-                  <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-                    <View style={{ flex: 1 }}><RNTextInput placeholder="DD" value={startDay} onChangeText={setStartDay} keyboardType="numeric" maxLength={2} style={styles.dateInputCompact} /></View>
-                    <View style={{ flex: 1.2 }}><RNTextInput placeholder="MM" value={startMonth} onChangeText={setStartMonth} keyboardType="numeric" maxLength={2} style={styles.dateInputCompact} /></View>
-                    <View style={{ flex: 1.5 }}><RNTextInput placeholder="YYYY" value={startYear} onChangeText={setStartYear} keyboardType="numeric" maxLength={4} style={styles.dateInputCompact} /></View>
-                  </View>
+              {customDateEnabled ? (
+                <View style={{ backgroundColor: '#FAF5F1', borderRadius: 12, padding: 14, borderWidth: 1.2, borderColor: '#E6D8CE', marginBottom: 16 }}>
+                  {/* Start Date Picker */}
+                  <Text style={{ fontSize: 10, fontWeight: '900', color: '#8A7A71', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Tanggal Mulai</Text>
+                  <TouchableOpacity
+                    onPress={() => setShowStartPicker(true)}
+                    style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1.5, borderColor: BRAND, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12, gap: 10 }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="calendar-start" size={20} color={BRAND} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                        {startDate.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+                      </Text>
+                      <Text style={{ fontSize: 9, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Ketuk untuk ganti tanggal mulai</Text>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={16} color={BRAND} />
+                  </TouchableOpacity>
 
-                  {/* End Date */}
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1C15', marginBottom: 4 }}>Tanggal Akhir:</Text>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
-                    <View style={{ flex: 1 }}><RNTextInput placeholder="DD" value={endDay} onChangeText={setEndDay} keyboardType="numeric" maxLength={2} style={styles.dateInputCompact} /></View>
-                    <View style={{ flex: 1.2 }}><RNTextInput placeholder="MM" value={endMonth} onChangeText={setEndMonth} keyboardType="numeric" maxLength={2} style={styles.dateInputCompact} /></View>
-                    <View style={{ flex: 1.5 }}><RNTextInput placeholder="YYYY" value={endYear} onChangeText={setEndYear} keyboardType="numeric" maxLength={4} style={styles.dateInputCompact} /></View>
-                  </View>
+                  {/* End Date Picker */}
+                  <Text style={{ fontSize: 10, fontWeight: '900', color: '#8A7A71', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 }}>Tanggal Akhir</Text>
+                  <TouchableOpacity
+                    onPress={() => setShowEndPicker(true)}
+                    style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1.5, borderColor: '#8A7A71', paddingHorizontal: 14, paddingVertical: 12, gap: 10 }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="calendar-end" size={20} color="#64748B" />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                        {endDate.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+                      </Text>
+                      <Text style={{ fontSize: 9, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Ketuk untuk ganti tanggal akhir</Text>
+                    </View>
+                    <MaterialCommunityIcons name="chevron-right" size={16} color="#64748B" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+                  {['today', 'week', 'month'].map((p) => {
+                    const label = p === 'today' ? 'Hari Ini' : p === 'week' ? '7 Hari Terakhir' : '30 Hari Terakhir';
+                    const active = period === p;
+                    return (
+                      <TouchableOpacity
+                        key={p}
+                        style={[styles.chipFilter, active && { backgroundColor: BRAND, borderColor: BRAND }]}
+                        onPress={() => setPeriod(p as any)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.chipFilterText, active && { color: '#FFF' }]}>{label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               )}
 
               <Divider style={styles.dialogDivider} />
 
-              <Text style={styles.dialogSectionTitle}>Metode Pembayaran</Text>
+              {/* Section: Metode Pembayaran */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <MaterialCommunityIcons name="credit-card-outline" size={14} color={BRAND} />
+                <Text style={styles.dialogSectionTitle}>Metode Pembayaran</Text>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[
@@ -1355,13 +1976,17 @@ export default function MasterReportScreen() {
 
               <Divider style={styles.dialogDivider} />
 
-              <Text style={styles.dialogSectionTitle}>Jenis Transaksi</Text>
+              {/* Section: Jenis Transaksi */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <MaterialCommunityIcons name="swap-horizontal" size={14} color={BRAND} />
+                <Text style={styles.dialogSectionTitle}>Jenis Transaksi</Text>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[
                     { id: 'all', label: 'Semua Transaksi' },
-                    { id: 'cashier', label: 'Transaksi Kasir' },
-                    { id: 'ppob', label: 'Transaksi PPOB' }
+                    { id: 'cashier', label: 'Kasir' },
+                    { id: 'ppob', label: 'PPOB' }
                   ].map((item) => {
                     const active = selectedTxType === item.id;
                     return (
@@ -1380,7 +2005,11 @@ export default function MasterReportScreen() {
 
               <Divider style={styles.dialogDivider} />
 
-              <Text style={styles.dialogSectionTitle}>Cabang / Outlet</Text>
+              {/* Section: Cabang / Outlet */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <MaterialCommunityIcons name="storefront-outline" size={14} color={BRAND} />
+                <Text style={styles.dialogSectionTitle}>Cabang / Outlet</Text>
+              </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[
@@ -1411,6 +2040,35 @@ export default function MasterReportScreen() {
             </View>
           </View>
         </Dialog>
+
+        {/* Native DateTimePicker — rendered outside dialog so it can appear on top */}
+        {showStartPicker && (
+          <DateTimePicker
+            value={startDate}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            maximumDate={endDate}
+            onChange={(_: any, date?: Date) => {
+              setShowStartPicker(false);
+              if (date) setStartDate(date);
+            }}
+          />
+        )}
+        {showEndPicker && (
+          <DateTimePicker
+            value={endDate}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            minimumDate={startDate}
+            maximumDate={new Date()}
+            onChange={(_: any, date?: Date) => {
+              setShowEndPicker(false);
+              if (date) setEndDate(date);
+            }}
+          />
+        )}
+
+
 
         {/* Modal Download Laporan */}
         <Dialog visible={downloadModalVisible} onDismiss={() => setDownloadModalVisible(false)} style={styles.dialog}>

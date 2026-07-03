@@ -8,11 +8,11 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  
   Platform,
   Switch,
   RefreshControl,
   Linking,
+  StatusBar as RNStatusBar,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -949,18 +949,37 @@ const styles = StyleSheet.create({
   },
   // PREMIUM WHITE HEADER
   whiteHeader: {
-    height: Platform.OS === 'ios' ? 100 : 70,
+    height:
+      Platform.OS === 'ios'
+        ? 100
+        : RNStatusBar.currentHeight
+          ? RNStatusBar.currentHeight + 56
+          : 80,
     backgroundColor: '#ffffff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop:
+      Platform.OS === 'ios'
+        ? 44
+        : RNStatusBar.currentHeight
+          ? RNStatusBar.currentHeight + 4
+          : 28,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
-    justifyContent: 'flex-end',
-    paddingBottom: 12,
+    shadowColor: '#2A1C15',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.02,
+    shadowRadius: 20,
+    elevation: 2,
+    zIndex: 10,
   },
   headerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    width: '100%',
   },
   backBtn: {
     width: 40,

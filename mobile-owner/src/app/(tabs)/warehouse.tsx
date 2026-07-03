@@ -13,6 +13,7 @@ import {
   
   StatusBar as RNStatusBar,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -168,42 +169,41 @@ export default function WarehouseScreen() {
   const [opnameSessionOpen, setOpnameSessionOpen] = useState(false);
   const [opnameActiveSession, setOpnameActiveSession] = useState<any>(null);
 
-  // Custom Premium Date Picker Modal States
-  const [customDatePickerOpen, setCustomDatePickerOpen] = useState(false);
+  // Native DatePicker & Search Select States
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [datePickerTarget, setDatePickerTarget] = useState<string | null>(null);
-  const [selDay, setSelDay] = useState(new Date().getDate().toString().padStart(2, '0'));
-  const [selMonth, setSelMonth] = useState((new Date().getMonth() + 1).toString().padStart(2, '0'));
-  const [selYear, setSelYear] = useState(new Date().getFullYear().toString());
+  const [supplierSelectVisible, setSupplierSelectVisible] = useState(false);
+  const [productSelectVisible, setProductSelectVisible] = useState(false);
+  const [activePoItemIdx, setActivePoItemIdx] = useState<number | null>(null);
+  const [supplierSearchQuery, setSupplierSearchQuery] = useState('');
+  const [productSearchQuery, setProductSearchQuery] = useState('');
 
   const triggerDatePicker = (target: string, currentVal: string) => {
     setDatePickerTarget(target);
-    const dateToUse = currentVal || new Date().toISOString().split('T')[0];
-    if (dateToUse.includes('-')) {
-      const parts = dateToUse.split('-');
-      if (parts.length === 3) {
-        setSelYear(parts[0]);
-        setSelMonth(parts[1]);
-        setSelDay(parts[2]);
-      }
-    }
-    setCustomDatePickerOpen(true);
+    setShowDatePicker(true);
   };
 
-  const confirmDateSelection = () => {
-    const formatted = `${selYear}-${selMonth}-${selDay}`;
-    if (datePickerTarget === 'po_order') {
-      setPoOrderDate(formatted);
-    } else if (datePickerTarget === 'po_expected') {
-      setPoExpectedDate(formatted);
-    } else if (datePickerTarget === 'opname') {
-      setOpnameDate(formatted);
-    } else if (datePickerTarget && datePickerTarget.startsWith('exp_')) {
-      setPoReceiveExpInput((prev) => ({
-        ...prev,
-        [datePickerTarget]: formatted,
-      }));
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate && datePickerTarget) {
+      const yyyy = selectedDate.getFullYear();
+      const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(selectedDate.getDate()).padStart(2, '0');
+      const formatted = `${yyyy}-${mm}-${dd}`;
+      
+      if (datePickerTarget === 'po_order') {
+        setPoOrderDate(formatted);
+      } else if (datePickerTarget === 'po_expected') {
+        setPoExpectedDate(formatted);
+      } else if (datePickerTarget === 'opname') {
+        setOpnameDate(formatted);
+      } else if (datePickerTarget.startsWith('exp_')) {
+        setPoReceiveExpInput((prev) => ({
+          ...prev,
+          [datePickerTarget]: formatted,
+        }));
+      }
     }
-    setCustomDatePickerOpen(false);
   };
   const [opnameSessionLoading, setOpnameSessionLoading] = useState(false);
   const [opnameSessionSaving, setOpnameSessionSaving] = useState(false);
@@ -838,19 +838,29 @@ export default function WarehouseScreen() {
               </View>
 
               <Text style={styles.inputLabel}>Pemasok / Distributor</Text>
-              <View style={styles.pickerContainer}>
-                {suppliers.map((s) => (
-                  <TouchableOpacity
-                    key={s.id}
-                    style={[styles.pickerItem, poSupplierId === s.id && styles.pickerItemActive]}
-                    onPress={() => setPoSupplierId(s.id)}
-                  >
-                    <Text style={[styles.pickerItemText, poSupplierId === s.id && styles.pickerItemTextActive]}>
-                      {s.name}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <TouchableOpacity
+                onPress={() => setSupplierSelectVisible(true)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: '#FFF',
+                  borderWidth: 1.2,
+                  borderColor: '#F4EAE1',
+                  borderRadius: 10,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  marginBottom: 14,
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: poSupplierId === null ? '#A39081' : '#2A1C15' }}>
+                  {poSupplierId === null
+                    ? 'Pilih Pemasok...'
+                    : suppliers.find(s => s.id === poSupplierId)?.name || 'Pilih Pemasok...'}
+                </Text>
+                <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
+              </TouchableOpacity>
 
               <Text style={styles.inputLabel}>Tgl Pesan</Text>
               <TouchableOpacity
@@ -889,19 +899,32 @@ export default function WarehouseScreen() {
               {poItems.map((item, idx) => (
                 <View key={idx} style={styles.poFormItemCard}>
                   <Text style={styles.inputLabel}>Pilih Produk</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 6 }}>
-                    {products.map((p) => (
-                      <TouchableOpacity
-                        key={p.id}
-                        style={[styles.pickerItem, item.product_id === p.id && styles.pickerItemActive]}
-                        onPress={() => updatePOItem(idx, 'product_id', p.id)}
-                      >
-                        <Text style={[styles.pickerItemText, item.product_id === p.id && styles.pickerItemTextActive]}>
-                          {p.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setActivePoItemIdx(idx);
+                      setProductSelectVisible(true);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      backgroundColor: '#FFF',
+                      borderWidth: 1.2,
+                      borderColor: '#F4EAE1',
+                      borderRadius: 10,
+                      paddingHorizontal: 14,
+                      paddingVertical: 12,
+                      marginBottom: 8,
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: item.product_id === null ? '#A39081' : '#2A1C15' }}>
+                      {item.product_id === null
+                        ? 'Pilih Produk Barang...'
+                        : products.find(p => p.id === item.product_id)?.name || 'Pilih Produk Barang...'}
+                    </Text>
+                    <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
+                  </TouchableOpacity>
 
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
                     <View style={{ flex: 1 }}>
@@ -1305,71 +1328,208 @@ export default function WarehouseScreen() {
         </Dialog>
       </Portal>
 
-      {/* ──────────────────────────────────────────
-          MODAL: CUSTOM PREMIUM DATE PICKER
-          ────────────────────────────────────────── */}
+      {showDatePicker && (
+        <DateTimePicker
+          value={
+            datePickerTarget === 'po_order' && poOrderDate
+              ? new Date(poOrderDate)
+              : datePickerTarget === 'po_expected' && poExpectedDate
+              ? new Date(poExpectedDate)
+              : datePickerTarget === 'opname' && opnameDate
+              ? new Date(opnameDate)
+              : datePickerTarget && datePickerTarget.startsWith('exp_') && poReceiveExpInput[datePickerTarget]
+              ? new Date(poReceiveExpInput[datePickerTarget])
+              : new Date()
+          }
+          mode="date"
+          display="default"
+          onChange={handleDateChange}
+        />
+      )}
+
+      {/* dialog for Select Pemasok / Supplier */}
       <Portal>
-        <Dialog visible={customDatePickerOpen} onDismiss={() => setCustomDatePickerOpen(false)} style={styles.dialogSmall}>
-          <View style={{ paddingVertical: 12 }}>
-            <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
-              <Text style={styles.dialogTitle}>Pilih Tanggal</Text>
+        <Dialog
+          visible={supplierSelectVisible}
+          onDismiss={() => {
+            setSupplierSelectVisible(false);
+            setSupplierSearchQuery('');
+          }}
+          style={styles.dialog}
+        >
+          <View style={{ paddingVertical: 10 }}>
+            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+              <Text style={styles.dialogTitle}>Pilih Pemasok / Supplier</Text>
             </View>
 
-            <View style={{ paddingHorizontal: 20, paddingVertical: 10 }}>
-              {/* Day selection */}
-              <Text style={styles.inputLabel}>Tanggal (Hari)</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
-                {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => (
-                  <TouchableOpacity
-                    key={d}
-                    style={[styles.pickerItem, selDay === d && styles.pickerItemActive]}
-                    onPress={() => setSelDay(d)}
-                  >
-                    <Text style={[styles.pickerItemText, selDay === d && styles.pickerItemTextActive]}>{d}</Text>
+            {/* Search bar Pemasok */}
+            <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: '#F1F5F9',
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                height: 40
+              }}>
+                <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
+                <TextInput
+                  placeholder="Cari pemasok..."
+                  value={supplierSearchQuery}
+                  onChangeText={setSupplierSearchQuery}
+                  style={{ flex: 1, marginLeft: 8, fontSize: 13, color: '#1E293B', fontWeight: '600' }}
+                  placeholderTextColor="#A78B7A"
+                />
+                {supplierSearchQuery ? (
+                  <TouchableOpacity onPress={() => setSupplierSearchQuery('')}>
+                    <MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" />
                   </TouchableOpacity>
-                ))}
-              </ScrollView>
-
-              {/* Month selection */}
-              <Text style={styles.inputLabel}>Bulan</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
-                {['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((m) => {
-                  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
-                  return (
-                    <TouchableOpacity
-                      key={m}
-                      style={[styles.pickerItem, selMonth === m && styles.pickerItemActive]}
-                      onPress={() => setSelMonth(m)}
-                    >
-                      <Text style={[styles.pickerItemText, selMonth === m && styles.pickerItemTextActive]}>
-                        {monthNames[parseInt(m, 10) - 1]}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Year selection */}
-              <Text style={styles.inputLabel}>Tahun</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 4 }}>
-                {['2025', '2026', '2027', '2028', '2029', '2030'].map((y) => (
-                  <TouchableOpacity
-                    key={y}
-                    style={[styles.pickerItem, selYear === y && styles.pickerItemActive]}
-                    onPress={() => setSelYear(y)}
-                  >
-                    <Text style={[styles.pickerItemText, selYear === y && styles.pickerItemTextActive]}>{y}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+                ) : null}
+              </View>
             </View>
 
-            <View style={styles.btnRow}>
-              <Button mode="outlined" textColor="#5C4A41" onPress={() => setCustomDatePickerOpen(false)} style={styles.cancelBtn}>
-                Batal
+            <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+              <ScrollView style={{ maxHeight: 260 }}>
+                {suppliers
+                  .filter((s: any) =>
+                    !supplierSearchQuery ||
+                    s.name.toLowerCase().includes(supplierSearchQuery.toLowerCase())
+                  )
+                  .map((s) => {
+                    const active = poSupplierId === s.id;
+                    return (
+                      <TouchableOpacity
+                        key={s.id}
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          paddingVertical: 12,
+                          borderBottomWidth: 0.8,
+                          borderBottomColor: '#F1F5F9',
+                        }}
+                        onPress={() => {
+                          setPoSupplierId(s.id);
+                          setSupplierSelectVisible(false);
+                          setSupplierSearchQuery('');
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: active ? '900' : '600', color: active ? BRAND : '#475569' }}>
+                          {s.name}
+                        </Text>
+                        {active && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+              </ScrollView>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12 }}>
+              <Button
+                textColor={BRAND}
+                onPress={() => {
+                  setSupplierSelectVisible(false);
+                  setSupplierSearchQuery('');
+                }}
+              >
+                Tutup
               </Button>
-              <Button mode="contained" buttonColor={BRAND} onPress={confirmDateSelection} style={styles.saveBtn}>
-                Pilih
+            </View>
+          </View>
+        </Dialog>
+      </Portal>
+
+      {/* dialog for Select Produk */}
+      <Portal>
+        <Dialog
+          visible={productSelectVisible}
+          onDismiss={() => {
+            setProductSelectVisible(false);
+            setProductSearchQuery('');
+            setActivePoItemIdx(null);
+          }}
+          style={styles.dialog}
+        >
+          <View style={{ paddingVertical: 10 }}>
+            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+              <Text style={styles.dialogTitle}>Pilih Produk</Text>
+            </View>
+
+            {/* Search bar Produk */}
+            <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: '#F1F5F9',
+                borderRadius: 10,
+                paddingHorizontal: 12,
+                height: 40
+              }}>
+                <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
+                <TextInput
+                  placeholder="Cari produk..."
+                  value={productSearchQuery}
+                  onChangeText={setProductSearchQuery}
+                  style={{ flex: 1, marginLeft: 8, fontSize: 13, color: '#1E293B', fontWeight: '600' }}
+                  placeholderTextColor="#A78B7A"
+                />
+                {productSearchQuery ? (
+                  <TouchableOpacity onPress={() => setProductSearchQuery('')}>
+                    <MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+              <ScrollView style={{ maxHeight: 260 }}>
+                {products
+                  .filter((p: any) =>
+                    !productSearchQuery ||
+                    p.name.toLowerCase().includes(productSearchQuery.toLowerCase())
+                  )
+                  .map((p) => {
+                    const isSelected = activePoItemIdx !== null && poItems[activePoItemIdx]?.product_id === p.id;
+                    return (
+                      <TouchableOpacity
+                        key={p.id}
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          paddingVertical: 12,
+                          borderBottomWidth: 0.8,
+                          borderBottomColor: '#F1F5F9',
+                        }}
+                        onPress={() => {
+                          if (activePoItemIdx !== null) {
+                            updatePOItem(activePoItemIdx, 'product_id', p.id);
+                          }
+                          setProductSelectVisible(false);
+                          setProductSearchQuery('');
+                          setActivePoItemIdx(null);
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{ fontSize: 13, fontWeight: isSelected ? '900' : '600', color: isSelected ? BRAND : '#475569' }}>
+                          {p.name}
+                        </Text>
+                        {isSelected && <MaterialCommunityIcons name="check" size={18} color={BRAND} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+              </ScrollView>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12 }}>
+              <Button
+                textColor={BRAND}
+                onPress={() => {
+                  setProductSelectVisible(false);
+                  setProductSearchQuery('');
+                  setActivePoItemIdx(null);
+                }}
+              >
+                Tutup
               </Button>
             </View>
           </View>

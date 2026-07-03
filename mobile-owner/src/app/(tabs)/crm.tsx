@@ -38,7 +38,7 @@ export default function CRMScreen() {
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
   const [deletingLoading, setDeletingLoading] = useState(false);
 
-  const [blastModalVisible, setBlastModalVisible] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'blast'>('list');
   const [selectedTemplateKey, setSelectedTemplateKey] = useState<'template_1' | 'template_2' | 'template_3'>('template_1');
   const [blastTemplates, setBlastTemplates] = useState({
     template_1: 'Halo {name},\n\nKami memiliki penawaran spesial minggu ini khusus untuk member kami! Sisa poin loyalitas Anda saat ini adalah {total_points} poin.\n\nSelamat berbelanja kembali!',
@@ -98,7 +98,7 @@ export default function CRMScreen() {
       setBlastMessage('Halo {name},\n\nKami memiliki penawaran spesial minggu ini khusus untuk member kami! Sisa poin loyalitas Anda saat ini adalah {total_points} poin.\n\nSelamat berbelanja kembali!');
     }
     
-    setBlastModalVisible(true);
+    setViewMode('blast');
     checkInwhatsappStatus();
   };
 
@@ -346,6 +346,341 @@ export default function CRMScreen() {
     );
   }
 
+  if (viewMode === 'blast') {
+    return (
+      <View style={[styles.container, { backgroundColor: '#FDFCFB' }]}>
+        <StatusBar style="dark" />
+
+        {/* Header */}
+        <View style={styles.whiteHeader}>
+          <TouchableOpacity onPress={() => {
+            if (isBlasting) {
+              showAlert('Peringatan', 'Harap batalkan pengiriman terlebih dahulu sebelum kembali.');
+              return;
+            }
+            setViewMode('list');
+          }} style={styles.headerIconBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
+          </TouchableOpacity>
+          <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
+            Blast WhatsApp Massal
+          </Text>
+          <View style={{ width: 40 }} />
+        </View>
+
+        {/* Form area / Log area */}
+        <View style={{ flex: 1, paddingHorizontal: 16, marginTop: 12 }}>
+          {!isBlasting ? (
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 4, paddingBottom: 40 }}>
+              
+              {/* InWhatsApp Status Card */}
+              <View style={{
+                borderRadius: 12,
+                padding: 12,
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 10,
+                backgroundColor:
+                  inwhatsappStatus === 'connected' ? '#ECFDF5' :
+                  inwhatsappStatus === 'disconnected' ? '#FEF2F2' :
+                  inwhatsappStatus === 'checking' ? '#EFF6FF' : '#F8FAFC',
+                borderWidth: 1.2,
+                borderColor:
+                  inwhatsappStatus === 'connected' ? '#10B981' :
+                  inwhatsappStatus === 'disconnected' ? '#EF4444' :
+                  inwhatsappStatus === 'checking' ? '#3B82F6' : '#E2E8F0',
+                marginBottom: 16,
+              }}>
+                {inwhatsappStatus === 'checking' ? (
+                  <ActivityIndicator size={16} color="#3B82F6" />
+                ) : (
+                  <MaterialCommunityIcons
+                    name={
+                      inwhatsappStatus === 'connected' ? 'check-circle' :
+                      inwhatsappStatus === 'disconnected' ? 'close-circle' : 'help-circle-outline'
+                    }
+                    size={20}
+                    color={
+                      inwhatsappStatus === 'connected' ? '#10B981' :
+                      inwhatsappStatus === 'disconnected' ? '#EF4444' : '#94A3B8'
+                    }
+                  />
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    color:
+                      inwhatsappStatus === 'connected' ? '#059669' :
+                      inwhatsappStatus === 'disconnected' ? '#DC2626' :
+                      inwhatsappStatus === 'checking' ? '#2563EB' : '#64748B',
+                  }}>
+                    {inwhatsappStatus === 'checking' ? 'Mengecek koneksi InWhatsApp...' :
+                     inwhatsappStatus === 'connected' ? `InWhatsApp Terhubung${inwhatsappDevice ? ` (${inwhatsappDevice})` : ''}` :
+                     inwhatsappStatus === 'disconnected' ? 'InWhatsApp Tidak Terhubung' :
+                     'Status InWhatsApp belum dicek'}
+                  </Text>
+                  {inwhatsappMessage !== '' && inwhatsappStatus !== 'checking' && (
+                    <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2, lineHeight: 15 }}>{inwhatsappMessage}</Text>
+                  )}
+                </View>
+                <TouchableOpacity
+                  onPress={checkInwhatsappStatus}
+                  disabled={inwhatsappStatus === 'checking'}
+                  style={{ padding: 4 }}
+                  activeOpacity={0.7}
+                >
+                  <MaterialCommunityIcons
+                    name="refresh"
+                    size={18}
+                    color={inwhatsappStatus === 'checking' ? '#CBD5E1' : '#64748B'}
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+                <MaterialCommunityIcons name="account-group-outline" size={18} color="#f06209" />
+                <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '700' }}>
+                  Penerima Terdeteksi: {members.filter(m => m.phone && m.phone !== '-' && m.phone.trim() !== '').length} Member
+                </Text>
+              </View>
+
+              <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '800', marginBottom: 6 }}>Pilih Template Blast:</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                {(['template_1', 'template_2', 'template_3'] as const).map((key, idx) => (
+                  <TouchableOpacity
+                    key={key}
+                    onPress={() => handleTemplateChange(key)}
+                    style={{
+                      flex: 1,
+                      backgroundColor: selectedTemplateKey === key ? '#FFF5EB' : '#F8FAFC',
+                      borderColor: selectedTemplateKey === key ? '#f06209' : '#E2E8F0',
+                      borderWidth: 1.2,
+                      borderRadius: 10,
+                      paddingVertical: 10,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{
+                      fontSize: 12,
+                      fontWeight: '800',
+                      color: selectedTemplateKey === key ? '#f06209' : '#64748B'
+                    }}>
+                      Template {idx + 1}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                onPress={handleSaveCurrentTemplate}
+                style={{
+                  backgroundColor: '#FAF5F1',
+                  borderColor: '#F0E5DE',
+                  borderWidth: 1.2,
+                  borderRadius: 10,
+                  paddingVertical: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  marginBottom: 16,
+                }}
+                activeOpacity={0.8}
+              >
+                <MaterialCommunityIcons name="content-save-outline" size={16} color="#f06209" />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#f06209' }}>
+                  Simpan Perubahan Template
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '800', marginBottom: 6 }}>Pesan Template:</Text>
+              <RNTextInput
+                multiline
+                numberOfLines={8}
+                value={blastMessage}
+                onChangeText={setBlastMessage}
+                style={{
+                  borderWidth: 1.2,
+                  borderColor: '#F4EAE1',
+                  borderRadius: 12,
+                  padding: 12,
+                  height: 180,
+                  textAlignVertical: 'top',
+                  color: '#1E293B',
+                  backgroundColor: '#FFF',
+                  fontSize: 13,
+                  lineHeight: 20,
+                  fontWeight: '600',
+                }}
+                placeholder="Ketik template pesan di sini..."
+              />
+
+              {/* Dynamic tag helper buttons */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, marginBottom: 16 }}>
+                <TouchableOpacity
+                  onPress={() => setBlastMessage(prev => prev + ' {name}')}
+                  style={{ backgroundColor: '#E0F2FE', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="account-outline" size={14} color="#0369A1" />
+                  <Text style={{ fontSize: 11, color: '#0369A1', fontWeight: 'bold' }}>Tag Nama</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setBlastMessage(prev => prev + ' {member_code}')}
+                  style={{ backgroundColor: '#F3E8FF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="barcode-scan" size={14} color="#6B21A8" />
+                  <Text style={{ fontSize: 11, color: '#6B21A8', fontWeight: 'bold' }}>Tag Kode</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setBlastMessage(prev => prev + ' {total_points}')}
+                  style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="star-outline" size={14} color="#B45309" />
+                  <Text style={{ fontSize: 11, color: '#B45309', fontWeight: 'bold' }}>Tag Poin</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '800', marginBottom: 6 }}>Interval Jeda (Detik):</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <RNTextInput
+                  keyboardType="numeric"
+                  value={String(blastDelay)}
+                  onChangeText={(val) => setBlastDelay(Number(val.replace(/[^0-9]/g, '')) || 5)}
+                  style={{
+                    borderWidth: 1.2,
+                    borderColor: '#F4EAE1',
+                    borderRadius: 10,
+                    padding: 10,
+                    color: '#1E293B',
+                    backgroundColor: '#FFF',
+                    fontSize: 13,
+                    width: 80,
+                    fontWeight: '600',
+                  }}
+                />
+                <Text style={{ flex: 1, fontSize: 11, color: '#8A7A71', lineHeight: 15, fontWeight: '600' }}>
+                  Jeda waktu antar pesan bertujuan untuk meminimalisir risiko pemblokiran nomor WhatsApp Anda oleh pihak WhatsApp (anti-spam). Disarankan menggunakan jeda minimal 15 detik.
+                </Text>
+              </View>
+            </ScrollView>
+          ) : (
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#1E293B', marginBottom: 6 }}>
+                Mengirim WhatsApp... ({Math.round(blastProgress * 100)}%)
+              </Text>
+              <ProgressBar progress={blastProgress} color="#25D366" style={{ height: 8, borderRadius: 4, marginBottom: 16 }} />
+
+              <Text style={{ fontSize: 12, color: '#64748B', fontWeight: '800', marginBottom: 6 }}>Log Pengiriman:</Text>
+              <ScrollView
+                style={{
+                  flex: 1,
+                  backgroundColor: '#1E1B18',
+                  borderRadius: 12,
+                  padding: 12,
+                  borderWidth: 1.2,
+                  borderColor: '#E6D8CE',
+                }}
+                contentContainerStyle={{ paddingBottom: 10 }}
+              >
+                {blastLogs.map((log, idx) => {
+                  let color = '#E6D8CE';
+                  let logText = log;
+                  
+                  if (log.includes('✅')) {
+                    color = '#10B981';
+                    logText = log.replace('✅', 'Sukses:');
+                  } else if (log.includes('❌')) {
+                    color = '#EF4444';
+                    logText = log.replace('❌', 'Gagal:');
+                  } else if (log.includes('🛑')) {
+                    color = '#F59E0B';
+                    logText = log.replace('🛑', 'Batal:');
+                  } else if (log.includes('⏳')) {
+                    color = '#FBBF24';
+                    logText = log.replace('⏳', 'Menunggu:');
+                  } else if (log.includes('🎉')) {
+                    color = '#10B981';
+                    logText = log.replace('🎉', 'Selesai:');
+                  } else if (log.includes('🚀')) {
+                    color = '#3B82F6';
+                    logText = log.replace('🚀', 'Kirim:');
+                  }
+                  
+                  return (
+                    <Text key={idx} style={{ color, fontSize: 12, fontWeight: '700', marginBottom: 6 }}>
+                      {logText}
+                    </Text>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+
+        {/* Sticky Action Footer */}
+        <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10, borderTopWidth: 1.2, borderTopColor: '#F4EAE1', backgroundColor: '#FFF' }}>
+          {!isBlasting ? (
+            <>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: inwhatsappStatus === 'connected' ? BRAND : '#CBD5E1',
+                  borderRadius: 12,
+                  paddingVertical: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexDirection: 'row',
+                  gap: 8,
+                }}
+                onPress={handleStartBlast}
+                activeOpacity={0.85}
+                disabled={inwhatsappStatus !== 'connected'}
+              >
+                <MaterialCommunityIcons name="whatsapp" size={20} color="#FFF" />
+                <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 14 }}>Mulai Blast WhatsApp</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: '#F1F5F9',
+                  borderRadius: 12,
+                  paddingVertical: 14,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                onPress={() => setViewMode('list')}
+                activeOpacity={0.8}
+              >
+                <Text style={{ color: '#64748B', fontWeight: '800', fontSize: 14 }}>Kembali</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity
+              style={{
+                backgroundColor: '#EF4444',
+                borderRadius: 12,
+                paddingVertical: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() => {
+                blastCancelRef.current = true;
+                setBlastLogs(prev => [...prev, '⏳ Membatalkan pengiriman...']);
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 14 }}>Batalkan Pengiriman</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: '#FDFCFB' }]}>
       <StatusBar style="dark" />
@@ -585,21 +920,24 @@ export default function CRMScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
               <TouchableOpacity
                 onPress={() => applyTemplate('greet', waSelectedMember)}
-                style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
+                style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
               >
-                <Text style={{ fontSize: 11, color: '#475569', fontWeight: 'bold' }}>👋 Sapaan</Text>
+                <MaterialCommunityIcons name="hand-wave-outline" size={14} color="#475569" />
+                <Text style={{ fontSize: 11, color: '#475569', fontWeight: 'bold' }}>Sapaan</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => applyTemplate('points', waSelectedMember)}
-                style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
+                style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
               >
-                <Text style={{ fontSize: 11, color: '#D97706', fontWeight: 'bold' }}>⭐ Cek Poin</Text>
+                <MaterialCommunityIcons name="star-outline" size={14} color="#D97706" />
+                <Text style={{ fontSize: 11, color: '#D97706', fontWeight: 'bold' }}>Cek Poin</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => applyTemplate('promo', waSelectedMember)}
-                style={{ backgroundColor: '#D1FAE5', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
+                style={{ backgroundColor: '#D1FAE5', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 4 }}
               >
-                <Text style={{ fontSize: 11, color: '#059669', fontWeight: 'bold' }}>🎁 Promo</Text>
+                <MaterialCommunityIcons name="gift-outline" size={14} color="#059669" />
+                <Text style={{ fontSize: 11, color: '#059669', fontWeight: 'bold' }}>Promo</Text>
               </TouchableOpacity>
             </View>
 
@@ -641,272 +979,7 @@ export default function CRMScreen() {
           </Dialog.Actions>
         </Dialog>
 
-        {/* WhatsApp Blast Massal Modal — 90% Full Height */}
-        <Dialog
-          visible={blastModalVisible}
-          onDismiss={() => !isBlasting && setBlastModalVisible(false)}
-          style={styles.detailDialog}
-        >
-          <View style={{ flex: 1, paddingVertical: 10 }}>
-            {/* Header */}
-            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-              <Text style={styles.dialogTitle}>Blast WhatsApp Massal</Text>
-            </View>
 
-            {/* InWhatsApp Status Badge */}
-            <View style={{
-              marginHorizontal: 20,
-              marginBottom: 10,
-              borderRadius: 12,
-              padding: 10,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              backgroundColor:
-                inwhatsappStatus === 'connected' ? '#ECFDF5' :
-                inwhatsappStatus === 'disconnected' ? '#FEF2F2' :
-                inwhatsappStatus === 'checking' ? '#EFF6FF' : '#F8FAFC',
-              borderWidth: 1,
-              borderColor:
-                inwhatsappStatus === 'connected' ? '#10B981' :
-                inwhatsappStatus === 'disconnected' ? '#EF4444' :
-                inwhatsappStatus === 'checking' ? '#3B82F6' : '#E2E8F0',
-            }}>
-              {inwhatsappStatus === 'checking' ? (
-                <ActivityIndicator size={16} color="#3B82F6" />
-              ) : (
-                <MaterialCommunityIcons
-                   name={
-                    inwhatsappStatus === 'connected' ? 'check-circle' :
-                    inwhatsappStatus === 'disconnected' ? 'close-circle' : 'help-circle-outline'
-                  }
-                  size={20}
-                  color={
-                    inwhatsappStatus === 'connected' ? '#10B981' :
-                    inwhatsappStatus === 'disconnected' ? '#EF4444' : '#94A3B8'
-                  }
-                />
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={{
-                  fontSize: 12,
-                  fontWeight: '800',
-                  color:
-                    inwhatsappStatus === 'connected' ? '#059669' :
-                    inwhatsappStatus === 'disconnected' ? '#DC2626' :
-                    inwhatsappStatus === 'checking' ? '#2563EB' : '#64748B',
-                }}>
-                  {inwhatsappStatus === 'checking' ? 'Mengecek koneksi InWhatsApp...' :
-                   inwhatsappStatus === 'connected' ? `✅ InWhatsApp Terhubung${inwhatsappDevice ? ` (${inwhatsappDevice})` : ''}` :
-                   inwhatsappStatus === 'disconnected' ? '❌ InWhatsApp Tidak Terhubung' :
-                   'Status InWhatsApp belum dicek'}
-                </Text>
-                {inwhatsappMessage !== '' && inwhatsappStatus !== 'checking' && (
-                  <Text style={{ fontSize: 10, color: '#64748B', marginTop: 2 }}>{inwhatsappMessage}</Text>
-                )}
-              </View>
-              <TouchableOpacity
-                onPress={checkInwhatsappStatus}
-                disabled={inwhatsappStatus === 'checking'}
-                style={{ padding: 4 }}
-              >
-                <MaterialCommunityIcons
-                  name="refresh"
-                  size={18}
-                  color={inwhatsappStatus === 'checking' ? '#CBD5E1' : '#64748B'}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {/* Scrollable Content */}
-            <View style={{ flex: 1, paddingHorizontal: 20 }}>
-              {!isBlasting ? (
-                <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                  <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 6 }}>
-                    Penerima Terdeteksi:{' '}
-                    <Text style={{ fontWeight: 'bold', color: '#059669' }}>
-                      {members.filter(m => m.phone && m.phone !== '-' && m.phone.trim() !== '').length} Member
-                    </Text>
-                  </Text>
-
-                  <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 6 }}>Pilih Template Blast:</Text>
-                  <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
-                    {(['template_1', 'template_2', 'template_3'] as const).map((key, idx) => (
-                      <TouchableOpacity
-                        key={key}
-                        onPress={() => handleTemplateChange(key)}
-                        style={{
-                          flex: 1,
-                          backgroundColor: selectedTemplateKey === key ? '#FFF5EB' : '#F8FAFC',
-                          borderColor: selectedTemplateKey === key ? '#f06209' : '#E2E8F0',
-                          borderWidth: 1,
-                          borderRadius: 8,
-                          paddingVertical: 8,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Text style={{
-                          fontSize: 11,
-                          fontWeight: '800',
-                          color: selectedTemplateKey === key ? '#f06209' : '#64748B'
-                        }}>
-                          Template {idx + 1}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={handleSaveCurrentTemplate}
-                    style={{
-                      backgroundColor: '#FAF5F1',
-                      borderColor: '#F0E5DE',
-                      borderWidth: 1,
-                      borderRadius: 8,
-                      paddingVertical: 8,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginBottom: 14,
-                    }}
-                  >
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#f06209' }}>
-                      💾 Simpan Perubahan Template
-                    </Text>
-                  </TouchableOpacity>
-
-                  <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 4 }}>Pesan Template:</Text>
-                  <RNTextInput
-                    multiline
-                    numberOfLines={9}
-                    value={blastMessage}
-                    onChangeText={setBlastMessage}
-                    style={{
-                      borderWidth: 1,
-                      borderColor: '#E2E8F0',
-                      borderRadius: 10,
-                      padding: 12,
-                      height: 200,
-                      textAlignVertical: 'top',
-                      color: '#1E293B',
-                      backgroundColor: '#F8FAFC',
-                      fontSize: 13,
-                      lineHeight: 20,
-                    }}
-                    placeholder="Ketik template pesan di sini..."
-                  />
-
-                  {/* Quick dynamic tags */}
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8, marginBottom: 14 }}>
-                    <TouchableOpacity
-                      onPress={() => setBlastMessage(prev => prev + ' {name}')}
-                      style={{ backgroundColor: '#E0F2FE', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
-                    >
-                      <Text style={{ fontSize: 11, color: '#0369A1', fontWeight: 'bold' }}>📋 Tag Nama</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => setBlastMessage(prev => prev + ' {member_code}')}
-                      style={{ backgroundColor: '#F3E8FF', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
-                    >
-                      <Text style={{ fontSize: 11, color: '#6B21A8', fontWeight: 'bold' }}>🔑 Tag Kode</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => setBlastMessage(prev => prev + ' {total_points}')}
-                      style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20 }}
-                    >
-                      <Text style={{ fontSize: 11, color: '#B45309', fontWeight: 'bold' }}>⭐ Tag Poin</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <Text style={{ fontSize: 12, color: '#64748B', marginBottom: 6 }}>Interval Jeda (Detik):</Text>
-                  <RNTextInput
-                    keyboardType="numeric"
-                    value={String(blastDelay)}
-                    onChangeText={(val) => setBlastDelay(Number(val.replace(/[^0-9]/g, '')) || 5)}
-                    style={{
-                      borderWidth: 1,
-                      borderColor: '#E2E8F0',
-                      borderRadius: 8,
-                      padding: 10,
-                      color: '#1E293B',
-                      backgroundColor: '#F8FAFC',
-                      fontSize: 13,
-                      width: 100,
-                    }}
-                  />
-                </ScrollView>
-              ) : (
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: '#1E293B', marginBottom: 4 }}>
-                    Sedang Mengirim WhatsApp... ({Math.round(blastProgress * 100)}%)
-                  </Text>
-                  <ProgressBar progress={blastProgress} color="#25D366" style={{ height: 8, borderRadius: 4, marginBottom: 12 }} />
-
-                  <Text style={{ fontSize: 11, color: '#64748B', marginBottom: 4 }}>Log Pengiriman:</Text>
-                  <ScrollView
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#0F172A',
-                      borderRadius: 8,
-                      padding: 10,
-                    }}
-                    contentContainerStyle={{ paddingBottom: 10 }}
-                  >
-                    {blastLogs.map((log, idx) => {
-                      let color = '#38BDF8';
-                      if (log.includes('✅')) color = '#4ADE80';
-                      if (log.includes('❌') || log.includes('🛑')) color = '#F87171';
-                      if (log.includes('⏳')) color = '#FBBF24';
-                      if (log.includes('🎉')) color = '#E879F9';
-                      return (
-                        <Text key={idx} style={{ color, fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', marginBottom: 4 }}>
-                          {log}
-                        </Text>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              )}
-            </View>
-
-            {/* Action Buttons */}
-            <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10, gap: 8 }}>
-              {!isBlasting ? (
-                <>
-                  <TouchableOpacity
-                    style={[styles.dialogCloseBtn, { backgroundColor: '#25D366' }]}
-                    onPress={handleStartBlast}
-                    activeOpacity={0.85}
-                    disabled={inwhatsappStatus !== 'connected'}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <MaterialCommunityIcons name="whatsapp" size={18} color="#FFF" />
-                      <Text style={styles.dialogCloseBtnText}>Mulai Blast WhatsApp</Text>
-                    </View>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.dialogCloseBtn, { backgroundColor: '#F1F5F9' }]}
-                    onPress={() => setBlastModalVisible(false)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.dialogCloseBtnText, { color: '#64748B' }]}>Batal</Text>
-                  </TouchableOpacity>
-                </>
-              ) : (
-                <TouchableOpacity
-                  style={[styles.dialogCloseBtn, { backgroundColor: '#EF4444' }]}
-                  onPress={() => {
-                    blastCancelRef.current = true;
-                    setBlastLogs(prev => [...prev, '⏳ Membatalkan pengiriman...']);
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.dialogCloseBtnText}>Batalkan Pengiriman</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </Dialog>
 
         {/* Delete Member Verification Dialog */}
         <Dialog

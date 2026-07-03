@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Layout, Menu, Typography, Dropdown, Avatar, theme, Button, Drawer, Modal, Card } from 'antd';
+import { Layout, Menu, Typography, Dropdown, Avatar, theme, Button, Drawer, Modal, Card, Badge } from 'antd';
 import {
   DashboardOutlined,
   ShoppingOutlined,
@@ -47,6 +47,7 @@ export default function AdminLayout() {
   const [appName, setAppName] = useState('InKasir');
   const [appLogo, setAppLogo] = useState(null);
   const [hasActiveSub, setHasActiveSub] = useState(true);
+  const [pendingPoCount, setPendingPoCount] = useState(0);
 
   // Detect viewport resize
   useEffect(() => {
@@ -75,6 +76,19 @@ export default function AdminLayout() {
       })
       .catch(() => {});
   }, []);
+
+  // Fetch pending PO count for badge
+  useEffect(() => {
+    if (user && user.roles?.[0] !== 'super_admin') {
+      axios.get('/admin/purchase-orders', { params: { per_page: 200 } })
+        .then(res => {
+          const orders = res.data?.data || [];
+          const count = orders.filter(o => ['draft', 'ordered', 'partial'].includes(o.status)).length;
+          setPendingPoCount(count);
+        })
+        .catch(() => {});
+    }
+  }, [user, location.pathname]);
 
   const [activePlan, setActivePlan] = useState(null);
 
@@ -126,10 +140,29 @@ export default function AdminLayout() {
     { key: '/admin/suppliers', icon: <ShopOutlined />, label: 'Pemasok & UMKM' },
     {
       key: 'inventory',
-      icon: <InboxOutlined />,
+      icon: (
+        <Badge count={pendingPoCount} overflowCount={99} offset={[4, -2]}
+          styles={{ indicator: { backgroundColor: '#f06209', fontSize: 9, lineHeight: '14px', height: 14, minWidth: 14, padding: '0 3px' } }}>
+          <InboxOutlined />
+        </Badge>
+      ),
       label: 'Manajemen Gudang',
       children: [
-        { key: '/admin/inventory/purchase-orders', label: 'Purchase Order' },
+        {
+          key: '/admin/inventory/purchase-orders',
+          label: (
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              Purchase Order
+              {pendingPoCount > 0 && (
+                <Badge
+                  count={pendingPoCount}
+                  overflowCount={99}
+                  style={{ backgroundColor: '#f06209', fontSize: 10, lineHeight: '16px', height: 16, minWidth: 16, padding: '0 4px' }}
+                />
+              )}
+            </span>
+          )
+        },
         { key: '/admin/inventory/opname', label: 'Stock Opname' },
         { key: '/admin/inventory/adjustments', label: 'Penyesuaian Stok' },
       ],

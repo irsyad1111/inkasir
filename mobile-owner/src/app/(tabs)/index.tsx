@@ -269,6 +269,7 @@ export default function DashboardScreen() {
   const [lowStocks, setLowStocks] = useState<any[]>([]);
   const [poStats, setPoStats] = useState({ total_pos: 0, pending_pos: 0, recent: [] as any[] });
   const [opnameCount, setOpnameCount] = useState(0);
+  const [pendingPOCount, setPendingPOCount] = useState(0);
   const [employeeStats, setEmployeeStats] = useState({ total: 0, present_today: 0, recent_attendances: [] as any[] });
   const [crmStats, setCrmStats] = useState({ total: 0, recent: [] as any[] });
   const [ppobStats, setPpobStats] = useState({ balance: 0, total_tx: 0, recent: [] as any[] });
@@ -446,6 +447,9 @@ export default function DashboardScreen() {
 
       // 3. Low stock count
       setLowStockCount(aggregatedData.low_stock_count || 0);
+
+      // 3b. Pending PO count
+      setPendingPOCount(aggregatedData.pending_po_count || 0);
 
       // 4. Notifications count
       setUnreadCount(aggregatedData.unread_notifications_count || 0);
@@ -1001,6 +1005,14 @@ export default function DashboardScreen() {
                     <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
                   ) : (
                     <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+                  )}
+                  {/* Badge counter untuk PO belum diterima */}
+                  {item.label === 'Gudang \u0026 Opname' && pendingPOCount > 0 && (
+                    <View style={styles.menuBadgeWrap}>
+                      <Text style={styles.menuBadgeText}>
+                        {pendingPOCount > 99 ? '99+' : pendingPOCount}
+                      </Text>
+                    </View>
                   )}
                 </View>
               </View>
@@ -2113,6 +2125,27 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  menuBadgeWrap: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    backgroundColor: '#EF4444',
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    zIndex: 10,
+  },
+  menuBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '900',
+    lineHeight: 12,
   },
   actionLabel: {
     fontSize: 11,
