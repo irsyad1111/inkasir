@@ -438,7 +438,7 @@ export default function PosCashier() {
     if (!selectedPpobProduct) return;
     const price = selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee));
     
-    if (ppobPaymentMethod === 'cash' && ppobCashInput < price) {
+    if (ppobPaymentMethod === 'cash' && (!ppobCashInput || Number(ppobCashInput) < price)) {
       message.warning('Uang yang dimasukkan kurang');
       return;
     }

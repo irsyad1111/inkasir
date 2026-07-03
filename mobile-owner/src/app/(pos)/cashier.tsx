@@ -1878,8 +1878,8 @@ export default function CashierScreen() {
     const price = selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee));
     const parsedCash = parseInt(ppobCashInput.replace(/\./g, ''), 10) || 0;
 
-    if (ppobCashInput && parsedCash < price) {
-      showAlert('Uang Kurang', 'Uang yang dimasukkan kurang.');
+    if (!ppobCashInput || parsedCash < price) {
+      showAlert('Uang Kurang', 'Uang diterima belum diisi atau kurang.');
       return;
     }
 
@@ -2980,6 +2980,7 @@ export default function CashierScreen() {
                             return;
                           }
                           setSelectedPpobProduct(prod);
+                          setPpobCashInput(String(finalPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
                           setPpobPayModalVisible(true);
                         }}
                         activeOpacity={0.8}
