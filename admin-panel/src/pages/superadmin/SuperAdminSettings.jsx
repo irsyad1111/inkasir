@@ -872,16 +872,40 @@ export default function SuperAdminSettings() {
                         <Card title="Pembaruan Aplikasi Mobile (React Native)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                           <Form.Item
                             name="app_version"
-                            label="Versi Aplikasi Mobile"
-                            rules={[{ required: true, message: 'Versi Aplikasi Mobile wajib diisi!' }]}
+                            label="Versi Tampilan Rilis"
+                            rules={[{ required: true, message: 'Versi Rilis wajib diisi!' }]}
                           >
                             <Input placeholder="v1.0.0" size="large" />
+                          </Form.Item>
+                          <Form.Item
+                            name="mobile_app_version"
+                            label="Versi Minimum Aplikasi (Target Wajib Update)"
+                            rules={[{ required: true, message: 'Versi minimum wajib diisi!' }]}
+                            tooltip="Format versi angka standar, contoh: 1.0.0 atau 1.0.1. Jika versi HP pengguna lebih rendah dari ini dan fitur Wajib Update aktif, mereka tidak bisa masuk aplikasi."
+                          >
+                            <Input placeholder="1.0.0" size="large" />
+                          </Form.Item>
+                          <Form.Item
+                            name="mobile_force_update"
+                            label="Wajibkan Update (Force Update)"
+                            valuePropName="checked"
+                            normalize={(value) => value ? '1' : '0'}
+                            getValueProps={(value) => ({ checked: value === '1' })}
+                          >
+                            <Switch checkedChildren="WAJIB UPDATE" unCheckedChildren="BISA DILEWATI" size="large" />
+                          </Form.Item>
+                          <Form.Item
+                            name="mobile_playstore_url"
+                            label="Link Google Play Store"
+                            rules={[{ required: true, message: 'Link Play Store wajib diisi!' }]}
+                          >
+                            <Input placeholder="https://play.google.com/store/apps/details?id=com.inkasir" size="large" />
                           </Form.Item>
                           <Form.Item
                             name="app_release_notes"
                             label="Catatan Pembaruan Mobile (Mendukung Teks / Markdown)"
                           >
-                            <TextArea rows={10} placeholder="Tulis rincian pembaruan di sini..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
+                            <TextArea rows={5} placeholder="Tulis rincian pembaruan di sini..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
                           </Form.Item>
                         </Card>
                       </Col>

@@ -4,14 +4,31 @@ import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { useFonts } from 'expo-font';
 import { useAuthStore } from '../store/authStore';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View, Platform, Image, Text, StyleSheet } from 'react-native';
+import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity } from 'react-native';
 import api from '../services/api';
 import Constants from 'expo-constants';
 import CustomAlert from '../components/CustomAlert';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const isExpoGo = Constants.appOwnership === 'expo';
+
+function parseVersion(v: string) {
+  return v.replace(/[^0-9\.]/g, '').split('.').map(Number);
+}
+
+function isVersionOlder(current: string, target: string) {
+  const cParts = parseVersion(current);
+  const tParts = parseVersion(target);
+  for (let i = 0; i < Math.max(cParts.length, tParts.length); i++) {
+    const c = cParts[i] || 0;
+    const t = tParts[i] || 0;
+    if (c < t) return true;
+    if (c > t) return false;
+  }
+  return false;
+}
 
 let Notifications: any = null;
 let Device: any = null;
@@ -112,12 +129,32 @@ export default function RootLayout() {
   });
   const { token, user, loading, loadPersistedAuth } = useAuthStore();
   const [isSplashActive, setIsSplashActive] = React.useState(true);
+  const [mustUpdate, setMustUpdate] = React.useState(false);
+  const [playStoreUrl, setPlayStoreUrl] = React.useState('https://play.google.com/store/apps/details?id=com.inkasir');
+  const [targetVersion, setTargetVersion] = React.useState('1.0.0');
   const segments = useSegments();
   const router = useRouter();
 
   // Load auth state once at app startup
   useEffect(() => {
     const init = async () => {
+      try {
+        const { data } = await api.get('/public/system-settings');
+        const currentVer = Constants.expoConfig?.version || '1.0.0';
+        const serverVer = data?.mobile_app_version || '1.0.0';
+        const forceUpdate = data?.mobile_force_update === '1';
+
+        if (forceUpdate && isVersionOlder(currentVer, serverVer)) {
+          setTargetVersion(serverVer);
+          if (data?.mobile_playstore_url) {
+            setPlayStoreUrl(data.mobile_playstore_url);
+          }
+          setMustUpdate(true);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch public settings for update check:', err);
+      }
+
       await loadPersistedAuth();
       setTimeout(() => {
         setIsSplashActive(false);
@@ -236,6 +273,34 @@ export default function RootLayout() {
     );
   }
 
+  if (mustUpdate) {
+    return (
+      <View style={styles.updateContainer}>
+        <StatusBar style="dark" />
+        <View style={styles.updateCard}>
+          <View style={styles.iconCircle}>
+            <MaterialCommunityIcons name="rocket-launch" size={54} color="#f06209" />
+          </View>
+          <Text style={styles.updateTitle}>Pembaruan Wajib Tersedia</Text>
+          <Text style={styles.updateDesc}>
+            Versi aplikasi Anda ({Constants.expoConfig?.version || '1.0.0'}) sudah tidak didukung lagi. 
+            Silakan unduh versi terbaru ({targetVersion}) dari Google Play Store untuk dapat melanjutkan bertransaksi.
+          </Text>
+          
+          <TouchableOpacity 
+            style={styles.updateButton} 
+            activeOpacity={0.85}
+            onPress={() => Linking.openURL(playStoreUrl)}
+          >
+            <MaterialCommunityIcons name="cloud-download-outline" size={24} color="#FFFFFF" />
+            <Text style={styles.updateBtnText}>Perbarui Sekarang</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={styles.updateFooter}>InKasir POS • Google Play Store</Text>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <PaperProvider theme={customTheme}>
@@ -285,5 +350,71 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.75)', // Soft White text
     fontSize: 10,
     fontWeight: '500',
+  },
+  updateContainer: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  updateCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    borderWidth: 1.2,
+    borderColor: '#E2E8F0',
+    padding: 32,
+    alignItems: 'center',
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  iconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#FEF0ED',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  updateTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  updateDesc: {
+    fontSize: 14,
+    color: '#64748B',
+    lineHeight: 22,
+    textAlign: 'center',
+    marginBottom: 28,
+  },
+  updateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#f06209',
+    borderRadius: 14,
+    width: '100%',
+    paddingVertical: 16,
+  },
+  updateBtnText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  updateFooter: {
+    position: 'absolute',
+    bottom: 30,
+    fontSize: 11,
+    color: '#94A3B8',
+    fontWeight: '600',
   },
 });

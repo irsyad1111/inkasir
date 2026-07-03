@@ -70,6 +70,11 @@ class SystemSettingsController extends Controller
             'web_version'                          => 'v1.0.0',
             'web_release_notes'                    => "• Rilis perdana Web Panel InKasir\n• Manajemen produk dan multi-cabang\n• Analisis laporan keuangan terpadu",
             'app_release_notes'                    => "• Rilis perdana Aplikasi Mobile InKasir Owner\n• Log transaksi real-time dan notifikasi penjualan\n• Dashboard statistik performa outlet",
+            
+            // Mobile Force Update Configs
+            'mobile_app_version'                   => '1.0.0',
+            'mobile_force_update'                  => '0',
+            'mobile_playstore_url'                 => 'https://play.google.com/store/apps/details?id=com.inkasir',
         ];
     }
 
@@ -157,6 +162,11 @@ class SystemSettingsController extends Controller
             'web_version'                          => 'nullable|string|max:50',
             'web_release_notes'                    => 'nullable|string',
             'app_release_notes'                    => 'nullable|string',
+
+            // Mobile Force Update
+            'mobile_app_version'                   => 'nullable|string|max:50',
+            'mobile_force_update'                  => 'nullable|string|in:0,1',
+            'mobile_playstore_url'                 => 'nullable|url|max:500',
         ]);
 
         foreach ($data as $key => $val) {
@@ -331,6 +341,11 @@ class SystemSettingsController extends Controller
             'web_version'            => SystemSetting::getVal('web_version') ?? 'v1.0.0',
             'web_release_notes'      => SystemSetting::getVal('web_release_notes') ?? $this->getDefaults()['web_release_notes'],
             'app_release_notes'      => SystemSetting::getVal('app_release_notes') ?? $this->getDefaults()['app_release_notes'],
+
+            // Mobile Force Update
+            'mobile_app_version'     => SystemSetting::getVal('mobile_app_version') ?? '1.0.0',
+            'mobile_force_update'    => SystemSetting::getVal('mobile_force_update') ?? '0',
+            'mobile_playstore_url'   => SystemSetting::getVal('mobile_playstore_url') ?? 'https://play.google.com/store/apps/details?id=com.inkasir',
         ]);
     }
 
