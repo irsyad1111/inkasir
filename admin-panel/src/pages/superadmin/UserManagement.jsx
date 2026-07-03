@@ -61,7 +61,14 @@ export default function UserManagement() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    const params = new URLSearchParams(window.location.search);
+    const searchParam = params.get('search') || '';
+    if (searchParam) {
+      setSearchText(searchParam);
+      fetchUsers(1, searchParam);
+    } else {
+      fetchUsers();
+    }
   }, []);
 
   const handleSearch = (value) => {
@@ -257,6 +264,8 @@ export default function UserManagement() {
             <Input.Search
               placeholder="Cari nama user, username, email..."
               allowClear
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
               onSearch={handleSearch}
               style={{ width: '100%' }}
             />

@@ -3,6 +3,7 @@ import { Card, Table, Tag, Input, Select, Button, Space, Row, Col, Switch, Divid
 import { ReloadOutlined, SearchOutlined, SlidersOutlined, ThunderboltOutlined, GlobalOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
+import { Link } from 'react-router-dom';
 
 const { Text } = Typography;
 
@@ -58,22 +59,33 @@ export default function DiagnosticLogs() {
     {
       title: 'Tenant / Merchant',
       key: 'tenant',
-      render: (_, r) => (
-        <Space direction="vertical" size={0}>
-          <span style={{ fontWeight: 700, color: '#2A1C15' }}>{r.tenant?.name || 'Public / Unknown'}</span>
-          <span style={{ fontSize: 11, color: '#8A7A71' }}>{r.tenant?.email || '-'}</span>
-        </Space>
-      )
+      render: (_, r) => {
+        if (!r.tenant) return <span style={{ color: '#8A7A71' }}>Public / Unknown</span>;
+        return (
+          <Link to={`/superadmin/tenants/${r.tenant?.id}`} style={{ display: 'block' }}>
+            <Space direction="vertical" size={0}>
+              <span style={{ fontWeight: 700, color: '#f06209', textDecoration: 'underline' }}>{r.tenant?.name}</span>
+              <span style={{ fontSize: 11, color: '#8A7A71' }}>{r.tenant?.email || '-'}</span>
+            </Space>
+          </Link>
+        );
+      }
     },
     {
       title: 'User / Kasir',
       key: 'user',
-      render: (_, r) => (
-        <Space direction="vertical" size={0}>
-          <span style={{ fontWeight: 600 }}>{r.user?.name || '-'}</span>
-          <span style={{ fontSize: 10, color: '#A39288' }}>ID: {r.user?.id || '-'}</span>
-        </Space>
-      )
+      render: (_, r) => {
+        if (!r.user) return '-';
+        const searchVal = r.user?.email || r.user?.name;
+        return (
+          <Link to={`/superadmin/users?search=${encodeURIComponent(searchVal)}`} style={{ display: 'block' }}>
+            <Space direction="vertical" size={0}>
+              <span style={{ fontWeight: 600, color: '#f06209', textDecoration: 'underline' }}>{r.user?.name}</span>
+              <span style={{ fontSize: 10, color: '#A39288' }}>ID: {r.user?.id}</span>
+            </Space>
+          </Link>
+        );
+      }
     },
     {
       title: 'IP Address',
