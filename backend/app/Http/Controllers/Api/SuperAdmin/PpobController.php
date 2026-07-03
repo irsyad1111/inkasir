@@ -230,6 +230,7 @@ class PpobController extends Controller
 
     public function handleCallback(Request $request)
     {
+        \Illuminate\Support\Facades\Log::info('Digiflazz Callback Payload:', $request->all());
         $success = $this->digiflazz->handleCallback($request->all());
         return response()->json(['success' => $success]);
     }
