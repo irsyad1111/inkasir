@@ -60,7 +60,9 @@ class LogDiagnosticMiddleware
                             'user_agent'    => substr($userAgent, 0, 500),
                         ]);
 
-                        if ($log->isp === 'Resolving...' || $log->isp === 'Unknown') {
+                        if ($deviceInfo && !str_contains($log->isp, '[')) {
+                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip, $deviceInfo);
+                        } elseif ($log->isp === 'Resolving...' || $log->isp === 'Unknown') {
                             \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip, $deviceInfo);
                         }
                     } else {
