@@ -1874,7 +1874,7 @@ export default function CashierScreen() {
   };
 
   const handlePpobCheckout = async () => {
-    if (!selectedPpobProduct) return;
+    if (!selectedPpobProduct || checkingOutPpob) return;
     const price = selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee));
     const parsedCash = parseInt(ppobCashInput.replace(/\./g, ''), 10) || 0;
 

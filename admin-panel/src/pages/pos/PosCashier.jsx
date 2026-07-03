@@ -435,7 +435,7 @@ export default function PosCashier() {
   };
 
   const handlePpobCheckout = async () => {
-    if (!selectedPpobProduct) return;
+    if (!selectedPpobProduct || checkingOutPpob) return;
     const price = selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee));
     
     if (ppobPaymentMethod === 'cash' && (!ppobCashInput || Number(ppobCashInput) < price)) {
@@ -2535,7 +2535,7 @@ export default function PosCashier() {
               size="large"
               loading={checkingOutPpob}
               onClick={handlePpobCheckout}
-              disabled={ppobPaymentMethod === 'cash' && ppobCashInput < (selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee)))}
+              disabled={checkingOutPpob || (ppobPaymentMethod === 'cash' && ppobCashInput < (selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee))))}
               style={{
                 height: 48,
                 fontSize: 14,
