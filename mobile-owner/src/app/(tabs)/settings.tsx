@@ -644,7 +644,10 @@ export default function SettingsScreen() {
             <ScrollView showsVerticalScrollIndicator={true} style={{ maxHeight: 380, marginBottom: 16 }}>
               {helpSubTab === 'guide' && (
                 <View style={{ paddingVertical: 4 }}>
-                  <Text style={[styles.helpDesc, { fontWeight: '700', fontSize: 13, color: BRAND, marginBottom: 10 }]}>📖 Panduan & Cara Penggunaan Platform</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                    <MaterialCommunityIcons name="book-open-page-variant-outline" size={16} color={BRAND} />
+                    <Text style={{ fontWeight: '700', fontSize: 13, color: BRAND }}>Panduan & Cara Penggunaan Platform</Text>
+                  </View>
                   <Text style={[styles.helpDesc, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, padding: 12, fontSize: 12.5, color: '#3B2A20', lineHeight: 20 }]}>
                     {helpContent || 'Panduan belum tersedia dari Superadmin. Silakan hubungi support.'}
                   </Text>
@@ -653,7 +656,10 @@ export default function SettingsScreen() {
 
               {helpSubTab === 'privacy' && (
                 <View style={{ paddingVertical: 4 }}>
-                  <Text style={[styles.helpDesc, { fontWeight: '700', fontSize: 13, color: '#10B981', marginBottom: 10 }]}>🛡️ Kebijakan Privasi Pengguna</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                    <MaterialCommunityIcons name="shield-check-outline" size={16} color="#10B981" />
+                    <Text style={{ fontWeight: '700', fontSize: 13, color: '#10B981' }}>Kebijakan Privasi Pengguna</Text>
+                  </View>
                   <Text style={[styles.helpDesc, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, padding: 12, fontSize: 12.5, color: '#3B2A20', lineHeight: 20 }]}>
                     {privacyContent || 'Kebijakan Privasi sedang diperbarui oleh Superadmin.'}
                   </Text>

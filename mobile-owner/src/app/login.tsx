@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image, Linking } from 'react-native';
 import { TextInput, Button, Text, Card, HelperText, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../store/authStore';
@@ -26,6 +26,13 @@ export default function LoginScreen() {
   const [privacyVisible, setPrivacyVisible] = useState(false);
 
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  
+  // Inactive subscription redirect states
+  const [inactiveSubVisible, setInactiveSubVisible] = useState(false);
+  const [checkoutUrl, setCheckoutUrl] = useState('');
+  const [planName, setPlanName] = useState('');
+  const [planPrice, setPlanPrice] = useState(0);
+  const [billingCycle, setBillingCycle] = useState('monthly');
 
   // Forgot Password States
   const [forgotVisible, setForgotVisible] = useState(false);
@@ -188,10 +195,19 @@ export default function LoginScreen() {
         };
         await login('demo_mock_jwt_token', mockUser);
       } else {
-        setError(
-          e.response?.data?.message || 
-          'Gagal menghubungkan ke server. Gunakan email: owner@toko.com / kasir@toko.com & password: password untuk mode demo offline.'
-        );
+        const errorData = e.response?.data;
+        if (errorData?.code === 'SUBSCRIPTION_INACTIVE' && errorData?.checkout_url) {
+          setCheckoutUrl(errorData.checkout_url);
+          setPlanName(errorData.plan_name || 'Premium');
+          setPlanPrice(errorData.plan_price || 0);
+          setBillingCycle(errorData.billing_cycle || 'monthly');
+          setInactiveSubVisible(true);
+        } else {
+          setError(
+            e.response?.data?.message || 
+            'Gagal menghubungkan ke server. Gunakan email: owner@toko.com / kasir@toko.com & password: password untuk mode demo offline.'
+          );
+        }
       }
     } finally {
       setLoading(false);
@@ -509,6 +525,47 @@ export default function LoginScreen() {
                 </View>
               </View>
             )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── MOBILE LOGIN: INACTIVE SUBSCRIPTION MODAL ── */}
+      <Modal visible={inactiveSubVisible} transparent animationType="fade" onRequestClose={() => setInactiveSubVisible(false)}>
+        <View style={mobileModalStyles.modalOverlay}>
+          <View style={mobileModalStyles.modalContainer}>
+            <Text style={mobileModalStyles.modalTitle}>Langganan Belum Aktif ⚠️</Text>
+            <View style={{ marginBottom: 20, alignItems: 'center' }}>
+              <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
+                Selesaikan pembayaran untuk mengaktifkan paket langganan toko Anda.
+              </Text>
+              <View style={{ backgroundColor: '#F8FAFC', width: '100%', borderRadius: 12, padding: 16, borderColor: '#E2E8F0', borderWidth: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A', marginBottom: 4 }}>Paket: {planName}</Text>
+                <Text style={{ fontSize: 13, color: '#64748B', marginBottom: 8 }}>Siklus: {billingCycle === 'yearly' ? 'Tahunan' : 'Bulanan'}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: '#f06209' }}>
+                  Rp {Number(planPrice).toLocaleString('id-ID')}
+                </Text>
+              </View>
+            </View>
+            <Button
+              mode="contained"
+              onPress={() => {
+                setInactiveSubVisible(false);
+                if (checkoutUrl) {
+                  Linking.openURL(checkoutUrl);
+                }
+              }}
+              style={styles.submitButton}
+            >
+              Bayar Sekarang
+            </Button>
+            <Button
+              mode="text"
+              onPress={() => setInactiveSubVisible(false)}
+              textColor="#64748B"
+              style={{ marginTop: 8 }}
+            >
+              Tutup
+            </Button>
           </View>
         </View>
       </Modal>

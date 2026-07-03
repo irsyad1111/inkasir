@@ -61,6 +61,7 @@ import FeatureGuide from './pages/superadmin/FeatureGuide';
 import BlogManagement from './pages/superadmin/BlogManagement';
 import GitGuide from './pages/superadmin/GitGuide';
 import DiagnosticLogs from './pages/superadmin/DiagnosticLogs';
+import BlastEmail from './pages/superadmin/BlastEmail';
 
 // Sales Pages
 import SalesDashboard from './pages/sales/SalesDashboard';
@@ -215,6 +216,7 @@ function App() {
             <Route path="feature-guide" element={<FeatureGuide />} />
             <Route path="marketing-material" element={<MarketingMaterial />} />
             <Route path="notifications" element={<NotificationManagement />} />
+            <Route path="blast-email" element={<BlastEmail />} />
             <Route path="blogs" element={<BlogManagement />} />
             <Route path="git-guide" element={<GitGuide />} />
             <Route path="settings" element={<SuperAdminSettings />} />

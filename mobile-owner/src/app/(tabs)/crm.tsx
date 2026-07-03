@@ -137,7 +137,7 @@ export default function CRMScreen() {
     // Filter members that have valid phone numbers
     const validMembers = members.filter(m => m.phone && m.phone !== '-' && m.phone.trim() !== '');
     if (validMembers.length === 0) {
-      setBlastLogs(prev => [...prev, '❌ Tidak ada member dengan nomor HP valid untuk diblast.']);
+      setBlastLogs(prev => [...prev, '[GAGAL] Tidak ada member dengan nomor HP valid untuk diblast.']);
       setIsBlasting(false);
       return;
     }
@@ -147,7 +147,7 @@ export default function CRMScreen() {
     let sentCount = 0;
     for (let i = 0; i < validMembers.length; i++) {
       if (blastCancelRef.current) {
-        setBlastLogs(prev => [...prev, '🛑 Blast WhatsApp dibatalkan oleh pengguna.']);
+        setBlastLogs(prev => [...prev, '[BATAL] Blast WhatsApp dibatalkan oleh pengguna.']);
         break;
       }
 
@@ -159,22 +159,22 @@ export default function CRMScreen() {
         .replace(/{member_code}/g, member.member_code || '')
         .replace(/{total_points}/g, member.points || '0');
 
-      setBlastLogs(prev => [...prev, `🚀 Mengirim ke ${member.name} (${member.phone})...`]);
+      setBlastLogs(prev => [...prev, `[KIRIM] Mengirim ke ${member.name} (${member.phone})...`]);
 
       try {
         await api.post(`/admin/members/${member.id}/send-whatsapp`, { message: formattedMsg });
         sentCount++;
-        setBlastLogs(prev => [...prev, `✅ Berhasil dikirim ke ${member.name}.`]);
+        setBlastLogs(prev => [...prev, `[SUKSES] Berhasil dikirim ke ${member.name}.`]);
       } catch (err: any) {
         const errMsg = err.response?.data?.message || 'Gagal mengirim';
-        setBlastLogs(prev => [...prev, `❌ Gagal ke ${member.name}: ${errMsg}`]);
+        setBlastLogs(prev => [...prev, `[GAGAL] Gagal ke ${member.name}: ${errMsg}`]);
       }
 
       const progressPercent = Math.round(((i + 1) / validMembers.length) * 100);
       setBlastProgress(progressPercent / 100); // ProgressBar in react-native-paper accepts 0 to 1 value!
 
       if (i < validMembers.length - 1 && !blastCancelRef.current) {
-        setBlastLogs(prev => [...prev, `⏳ Menunggu ${blastDelay} detik sebelum kontak berikutnya...`]);
+        setBlastLogs(prev => [...prev, `[PROSES] Menunggu ${blastDelay} detik sebelum kontak berikutnya...`]);
         // wait for configured delay
         for (let sec = 0; sec < blastDelay; sec++) {
           if (blastCancelRef.current) break;
@@ -183,7 +183,7 @@ export default function CRMScreen() {
       }
     }
 
-    setBlastLogs(prev => [...prev, `🎉 Selesai! Berhasil mengirim ${sentCount} dari ${validMembers.length} pesan.`]);
+    setBlastLogs(prev => [...prev, `[SELESAI] Selesai! Berhasil mengirim ${sentCount} dari ${validMembers.length} pesan.`]);
     setIsBlasting(false);
   };
 
@@ -592,24 +592,24 @@ export default function CRMScreen() {
                   let color = '#E6D8CE';
                   let logText = log;
                   
-                  if (log.includes('✅')) {
+                  if (log.includes('[SUKSES]')) {
                     color = '#10B981';
-                    logText = log.replace('✅', 'Sukses:');
-                  } else if (log.includes('❌')) {
+                    logText = log.replace('[SUKSES]', 'Sukses:');
+                  } else if (log.includes('[GAGAL]')) {
                     color = '#EF4444';
-                    logText = log.replace('❌', 'Gagal:');
-                  } else if (log.includes('🛑')) {
+                    logText = log.replace('[GAGAL]', 'Gagal:');
+                  } else if (log.includes('[BATAL]')) {
                     color = '#F59E0B';
-                    logText = log.replace('🛑', 'Batal:');
-                  } else if (log.includes('⏳')) {
+                    logText = log.replace('[BATAL]', 'Batal:');
+                  } else if (log.includes('[PROSES]')) {
                     color = '#FBBF24';
-                    logText = log.replace('⏳', 'Menunggu:');
-                  } else if (log.includes('🎉')) {
+                    logText = log.replace('[PROSES]', 'Menunggu:');
+                  } else if (log.includes('[SELESAI]')) {
                     color = '#10B981';
-                    logText = log.replace('🎉', 'Selesai:');
-                  } else if (log.includes('🚀')) {
+                    logText = log.replace('[SELESAI]', 'Selesai:');
+                  } else if (log.includes('[KIRIM]')) {
                     color = '#3B82F6';
-                    logText = log.replace('🚀', 'Kirim:');
+                    logText = log.replace('[KIRIM]', 'Kirim:');
                   }
                   
                   return (

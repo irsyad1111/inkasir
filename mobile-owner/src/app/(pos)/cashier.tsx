@@ -876,7 +876,7 @@ export default function CashierScreen() {
       ? new Date(order.created_at).toLocaleString('id-ID')
       : new Date().toLocaleString('id-ID');
     
-    let msg = `🧾 *NOTA PEMBAYARAN* 🧾\n`;
+    let msg = `*NOTA PEMBAYARAN*\n`;
     msg += `*${storeName}*\n`;
     if (storeAddress && settings.receipt_show_address !== false) {
       msg += `${storeAddress}\n`;
@@ -3768,9 +3768,12 @@ export default function CashierScreen() {
                 {/* QR Code */}
                 {ipaymuData?.qr_string ? (
                   <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                    <Text style={{ fontSize: 13, color: '#10B981', fontWeight: '700', marginBottom: 10, textAlign: 'center' }}>
-                      📷 SCAN QRIS DI BAWAH UNTUK MEMBAYAR
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
+                      <MaterialCommunityIcons name="qrcode-scan" size={16} color="#10B981" />
+                      <Text style={{ fontSize: 13, color: '#10B981', fontWeight: '700', textAlign: 'center' }}>
+                        SCAN QRIS DI BAWAH UNTUK MEMBAYAR
+                      </Text>
+                    </View>
                     <View style={{
                       borderWidth: 4,
                       borderColor: '#10B981',
@@ -3794,9 +3797,12 @@ export default function CashierScreen() {
                   </View>
                 ) : ipaymuData?.url ? (
                   <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                    <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', marginBottom: 10 }}>
-                      📱 Scan QR untuk membuka halaman pembayaran
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
+                      <MaterialCommunityIcons name="cellphone-nfc" size={16} color="#B45309" />
+                      <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', textAlign: 'center' }}>
+                        Scan QR untuk membuka halaman pembayaran
+                      </Text>
+                    </View>
                     <View style={{
                       borderWidth: 3,
                       borderColor: '#FCD34D',
@@ -3822,9 +3828,12 @@ export default function CashierScreen() {
                     borderColor: '#FCD34D',
                     marginBottom: 16,
                   }}>
-                    <Text style={{ fontSize: 13, color: '#B45309', textAlign: 'center' }}>
-                      ⚠️ QR Code tidak tersedia. Silakan gunakan tombol cek status atau hubungi admin.
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                      <MaterialCommunityIcons name="alert-circle" size={16} color="#B45309" />
+                      <Text style={{ fontSize: 13, color: '#B45309', textAlign: 'center', flex: 1 }}>
+                        QR Code tidak tersedia. Silakan gunakan tombol cek status atau hubungi admin.
+                      </Text>
+                    </View>
                   </View>
                 )}
 

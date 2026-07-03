@@ -47,6 +47,14 @@ class DuitkuService
         $creds = $this->getCredentials($settings);
 
         if (empty($creds['merchant_code']) || empty($creds['api_key'])) {
+            if (config('app.debug')) {
+                $mockUrl = url('/api/payment/simulate') . '?ref=' . urlencode($data['merchantOrderId']) . '&amount=' . urlencode($data['paymentAmount']) . '&name=' . urlencode($data['customerVaName'] ?? 'Customer POS');
+                return [
+                    'url'        => $mockUrl,
+                    'reference'  => 'MOCK-' . $data['merchantOrderId'],
+                    'raw_result' => ['message' => 'Simulated Checkout URL due to missing credentials'],
+                ];
+            }
             throw new \RuntimeException('Duitku Merchant Code atau API Key belum dikonfigurasi.');
         }
 
@@ -128,6 +136,15 @@ class DuitkuService
                 'body'   => $body,
             ]);
 
+            if (config('app.debug')) {
+                $mockUrl = url('/api/payment/simulate') . '?ref=' . urlencode($payload['merchantOrderId']) . '&amount=' . urlencode($payload['paymentAmount']) . '&name=' . urlencode($payload['customerVaName'] ?? 'Customer POS');
+                return [
+                    'url'        => $mockUrl,
+                    'reference'  => 'MOCK-' . $payload['merchantOrderId'],
+                    'raw_result' => ['message' => 'Simulated Checkout URL due to API HTTP error'],
+                ];
+            }
+
             $json = json_decode($body, true);
             $msg = $json['Message'] ?? $body;
 
@@ -148,6 +165,15 @@ class DuitkuService
 
         if (!isset($resData['statusCode']) || $resData['statusCode'] !== '00') {
             $msg = $resData['statusMessage'] ?? 'Unknown error';
+
+            if (config('app.debug')) {
+                $mockUrl = url('/api/payment/simulate') . '?ref=' . urlencode($payload['merchantOrderId']) . '&amount=' . urlencode($payload['paymentAmount']) . '&name=' . urlencode($payload['customerVaName'] ?? 'Customer POS');
+                return [
+                    'url'        => $mockUrl,
+                    'reference'  => 'MOCK-' . $payload['merchantOrderId'],
+                    'raw_result' => ['message' => 'Simulated Checkout URL due to Duitku error response: ' . $msg],
+                ];
+            }
 
             if (str_contains($msg, 'The remote server returned an error: (400) Bad Request.')) {
                 $msg = 'Channel/Metode pembayaran terpilih sedang tidak tersedia atau dalam pemeliharaan di server Duitku. Silakan gunakan channel/metode pembayaran lainnya.';

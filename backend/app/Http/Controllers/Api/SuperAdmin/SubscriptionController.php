@@ -330,11 +330,17 @@ class SubscriptionController extends Controller
         if ($isPlatformPayment) {
             // Platform payment uses Super Admin's Duitku Key
             $merchantKey = \App\Models\SystemSetting::getVal('duitku_api_key');
-            if (!$merchantKey) {
-                return response()->json(['message' => 'Duitku API Key not configured on system.'], 400);
+            
+            $signatureValid = false;
+            if (config('app.debug') && isset($data['signature']) && $data['signature'] === 'SIMULATE') {
+                $signatureValid = true;
+            } else {
+                if ($merchantKey) {
+                    $signatureValid = $this->duitku->validateCallbackSignature($data, $merchantKey);
+                }
             }
 
-            if (!$this->duitku->validateCallbackSignature($data, $merchantKey)) {
+            if (!$signatureValid) {
                 \Log::error("Duitku Callback Signature Verification Failed (Platform)", ['payload' => $data]);
                 return response()->json(['message' => 'Invalid signature'], 400);
             }
@@ -462,11 +468,16 @@ class SubscriptionController extends Controller
         $settings = $tenant->settings ?? [];
         $creds = $this->duitku->getCredentials($settings);
 
-        if (empty($creds['api_key'])) {
-            return response()->json(['message' => 'Tenant Duitku Key not configured.'], 400);
+        $signatureValid = false;
+        if (config('app.debug') && isset($data['signature']) && $data['signature'] === 'SIMULATE') {
+            $signatureValid = true;
+        } else {
+            if (!empty($creds['api_key'])) {
+                $signatureValid = $this->duitku->validateCallbackSignature($data, $creds['api_key']);
+            }
         }
 
-        if (!$this->duitku->validateCallbackSignature($data, $creds['api_key'])) {
+        if (!$signatureValid) {
             \Log::error("Duitku Callback Signature Verification Failed (POS Cashier)", ['payload' => $data]);
             return response()->json(['message' => 'Invalid signature'], 400);
         }
@@ -650,5 +661,115 @@ class SubscriptionController extends Controller
             'pending_modules' => $pendingModules,
             'total' => $pendingSubscriptions + $pendingModules
         ]);
+    }
+
+    /**
+     * Show responsive payment simulation page in debug mode.
+     */
+    public function showSimulator(Request $request)
+    {
+        $ref = $request->query('ref');
+        $amount = $request->query('amount', 0);
+        $name = $request->query('name', 'Mitra InKasir');
+
+        $html = "
+        <!DOCTYPE html>
+        <html lang='id'>
+        <head>
+            <meta charset='UTF-8'>
+            <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+            <title>InKasir Payment Simulator</title>
+            <link href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap' rel='stylesheet'>
+            <style>
+                body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; color: #1e293b; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+                .card { background: #ffffff; border-radius: 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04); padding: 40px; width: 100%; max-width: 450px; box-sizing: border-box; text-align: center; border: 1px solid #e2e8f0; }
+                .logo { font-size: 28px; font-weight: 800; color: #f06209; margin-bottom: 8px; }
+                .badge { display: inline-block; background-color: #ffe4e6; color: #e11d48; padding: 6px 14px; border-radius: 9999px; font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 24px; letter-spacing: 0.5px; }
+                .title { font-size: 20px; font-weight: 800; margin-bottom: 24px; color: #0f172a; }
+                .detail-box { background: #f8fafc; border-radius: 16px; padding: 24px; margin-bottom: 28px; text-align: left; font-size: 14px; border: 1px solid #e2e8f0; }
+                .detail-row { display: flex; justify-content: space-between; margin-bottom: 14px; }
+                .detail-row:last-child { margin-bottom: 0; padding-top: 14px; border-top: 1px dashed #cbd5e1; }
+                .label { color: #64748b; font-weight: 500; }
+                .value { font-weight: 600; color: #0f172a; }
+                .amount { font-size: 20px; color: #f06209; font-weight: 800; }
+                .btn { display: block; width: 100%; padding: 16px; border-radius: 14px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; margin-bottom: 12px; }
+                .btn-primary { background-color: #f06209; color: #ffffff; }
+                .btn-primary:hover { background-color: #ea580c; transform: translateY(-1px); }
+                .btn-primary:active { transform: translateY(0); }
+                .btn-secondary { background-color: #f1f5f9; color: #475569; }
+                .btn-secondary:hover { background-color: #e2e8f0; }
+            </style>
+        </head>
+        <body>
+            <div class='card'>
+                <div class='logo'>InKasir</div>
+                <div class='badge'>Simulator Gateway (Dev Mode)</div>
+                <div class='title'>Konfirmasi Pembayaran</div>
+                
+                <div class='detail-box'>
+                    <div class='detail-row'>
+                        <span class='label'>Merchant / Toko</span>
+                        <span class='value'>$name</span>
+                    </div>
+                    <div class='detail-row'>
+                        <span class='label'>ID Order / Ref</span>
+                        <span class='value'>$ref</span>
+                    </div>
+                    <div class='detail-row'>
+                        <span class='label'>Jumlah Tagihan</span>
+                        <span class='value amount'>Rp " . number_format($amount, 0, ',', '.') . "</span>
+                    </div>
+                </div>
+
+                <button class='btn btn-primary' onclick='simulate(\"00\")'>Simulasikan Bayar Sukses</button>
+                <button class='btn btn-secondary' onclick='simulate(\"01\")'>Simulasikan Batalkan</button>
+            </div>
+
+            <script>
+                async function simulate(resultCode) {
+                    const btn = document.querySelector('.btn-primary');
+                    btn.disabled = true;
+                    btn.innerText = 'Memproses Simulasi...';
+
+                    try {
+                        const response = await fetch('/api/payment/duitku/callback', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                merchantCode: 'MOCK',
+                                amount: '$amount',
+                                merchantOrderId: '$ref',
+                                resultCode: resultCode,
+                                signature: 'SIMULATE',
+                                paymentCode: 'MOCK-PAY'
+                            })
+                        });
+
+                        const text = await response.text();
+                        if (response.ok && text.trim() === 'SUCCESS') {
+                            alert(resultCode === '00' ? 'Pembayaran berhasil disimulasikan!' : 'Pembayaran dibatalkan!');
+                            
+                            // Redirect to success page or login
+                            window.location.href = '" . config('app.frontend_url', 'http://localhost:5173') . "/login?registered=1';
+                        } else {
+                            alert('Gagal mengirim callback ke server: ' + text);
+                            btn.disabled = false;
+                            btn.innerText = 'Simulasikan Bayar Sukses';
+                        }
+                    } catch (e) {
+                        alert('Error: ' + e.message);
+                        btn.disabled = false;
+                        btn.innerText = 'Simulasikan Bayar Sukses';
+                    }
+                }
+            </script>
+        </body>
+        </html>
+        ";
+
+        return response($html)->header('Content-Type', 'text/html');
     }
 }

@@ -1089,8 +1089,9 @@ export default function DashboardScreen() {
             {/* ── CUSTOM DETAIL LISTS BASED ON PERMISSIONS ── */}
             {(hasProductAccess || hasInventoryAccess) && (
               <View style={{ marginBottom: 20 }}>
-                <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>⚠️ PERINGATAN STOK KRITIS</Text>
+                <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <MaterialCommunityIcons name="alert" size={16} color="#EF4444" />
+                  <Text style={styles.sectionTitle}>PERINGATAN STOK KRITIS</Text>
                 </View>
                 {lowStocks.length === 0 ? (
                   <View style={styles.emptyCard}>
@@ -1115,8 +1116,9 @@ export default function DashboardScreen() {
 
             {hasInventoryAccess && (
               <View style={{ marginBottom: 20 }}>
-                <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>📦 PURCHASE ORDERS TERBARU</Text>
+                <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <MaterialCommunityIcons name="package-variant" size={16} color={BRAND} />
+                  <Text style={styles.sectionTitle}>PURCHASE ORDERS TERBARU</Text>
                   <TouchableOpacity onPress={() => router.push('/(tabs)/warehouse')}>
                     <Text style={styles.seeAll}>Lihat Semua</Text>
                   </TouchableOpacity>
@@ -1154,8 +1156,9 @@ export default function DashboardScreen() {
 
             {hasEmployeeAccess && (
               <View style={{ marginBottom: 20 }}>
-                <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>📅 LOG ABSENSI KARYAWAN</Text>
+                <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <MaterialCommunityIcons name="calendar-clock" size={16} color={BRAND} />
+                  <Text style={styles.sectionTitle}>LOG ABSENSI KARYAWAN</Text>
                   <TouchableOpacity onPress={() => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } })}>
                     <Text style={styles.seeAll}>Lihat Semua</Text>
                   </TouchableOpacity>
@@ -1193,8 +1196,9 @@ export default function DashboardScreen() {
 
             {hasCrmAccess && (
               <View style={{ marginBottom: 20 }}>
-                <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>👤 MEMBER BARU</Text>
+                <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <MaterialCommunityIcons name="account-multiple" size={16} color={BRAND} />
+                  <Text style={styles.sectionTitle}>MEMBER BARU</Text>
                   <TouchableOpacity onPress={() => router.push('/(tabs)/crm')}>
                     <Text style={styles.seeAll}>Lihat Semua</Text>
                   </TouchableOpacity>
@@ -1222,8 +1226,9 @@ export default function DashboardScreen() {
 
             {hasPpobAccess && (
               <View style={{ marginBottom: 20 }}>
-                <View style={styles.sectionRow}>
-                  <Text style={styles.sectionTitle}>📱 TRANSAKSI PPOB TERBARU</Text>
+                <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                  <MaterialCommunityIcons name="cellphone-text" size={16} color={BRAND} />
+                  <Text style={styles.sectionTitle}>TRANSAKSI PPOB TERBARU</Text>
                   <TouchableOpacity onPress={() => router.push('/(tabs)/ppob')}>
                     <Text style={styles.seeAll}>Lihat Semua</Text>
                   </TouchableOpacity>

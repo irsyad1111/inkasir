@@ -876,7 +876,10 @@ export default function StoreSettingsScreen() {
                     {/* F&B Print Toggles — hanya tampil jika jenis usaha F&B */}
                     {businessType === 'fnb' && (
                       <View style={{ marginTop: 0, padding: 12, backgroundColor: '#FFF7ED', borderRadius: 10, borderWidth: 1.2, borderColor: '#FED7AA', marginBottom: 14 }}>
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND, marginBottom: 10 }}>🍽️ Cetak F&B (Resto / Kafe)</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                          <MaterialCommunityIcons name="food-fork-drink" size={16} color={BRAND} />
+                          <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND }}>Cetak F&B (Resto / Kafe)</Text>
+                        </View>
 
                         {/* Toggle: Cetak Nomor Antrian */}
                         <View style={[styles.toggleRow, { backgroundColor: '#fff', marginBottom: 10 }]}>

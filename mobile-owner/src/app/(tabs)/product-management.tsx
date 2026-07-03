@@ -1004,9 +1004,28 @@ export default function ProductManagementScreen() {
               const daysLeft = Math.floor((d.getTime() - today.getTime()) / (1000*60*60*24));
               const fmt = d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
               if (!isNaN(d.getTime())) {
-                if (daysLeft < 0) return <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '600', marginTop: 4 }}>⚠️ Produk ini sudah kadaluarsa ({fmt})</Text>;
-                if (daysLeft <= 30) return <Text style={{ fontSize: 12, color: '#F59E0B', fontWeight: '600', marginTop: 4 }}>⏰ Akan kadaluarsa dalam {daysLeft} hari ({fmt})</Text>;
-                return <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600', marginTop: 4 }}>✅ Kadaluarsa: {fmt}</Text>;
+                if (daysLeft < 0) {
+                  return (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                      <MaterialCommunityIcons name="alert-circle" size={14} color="#EF4444" />
+                      <Text style={{ fontSize: 12, color: '#EF4444', fontWeight: '600' }}>Produk ini sudah kadaluarsa ({fmt})</Text>
+                    </View>
+                  );
+                }
+                if (daysLeft <= 30) {
+                  return (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                      <MaterialCommunityIcons name="clock-alert-outline" size={14} color="#F59E0B" />
+                      <Text style={{ fontSize: 12, color: '#F59E0B', fontWeight: '600' }}>Akan kadaluarsa dalam {daysLeft} hari ({fmt})</Text>
+                    </View>
+                  );
+                }
+                return (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+                    <MaterialCommunityIcons name="check-circle-outline" size={14} color="#10B981" />
+                    <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600' }}>Kadaluarsa: {fmt}</Text>
+                  </View>
+                );
               }
               return null;
             })()}
@@ -1633,15 +1652,21 @@ export default function ProductManagementScreen() {
               return (
                 <>
                   {expired.length > 0 && (
-                    <View style={{ backgroundColor: '#FEF2F2', borderLeftWidth: 4, borderLeftColor: '#EF4444', borderRadius: 8, padding: 12, marginBottom: 8 }}>
-                      <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 13 }}>⚠️ {expired.length} produk telah kadaluarsa!</Text>
-                      <Text style={{ color: '#991B1B', fontSize: 12, marginTop: 2 }}>{expired.map((p: any) => p.name).join(', ')}</Text>
+                    <View style={{ backgroundColor: '#FEF2F2', borderLeftWidth: 4, borderLeftColor: '#EF4444', borderRadius: 8, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="alert-circle" size={16} color="#EF4444" />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 13 }}>{expired.length} produk telah kadaluarsa!</Text>
+                        <Text style={{ color: '#991B1B', fontSize: 12, marginTop: 2 }}>{expired.map((p: any) => p.name).join(', ')}</Text>
+                      </View>
                     </View>
                   )}
                   {nearExpiry.length > 0 && (
-                    <View style={{ backgroundColor: '#FFFBEB', borderLeftWidth: 4, borderLeftColor: '#F59E0B', borderRadius: 8, padding: 12, marginBottom: 8 }}>
-                      <Text style={{ color: '#D97706', fontWeight: '700', fontSize: 13 }}>⏰ {nearExpiry.length} produk akan kadaluarsa dalam 30 hari</Text>
-                      <Text style={{ color: '#92400E', fontSize: 12, marginTop: 2 }}>{nearExpiry.map((p: any) => p.name).join(', ')}</Text>
+                    <View style={{ backgroundColor: '#FFFBEB', borderLeftWidth: 4, borderLeftColor: '#F59E0B', borderRadius: 8, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="clock-alert-outline" size={16} color="#F59E0B" />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: '#D97706', fontWeight: '700', fontSize: 13 }}>{nearExpiry.length} produk akan kadaluarsa dalam 30 hari</Text>
+                        <Text style={{ color: '#92400E', fontSize: 12, marginTop: 2 }}>{nearExpiry.map((p: any) => p.name).join(', ')}</Text>
+                      </View>
                     </View>
                   )}
                 </>
@@ -1700,9 +1725,9 @@ export default function ProductManagementScreen() {
                           const expiry = new Date(prod.expiry_date);
                           const daysLeft = Math.floor((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
                           const fmt = expiry.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                          if (daysLeft < 0) return <Text style={{ fontSize: 11, color: '#EF4444', fontWeight: '700', marginTop: 2 }}>⚠️ Kadaluarsa: {fmt}</Text>;
-                          if (daysLeft <= 30) return <Text style={{ fontSize: 11, color: '#F59E0B', fontWeight: '700', marginTop: 2 }}>⏰ Exp: {fmt} ({daysLeft}h lagi)</Text>;
-                          return <Text style={{ fontSize: 11, color: '#10B981', fontWeight: '600', marginTop: 2 }}>📅 Exp: {fmt}</Text>;
+                          if (daysLeft < 0) return <Text style={{ fontSize: 11, color: '#EF4444', fontWeight: '700', marginTop: 2 }}>Kadaluarsa: {fmt}</Text>;
+                          if (daysLeft <= 30) return <Text style={{ fontSize: 11, color: '#F59E0B', fontWeight: '700', marginTop: 2 }}>Exp: {fmt} ({daysLeft}h lagi)</Text>;
+                          return <Text style={{ fontSize: 11, color: '#10B981', fontWeight: '600', marginTop: 2 }}>Exp: {fmt}</Text>;
                         })()}
                       </View>
                     </View>

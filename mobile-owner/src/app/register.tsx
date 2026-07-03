@@ -274,7 +274,7 @@ export default function RegisterScreen() {
 
       if (data.verified) {
         setOtpVerified(true);
-        setOtpMessage('✅ OTP Berhasil Diverifikasi!');
+        setOtpMessage('OTP Berhasil Diverifikasi!');
         setTimeout(() => {
           setStep(2);
         }, 800);
@@ -341,7 +341,10 @@ export default function RegisterScreen() {
             {success.checkout_url ? (
               <>
                 <View style={styles.paymentInfoBox}>
-                  <Text style={styles.paymentInfoText}>⚠️ Silakan klik tombol di bawah untuk menyelesaikan pembayaran di halaman Duitku.</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#B45309" />
+                    <Text style={[styles.paymentInfoText, { flex: 1, marginTop: 0 }]}>Silakan klik tombol di bawah untuk menyelesaikan pembayaran di halaman Duitku.</Text>
+                  </View>
                 </View>
                 <Button
                   mode="contained"
@@ -350,13 +353,16 @@ export default function RegisterScreen() {
                   labelStyle={styles.submitButtonLabel}
                   contentStyle={styles.submitButtonContent}
                 >
-                  🚀 Bayar Sekarang
+                  Bayar Sekarang
                 </Button>
               </>
             ) : (
               <>
                 <View style={styles.errorPaymentBox}>
-                  <Text style={styles.errorPaymentTitle}>⚠️ Pembayaran Otomatis Gangguan</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <MaterialCommunityIcons name="alert-circle-outline" size={18} color="#EF4444" />
+                    <Text style={[styles.errorPaymentTitle, { marginTop: 0 }]}>Pembayaran Otomatis Gangguan</Text>
+                  </View>
                   <Text style={styles.errorPaymentText}>
                     Sistem pembayaran otomatis sedang dalam pemeliharaan. Detail tagihan juga telah dikirim ke WhatsApp Anda. Silakan hubungi Administrator untuk rekening transfer.
                   </Text>
@@ -368,7 +374,7 @@ export default function RegisterScreen() {
                   labelStyle={styles.submitButtonLabel}
                   contentStyle={styles.submitButtonContent}
                 >
-                  💬 Hubungi Admin via WhatsApp
+                  Hubungi Admin via WhatsApp
                 </Button>
               </>
             )}
@@ -446,16 +452,20 @@ export default function RegisterScreen() {
                   <View style={[
                     styles.stepBadge,
                     {
-                      backgroundColor: i < step ? '#10B981' : i === step ? '#f06209' : '#F1F5F9',
-                      borderColor: i === step ? '#f06209' : '#E2E8F0',
+                      backgroundColor: i < step ? '#10B981' : i === step ? '#f06209' : '#FFFFFF',
+                      borderColor: i < step ? '#10B981' : i === step ? '#f06209' : '#E2E8F0',
                     }
                   ]}>
-                    <Text style={[
-                      styles.stepBadgeText,
-                      { color: i <= step ? '#FFFFFF' : '#94A3B8' }
-                    ]}>
-                      {i < step ? '✓' : i + 1}
-                    </Text>
+                    {i < step ? (
+                      <MaterialCommunityIcons name="check" size={14} color="#FFFFFF" />
+                    ) : (
+                      <Text style={[
+                        styles.stepBadgeText,
+                        { color: i <= step ? '#FFFFFF' : '#94A3B8' }
+                      ]}>
+                        {i + 1}
+                      </Text>
+                    )}
                   </View>
                 </View>
                 {i < STEPS.length - 1 && (
@@ -469,8 +479,9 @@ export default function RegisterScreen() {
           </View>
 
           {errors._general && (
-            <View style={styles.errorGeneralBox}>
-              <Text style={styles.errorGeneralText}>⚠️ {errors._general}</Text>
+            <View style={[styles.errorGeneralBox, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#EF4444" />
+              <Text style={[styles.errorGeneralText, { flex: 1, marginTop: 0 }]}>{errors._general}</Text>
             </View>
           )}
 
@@ -594,10 +605,18 @@ export default function RegisterScreen() {
                       Pakai
                     </Button>
                   </View>
-                  {couponError ? <Text style={styles.couponErrorText}>⚠️ {couponError}</Text> : null}
+                  {couponError ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                      <MaterialCommunityIcons name="alert-circle-outline" size={14} color="#EF4444" />
+                      <Text style={[styles.couponErrorText, { marginTop: 0 }]}>{couponError}</Text>
+                    </View>
+                  ) : null}
                   {appliedCoupon && (
                     <View style={styles.couponSuccessBox}>
-                      <Text style={styles.couponSuccessText}>🎉 {appliedCoupon.message}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="check-circle-outline" size={16} color="#16A34A" />
+                        <Text style={[styles.couponSuccessText, { marginTop: 0 }]}>{appliedCoupon.message}</Text>
+                      </View>
                       <Text style={styles.couponDiscountText}>Potongan: Rp {formatCurrency(appliedCoupon.discount)}</Text>
                     </View>
                   )}
@@ -919,7 +938,12 @@ export default function RegisterScreen() {
                   {' '}{appName}.
                 </Text>
               </View>
-              {errors.agree && <Text style={[styles.couponErrorText, { marginBottom: 12 }]}>⚠️ {errors.agree}</Text>}
+              {errors.agree && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+                  <MaterialCommunityIcons name="alert-circle-outline" size={14} color="#EF4444" />
+                  <Text style={[styles.couponErrorText, { marginTop: 0 }]}>{errors.agree}</Text>
+                </View>
+              )}
 
               <View style={styles.navRow}>
                 <Button mode="outlined" onPress={prev} disabled={loading} style={styles.navBtnBack} labelStyle={styles.navBtnLabelBack}>
@@ -1011,7 +1035,10 @@ export default function RegisterScreen() {
         <Modal visible={helpVisible} transparent animationType="fade" onRequestClose={() => setHelpVisible(false)}>
           <View style={styles.modalOverlayCenter}>
             <View style={styles.modalContentCenter}>
-              <Text style={styles.modalTitleCenter}>ℹ️ Syarat & Ketentuan</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="information-outline" size={20} color="#f06209" />
+                <Text style={styles.modalTitleCenter}>Syarat & Ketentuan</Text>
+              </View>
               <ScrollView style={{ maxHeight: 300, marginBottom: 16 }}>
                 <Text style={styles.modalBodyCenter}>
                   {helpContent || 'Syarat & ketentuan belum diatur oleh administrator.'}
@@ -1028,7 +1055,10 @@ export default function RegisterScreen() {
         <Modal visible={privacyVisible} transparent animationType="fade" onRequestClose={() => setPrivacyVisible(false)}>
           <View style={styles.modalOverlayCenter}>
             <View style={styles.modalContentCenter}>
-              <Text style={[styles.modalTitleCenter, { color: '#10B981' }]}>🛡️ Kebijakan Privasi</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, justifyContent: 'center' }}>
+                <MaterialCommunityIcons name="shield-account-outline" size={20} color="#10B981" />
+                <Text style={[styles.modalTitleCenter, { color: '#10B981' }]}>Kebijakan Privasi</Text>
+              </View>
               <ScrollView style={{ maxHeight: 300, marginBottom: 16 }}>
                 <Text style={styles.modalBodyCenter}>
                   {privacyContent || 'Kebijakan privasi belum diatur oleh administrator.'}

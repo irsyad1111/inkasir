@@ -37,9 +37,70 @@ class AuthController extends Controller
         if ($user->tenant_id && !$user->hasRole('super_admin')) {
             $tenant = $user->tenant;
             if (!$tenant || !in_array($tenant->status, ['active', 'trial'])) {
+                // Find latest pending/unpaid subscription
+                $sub = \App\Models\TenantSubscription::where('tenant_id', $tenant->id)
+                    ->where('status', 'pending')
+                    ->latest()
+                    ->first();
+                
+                $checkoutUrl = null;
+                $planName = 'Premium';
+                $finalPrice = 0;
+                $billingCycle = 'monthly';
+
+                if ($sub) {
+                    $planName = $sub->plan ? $sub->plan->name : 'Premium';
+                    $finalPrice = (float)$sub->final_amount;
+                    $billingCycle = $sub->billing_cycle;
+
+                    // Get existing checkout URL
+                    $paymentData = $sub->payment_data;
+                    if ($paymentData) {
+                        if (is_string($paymentData)) {
+                            $paymentData = json_decode($paymentData, true);
+                        }
+                        $checkoutUrl = $paymentData['url'] ?? null;
+                    }
+
+                    // If checkout URL is empty, try to regenerate
+                    if (empty($checkoutUrl) && $finalPrice > 0) {
+                        try {
+                            $duitku = app(\App\Services\DuitkuService::class);
+                            $settings = [
+                                'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                                'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                                'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                            ];
+                            $duitkuRes = $duitku->createInvoice([
+                                'merchantOrderId' => $sub->payment_ref,
+                                'paymentAmount'   => (int)$sub->final_amount,
+                                'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
+                                'email'           => $tenant->email,
+                                'phoneNumber'     => $tenant->phone ?? '',
+                                'paymentMethod'   => '',
+                                'callbackUrl'     => url('/api/payment/duitku/callback'),
+                                'returnUrl'       => config('app.frontend_url', config('app.url')) . '/login?registered=1',
+                            ], $settings);
+
+                            $sub->update(['payment_data' => $duitkuRes]);
+                            $checkoutUrl = $duitkuRes['url'] ?? null;
+                        } catch (\Exception $duitkuErr) {
+                            \Log::error('Regenerate Duitku invoice failed: ' . $duitkuErr->getMessage());
+                            // Fallback simulator URL in debug
+                            if (config('app.debug')) {
+                                $checkoutUrl = url('/api/payment/simulate') . '?ref=' . $sub->payment_ref . '&amount=' . $sub->final_amount . '&name=' . urlencode($tenant->name);
+                            }
+                        }
+                    }
+                }
+
                 return response()->json([
-                    'message' => 'Langganan toko Anda tidak aktif. Silakan perbarui subscription.',
-                    'code'    => 'SUBSCRIPTION_INACTIVE',
+                    'message'       => 'Langganan toko Anda tidak aktif. Silakan lakukan pembayaran.',
+                    'code'          => 'SUBSCRIPTION_INACTIVE',
+                    'checkout_url'  => $checkoutUrl,
+                    'plan_name'     => $planName,
+                    'plan_price'    => $finalPrice,
+                    'billing_cycle' => $billingCycle,
                 ], 403);
             }
         }

@@ -122,7 +122,28 @@ export default function Login() {
       const loggedUser = useAuthStore.getState().user;
       navigate(getDefaultRoute(loggedUser));
     } else {
-      messageApi.error(res.message);
+      if (res.code === 'SUBSCRIPTION_INACTIVE' && res.checkout_url) {
+        Modal.confirm({
+          title: '⚠️ Langganan Toko Belum Aktif',
+          content: (
+            <div style={{ marginTop: 8 }}>
+              <p>Selesaikan pembayaran untuk mengaktifkan paket langganan <strong>{res.plan_name}</strong> ({res.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'}).</p>
+              <p style={{ fontSize: 20, color: '#FF750F', fontWeight: '800', margin: '12px 0 0 0' }}>
+                Rp {Number(res.plan_price).toLocaleString('id-ID')}
+              </p>
+            </div>
+          ),
+          okText: 'Bayar Sekarang',
+          cancelText: 'Batal',
+          okButtonProps: { style: { background: 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)', border: 'none', borderRadius: 8 } },
+          cancelButtonProps: { style: { borderRadius: 8 } },
+          onOk() {
+            window.location.href = res.checkout_url;
+          }
+        });
+      } else {
+        messageApi.error(res.message);
+      }
     }
   };
 

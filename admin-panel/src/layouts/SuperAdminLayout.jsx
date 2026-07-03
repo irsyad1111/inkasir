@@ -21,6 +21,7 @@ import {
   ShoppingOutlined,
   BookOutlined,
   FileTextOutlined,
+  MailOutlined,
   GithubOutlined,
   RocketOutlined,
   ThunderboltOutlined,
@@ -157,6 +158,7 @@ export default function SuperAdminLayout() {
     // ─── Konten & Komunikasi ─────────────────────────────
     { type: 'group', label: 'Konten & Komunikasi', children: [
       { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
+      { key: '/superadmin/blast-email',   icon: <MailOutlined />,         label: 'Blast Email' },
       { key: '/superadmin/blogs',         icon: <FileTextOutlined />,     label: 'Manajemen Blog' },
     ]},
 

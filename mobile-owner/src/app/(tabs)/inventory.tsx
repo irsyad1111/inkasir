@@ -335,7 +335,7 @@ export default function InventoryScreen() {
           <View style={styles.alertBannerRed}>
             <View style={styles.alertBannerRow}>
               <MaterialCommunityIcons name="alert-circle" size={20} color="#EF4444" />
-              <Text style={styles.alertBannerTitle}>⚠️ {expiredItems.length} produk telah kadaluarsa!</Text>
+              <Text style={styles.alertBannerTitle}>{expiredItems.length} produk telah kadaluarsa!</Text>
             </View>
             <Text style={styles.alertBannerBody}>{expiredItems.map((p: any) => p.name).join(' • ')}</Text>
           </View>
@@ -344,7 +344,7 @@ export default function InventoryScreen() {
           <View style={styles.alertBannerOrange}>
             <View style={styles.alertBannerRow}>
               <MaterialCommunityIcons name="clock-alert-outline" size={20} color="#D97706" />
-              <Text style={[styles.alertBannerTitle, { color: '#D97706' }]}>⏰ {nearExpiryItems.length} produk akan kadaluarsa ≤30 hari</Text>
+              <Text style={[styles.alertBannerTitle, { color: '#D97706' }]}>{nearExpiryItems.length} produk akan kadaluarsa ≤30 hari</Text>
             </View>
             <Text style={[styles.alertBannerBody, { color: '#92400E' }]}>{nearExpiryItems.map((p: any) => `${p.name} (${p.daysLeft}h)`).join(' • ')}</Text>
           </View>
@@ -564,7 +564,10 @@ export default function InventoryScreen() {
                     </View>
                   </View>
                   {previewStockAfter < 0 && (
-                    <Text style={styles.previewWarning}>⚠️ Stok akhir akan bernilai negatif!</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 8 }}>
+                      <MaterialCommunityIcons name="alert-circle" size={14} color="#EF4444" />
+                      <Text style={[styles.previewWarning, { marginTop: 0 }]}>Stok akhir akan bernilai negatif!</Text>
+                    </View>
                   )}
                 </View>
               )}
@@ -1040,6 +1043,25 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 10,
+    marginTop: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#2A1C15',
+    fontWeight: '600',
+    paddingVertical: 4,
   },
 });
 

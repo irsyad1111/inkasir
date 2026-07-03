@@ -110,7 +110,7 @@ export default function CashReconciliationScreen() {
     );
     if (diff === 0 || diff === null) return (
       <View style={[s.badge, { backgroundColor: '#ECFDF5' }]}>
-        <Text style={[s.badgeText, { color: '#10B981' }]}>BALANCE ✓</Text>
+        <Text style={[s.badgeText, { color: '#10B981' }]}>BALANCE</Text>
       </View>
     );
     const over = diff > 0;
@@ -199,7 +199,7 @@ export default function CashReconciliationScreen() {
                       : { backgroundColor: '#ECFDF5' }
                     ]}>
                       <Text style={[s.badgeText, { color: b.has_open_session ? '#D97706' : '#10B981' }]}>
-                        {b.has_open_session ? '● BUKA' : '✓ TUTUP'}
+                        {b.has_open_session ? 'BUKA' : 'TUTUP'}
                       </Text>
                     </View>
                   </View>
@@ -213,8 +213,8 @@ export default function CashReconciliationScreen() {
                     <StatBox label="Non-Tunai" value={formatRp(b.total_non_cash)} color="#3b82f6" />
                     <StatBox
                       label="Selisih Akhir"
-                      value={b.total_difference === 0 ? 'BALANCE ✓' :
-                        (b.total_difference > 0 ? '▲ Lebih' : '▼ Kurang') + ' ' + formatRp(Math.abs(b.total_difference))}
+                      value={b.total_difference === 0 ? 'BALANCE' :
+                        (b.total_difference > 0 ? 'Lebih' : 'Kurang') + ' ' + formatRp(Math.abs(b.total_difference))}
                       color={b.total_difference === 0 ? '#22c55e' : b.total_difference > 0 ? '#3b82f6' : '#ef4444'}
                     />
                   </View>
@@ -321,7 +321,7 @@ export default function CashReconciliationScreen() {
                                 }]}>
                                   <Text style={s.diffLabel}>Selisih Akhir</Text>
                                   <Text style={[s.diffValue, { color: diff === 0 ? '#22c55e' : diff > 0 ? '#3b82f6' : '#ef4444' }]}>
-                                    {diff === 0 ? 'BALANCE ✓' : (diff > 0 ? '▲ Lebih' : '▼ Kurang') + ' ' + formatRp(Math.abs(diff))}
+                                    {diff === 0 ? 'BALANCE' : (diff > 0 ? 'Lebih' : 'Kurang') + ' ' + formatRp(Math.abs(diff))}
                                   </Text>
                                 </View>
                               </>

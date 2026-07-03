@@ -17,6 +17,7 @@ Route::post('pos/login', [\App\Http\Controllers\Api\Auth\AuthController::class, 
 
 // Callback Webhooks (No Auth)
 Route::post('payment/duitku/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'duitkuCallback'])->name('duitku.callback');
+Route::get('payment/simulate', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'showSimulator'])->name('payment.simulate');
 Route::post('digiflazz/callback', [\App\Http\Controllers\Api\SuperAdmin\PpobController::class, 'handleCallback']);
 Route::get('public/system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'getPublicSettings']);
 Route::post('internal/sync-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'syncSettingsFromModule']);
@@ -127,6 +128,12 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
             Route::delete('{id}', [\App\Http\Controllers\Api\SuperAdmin\NotificationController::class, 'destroy']);
             Route::get('users', [\App\Http\Controllers\Api\SuperAdmin\NotificationController::class, 'users']);
             Route::post('send', [\App\Http\Controllers\Api\SuperAdmin\NotificationController::class, 'send']);
+        });
+
+        Route::prefix('email-blast')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\EmailBlastController::class, 'index']);
+            Route::post('send', [\App\Http\Controllers\Api\SuperAdmin\EmailBlastController::class, 'send']);
+            Route::post('test-send', [\App\Http\Controllers\Api\SuperAdmin\EmailBlastController::class, 'testSend']);
         });
 
         Route::prefix('modules')->group(function () {

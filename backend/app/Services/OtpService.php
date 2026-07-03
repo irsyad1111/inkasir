@@ -94,11 +94,49 @@ class OtpService
      */
     private function sendEmail(string $email, string $code, string $appName): array
     {
+        $host = config('mail.mailers.smtp.host', env('MAIL_HOST', 'mailpit'));
+        $port = config('mail.mailers.smtp.port', env('MAIL_PORT', 1025));
+        $connectionReachable = false;
+
+        if ($host && $port) {
+            try {
+                $connection = @fsockopen($host, $port, $errno, $errstr, 1.5);
+                if ($connection) {
+                    fclose($connection);
+                    $connectionReachable = true;
+                }
+            } catch (\Exception $e) {
+                $connectionReachable = false;
+            }
+        }
+
+        if (!$connectionReachable) {
+            Log::warning("SMTP server {$host}:{$port} is not reachable.");
+            if (config('app.debug')) {
+                return [
+                    'success' => true,
+                    'message' => "Kode OTP telah dikirim ke email {$email} (Dev Mode).",
+                    '_dev'    => "DEV MODE — OTP: {$code}",
+                ];
+            }
+            return [
+                'success' => false,
+                'message' => 'Layanan email sedang tidak dapat dihubungi. Silakan gunakan metode WhatsApp atau hubungi admin.'
+            ];
+        }
+
         try {
             Mail::to($email)->send(new OtpMail($code, $appName, (string) $this->expiryMinutes));
             return ['success' => true, 'message' => "Kode OTP telah dikirim ke email {$email}."];
         } catch (\Exception $e) {
             Log::error('OTP Email failed: ' . $e->getMessage());
+            if (config('app.debug')) {
+                return [
+                    'success' => true,
+                    'message' => "Gagal mengirim via SMTP, menggunakan Dev Mode untuk email {$email}.",
+                    '_dev'    => "DEV MODE — OTP: {$code}",
+                ];
+            }
             return ['success' => false, 'message' => 'Gagal mengirim OTP via email. Periksa konfigurasi email.'];
         }
     }

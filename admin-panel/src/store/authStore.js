@@ -53,7 +53,12 @@ export const useAuthStore = create(
           set({ isLoading: false });
           return {
             success: false,
-            message: error.response?.data?.message || 'Gagal login. Periksa email dan password.'
+            message: error.response?.data?.message || 'Gagal login. Periksa email dan password.',
+            code: error.response?.data?.code,
+            checkout_url: error.response?.data?.checkout_url,
+            plan_name: error.response?.data?.plan_name,
+            plan_price: error.response?.data?.plan_price,
+            billing_cycle: error.response?.data?.billing_cycle,
           };
         }
       },
