@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +29,21 @@ class StoreSettingsControllerTest extends TestCase
             'email' => 'tenant@test.com',
             'status' => 'active',
             'settings' => []
+        ]);
+
+        // Create active subscription to bypass EnsureTenantIsActive middleware
+        $plan = SubscriptionPlan::create([
+            'name' => 'Test Plan', 'slug' => 'test-plan', 'description' => 'Test',
+            'price_monthly' => 100000, 'price_yearly' => 1000000,
+            'max_branches' => 5, 'max_users' => 5, 'max_products' => 1000, 'is_active' => true,
+        ]);
+        TenantSubscription::create([
+            'tenant_id' => $this->tenant->id, 'plan_id' => $plan->id,
+            'billing_cycle' => 'monthly', 'amount' => 100000,
+            'discount_amount' => 0, 'final_amount' => 100000,
+            'start_date' => now()->subDays(5),
+            'end_date' => now()->addDays(25)->toDateString(),
+            'status' => 'active', 'payment_status' => 'paid',
         ]);
 
         $this->branch = Branch::create([

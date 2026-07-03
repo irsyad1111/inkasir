@@ -122,23 +122,32 @@ export default function Login() {
       const loggedUser = useAuthStore.getState().user;
       navigate(getDefaultRoute(loggedUser));
     } else {
-      if (res.code === 'SUBSCRIPTION_INACTIVE' && res.checkout_url) {
+      if (res.code === 'SUBSCRIPTION_INACTIVE') {
         Modal.confirm({
           title: '⚠️ Langganan Toko Belum Aktif',
           content: (
             <div style={{ marginTop: 8 }}>
               <p>Selesaikan pembayaran untuk mengaktifkan paket langganan <strong>{res.plan_name}</strong> ({res.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'}).</p>
-              <p style={{ fontSize: 20, color: '#FF750F', fontWeight: '800', margin: '12px 0 0 0' }}>
+              <p style={{ fontSize: 20, color: '#FF750F', fontWeight: '800', margin: '12px 0' }}>
                 Rp {Number(res.plan_price).toLocaleString('id-ID')}
               </p>
+              {!res.checkout_url && (
+                <p style={{ color: '#ff4d4f', fontSize: 13, marginTop: 12 }}>
+                  Sistem pembayaran otomatis sedang dalam pemeliharaan. Silakan hubungi Administrator untuk aktivasi manual.
+                </p>
+              )}
             </div>
           ),
-          okText: 'Bayar Sekarang',
+          okText: res.checkout_url ? 'Bayar Sekarang' : 'Hubungi Admin via WhatsApp',
           cancelText: 'Batal',
-          okButtonProps: { style: { background: 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)', border: 'none', borderRadius: 8 } },
+          okButtonProps: { style: { background: res.checkout_url ? 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)' : '#25D366', border: 'none', borderRadius: 8 } },
           cancelButtonProps: { style: { borderRadius: 8 } },
           onOk() {
-            window.location.href = res.checkout_url;
+            if (res.checkout_url) {
+              window.location.href = res.checkout_url;
+            } else {
+              window.open(`https://wa.me/6285706396393?text=Halo%20Admin,%20langganan%20toko%20saya%20belum%20aktif.%20Paket:%20${encodeURIComponent(res.plan_name)}%20(${res.billing_cycle}).%20Mohon%20info%20rekening%20pembayaran%20atau%20aktivasi%20manual.`, '_blank');
+            }
           }
         });
       } else {

@@ -6,6 +6,8 @@ use App\Models\Branch;
 use App\Models\CashRegister;
 use App\Models\Employee;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
+use App\Models\SubscriptionPlan;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\TransactionPayment;
@@ -49,6 +51,21 @@ class PosCashierCheckoutStockTest extends TestCase
                 'duitku_api_key' => 'api_key_test',
                 'duitku_sandbox' => true,
             ]
+        ]);
+
+        // 1b. Create active subscription to bypass EnsureTenantIsActive middleware
+        $plan = SubscriptionPlan::create([
+            'name' => 'Test Plan', 'slug' => 'test-plan', 'description' => 'Test',
+            'price_monthly' => 100000, 'price_yearly' => 1000000,
+            'max_branches' => 5, 'max_users' => 5, 'max_products' => 1000, 'is_active' => true,
+        ]);
+        TenantSubscription::create([
+            'tenant_id' => $this->tenant->id, 'plan_id' => $plan->id,
+            'billing_cycle' => 'monthly', 'amount' => 100000,
+            'discount_amount' => 0, 'final_amount' => 100000,
+            'start_date' => now()->subDays(5),
+            'end_date' => now()->addDays(25)->toDateString(),
+            'status' => 'active', 'payment_status' => 'paid',
         ]);
 
         // 2. Create Branch

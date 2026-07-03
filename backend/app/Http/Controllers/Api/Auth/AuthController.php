@@ -92,17 +92,12 @@ class AuthController extends Controller
                     $finalPrice = (float)$sub->final_amount;
                     $billingCycle = $sub->billing_cycle;
 
-                    // Get existing checkout URL
-                    $paymentData = $sub->payment_data;
-                    if ($paymentData) {
-                        if (is_string($paymentData)) {
-                            $paymentData = json_decode($paymentData, true);
-                        }
-                        $checkoutUrl = $paymentData['url'] ?? null;
-                    }
+                    // Generate a new unique merchant order ID for this login attempt to avoid Duitku duplication/expiry issues
+                    $prefix = str_starts_with($sub->payment_ref ?? '', 'REG-') ? 'REG-' : 'SUB-';
+                    $newPaymentRef = $prefix . $tenant->id . '-' . time();
+                    $checkoutUrl = null;
 
-                    // If checkout URL is empty, try to regenerate
-                    if (empty($checkoutUrl) && $finalPrice > 0) {
+                    if ($finalPrice > 0) {
                         try {
                             $duitku = app(\App\Services\DuitkuService::class);
                             $settings = [
@@ -111,23 +106,26 @@ class AuthController extends Controller
                                 'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
                             ];
                             $duitkuRes = $duitku->createInvoice([
-                                'merchantOrderId' => $sub->payment_ref,
+                                'merchantOrderId' => $newPaymentRef,
                                 'paymentAmount'   => (int)$sub->final_amount,
                                 'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
                                 'email'           => $tenant->email,
                                 'phoneNumber'     => $tenant->phone ?? '',
                                 'paymentMethod'   => '',
                                 'callbackUrl'     => url('/api/payment/duitku/callback'),
-                                'returnUrl'       => config('app.frontend_url', config('app.url')) . '/login?registered=1',
+                                'returnUrl'       => url("/payment/subscription/return?device=" . ($request->device ?? 'web')),
                             ], $settings);
 
-                            $sub->update(['payment_data' => $duitkuRes]);
+                            $sub->update([
+                                'payment_ref'  => $newPaymentRef,
+                                'payment_data' => $duitkuRes,
+                            ]);
                             $checkoutUrl = $duitkuRes['url'] ?? null;
                         } catch (\Exception $duitkuErr) {
                             \Log::error('Regenerate Duitku invoice failed: ' . $duitkuErr->getMessage());
                             // Fallback simulator URL in debug
                             if (config('app.debug')) {
-                                $checkoutUrl = url('/api/payment/simulate') . '?ref=' . $sub->payment_ref . '&amount=' . $sub->final_amount . '&name=' . urlencode($tenant->name);
+                                $checkoutUrl = url('/api/payment/simulate') . '?ref=' . $newPaymentRef . '&amount=' . $sub->final_amount . '&name=' . urlencode($tenant->name);
                             }
                         }
                     }

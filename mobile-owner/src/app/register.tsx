@@ -296,6 +296,7 @@ export default function RegisterScreen() {
         ...form,
         otp_channel:    otpChannel,
         otp_identifier: otpChannel === 'email' ? form.email : form.store_phone,
+        device:         'mobile',
       };
       if (!payload.plan_id)      delete (payload as any).plan_id;
       if (!payload.billing_cycle) delete (payload as any).billing_cycle;

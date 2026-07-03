@@ -247,6 +247,8 @@ class RegistrationController extends Controller
                         'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
                     ];
 
+                    $device = $request->input('device', 'web');
+
                     $duitkuRes = $duitku->createInvoice([
                         'merchantOrderId' => $merchantRef,
                         'paymentAmount'   => (int) $finalPrice,
@@ -255,7 +257,7 @@ class RegistrationController extends Controller
                         'phoneNumber'     => $tenant->phone ?? '',
                         'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
                         'callbackUrl'     => url('/api/payment/duitku/callback'),
-                        'returnUrl'       => config('app.frontend_url', config('app.url')) . '/login?registered=1',
+                        'returnUrl'       => url("/payment/subscription/return?device={$device}"),
                     ], $settings);
 
                     $subscription->update(['payment_data' => $duitkuRes]);

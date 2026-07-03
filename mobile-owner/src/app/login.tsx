@@ -150,6 +150,7 @@ export default function LoginScreen() {
       const response = await axios.post(`${apiUrl}/login`, {
         email,
         password,
+        device: 'mobile',
       });
 
       const { token, user } = response.data;
@@ -196,8 +197,8 @@ export default function LoginScreen() {
         await login('demo_mock_jwt_token', mockUser);
       } else {
         const errorData = e.response?.data;
-        if (errorData?.code === 'SUBSCRIPTION_INACTIVE' && errorData?.checkout_url) {
-          setCheckoutUrl(errorData.checkout_url);
+        if (errorData?.code === 'SUBSCRIPTION_INACTIVE') {
+          setCheckoutUrl(errorData.checkout_url || '');
           setPlanName(errorData.plan_name || 'Premium');
           setPlanPrice(errorData.plan_price || 0);
           setBillingCycle(errorData.billing_cycle || 'monthly');
@@ -546,18 +547,31 @@ export default function LoginScreen() {
                 </Text>
               </View>
             </View>
-            <Button
-              mode="contained"
-              onPress={() => {
-                setInactiveSubVisible(false);
-                if (checkoutUrl) {
+            {checkoutUrl ? (
+              <Button
+                mode="contained"
+                onPress={() => {
+                  setInactiveSubVisible(false);
                   Linking.openURL(checkoutUrl);
-                }
-              }}
-              style={styles.submitButton}
-            >
-              Bayar Sekarang
-            </Button>
+                }}
+                style={styles.submitButton}
+                labelStyle={styles.submitButtonLabel}
+              >
+                Bayar Sekarang
+              </Button>
+            ) : (
+              <Button
+                mode="contained"
+                onPress={() => {
+                  setInactiveSubVisible(false);
+                  Linking.openURL(`https://wa.me/6285706396393?text=Halo%20Admin,%20langganan%20toko%20saya%20belum%20aktif.%20Paket:%20${encodeURIComponent(planName)}%20(${billingCycle}).%20Mohon%20info%20rekening%20pembayaran%20atau%20aktivasi%20manual.`);
+                }}
+                style={[styles.submitButton, { backgroundColor: '#25D366' }]}
+                labelStyle={styles.submitButtonLabel}
+              >
+                Hubungi Admin via WhatsApp
+              </Button>
+            )}
             <Button
               mode="text"
               onPress={() => setInactiveSubVisible(false)}
