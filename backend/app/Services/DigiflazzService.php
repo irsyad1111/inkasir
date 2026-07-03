@@ -195,7 +195,7 @@ class DigiflazzService
             'customer_no'   => $customerNo,
             'ref_id'        => $refId,
             'sign'          => $this->sign($refId),
-            'testing'       => app()->environment('local'),
+            'testing'       => config('digiflazz.mode') === 'development',
         ]);
     }
 
