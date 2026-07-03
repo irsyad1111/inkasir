@@ -197,17 +197,20 @@ export default function RootLayout() {
       // Not logged in trying to access a protected page → go to login
       router.replace('/login');
     } else if (token && user) {
-      const isAdmin = user.role?.toLowerCase() === 'admin' || (Array.isArray(user.roles) && user.roles.includes('admin'));
-      const isKasir = !isAdmin && (KASIR_ROLES.includes(user.role?.toLowerCase() ?? '') || !!user.branch_id);
-      const hasDashboardAccess = user.permissions && Array.isArray(user.permissions) && user.permissions.some((p: any) => p !== 'pos_access');
+      const isOwnerOrAdmin = user.role?.toLowerCase() === 'admin' || 
+                             user.role?.toLowerCase() === 'owner' || 
+                             (Array.isArray(user.roles) && (user.roles.includes('admin') || user.roles.includes('owner') || user.roles.includes('super_admin')));
+
+      const hasDashboardAccess = isOwnerOrAdmin || (user.permissions && Array.isArray(user.permissions) && user.permissions.some((p: any) => p !== 'pos_access'));
+      const isPureKasir = !hasDashboardAccess;
 
       if (isAuthPage) {
-        if (isKasir && !hasDashboardAccess) {
+        if (isPureKasir) {
           router.replace('/(pos)/register-check');
         } else {
           router.replace('/(tabs)');
         }
-      } else if (isKasir && !hasDashboardAccess && segments[0] !== '(pos)') {
+      } else if (isPureKasir && segments[0] !== '(pos)') {
         // Kasir user should always be in POS group
         router.replace('/(pos)/register-check');
       }
