@@ -326,17 +326,9 @@ export default function EmployeeList() {
               </Col>
             </Row>
             <Row gutter={16}>
-              <Col span={12}>
+              <Col span={24}>
                 <Form.Item name="login_pin" label="PIN Kasir (6 digit)" extra="Digunakan untuk login cepat via PIN di terminal kasir">
                   <Input maxLength={6} placeholder="Contoh: 123456" />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item name="login_role" label="Hak Akses" initialValue="employee">
-                  <Select>
-                    <Option value="employee">Karyawan Kasir (Hanya POS)</Option>
-                    <Option value="admin">Admin Panel Toko</Option>
-                  </Select>
                 </Form.Item>
               </Col>
             </Row>

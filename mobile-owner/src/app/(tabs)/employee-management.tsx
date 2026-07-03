@@ -1498,7 +1498,7 @@ export default function EmployeeManagementScreen() {
               </View>
 
               <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={[styles.fieldBlock, { flex: 1.2 }]}>
+                <View style={[styles.fieldBlock, { flex: 1 }]}>
                   <Text style={styles.fieldLabel}>PIN Otorisasi Kasir (6 digit)</Text>
                   <RNTextInput
                     style={styles.fieldInput}
@@ -1509,26 +1509,6 @@ export default function EmployeeManagementScreen() {
                     keyboardType="numeric"
                     maxLength={6}
                   />
-                </View>
-                <View style={[styles.fieldBlock, { flex: 1 }]}>
-                  <Text style={styles.fieldLabel}>Role Kasir</Text>
-                  <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                    {['employee', 'admin'].map((role) => (
-                      <TouchableOpacity
-                        key={role}
-                        onPress={() => setLoginRole(role as any)}
-                        style={[
-                          styles.chipFilter,
-                          loginRole === role && { backgroundColor: '#f06209', borderColor: '#f06209' }
-                        ]}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={[styles.chipFilterText, loginRole === role && { color: '#FFF' }]}>
-                          {role === 'admin' ? 'Admin' : 'Kasir'}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
                 </View>
               </View>
 
