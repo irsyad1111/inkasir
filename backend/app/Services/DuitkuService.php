@@ -315,9 +315,9 @@ class DuitkuService
         $merchantOrderId = $data['merchantOrderId'] ?? '';
         $receivedSig     = $data['signature'] ?? '';
 
-        // Duitku callback signature: HMAC_SHA256(merchantCode + amount + merchantOrderId, apiKey)
-        $stringToSign = $merchantCode . $amount . $merchantOrderId;
-        $expectedSig  = hash_hmac('sha256', $stringToSign, $merchantKey);
+        // Duitku callback signature: MD5(merchantCode + amount + merchantOrderId + merchantKey)
+        $stringToSign = $merchantCode . $amount . $merchantOrderId . $merchantKey;
+        $expectedSig  = md5($stringToSign);
 
         return hash_equals(strtolower($expectedSig), strtolower($receivedSig));
     }
