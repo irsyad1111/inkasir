@@ -4,7 +4,7 @@ import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { useFonts } from 'expo-font';
 import { useAuthStore } from '../store/authStore';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity, Alert } from 'react-native';
 import api from '../services/api';
 import Constants from 'expo-constants';
 import CustomAlert from '../components/CustomAlert';
@@ -144,6 +144,11 @@ export default function RootLayout() {
         const serverVer = data?.mobile_app_version || '1.0.0';
         const forceUpdate = data?.mobile_force_update === '1';
 
+        Alert.alert(
+          "Debug Update Check",
+          `Ponsel: ${currentVer}\nServer: ${serverVer}\nForce Update: ${forceUpdate ? 'AKTIF' : 'NONAKTIF'}\nHarus Update? ${isVersionOlder(currentVer, serverVer) ? 'YA' : 'TIDAK'}`
+        );
+
         if (forceUpdate && isVersionOlder(currentVer, serverVer)) {
           setTargetVersion(serverVer);
           if (data?.mobile_playstore_url) {
@@ -151,8 +156,12 @@ export default function RootLayout() {
           }
           setMustUpdate(true);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn('Failed to fetch public settings for update check:', err);
+        Alert.alert(
+          "Debug Update Failed",
+          `Gagal cek update: ${err?.message || 'Error tidak dikenal'}`
+        );
       }
 
       await loadPersistedAuth();
