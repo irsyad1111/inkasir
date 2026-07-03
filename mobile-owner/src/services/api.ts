@@ -21,44 +21,24 @@ SecureStore.deleteItemAsync('custom_api_url').catch(() => {});
 export const setCustomApiUrl = async (_url: string) => { /* disabled */ };
 export const clearCustomApiUrl = async () => { /* disabled */ };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AppState Watcher: detect when app resumes from background/sleep.
-// When Android/iOS sleeps, it silently closes all TCP connections.
-// Axios doesn't know this and tries to reuse stale connections → NetworkError.
-// Fix: set a flag on resume, then use `Connection: close` on the next request
-// to force a fresh TCP connection and bypass the dead connection pool.
-// ─────────────────────────────────────────────────────────────────────────────
-let needsFreshConnection = false;
 
-const _handleAppStateChange = (nextState: AppStateStatus) => {
-  if (nextState === 'active') {
-    needsFreshConnection = true;
-  }
-};
-
-AppState.addEventListener('change', _handleAppStateChange);
 
 // ── Request Interceptor ────────────────────────────────────────────────────
 api.interceptors.request.use(
   (config) => {
     config.baseURL = DEFAULT_API_URL;
 
-    // Force a new connection if app just resumed from sleep/background
-    if (needsFreshConnection) {
-      needsFreshConnection = false;
-      config.headers['Connection'] = 'close';
-    }
-
-    // Attach device info for diagnostic logging
+    // Attach device info for diagnostic logging (sanitized for OkHttp / HTTP headers compatibility)
     const devBrand = Device.brand || '';
     const devModel = Device.modelName || '';
     const devOs = Device.osName || '';
     const devVer = Device.osVersion || '';
-    if (devBrand || devModel) {
-      config.headers['X-Device-Info'] = `${devBrand} ${devModel} (${devOs} ${devVer})`;
-    } else {
-      config.headers['X-Device-Info'] = `Mobile App (${devOs} ${devVer})`;
-    }
+    
+    // Alphanumeric, spaces, dots, and hyphens only to prevent header validation failures
+    const rawInfo = `${devBrand} ${devModel} ${devOs} ${devVer}`;
+    const cleanInfo = rawInfo.replace(/[^a-zA-Z0-9\s\.\-]/g, '').replace(/\s+/g, ' ').trim();
+    
+    config.headers['X-Device-Info'] = cleanInfo || 'Mobile App';
 
     const token = useAuthStore.getState().token;
     if (token) {
@@ -81,7 +61,7 @@ api.interceptors.response.use(
     const config = error.config;
 
     // ── Auto-retry on Network Error (stale connection after sleep) ──────────
-    // Retry up to 2 times with Connection: close to force a fresh TCP handshake.
+    // Retry up to 2 times to handle transient drops.
     if (!error.response && config) {
       config._retryCount = config._retryCount ?? 0;
 
@@ -90,9 +70,6 @@ api.interceptors.response.use(
 
         // Small delay before retry (800ms, 1600ms)
         await new Promise(resolve => setTimeout(resolve, 800 * config._retryCount));
-
-        // Force fresh connection on retry
-        config.headers['Connection'] = 'close';
 
         return api(config);
       }
