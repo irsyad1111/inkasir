@@ -305,6 +305,27 @@ class PosTransactionController extends Controller
 
         try {
             $result = $this->posService->checkoutPpob($data, $request->user()->id, $branchId, $tenantId);
+            
+            // Wait/poll for the callback to complete (up to 15 seconds)
+            $refId = $result['ppob_transaction']->ref_id;
+            $timeout = 15; // seconds
+            $start = time();
+            
+            while (time() - $start < $timeout) {
+                // Refresh transaction status from the DB
+                $ppobTrx = \App\Models\PpobTransaction::where('ref_id', $refId)->first();
+                if ($ppobTrx && in_array($ppobTrx->status, ['success', 'failed'])) {
+                    $result['ppob_transaction'] = $ppobTrx;
+                    break;
+                }
+                usleep(500000); // sleep 0.5 seconds
+            }
+
+            // If it failed, throw exception to return 422 error
+            if ($result['ppob_transaction']->status === 'failed') {
+                throw new \Exception($result['ppob_transaction']->message ?: 'Transaksi PPOB gagal dari Digiflazz.');
+            }
+
             $tenant = Tenant::findOrFail($tenantId);
             return response()->json([
                 'message'          => 'Transaksi PPOB Berhasil.',
