@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image, Linking } from 'react-native';
 import { TextInput, Button, Text, Card, HelperText, Checkbox } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
@@ -345,10 +345,9 @@ export default function RegisterScreen() {
                     <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#B45309" />
                     <Text style={[styles.paymentInfoText, { flex: 1, marginTop: 0 }]}>Silakan klik tombol di bawah untuk menyelesaikan pembayaran di halaman Duitku.</Text>
                   </View>
-                </View>
-                <Button
+                </View>                 <Button
                   mode="contained"
-                  onPress={() => router.push(success.checkout_url)}
+                  onPress={() => Linking.openURL(success.checkout_url)}
                   style={styles.submitButton}
                   labelStyle={styles.submitButtonLabel}
                   contentStyle={styles.submitButtonContent}
@@ -369,7 +368,7 @@ export default function RegisterScreen() {
                 </View>
                 <Button
                   mode="contained"
-                  onPress={() => router.push(`https://wa.me/6285706396393?text=Halo%20Admin,%20saya%20baru%20saja%20mendaftar%20toko%20${encodeURIComponent(success.tenant_name)}%20dengan%20paket%20${encodeURIComponent(success.plan_name)}.%20Mohon%20info%20rekening%20pembayaran.`)}
+                  onPress={() => Linking.openURL(`https://wa.me/6285706396393?text=Halo%20Admin,%20saya%20baru%20saja%20mendaftar%20toko%20${encodeURIComponent(success.tenant_name)}%20dengan%20paket%20${encodeURIComponent(success.plan_name)}.%20Mohon%20info%20rekening%20pembayaran.`)}
                   style={[styles.submitButton, { backgroundColor: '#25D366' }]}
                   labelStyle={styles.submitButtonLabel}
                   contentStyle={styles.submitButtonContent}

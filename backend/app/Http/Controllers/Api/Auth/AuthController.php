@@ -43,6 +43,45 @@ class AuthController extends Controller
                     ->latest()
                     ->first();
                 
+                // If no pending subscription exists, auto-create one so they can proceed to pay
+                if (!$sub) {
+                    $lastSub = \App\Models\TenantSubscription::where('tenant_id', $tenant->id)
+                        ->latest()
+                        ->first();
+                    
+                    if ($lastSub) {
+                        $planId = $lastSub->plan_id;
+                        $billingCycle = $lastSub->billing_cycle;
+                        $plan = $lastSub->plan;
+                    } else {
+                        // Default to Premium plan monthly
+                        $plan = \App\Models\SubscriptionPlan::where('slug', 'premium')->first()
+                            ?: \App\Models\SubscriptionPlan::first();
+                        $planId = $plan ? $plan->id : 1;
+                        $billingCycle = 'monthly';
+                    }
+
+                    $planPrice = 150000;
+                    if ($plan) {
+                        $planPrice = $billingCycle === 'yearly' ? (float)$plan->price_yearly : (float)$plan->price_monthly;
+                    }
+
+                    $merchantRef = 'SUB-' . $tenant->id . '-' . time();
+                    $sub = \App\Models\TenantSubscription::create([
+                        'tenant_id'       => $tenant->id,
+                        'plan_id'         => $planId,
+                        'billing_cycle'   => $billingCycle,
+                        'amount'          => $planPrice,
+                        'discount_amount' => 0,
+                        'final_amount'    => $planPrice,
+                        'start_date'      => now(),
+                        'end_date'        => $billingCycle === 'yearly' ? now()->addYear() : now()->addMonth(),
+                        'status'          => 'pending',
+                        'payment_status'  => 'unpaid',
+                        'payment_ref'     => $merchantRef,
+                    ]);
+                }
+                
                 $checkoutUrl = null;
                 $planName = 'Premium';
                 $finalPrice = 0;
