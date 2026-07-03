@@ -20,6 +20,8 @@ export default function SuperAdminSettings() {
   // Realtime Markdown Preview States
   const [helpVal, setHelpVal] = useState('');
   const [privacyVal, setPrivacyVal] = useState('');
+  const [aboutUsVal, setAboutUsVal] = useState('');
+  const [contactUsVal, setContactUsVal] = useState('');
 
   // WhatsApp Gateway connection states
   const [inwhatsappUrl, setInwhatsappUrl] = useState('https://inwhatsapp.inkasir.com');
@@ -41,6 +43,8 @@ export default function SuperAdminSettings() {
       }
       setHelpVal(data.help_content || '');
       setPrivacyVal(data.privacy_policy_content || '');
+      setAboutUsVal(data.about_us_content || '');
+      setContactUsVal(data.contact_us_content || '');
       if (data.inwhatsapp_url) {
         setInwhatsappUrl(data.inwhatsapp_url);
       }
@@ -217,6 +221,8 @@ export default function SuperAdminSettings() {
           onValuesChange={(changed) => {
             if (changed.help_content !== undefined) setHelpVal(changed.help_content);
             if (changed.privacy_policy_content !== undefined) setPrivacyVal(changed.privacy_policy_content);
+            if (changed.about_us_content !== undefined) setAboutUsVal(changed.about_us_content);
+            if (changed.contact_us_content !== undefined) setContactUsVal(changed.contact_us_content);
           }}
         >
           <Tabs
@@ -689,6 +695,31 @@ export default function SuperAdminSettings() {
                         </Card>
                       </Col>
                     </Row>
+
+                    <Row gutter={24}>
+                      <Col xs={24} lg={12}>
+                        <Card title="Tentang Kami (About Us)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                          <Form.Item
+                            name="about_us_content"
+                            label="Konten Tentang Kami (Mendukung Teks / Markdown)"
+                          >
+                            <TextArea rows={12} placeholder="Tulis deskripsi Tentang Kami..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
+                          </Form.Item>
+                        </Card>
+                      </Col>
+                      
+                      <Col xs={24} lg={12}>
+                        <Card title="Hubungi Kami (Contact Us)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                          <Form.Item
+                            name="contact_us_content"
+                            label="Konten Hubungi Kami (Mendukung Teks / Markdown)"
+                          >
+                            <TextArea rows={12} placeholder="Tulis info Hubungi Kami..." style={{ fontSize: 13, fontFamily: 'monospace' }} />
+                          </Form.Item>
+                        </Card>
+                      </Col>
+                    </Row>
+
                     <Card title="Dukungan Customer Support (Kontak CS Aplikasi)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                       <Row gutter={16}>
                         <Col xs={24} md={12}>
@@ -713,16 +744,33 @@ export default function SuperAdminSettings() {
                     {/* Previews */}
                     <Row gutter={24} style={{ marginTop: 8 }}>
                       <Col xs={24} lg={12}>
-                        <Card title="📱 Live Preview Bantuan (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE' }}>
+                        <Card title="📱 Live Preview Bantuan (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {helpVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>
                         </Card>
                       </Col>
                       <Col xs={24} lg={12}>
-                        <Card title="📱 Live Preview Privasi (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE' }}>
+                        <Card title="📱 Live Preview Privasi (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {privacyVal || <Text type="secondary">Belum ada konten...</Text>}
+                          </div>
+                        </Card>
+                      </Col>
+                    </Row>
+
+                    <Row gutter={24}>
+                      <Col xs={24} lg={12}>
+                        <Card title="💻 Live Preview Tentang Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                          <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
+                            {aboutUsVal || <Text type="secondary">Belum ada konten...</Text>}
+                          </div>
+                        </Card>
+                      </Col>
+                      <Col xs={24} lg={12}>
+                        <Card title="💻 Live Preview Hubungi Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                          <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
+                            {contactUsVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>
                         </Card>
                       </Col>

@@ -39,6 +39,8 @@ class SystemSettingsController extends Controller
             'sales_default_commission_value' => '10',
             'help_content'                   => "### BANTUAN & FAQ INKASIR POS\n\nSelamat datang di portal bantuan InKasir POS!\n\n**1. Bagaimana Cara Memulai Penjualan?**\nBuka Menu POS (Kasir), pilih cabang, buka sesi kasir dengan mengisi saldo awal, lalu pilih produk untuk checkout.\n\n**2. Bagaimana Mengintegrasikan Printer Bluetooth?**\nAktifkan Bluetooth di handphone Anda, buka pengaturan printer di aplikasi mobile, dan pasangkan perangkat thermal printer Anda.\n\n**3. Layanan Dukungan Pelanggan (Customer Support):**\nWhatsApp Support: +62 822-1234-5678\nEmail: support@inkasir.com",
             'privacy_policy_content'         => "### KEBIJAKAN PRIVASI INKASIR POS\n\n*Terakhir Diperbarui: 29 Mei 2026*\n\nKebijakan Privasi ini menjelaskan bagaimana InKasir POS mengumpulkan, menggunakan, dan melindungi informasi pribadi serta data transaksi toko Anda.\n\n**1. Pengumpulan Informasi**\nKami mengumpulkan informasi pendaftaran akun (nama, email, nomor telepon) dan data transaksi internal guna kelancaran pembukuan dan analisis bisnis.\n\n**2. Perlindungan Data**\nSeluruh data transaksi and informasi dienkripsi menggunakan sistem keamanan SSL modern dan tidak akan pernah dibagikan kepada pihak ketiga manapun.\n\n**3. Hak Pengguna**\nAnda memiliki hak penuh untuk mengunduh rekap data, mengubah informasi toko, dan menghapus akun jika sudah tidak berlangganan.",
+            'about_us_content'               => "### TENTANG KAMI\n\n**InKasir** adalah sistem kasir Point of Sale (POS) digital terintegrasi yang dirancang khusus untuk memajukan perekonomian bisnis UMKM hingga skala Enterprise di Indonesia.\n\nMisi kami adalah menyediakan teknologi kasir retail modern, absensi karyawan, hingga integrasi stock marketplace (Tiktok) secara mudah, aman, dan terjangkau.\n\n**Detail Aplikasi:**\n• Versi Sistem: v1.0.0\n• Infrastruktur: Global Cloud Server\n• Keamanan: Enkripsi SSL Tingkat Bank",
+            'contact_us_content'             => "### HUBUNGI KAMI\n\nApakah Anda memiliki pertanyaan atau membutuhkan bantuan operasional? Tim support kami siap melayani Anda:\n\n- **WhatsApp Support:** [0822-1234-5678](https://wa.me/6282212345678)\n- **Email Layanan:** support@inkasir.com\n- **Jam Operasional:** Senin - Minggu (08:00 - 22:00 WIB)\n- **Alamat Kantor:** Jl. Merdeka No. 123, Jakarta, Indonesia",
             'tips_hari_ini_enabled'          => '1',
             'tips_hari_ini_text'             => "Promo 'Happy Hour' biasanya meningkatkan penjualan kopi hingga 25% di pagi hari.",
             'home_popup_enabled'             => '0',
@@ -114,6 +116,8 @@ class SystemSettingsController extends Controller
             'sales_default_commission_value' => 'nullable|numeric|min:0',
             'help_content'                   => 'nullable|string',
             'privacy_policy_content'         => 'nullable|string',
+            'about_us_content'               => 'nullable|string',
+            'contact_us_content'             => 'nullable|string',
             'tips_hari_ini_enabled'          => 'nullable|string|in:0,1',
             'tips_hari_ini_text'             => 'nullable|string',
             'home_popup_enabled'             => 'nullable|string|in:0,1',
@@ -290,6 +294,8 @@ class SystemSettingsController extends Controller
         $appLogo = SystemSetting::getVal('app_logo');
         $help = SystemSetting::getVal('help_content') ?? $this->getDefaults()['help_content'];
         $privacy = SystemSetting::getVal('privacy_policy_content') ?? $this->getDefaults()['privacy_policy_content'];
+        $aboutUs = SystemSetting::getVal('about_us_content') ?? $this->getDefaults()['about_us_content'];
+        $contactUs = SystemSetting::getVal('contact_us_content') ?? $this->getDefaults()['contact_us_content'];
         $appVersion = SystemSetting::getVal('app_version') ?? $this->getDefaults()['app_version'];
 
         $tipsEnabled = SystemSetting::getVal('tips_hari_ini_enabled') ?? '1';
@@ -304,6 +310,8 @@ class SystemSettingsController extends Controller
             'currency_symbol'        => SystemSetting::getVal('currency_symbol') ?? 'Rp',
             'help_content'           => $help,
             'privacy_policy_content' => $privacy,
+            'about_us_content'       => $aboutUs,
+            'contact_us_content'     => $contactUs,
             
             // New mobile config keys
             'tips_hari_ini_enabled'  => $tipsEnabled,

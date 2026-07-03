@@ -379,12 +379,16 @@ export default function LandingPage() {
   const [termsModalVisible, setTermsModalVisible] = useState(false);
   const [contactModalVisible, setContactModalVisible] = useState(false);
   const [aboutModalVisible, setAboutModalVisible] = useState(false);
+  const [aboutUsContent, setAboutUsContent] = useState('');
+  const [contactUsContent, setContactUsContent] = useState('');
 
   useEffect(() => {
     axios.get('/public/system-settings').then(r => {
       setAppName(r.data.app_name || 'InKasir');
       setAppLogo(r.data.app_logo);
       setPrivacyContent(r.data.privacy_policy_content || '');
+      setAboutUsContent(r.data.about_us_content || '');
+      setContactUsContent(r.data.contact_us_content || '');
     }).catch(() => {});
 
     axios.get('/public/plans').then(r => {
@@ -1585,22 +1589,8 @@ export default function LandingPage() {
             <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#FF4F18', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
               <IconHeadphones size={20} color="#FF4F18" /> Hubungi Kami
             </h3>
-            <div style={{ textAlign: 'left', border: '1px solid #F1F5F9', padding: 20, borderRadius: 12, background: '#F8FAFC', marginBottom: 20, fontSize: 13.5, color: '#334155', lineHeight: '24px' }}>
-              <p style={{ marginBottom: 12 }}>Apakah Anda memiliki pertanyaan atau membutuhkan bantuan operasional? Tim support kami siap melayani Anda:</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div>
-                  <strong>WhatsApp Support:</strong><br />
-                  <a href="https://wa.me/6282212345678" target="_blank" rel="noopener noreferrer" style={{ color: '#FF4F18', fontWeight: 600, textDecoration: 'none' }}>+62 822-1234-5678</a>
-                </div>
-                <div>
-                  <strong>Email Layanan:</strong><br />
-                  <a href="mailto:support@inkasir.com" style={{ color: '#FF4F18', fontWeight: 600, textDecoration: 'none' }}>support@inkasir.com</a>
-                </div>
-                <div>
-                  <strong>Jam Operasional:</strong><br />
-                  <span>Senin - Minggu (08:00 - 22:00 WIB)</span>
-                </div>
-              </div>
+            <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
+              {contactUsContent || 'Memuat kontak kami...'}
             </div>
             <button 
               onClick={() => setContactModalVisible(false)} 
@@ -1652,7 +1642,7 @@ export default function LandingPage() {
               <IconTarget size={18} color="#FF4F18" /> Tentang {appName}
             </h3>
             <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
-              {`### TENTANG KAMI\n\n**${appName}** adalah sistem kasir Point of Sale (POS) digital terintegrasi yang dirancang khusus untuk memajukan perekonomian bisnis UMKM hingga skala Enterprise di Indonesia.\n\nMisi kami adalah menyediakan teknologi kasir retail modern, absensi karyawan, hingga integrasi stock marketplace (Tiktok) secara mudah, aman, dan terjangkau.\n\n**Detail Aplikasi:**\n• Versi Sistem: v1.0.0\n• Infrastruktur: Global Cloud Server\n• Keamanan: Enkripsi SSL Tingkat Bank`}
+              {aboutUsContent || 'Memuat tentang kami...'}
             </div>
             <button 
               onClick={() => setAboutModalVisible(false)} 
