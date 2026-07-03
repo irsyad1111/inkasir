@@ -131,20 +131,22 @@ export default function PpobScreen() {
     try {
       const { data } = await api.get(`/admin/ppob/balance/payment-channels?amount=${amount}`);
       const channels = data?.data || [];
-      setDuitkuChannels(channels);
-      if (channels.length > 0 && !selectedChannel) {
-        setSelectedChannel(channels[0].code);
-      }
+      setDuitkuChannels([
+        { code: '', name: 'Semua Metode Pembayaran', fee: 0 },
+        ...channels
+      ]);
+      setSelectedChannel('');
     } catch (err) {
       console.warn('Gagal fetch channels:', err);
       // Static fallback
       const fallback = [
+        { code: '', name: 'Semua Metode Pembayaran', fee: 0 },
         { code: 'BC', name: 'BCA Virtual Account', fee: 0 },
         { code: 'BR', name: 'BRI Virtual Account', fee: 0 },
         { code: 'NQ', name: 'QRIS', fee: 0 },
       ];
       setDuitkuChannels(fallback);
-      if (!selectedChannel) setSelectedChannel('BC');
+      setSelectedChannel('');
     } finally {
       setLoadingChannels(false);
     }
@@ -156,7 +158,7 @@ export default function PpobScreen() {
       showAlert('Error', 'Minimal top up adalah Rp 10.000');
       return;
     }
-    if (paymentMethod === 'duitku' && !selectedChannel) {
+    if (paymentMethod === 'duitku' && (selectedChannel === null || selectedChannel === undefined)) {
       showAlert('Error', 'Pilih metode pembayaran Duitku terlebih dahulu.');
       return;
     }
