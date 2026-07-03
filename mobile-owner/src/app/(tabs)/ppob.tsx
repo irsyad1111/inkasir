@@ -169,6 +169,7 @@ export default function PpobScreen() {
         amount: amountVal,
         payment_method: paymentMethod,
         duitku_channel: paymentMethod === 'duitku' ? selectedChannel : undefined,
+        device: 'mobile',
       });
 
       if (paymentMethod === 'duitku') {

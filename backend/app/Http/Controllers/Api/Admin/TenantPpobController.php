@@ -145,6 +145,7 @@ class TenantPpobController extends Controller
             'amount'          => 'required|numeric|min:10000',
             'payment_method'  => 'required|string|in:duitku,manual',
             'duitku_channel'  => 'nullable|string|max:10', // e.g. BC, QR, BR, VA
+            'device'          => 'nullable|string|in:web,mobile',
         ]);
 
         $amount  = (float)$data['amount'];
@@ -166,9 +167,10 @@ class TenantPpobController extends Controller
                 return response()->json(['message' => 'Metode pembayaran Duitku belum dikonfigurasi oleh Super Admin.'], 422);
             }
 
-            $appUrl = rtrim(config('app.url', 'http://localhost'), '/');
-
             try {
+                $device = $request->input('device', 'web');
+                $returnUrl = url("/payment/ppob/return?device={$device}");
+
                 $duitku = app(\App\Services\DuitkuService::class);
                 $duitkuResult = $duitku->createInvoice([
                     'merchantOrderId' => $reference,
@@ -178,7 +180,7 @@ class TenantPpobController extends Controller
                     'phoneNumber'     => $request->user()->phone ?: '08123456789',
                     'paymentMethod'   => $channel, // Required by Duitku v2/inquiry
                     'callbackUrl'     => url('/api/payment/duitku/callback'),
-                    'returnUrl'       => $appUrl . '/pos/ppob/topup-return',
+                    'returnUrl'       => $returnUrl,
                 ], $settings);
 
                 $topup = PpobTopup::create([
