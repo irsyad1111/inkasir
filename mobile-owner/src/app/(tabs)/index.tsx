@@ -451,7 +451,7 @@ export default function DashboardScreen() {
       setUnreadCount(aggregatedData.unread_notifications_count || 0);
 
       // 5. Public System Settings (e.g. popups)
-      if (aggregatedData.system_settings) {
+      if (aggregatedData.system_settings && isOwnerOrAdmin) {
         const enabledPopup = aggregatedData.system_settings.home_popup_enabled ?? '0';
         const imagePopup = aggregatedData.system_settings.home_popup_image ?? null;
         setPopupImage(imagePopup);
@@ -722,16 +722,18 @@ export default function DashboardScreen() {
         <View style={styles.headerLeft}>
           <Text style={styles.brandName}>InKasir</Text>
         </View>
-        <TouchableOpacity style={styles.bellBtn} activeOpacity={0.8} onPress={() => router.push('/notifications')}>
-          <View>
-            <MaterialCommunityIcons name="bell-outline" size={24} color="#2A1C15" />
-            {unreadCount > 0 && (
-              <View style={styles.badgeWrap}>
-                <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-              </View>
-            )}
-          </View>
-        </TouchableOpacity>
+        {isOwnerOrAdmin && (
+          <TouchableOpacity style={styles.bellBtn} activeOpacity={0.8} onPress={() => router.push('/notifications')}>
+            <View>
+              <MaterialCommunityIcons name="bell-outline" size={24} color="#2A1C15" />
+              {unreadCount > 0 && (
+                <View style={styles.badgeWrap}>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+                </View>
+              )}
+            </View>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView
