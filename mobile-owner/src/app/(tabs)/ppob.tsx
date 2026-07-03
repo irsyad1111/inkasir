@@ -13,6 +13,7 @@ import {
   RefreshControl,
   Linking,
   StatusBar as RNStatusBar,
+  Image,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -819,35 +820,46 @@ export default function PpobScreen() {
                       <Text style={{ color: BRAND, fontWeight: '700', fontSize: 13 }}>Muat Channel Pembayaran</Text>
                     </TouchableOpacity>
                   ) : (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', marginTop: 4 }}>
-                      {duitkuChannels.map((ch: any) => (
-                        <TouchableOpacity
-                          key={ch.code}
-                          onPress={() => setSelectedChannel(ch.code)}
-                          style={{
-                            width: '48%',
-                            paddingVertical: 10,
-                            paddingHorizontal: 8,
-                            borderRadius: 8,
-                            borderWidth: 1.5,
-                            borderColor: selectedChannel === ch.code ? BRAND : '#F4EAE1',
-                            backgroundColor: selectedChannel === ch.code ? '#FFF7ED' : '#FDFCFB',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginBottom: 4,
-                          }}
-                        >
-                          <Text style={{
-                            fontSize: 11, fontWeight: '800',
-                            color: selectedChannel === ch.code ? BRAND : '#5C4A41',
-                            textAlign: 'center',
-                          }}>{ch.name}</Text>
-                          {ch.fee > 0 && (
-                            <Text style={{ fontSize: 9, color: '#A39081', marginTop: 2 }}>+{formatCurrency(ch.fee)}</Text>
-                          )}
-                        </TouchableOpacity>
-                      ))}
-                    </View>
+                    <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', paddingRight: 4, marginTop: 4 }}>
+                        {duitkuChannels.map((ch: any) => (
+                          <TouchableOpacity
+                            key={ch.code}
+                            onPress={() => setSelectedChannel(ch.code)}
+                            style={{
+                              width: '48%',
+                              paddingVertical: 10,
+                              paddingHorizontal: 8,
+                              borderRadius: 8,
+                              borderWidth: 1.5,
+                              borderColor: selectedChannel === ch.code ? BRAND : '#F4EAE1',
+                              backgroundColor: selectedChannel === ch.code ? '#FFF7ED' : '#FDFCFB',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              marginBottom: 4,
+                            }}
+                          >
+                            {ch.code === '' ? (
+                              <MaterialCommunityIcons name="credit-card-multiple-outline" size={20} color={selectedChannel === '' ? BRAND : '#8A7A71'} style={{ marginBottom: 4 }} />
+                            ) : (ch.image || ch.icon_url) ? (
+                              <Image
+                                source={{ uri: ch.image || ch.icon_url }}
+                                style={{ width: 60, height: 20, marginBottom: 4 }}
+                                resizeMode="contain"
+                              />
+                            ) : null}
+                            <Text style={{
+                              fontSize: 10, fontWeight: '700',
+                              color: selectedChannel === ch.code ? BRAND : '#5C4A41',
+                              textAlign: 'center',
+                            }}>{ch.name}</Text>
+                            {ch.fee > 0 && (
+                              <Text style={{ fontSize: 9, color: '#A39081', marginTop: 2 }}>+{formatCurrency(ch.fee)}</Text>
+                            )}
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </ScrollView>
                   )}
                 </View>
               )}
