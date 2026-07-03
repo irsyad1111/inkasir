@@ -610,6 +610,19 @@ class PosService
     public function checkoutPpob(array $data, int $userId, int $branchId, int $tenantId): array
     {
         $ppobProduct = \App\Models\PpobProduct::findOrFail($data['ppob_product_id']);
+        
+        // Prevent duplicate transaction/accidental double click within 30 seconds
+        $duplicateTrx = \App\Models\PpobTransaction::where('tenant_id', $tenantId)
+            ->where('ppob_product_id', $data['ppob_product_id'])
+            ->where('customer_no', $data['customer_no'])
+            ->whereIn('status', ['success', 'pending', 'processing'])
+            ->where('created_at', '>=', now()->subSeconds(30))
+            ->first();
+
+        if ($duplicateTrx) {
+            throw new \Exception('Transaksi serupa ke nomor ini baru saja dilakukan atau sedang diproses. Harap tunggu 30 detik untuk menghindari transaksi ganda.');
+        }
+
         $sellPrice = $ppobProduct->getPriceForTenant($tenantId);
         $adminPrice = $ppobProduct->getAdminPrice();
         $profit = $sellPrice - $adminPrice; // Keuntungan merchant = harga jual ke pelanggan - harga beli dari admin
