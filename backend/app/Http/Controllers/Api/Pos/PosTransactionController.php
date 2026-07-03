@@ -310,6 +310,8 @@ class PosTransactionController extends Controller
             $refId = $result['ppob_transaction']->ref_id;
             $timeout = 15; // seconds
             $start = time();
+            $lastCheckTime = time();
+            $digiflazz = app(\App\Services\DigiflazzService::class);
             
             while (time() - $start < $timeout) {
                 // Refresh transaction status from the DB
@@ -318,6 +320,20 @@ class PosTransactionController extends Controller
                     $result['ppob_transaction'] = $ppobTrx;
                     break;
                 }
+
+                // If 3 seconds have passed since last API status check, query Digiflazz directly (handles sandbox & callback delays)
+                if (time() - $lastCheckTime >= 3) {
+                    $lastCheckTime = time();
+                    try {
+                        $checkRes = $digiflazz->checkTransaction($refId);
+                        if (isset($checkRes['data'])) {
+                            $digiflazz->handleCallback($checkRes);
+                        }
+                    } catch (\Exception $ex) {
+                        \Illuminate\Support\Facades\Log::error("Digiflazz direct status poll error: " . $ex->getMessage());
+                    }
+                }
+
                 usleep(500000); // sleep 0.5 seconds
             }
 
