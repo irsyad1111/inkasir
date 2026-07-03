@@ -37,9 +37,15 @@ class TenantPpobController extends Controller
             ->when($request->search, fn($q) => $q->where('name', 'like', "%{$request->search}%"))
             ->paginate($request->per_page ?? 50);
 
-        // Map harga final
+        // Map harga final dan sembunyikan harga modal Digiflazz
         $products->getCollection()->transform(function ($product) use ($tenantId) {
+            $adminPrice = $product->getAdminPrice();
             $product->final_price = $product->getPriceForTenant($tenantId);
+            
+            // Sembunyikan harga asli Digiflazz dari merchant:
+            // Tampilkan adminPrice sebagai base_price dan set admin_fee = 0
+            $product->base_price = $adminPrice;
+            $product->admin_fee = 0.00;
             return $product;
         });
 
@@ -60,12 +66,13 @@ class TenantPpobController extends Controller
             'is_active'  => 'boolean',
         ]);
 
-        $baseTotal = $product->base_price + $product->admin_fee;
-        if ($data['sell_price'] < $baseTotal) {
-            return response()->json(['message' => "Harga jual tidak boleh lebih kecil dari modal ({$baseTotal})."], 422);
+        $adminPrice = $product->getAdminPrice();
+        if ($data['sell_price'] < $adminPrice) {
+            return response()->json(['message' => "Harga jual tidak boleh lebih kecil dari modal pembelian Anda (Rp " . number_format($adminPrice, 0, ',', '.') . ")."], 422);
         }
 
-        $profit = $data['sell_price'] - $baseTotal;
+        // Keuntungan merchant adalah harga jual dikurangi harga beli dari admin
+        $profit = $data['sell_price'] - $adminPrice;
 
         $setting = PpobPriceSetting::updateOrCreate(
             ['ppob_product_id' => $product->id, 'tenant_id' => $tenantId],

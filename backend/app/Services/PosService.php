@@ -611,14 +611,14 @@ class PosService
     {
         $ppobProduct = \App\Models\PpobProduct::findOrFail($data['ppob_product_id']);
         $sellPrice = $ppobProduct->getPriceForTenant($tenantId);
-        $baseTotal = (float)$ppobProduct->base_price + (float)$ppobProduct->admin_fee;
-        $profit = $sellPrice - $baseTotal;
+        $adminPrice = $ppobProduct->getAdminPrice();
+        $profit = $sellPrice - $adminPrice; // Keuntungan merchant = harga jual ke pelanggan - harga beli dari admin
         $refId = 'PPOB-' . strtoupper(Str::random(10));
 
-        // Cek Saldo Tenant / Owner Toko
+        // Cek Saldo Tenant / Owner Toko (harus mencukupi harga admin/modal mereka)
         $tenant = \App\Models\Tenant::findOrFail($tenantId);
-        if ($tenant->ppob_balance < $baseTotal) {
-            throw new \Exception('Saldo PPOB owner tidak mencukupi untuk melakukan transaksi ini (Saldo: Rp ' . number_format($tenant->ppob_balance, 0, ',', '.') . ', Butuh: Rp ' . number_format($baseTotal, 0, ',', '.') . ').');
+        if ($tenant->ppob_balance < $adminPrice) {
+            throw new \Exception('Saldo PPOB owner tidak mencukupi untuk melakukan transaksi ini (Saldo: Rp ' . number_format($tenant->ppob_balance, 0, ',', '.') . ', Butuh: Rp ' . number_format($adminPrice, 0, ',', '.') . ').');
         }
 
         // Panggil Digiflazz API
@@ -652,10 +652,10 @@ class PosService
             throw new \Exception('Digiflazz Error: Transaksi gagal. ' . ($dataField['message'] ?? ''));
         }
 
-        return DB::transaction(function () use ($data, $userId, $branchId, $tenantId, $ppobProduct, $sellPrice, $baseTotal, $profit, $refId, $dataField, $mappedStatus, $tenant) {
-            // Potong saldo PPOB owner
+        return DB::transaction(function () use ($data, $userId, $branchId, $tenantId, $ppobProduct, $sellPrice, $adminPrice, $profit, $refId, $dataField, $mappedStatus, $tenant) {
+            // Potong saldo PPOB owner sebesar harga admin/harga beli merchant
             $balanceBefore = $tenant->ppob_balance;
-            $tenant->decrement('ppob_balance', $baseTotal);
+            $tenant->decrement('ppob_balance', $adminPrice);
             $balanceAfter = $tenant->fresh()->ppob_balance;
 
             // Buat transaksi utama
@@ -684,14 +684,14 @@ class PosService
                 'amount'         => $sellPrice,
             ]);
 
-            // Buat Transaction Item
+            // Buat Transaction Item (modal/base_price dicatat sebagai harga beli merchant dari admin)
             TransactionItem::create([
                 'transaction_id'  => $transaction->id,
                 'product_id'      => null,
                 'product_name'    => $ppobProduct->name,
                 'quantity'        => 1,
                 'unit_price'      => $sellPrice,
-                'base_price'      => $baseTotal,
+                'base_price'      => $adminPrice,
                 'discount_amount' => 0,
                 'subtotal'        => $sellPrice,
                 'tax_rate'        => 0,
@@ -711,10 +711,10 @@ class PosService
                 'ref_id'          => $refId,
                 'customer_no'     => $data['customer_no'],
                 'customer_name'   => $dataField['customer_name'] ?? null,
-                'base_price'      => $ppobProduct->base_price,
+                'base_price'      => $ppobProduct->base_price, // Catat harga modal asli Digiflazz untuk record superadmin
                 'sell_price'      => $sellPrice,
                 'admin_fee'       => $ppobProduct->admin_fee,
-                'profit'          => $profit,
+                'profit'          => $profit, // Profit merchant
                 'serial_number'   => $dataField['sn'] ?? null,
                 'status'          => $mappedStatus,
                 'message'         => $dataField['message'] ?? null,
@@ -726,7 +726,7 @@ class PosService
             \App\Models\TenantPpobMutation::create([
                 'tenant_id'      => $tenantId,
                 'type'           => 'deduction',
-                'amount'         => $baseTotal,
+                'amount'         => $adminPrice,
                 'balance_before' => $balanceBefore,
                 'balance_after'  => $balanceAfter,
                 'description'    => 'Transaksi PPOB: ' . $ppobProduct->name . ' (' . $data['customer_no'] . ')',

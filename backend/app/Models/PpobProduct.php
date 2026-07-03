@@ -22,18 +22,30 @@ class PpobProduct extends Model
     public function priceSettings() { return $this->hasMany(PpobPriceSetting::class); }
     public function transactions() { return $this->hasMany(PpobTransaction::class); }
 
-    public function getPriceForTenant(?int $tenantId): float
+    public function getAdminPrice(): float
     {
-        // Cek harga khusus tenant, fallback ke global
+        // Get the global setting (tenant_id IS NULL)
         $setting = $this->priceSettings()
-            ->where(function($q) use ($tenantId) {
-                $q->where('tenant_id', $tenantId)
-                  ->orWhereNull('tenant_id');
-            })
-            ->orderByRaw("tenant_id IS NULL ASC")
+            ->whereNull('tenant_id')
             ->where('is_active', true)
             ->first();
 
         return $setting ? (float)$setting->sell_price : (float)$this->base_price + (float)$this->admin_fee;
+    }
+
+    public function getPriceForTenant(?int $tenantId): float
+    {
+        if (!$tenantId) {
+            return $this->getAdminPrice();
+        }
+
+        // Cek harga khusus tenant
+        $setting = $this->priceSettings()
+            ->where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->first();
+
+        // Fallback ke harga admin (bukan harga raw digiflazz)
+        return $setting ? (float)$setting->sell_price : $this->getAdminPrice();
     }
 }
