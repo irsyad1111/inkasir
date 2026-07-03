@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
-  StatusBar as RNStatusBar, Alert
+  StatusBar as RNStatusBar, Alert, Dimensions
 } from 'react-native';
 import {
   Text, Card, Title, Paragraph, Button, ActivityIndicator,
@@ -12,6 +12,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { LineChart, BarChart, PieChart } from 'react-native-chart-kit';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -64,6 +65,11 @@ export default function MasterReportScreen() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [selectedTx, setSelectedTx] = useState<any>(null);
+
+  // Chart States
+  const [trendData, setTrendData] = useState<any[]>([]);
+  const [paymentBreakdown, setPaymentBreakdown] = useState<any[]>([]);
+  const [branchComparison, setBranchComparison] = useState<any[]>([]);
 
   // Purchase Order (PO) States
   const [purchaseOrders, setPurchaseOrders] = useState<any[]>([]);
@@ -154,6 +160,37 @@ export default function MasterReportScreen() {
       }
 
       setTransactions(list);
+
+      // Fetch charts data in parallel
+      const params = {
+        start_date: startDateStr,
+        end_date: endDateStr || undefined,
+        branch_id: selectedBranch !== 'all' ? selectedBranch : undefined,
+      };
+      
+      const [trendRes, paymentRes, branchComparisonRes] = await Promise.allSettled([
+        api.get('/admin/reports/transactions/trend', { params }),
+        api.get('/admin/reports/transactions/payment-breakdown', { params }),
+        api.get('/admin/reports/transactions/branch-comparison', { params }),
+      ]);
+
+      if (trendRes.status === 'fulfilled') {
+        setTrendData(trendRes.value.data || []);
+      } else {
+        setTrendData([]);
+      }
+
+      if (paymentRes.status === 'fulfilled') {
+        setPaymentBreakdown(paymentRes.value.data || []);
+      } else {
+        setPaymentBreakdown([]);
+      }
+
+      if (branchComparisonRes.status === 'fulfilled') {
+        setBranchComparison(branchComparisonRes.value.data || []);
+      } else {
+        setBranchComparison([]);
+      }
     } catch (e) {
       console.log('Failed fetching live sales reports:', e);
       setSummary({
@@ -1114,6 +1151,128 @@ export default function MasterReportScreen() {
                     </View>
                   </View>
                 </>
+              )}
+
+              {/* ─── GRAPHICAL CHARTS DASHBOARD ─── */}
+              {trendData.length > 0 && (
+                <Card style={{ marginBottom: 16, backgroundColor: '#FFF', borderRadius: 12, padding: 12, elevation: 1, borderWidth: 1, borderColor: '#F4EAE1' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                    <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={18} color={BRAND} />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Tren Penjualan & Laba</Text>
+                  </View>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <LineChart
+                      data={{
+                        labels: trendData.map((d: any) => {
+                          const dateObj = new Date(d.date);
+                          return dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+                        }),
+                        datasets: [
+                          {
+                            data: trendData.map((d: any) => Number(d.revenue || 0)),
+                            color: (opacity = 1) => `rgba(240, 98, 9, ${opacity})`,
+                            strokeWidth: 2
+                          },
+                          {
+                            data: trendData.map((d: any) => Number(d.profit || 0)),
+                            color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`,
+                            strokeWidth: 2
+                          }
+                        ],
+                        legend: ['Omset', 'Laba Bersih']
+                      }}
+                      width={Math.max(Dimensions.get('window').width - 56, trendData.length * 60)}
+                      height={180}
+                      chartConfig={{
+                        backgroundGradientFrom: '#FFF',
+                        backgroundGradientTo: '#FFF',
+                        decimalPlaces: 0,
+                        color: (opacity = 1) => `rgba(240, 98, 9, ${opacity})`,
+                        labelColor: (opacity = 1) => `rgba(138, 122, 113, ${opacity})`,
+                        style: {
+                          borderRadius: 8
+                        },
+                        propsForDots: {
+                          r: '3.5',
+                          strokeWidth: '1.5',
+                          stroke: '#f06209'
+                        }
+                      }}
+                      bezier
+                      style={{
+                        marginVertical: 4,
+                        borderRadius: 8
+                      }}
+                    />
+                  </ScrollView>
+                </Card>
+              )}
+
+              {paymentBreakdown.length > 0 && (
+                <Card style={{ marginBottom: 16, backgroundColor: '#FFF', borderRadius: 12, padding: 12, elevation: 1, borderWidth: 1, borderColor: '#F4EAE1' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                    <MaterialCommunityIcons name="chart-pie" size={18} color={BRAND} />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Metode Pembayaran</Text>
+                  </View>
+                  <PieChart
+                    data={paymentBreakdown.map((item: any, idx: number) => {
+                      const colors = ['#f06209', '#10B981', '#3B82F6', '#722ED1', '#EC4899'];
+                      return {
+                        name: getPaymentLabel(item.payment_method || item.method || 'Lainnya'),
+                        population: Number(item.total_amount || 0),
+                        color: colors[idx % colors.length],
+                        legendFontColor: '#5C4A41',
+                        legendFontSize: 10
+                      };
+                    })}
+                    width={Dimensions.get('window').width - 56}
+                    height={120}
+                    chartConfig={{
+                      color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`
+                    }}
+                    accessor="population"
+                    backgroundColor="transparent"
+                    paddingLeft="10"
+                    absolute
+                  />
+                </Card>
+              )}
+
+              {branchComparison.length > 1 && (
+                <Card style={{ marginBottom: 16, backgroundColor: '#FFF', borderRadius: 12, padding: 12, elevation: 1, borderWidth: 1, borderColor: '#F4EAE1' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                    <MaterialCommunityIcons name="store-outline" size={18} color={BRAND} />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Performa Omset Cabang</Text>
+                  </View>
+                  <BarChart
+                    data={{
+                      labels: branchComparison.map((b: any) => b.branch_name ? b.branch_name.substring(0, 6) : 'Outlet'),
+                      datasets: [
+                        {
+                          data: branchComparison.map((b: any) => Number(b.revenue || 0) / 1000)
+                        }
+                      ]
+                    }}
+                    width={Dimensions.get('window').width - 56}
+                    height={180}
+                    yAxisLabel="Rp "
+                    yAxisSuffix="k"
+                    chartConfig={{
+                      backgroundGradientFrom: '#FFF',
+                      backgroundGradientTo: '#FFF',
+                      decimalPlaces: 0,
+                      color: (opacity = 1) => `rgba(240, 98, 9, ${opacity})`,
+                      labelColor: (opacity = 1) => `rgba(138, 122, 113, ${opacity})`,
+                      style: {
+                        borderRadius: 8
+                      }
+                    }}
+                    style={{
+                      marginVertical: 4,
+                      borderRadius: 8
+                    }}
+                  />
+                </Card>
               )}
 
               <Text style={styles.sectionTitle}>Riwayat Transaksi</Text>
