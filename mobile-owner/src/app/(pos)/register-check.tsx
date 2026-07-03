@@ -11,12 +11,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 const BRAND = '#f06209';
 
 export default function RegisterCheckScreen() {
-  const { user } = useAuthStore();
+  const { user, loading } = useAuthStore();
   const { register, loadRegister } = usePosStore();
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (loading) return;
+
     const roleName = user?.role?.toLowerCase() || '';
     const isSuperOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin' || (user as any)?.roles?.[0] === 'super_admin';
     const hasPosAccess = isSuperOrAdmin || user?.permissions?.includes('pos_access');
@@ -31,7 +33,7 @@ export default function RegisterCheckScreen() {
     }
 
     checkRegisterStatus();
-  }, []);
+  }, [loading, user]);
 
   const checkRegisterStatus = async () => {
     try {
