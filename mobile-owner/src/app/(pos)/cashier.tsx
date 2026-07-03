@@ -2683,39 +2683,41 @@ export default function CashierScreen() {
         {/* Left Side: Product Grid */}
         <View style={[styles.productsSide, isTablet ? { flex: 0.65 } : { flex: 1 }]}>
           {/* Tab Switch POS & PPOB */}
-          <View style={[styles.tabSwitchContainer, isDark && { backgroundColor: '#2c2c2c' }]}>
-            <TouchableOpacity
-              onPress={() => setActiveView('register')}
-              style={[
-                styles.tabSwitchBtn, 
-                activeView === 'register' && styles.tabSwitchBtnActive,
-                activeView === 'register' && { backgroundColor: themePrimary }
-              ]}
-            >
-              <Text style={[styles.tabSwitchText, activeView === 'register' && { color: '#ffffff' }]}>Menu POS</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                if (isOffline) {
-                  showAlert(
-                    'Mode Offline',
-                    'Layanan PPOB tidak tersedia dalam mode offline. Silakan sambungkan perangkat Anda ke internet.'
-                  );
-                  return;
-                }
-                setActiveView('ppob');
-                fetchPpobCategories();
-                fetchPpobBalance();
-              }}
-              style={[
-                styles.tabSwitchBtn, 
-                activeView === 'ppob' && styles.tabSwitchBtnActive,
-                activeView === 'ppob' && { backgroundColor: themePrimary }
-              ]}
-            >
-              <Text style={[styles.tabSwitchText, activeView === 'ppob' && { color: '#ffffff' }]}>Tagihan PPOB</Text>
-            </TouchableOpacity>
-          </View>
+          {storeSettings?.ppob_enabled !== false && (
+            <View style={[styles.tabSwitchContainer, isDark && { backgroundColor: '#2c2c2c' }]}>
+              <TouchableOpacity
+                onPress={() => setActiveView('register')}
+                style={[
+                  styles.tabSwitchBtn, 
+                  activeView === 'register' && styles.tabSwitchBtnActive,
+                  activeView === 'register' && { backgroundColor: themePrimary }
+                ]}
+              >
+                <Text style={[styles.tabSwitchText, activeView === 'register' && { color: '#ffffff' }]}>Menu POS</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  if (isOffline) {
+                    showAlert(
+                      'Mode Offline',
+                      'Layanan PPOB tidak tersedia dalam mode offline. Silakan sambungkan perangkat Anda ke internet.'
+                    );
+                    return;
+                  }
+                  setActiveView('ppob');
+                  fetchPpobCategories();
+                  fetchPpobBalance();
+                }}
+                style={[
+                  styles.tabSwitchBtn, 
+                  activeView === 'ppob' && styles.tabSwitchBtnActive,
+                  activeView === 'ppob' && { backgroundColor: themePrimary }
+                ]}
+              >
+                <Text style={[styles.tabSwitchText, activeView === 'ppob' && { color: '#ffffff' }]}>Tagihan PPOB</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {activeView === 'register' ? (
             <View style={{ flex: 1 }}>

@@ -116,6 +116,7 @@ class StoreSettingsController extends Controller
             'phone'    => $tenant->phone,
             'address'  => $tenant->address,
             'email'    => $tenant->email,
+            'ppob_enabled' => \App\Models\SystemSetting::getVal('ppob_enabled') !== '0',
             // Merge defaults + data tersimpan (tersimpan menang)
             'settings' => array_merge($this->getDefaults(), $settings),
         ]);

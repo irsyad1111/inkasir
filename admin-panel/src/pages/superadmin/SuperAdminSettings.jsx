@@ -325,7 +325,19 @@ export default function SuperAdminSettings() {
                     <Paragraph type="secondary" style={{ marginBottom: 24 }}>
                       Konfigurasi akun Digiflazz untuk menyalurkan pulsa, paket data, dan tagihan PPOB ke seluruh outlet kasir.
                     </Paragraph>
-                    <Divider />
+                    <Row gutter={16} style={{ marginBottom: 16 }}>
+                      <Col span={24}>
+                        <Form.Item
+                          name="ppob_enabled"
+                          label="Status Transaksi PPOB Kasir"
+                          valuePropName="checked"
+                          normalize={(value) => value ? '1' : '0'}
+                          getValueProps={(value) => ({ checked: value === '1' })}
+                        >
+                          <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif (Hidden di Kasir)" size="large" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
                     <Row gutter={16}>
                       <Col xs={24} md={12}>
                         <Form.Item

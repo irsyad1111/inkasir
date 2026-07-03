@@ -1008,30 +1008,32 @@ export default function PosCashier() {
                 <span>Register</span>
               </button>
 
-              <button
-                onClick={() => { setActiveView('ppob'); setSearchQuery(''); fetchPpobCategories(); }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '12px 16px',
-                  borderRadius: 10,
-                  border: 'none',
-                  background: activeView === 'ppob' ? themePrimary : 'transparent',
-                  color: activeView === 'ppob' ? '#ffffff' : subText,
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: 'pointer',
-                  width: '100%',
-                  textAlign: 'left',
-                  transition: 'all 0.15s'
-                }}
-                onMouseEnter={e => { if (activeView !== 'ppob') { e.currentTarget.style.background = isDark ? '#334155' : '#f1f5f9'; e.currentTarget.style.color = textColor; } }}
-                onMouseLeave={e => { if (activeView !== 'ppob') { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = subText; } }}
-              >
-                <MobileOutlined style={{ fontSize: 16 }} />
-                <span>PPOB Transaksi</span>
-              </button>
+              {storeSettings?.ppob_enabled !== false && (
+                <button
+                  onClick={() => { setActiveView('ppob'); setSearchQuery(''); fetchPpobCategories(); }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '12px 16px',
+                    borderRadius: 10,
+                    border: 'none',
+                    background: activeView === 'ppob' ? themePrimary : 'transparent',
+                    color: activeView === 'ppob' ? '#ffffff' : subText,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    transition: 'all 0.15s'
+                  }}
+                  onMouseEnter={e => { if (activeView !== 'ppob') { e.currentTarget.style.background = isDark ? '#334155' : '#f1f5f9'; e.currentTarget.style.color = textColor; } }}
+                  onMouseLeave={e => { if (activeView !== 'ppob') { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = subText; } }}
+                >
+                  <MobileOutlined style={{ fontSize: 16 }} />
+                  <span>PPOB Transaksi</span>
+                </button>
+              )}
 
               <button
                 onClick={() => { setLookupModalOpen(true); fetchLookupProducts(''); }}
