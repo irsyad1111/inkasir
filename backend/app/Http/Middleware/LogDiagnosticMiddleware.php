@@ -28,11 +28,12 @@ class LogDiagnosticMiddleware
                 if ($tenantId) {
                     $ip = $request->ip();
                     $userAgent = $request->header('User-Agent') ?? '';
+                    $deviceInfo = $request->header('X-Device-Info');
                     
                     // Determine platform
                     $platform = 'Web Owner';
                     $uaLower = strtolower($userAgent);
-                    if (str_contains($uaLower, 'expo') || str_contains($uaLower, 'okhttp') || str_contains($uaLower, 'owner-mobile') || str_contains($uaLower, 'dart') || str_contains($uaLower, 'react-native')) {
+                    if (str_contains($uaLower, 'expo') || str_contains($uaLower, 'okhttp') || str_contains($uaLower, 'owner-mobile') || str_contains($uaLower, 'dart') || str_contains($uaLower, 'react-native') || $deviceInfo) {
                         $platform = 'Mobile App';
                     } elseif ($request->is('*cashier*') || $request->is('*pos*') || str_contains($request->path(), 'cashier') || str_contains($request->path(), 'pos')) {
                         $platform = 'Web Cashier';
@@ -60,7 +61,7 @@ class LogDiagnosticMiddleware
                         ]);
 
                         if ($log->isp === 'Resolving...' || $log->isp === 'Unknown') {
-                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip);
+                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip, $deviceInfo);
                         }
                     } else {
                         $newLog = \App\Models\DiagnosticLog::create([
@@ -76,7 +77,7 @@ class LogDiagnosticMiddleware
                         ]);
 
                         // Dispatch sync ISP lookup so it resolves instantly
-                        \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($newLog->id, $ip);
+                        \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($newLog->id, $ip, $deviceInfo);
                     }
                 }
             }

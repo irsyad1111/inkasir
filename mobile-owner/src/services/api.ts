@@ -2,6 +2,7 @@ import axios from 'axios';
 import { AppState, AppStateStatus } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import * as SecureStore from 'expo-secure-store';
+import * as Device from 'expo-device';
 
 export const DEFAULT_API_URL = 'https://backend.inkasir.com/api';
 
@@ -46,6 +47,17 @@ api.interceptors.request.use(
     if (needsFreshConnection) {
       needsFreshConnection = false;
       config.headers['Connection'] = 'close';
+    }
+
+    // Attach device info for diagnostic logging
+    const devBrand = Device.brand || '';
+    const devModel = Device.modelName || '';
+    const devOs = Device.osName || '';
+    const devVer = Device.osVersion || '';
+    if (devBrand || devModel) {
+      config.headers['X-Device-Info'] = `${devBrand} ${devModel} (${devOs} ${devVer})`;
+    } else {
+      config.headers['X-Device-Info'] = `Mobile App (${devOs} ${devVer})`;
     }
 
     const token = useAuthStore.getState().token;
