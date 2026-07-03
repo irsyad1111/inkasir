@@ -77,10 +77,14 @@ export default function PpobList() {
         params: { amount: amount || 50000 },
       });
       const list = data?.data || [];
-      setChannels(list);
-      if (list.length > 0) setSelChannel(list[0].code);
+      setChannels([
+        { code: '', name: 'Semua Metode Pembayaran', fee: 0 },
+        ...list
+      ]);
+      setSelChannel('');
     } catch {
       const fallback = [
+        { code: '', name: 'Semua Metode Pembayaran', fee: 0 },
         { code: 'BC', name: 'BCA Virtual Account', fee: 0 },
         { code: 'BR', name: 'BRI Virtual Account', fee: 0 },
         { code: 'M2', name: 'Mandiri Virtual Account', fee: 0 },
@@ -89,7 +93,7 @@ export default function PpobList() {
         { code: 'IR', name: 'Indomaret', fee: 0 },
       ];
       setChannels(fallback);
-      setSelChannel('BC');
+      setSelChannel('');
     } finally { setChannelLoading(false); }
   };
 
@@ -124,7 +128,7 @@ export default function PpobList() {
       message.warning('Minimal top up adalah Rp 10.000');
       return;
     }
-    if (payMethod === 'duitku' && !selChannel) {
+    if (payMethod === 'duitku' && (selChannel === null || selChannel === undefined)) {
       message.warning('Pilih channel pembayaran Duitku terlebih dahulu');
       return;
     }

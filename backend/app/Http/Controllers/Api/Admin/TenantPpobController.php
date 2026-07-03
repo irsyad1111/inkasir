@@ -149,7 +149,7 @@ class TenantPpobController extends Controller
 
         $amount  = (float)$data['amount'];
         $method  = $data['payment_method'];
-        $channel = $data['duitku_channel'] ?? 'BC'; // Default: BCA VA if not specified
+        $channel = $data['duitku_channel'] ?? ''; // Default: empty string (Semua Metode Pembayaran / redirect ke Duitku Invoice)
 
         // Generate unique reference
         $reference = 'PPOB-TP-' . strtoupper(uniqid());
