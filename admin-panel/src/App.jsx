@@ -127,10 +127,19 @@ const SalesRoute = ({ children }) => {
   return children;
 };
 
-// Guard untuk halaman POS — harus sudah login via posStore
+// Guard untuk halaman POS — harus sudah login via posStore dan memiliki izin pos_access
 const PosRoute = ({ children }) => {
-  const { posAuthenticated } = usePosStore();
+  const { posAuthenticated, posUser } = usePosStore();
   if (!posAuthenticated) return <Navigate to="/pos/login" replace />;
+
+  const isSuperOrAdmin = posUser?.roles?.includes('super_admin') || posUser?.roles?.includes('admin');
+  const hasPosAccess = posUser?.permissions?.includes('pos_access');
+  
+  if (!isSuperOrAdmin && !hasPosAccess) {
+    // Force logout invalid session
+    usePosStore.getState().logoutPos();
+    return <Navigate to="/pos/login" replace state={{ error: 'Anda tidak memiliki izin Akses Kasir (POS).' }} />;
+  }
   return children;
 };
 

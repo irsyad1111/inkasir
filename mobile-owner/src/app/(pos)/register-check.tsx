@@ -17,6 +17,19 @@ export default function RegisterCheckScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const roleName = user?.role?.toLowerCase() || '';
+    const isSuperOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin' || (user as any)?.roles?.[0] === 'super_admin';
+    const hasPosAccess = isSuperOrAdmin || user?.permissions?.includes('pos_access');
+
+    if (!hasPosAccess) {
+      setError('Anda tidak memiliki izin Akses Kasir (POS).');
+      setChecking(false);
+      setTimeout(() => {
+        router.replace('/(tabs)');
+      }, 2500);
+      return;
+    }
+
     checkRegisterStatus();
   }, []);
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Form, Input, Button, Card, Typography, Tabs, Select, Divider, Space } from 'antd';
 import { UserOutlined, LockOutlined, NumberOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { usePosStore } from '../../store/posStore';
 import { useAntMessage } from '../../hooks/useAntMessage';
@@ -18,6 +18,7 @@ const posApi = axios.create({
 
 export default function PosLogin() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { loginPos, loginPin, posAuthenticated } = usePosStore();
   const message = useAntMessage();
   const [loading, setLoading] = useState(false);
@@ -25,6 +26,13 @@ export default function PosLogin() {
   const [pin, setPin] = useState('');
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [emailForm] = Form.useForm();
+
+  useEffect(() => {
+    if (location.state?.error) {
+      message.error(location.state.error);
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location, message, navigate]);
 
   useEffect(() => {
     // 1. Ambil data sesi Admin utama
@@ -94,6 +102,15 @@ export default function PosLogin() {
     const result = await loginPos(values.email, values.password);
     setLoading(false);
     if (result.success) {
+      const user = result.user;
+      const isSuperOrAdmin = user?.roles?.includes('super_admin') || user?.roles?.includes('admin');
+      const hasPosAccess = user?.permissions?.includes('pos_access');
+      if (!isSuperOrAdmin && !hasPosAccess) {
+        usePosStore.getState().logoutPos();
+        message.error('Anda tidak memiliki izin Akses Kasir (POS).');
+        return;
+      }
+
       try { sessionStorage.removeItem('pos_manual_logout'); } catch {}
       message.success(`Selamat datang, ${result.user.name}!`);
       navigate('/pos/register');
@@ -109,6 +126,15 @@ export default function PosLogin() {
     const result = await loginPin(selectedBranch, pin);
     setLoading(false);
     if (result.success) {
+      const user = result.user;
+      const isSuperOrAdmin = user?.roles?.includes('super_admin') || user?.roles?.includes('admin');
+      const hasPosAccess = user?.permissions?.includes('pos_access');
+      if (!isSuperOrAdmin && !hasPosAccess) {
+        usePosStore.getState().logoutPos();
+        message.error('Anda tidak memiliki izin Akses Kasir (POS).');
+        return;
+      }
+
       try { sessionStorage.removeItem('pos_manual_logout'); } catch {}
       message.success(`Selamat datang, ${result.user.name}!`);
       navigate('/pos/register');

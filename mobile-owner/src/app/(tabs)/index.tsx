@@ -1477,17 +1477,27 @@ export default function DashboardScreen() {
       </Portal>
 
       {/* ── FLOATING POS KASIR BUTTON ── */}
-      <TouchableOpacity
-        style={styles.floatingPosBtn}
-        onPress={() => router.push('/(pos)/register-check')}
-        activeOpacity={0.85}
-      >
-        <RNImage
-          source={require('../../../assets/images/pos-kasir.png')}
-          style={{ width: 36, height: 36 }}
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+      {(() => {
+        const roleName = user?.role?.toLowerCase() || '';
+        const isSuperOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin' || (user as any)?.roles?.[0] === 'super_admin';
+        const hasPosAccess = isSuperOrAdmin || user?.permissions?.includes('pos_access');
+        
+        if (!hasPosAccess) return null;
+
+        return (
+          <TouchableOpacity
+            style={styles.floatingPosBtn}
+            onPress={() => router.push('/(pos)/register-check')}
+            activeOpacity={0.85}
+          >
+            <RNImage
+              source={require('../../../assets/images/pos-kasir.png')}
+              style={{ width: 36, height: 36 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+        );
+      })()}
 
       {/* ── PERSISTENT SUBSCRIPTION LOCK MODAL ── */}
       <Modal
