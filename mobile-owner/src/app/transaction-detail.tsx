@@ -1,0 +1,450 @@
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, Button } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
+
+const BRAND = '#f06209';
+const BG = '#FDFCFB';
+
+const formatCurrency = (val: any) => {
+  if (val === undefined || val === null || val === '') return 'Rp 0';
+  const num = Math.round(Number(val));
+  return `Rp ${num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+};
+
+const formatDate = (dateStr: string) => {
+  if (!dateStr) return '-';
+  try {
+    const d = new Date(dateStr);
+    return d.toLocaleString('id-ID', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).replace(/,/g, '');
+  } catch {
+    return dateStr;
+  }
+};
+
+const getPaymentLabel = (method: string) => {
+  const m = String(method || '').toLowerCase();
+  if (m === 'cash') return 'TUNAI';
+  if (m === 'qris') return 'QRIS';
+  if (m === 'bank' || m === 'transfer') return 'TRANSFER';
+  return m.toUpperCase();
+};
+
+export default function TransactionDetailScreen() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams();
+  const { user } = useAuthStore();
+  const [loading, setLoading] = useState(true);
+  const [tx, setTx] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchTxDetail = async () => {
+      try {
+        const res = await api.get(`/admin/transactions/${id}`);
+        setTx(res.data?.data || res.data);
+      } catch (err) {
+        console.error('Error fetching transaction detail', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) {
+      fetchTxDetail();
+    }
+  }, [id]);
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.loadingContainer}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color={BRAND} />
+        <Text style={styles.loadingText}>Memuat detail nota...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (!tx) {
+    return (
+      <SafeAreaView style={styles.errorContainer}>
+        <StatusBar style="dark" />
+        <MaterialCommunityIcons name="alert-circle-outline" size={48} color="#EF4444" />
+        <Text style={styles.errorText}>Nota Transaksi Tidak Ditemukan</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.errorBackBtn}>
+          <Text style={styles.errorBackText}>Kembali</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <StatusBar style="dark" />
+      
+      {/* Header */}
+      <View style={styles.whiteHeader}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.headerIconBtn}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+        </TouchableOpacity>
+        <Text style={styles.whiteHeaderTitle}>Detail Transaksi</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.receiptPaper}>
+          {/* Paper header */}
+          <View style={styles.receiptHeader}>
+            <Text style={styles.receiptStoreName}>
+              {user?.tenant?.name || 'INKASIR STORE'}
+            </Text>
+            <Text style={styles.receiptStoreBranch}>
+              {tx.branch?.name || 'Cabang Utama'}
+            </Text>
+            <Text style={styles.receiptTitle}>
+              *** NOTA PENJUALAN ***
+            </Text>
+          </View>
+
+          <View style={styles.receiptDashDivider} />
+
+          {/* Receipt general info */}
+          <View style={styles.receiptInfoRow}>
+            <Text style={styles.receiptInfoText}>NO. NOTA :</Text>
+            <Text style={styles.receiptInfoValue}>{tx.transaction_code}</Text>
+          </View>
+          <View style={styles.receiptInfoRow}>
+            <Text style={styles.receiptInfoText}>TANGGAL  :</Text>
+            <Text style={styles.receiptInfoValue}>{formatDate(tx.created_at)}</Text>
+          </View>
+          <View style={styles.receiptInfoRow}>
+            <Text style={styles.receiptInfoText}>KASIR    :</Text>
+            <Text style={styles.receiptInfoValue}>{tx.cashier?.name || 'Kasir Toko'}</Text>
+          </View>
+          {tx.member && (
+            <View style={styles.receiptInfoRow}>
+              <Text style={styles.receiptInfoText}>MEMBER   :</Text>
+              <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
+                {tx.member.name}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.receiptDashDivider} />
+
+          {/* List of items */}
+          <Text style={styles.receiptSectionTitle}>DAFTAR BELANJA:</Text>
+          {tx.items?.map((prod: any, idx: number) => (
+            <View key={idx} style={styles.receiptItemRow}>
+              <View style={styles.receiptItemMain}>
+                <Text style={styles.receiptItemName} numberOfLines={2}>
+                  {prod.product_name || prod.product?.name}
+                </Text>
+                <Text style={styles.receiptItemTotal}>
+                  {formatCurrency((prod.unit_price || prod.price) * parseFloat(prod.quantity))}
+                </Text>
+              </View>
+              <Text style={styles.receiptItemDetails}>
+                {parseFloat(prod.quantity)} {prod.product?.unit?.name || 'pcs'} x {formatCurrency(prod.unit_price || prod.price)}
+              </Text>
+            </View>
+          ))}
+
+          <View style={styles.receiptDashDivider} />
+
+          {/* Pricing Breakdown */}
+          <View style={styles.receiptTotalRow}>
+            <Text style={styles.receiptTotalLabel}>TOTAL BELANJA</Text>
+            <Text style={styles.receiptTotalValue}>
+              {formatCurrency(tx.total)}
+            </Text>
+          </View>
+
+          {Number(tx.tax_amount || 0) > 0 && (
+            <View style={styles.receiptTotalRow}>
+              <Text style={[styles.receiptInfoText, { color: '#D97706' }]}>PAJAK / PPN</Text>
+              <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
+                +{formatCurrency(tx.tax_amount)}
+              </Text>
+            </View>
+          )}
+
+          {Number(tx.point_value || 0) > 0 && (
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptRedeemedLabel}>POTONGAN POIN</Text>
+              <Text style={styles.receiptRedeemedValue}>
+                -{formatCurrency(tx.point_value)}
+              </Text>
+            </View>
+          )}
+
+          {Number(tx.point_earned || 0) > 0 && (
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptEarnedLabel}>POIN DIPEROLEH</Text>
+              <Text style={styles.receiptEarnedValue}>
+                +{Number(tx.point_earned)} Pts
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.receiptTotalRow}>
+            <Text style={[styles.receiptInfoText, { color: '#10B981' }]}>ESTIMASI LABA</Text>
+            <Text style={[styles.receiptInfoValue, { color: '#10B981' }]}>
+              {formatCurrency(tx.profit || (tx.total * 0.45))}
+            </Text>
+          </View>
+
+          <View style={styles.receiptTotalRow}>
+            <Text style={styles.receiptInfoText}>METODE BAYAR</Text>
+            <Text style={styles.receiptInfoValue}>
+              {getPaymentLabel(tx.payments?.[0]?.method || tx.payment_method || 'cash')}
+            </Text>
+          </View>
+
+          <View style={styles.receiptDashDivider} />
+
+          {/* Footer and Simulated Barcode */}
+          <View style={styles.receiptFooter}>
+            <Text style={styles.receiptFooterText}>* TERIMA KASIH ATAS KUNJUNGAN ANDA *</Text>
+            <Text style={styles.receiptFooterSubtext}>InKasir - Solusi Kasir Terbaik</Text>
+            
+            <View style={styles.receiptBarcodeWrap}>
+              <MaterialCommunityIcons name="barcode" size={40} color="#2A1C15" />
+              <Text style={styles.receiptBarcodeText}>
+                {tx.transaction_code}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: BG,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: BG,
+  },
+  loadingText: {
+    marginTop: 12,
+    color: '#8A7A71',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: BG,
+    padding: 20,
+  },
+  errorText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2A1C15',
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  errorBackBtn: {
+    backgroundColor: BRAND,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  errorBackText: {
+    color: '#FFF',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  whiteHeader: {
+    height: 56,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1',
+  },
+  headerIconBtn: {
+    width: 38,
+    height: 38,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#F4EAE1',
+  },
+  whiteHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: BRAND,
+  },
+  scroll: {
+    padding: 16,
+  },
+  receiptPaper: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    padding: 16,
+  },
+  receiptHeader: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  receiptStoreName: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2A1C15',
+    textAlign: 'center',
+  },
+  receiptStoreBranch: {
+    fontSize: 12,
+    color: '#8A7A71',
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  receiptTitle: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '800',
+    marginTop: 8,
+  },
+  receiptDashDivider: {
+    borderStyle: 'dashed',
+    borderWidth: 0.8,
+    borderColor: '#E6D8CE',
+    marginVertical: 12,
+  },
+  receiptInfoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  receiptInfoText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#8A7A71',
+  },
+  receiptInfoValue: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#2A1C15',
+  },
+  receiptSectionTitle: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#8A7A71',
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  receiptItemRow: {
+    marginBottom: 10,
+  },
+  receiptItemMain: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  receiptItemName: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#2A1C15',
+    flex: 1,
+    marginRight: 12,
+  },
+  receiptItemTotal: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#2A1C15',
+  },
+  receiptItemDetails: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  receiptTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  receiptTotalLabel: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#2A1C15',
+  },
+  receiptTotalValue: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#2A1C15',
+  },
+  receiptRedeemedLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#EF4444',
+  },
+  receiptRedeemedValue: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#EF4444',
+  },
+  receiptEarnedLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#10B981',
+  },
+  receiptEarnedValue: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#10B981',
+  },
+  receiptFooter: {
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  receiptFooterText: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  receiptFooterSubtext: {
+    fontSize: 10,
+    color: '#A39288',
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  receiptBarcodeWrap: {
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  receiptBarcodeText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#2A1C15',
+    marginTop: 2,
+  },
+});

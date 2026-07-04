@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -12,18 +12,17 @@ import {
   Image,
   StatusBar as RNStatusBar,
   Linking,
-  KeyboardAvoidingView,
-} from 'react-native';
+  KeyboardAvoidingView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore } from '../store/authStore';
 import * as SecureStore from 'expo-secure-store';
 import * as ImagePicker from 'expo-image-picker';
-import api, { DEFAULT_API_URL } from '../../services/api';
+import api, { DEFAULT_API_URL } from '../services/api';
 import { useLocalSearchParams, router } from 'expo-router';
 import axios from 'axios';
-import { usePrinterStore } from '../../store/printerStore';
-import { scanPrinters, connectToPrinter, printTestPage } from '../../utils/printer-utility';
+import { usePrinterStore } from '../store/printerStore';
+import { scanPrinters, connectToPrinter, printTestPage } from '../utils/printer-utility';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -205,10 +204,6 @@ export default function StoreSettingsScreen() {
       setSendReceiptEmail(s.send_receipt_email === true);
       setEnableMemberPoints(s.enable_member_points === true);
 
-
-
-
-
     } catch (e) {
       console.log('Failed to fetch store settings', e);
     } finally {
@@ -248,8 +243,7 @@ export default function StoreSettingsScreen() {
     return {
       uri: Platform.OS === 'android' ? uri : uri.replace('file://', ''),
       name: filename,
-      type,
-    } as any;
+      type } as any;
   };
 
   // ─── Select and Upload Logo Toko ───
@@ -264,8 +258,7 @@ export default function StoreSettingsScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
-    });
+      quality: 0.8 });
 
     if (!result.canceled && result.assets?.[0]?.uri) {
       const selectedUri = result.assets[0].uri;
@@ -302,8 +295,7 @@ export default function StoreSettingsScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
-    });
+      quality: 0.8 });
 
     if (!result.canceled && result.assets?.[0]?.uri) {
       const selectedUri = result.assets[0].uri;
@@ -382,12 +374,7 @@ export default function StoreSettingsScreen() {
 
           print_receipt: printReceipt,
           print_queue: printQueue,
-          print_kitchen: printKitchen,
-
-
-
-
-        }
+          print_kitchen: printKitchen }
       });
 
       showAlert('Sukses', 'Pengaturan toko berhasil disimpan!');
@@ -408,8 +395,7 @@ export default function StoreSettingsScreen() {
         {
           number: user?.phone || '081234567890',
           message: `Halo, ini adalah pesan uji dari aplikasi Owner InKasir POS. Integrasi WhatsApp Anda dengan InWhatsApp aktif dan bekerja dengan baik!`,
-          sessionId: user?.tenant_id ? `tenant_${user.tenant_id}` : 'superadmin',
-        }
+          sessionId: user?.tenant_id ? `tenant_${user.tenant_id}` : 'superadmin' }
       );
 
       if (response.data.success) {
@@ -558,8 +544,7 @@ export default function StoreSettingsScreen() {
                               padding: 12,
                               flexDirection: 'row',
                               alignItems: 'center',
-                              gap: 8,
-                            }}
+                              gap: 8 }}
                           >
                             <MaterialCommunityIcons name={item.icon as any} size={20} color={isSel ? BRAND : '#A39081'} />
                             <Text style={{ fontSize: 12, fontWeight: '700', color: isSel ? BRAND : '#2A1C15' }}>{item.label}</Text>
@@ -861,8 +846,7 @@ export default function StoreSettingsScreen() {
                                     borderRadius: 8,
                                     padding: 10,
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                  }}
+                                    justifyContent: 'center' }}
                                 >
                                   <Text style={{ fontSize: 11, fontWeight: '800', textAlign: 'center', color: isSel ? '#16A34A' : '#2A1C15' }}>{item.label}</Text>
                                 </TouchableOpacity>
@@ -1074,8 +1058,7 @@ export default function StoreSettingsScreen() {
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 6,
-                                marginBottom: 4,
-                              }}
+                                marginBottom: 4 }}
                             >
                               <MaterialCommunityIcons name="information" size={18} color="#D97706" />
                               <View style={{ flex: 1 }}>
@@ -1166,9 +1149,6 @@ export default function StoreSettingsScreen() {
                   </View>
                 )}
 
-
-
-
                 {storeSubTab === 'printer' && (
                   <View style={{ paddingTop: 8 }}>
                     <Text style={[styles.sectionSubtitle, { marginBottom: 16 }]}>
@@ -1218,8 +1198,7 @@ export default function StoreSettingsScreen() {
                                 flex: 1, paddingVertical: 12, borderRadius: 10,
                                 borderWidth: 1.5, alignItems: 'center',
                                 backgroundColor: printerStore.paperSize === sz.key ? '#FEF0ED' : '#FAFAFA',
-                                borderColor: printerStore.paperSize === sz.key ? BRAND : '#E2E8F0',
-                              }}
+                                borderColor: printerStore.paperSize === sz.key ? BRAND : '#E2E8F0' }}
                             >
                               <Text style={{ fontSize: 13, fontWeight: '700', color: printerStore.paperSize === sz.key ? BRAND : '#4B5563' }}>
                                 {sz.label}
@@ -1258,8 +1237,7 @@ export default function StoreSettingsScreen() {
                                       flex: 1, paddingVertical: 10, borderRadius: 8,
                                       borderWidth: 1.5, alignItems: 'center',
                                       backgroundColor: printerStore.kitchenPaperSize === sz.key ? '#EDE9FE' : '#fff',
-                                      borderColor: printerStore.kitchenPaperSize === sz.key ? '#7C3AED' : '#E2E8F0',
-                                    }}
+                                      borderColor: printerStore.kitchenPaperSize === sz.key ? '#7C3AED' : '#E2E8F0' }}
                                   >
                                     <Text style={{ fontSize: 12, fontWeight: '700', color: printerStore.kitchenPaperSize === sz.key ? '#7C3AED' : '#4B5563' }}>
                                       {sz.label}
@@ -1389,24 +1367,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   brandName: {
     fontSize: 22,
     fontWeight: '900',
     color: BRAND,
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
 
   // Store Settings (InWhatsApp API Layout)
   sectionSubtitle: {
@@ -1414,8 +1384,7 @@ const styles = StyleSheet.create({
     color: '#5C4A41',
     lineHeight: 16,
     marginBottom: 14,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1425,42 +1394,32 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 12,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   toggleTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   toggleSub: {
     fontSize: 10,
     color: '#A39081',
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   toggleBtn: {
     width: 44,
     height: 26,
     borderRadius: 13,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   toggleCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
+    backgroundColor: '#fff' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#5C4A41',
     marginBottom: 4,
-    paddingHorizontal: 2,
-  },
+    paddingHorizontal: 2 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -1471,25 +1430,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#2A1C15',
     marginBottom: 14,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   btnRow: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 4,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   modalActionBtn: {
     height: 44,
     borderRadius: 8,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   modalActionText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
 
   // SEGMENTED TAB CAPSULES (Header Slider)
   tabsWrapper: {
@@ -1497,16 +1452,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   tabsContainer: {
     flexDirection: 'row',
     backgroundColor: '#FDF8F5',
     borderRadius: 10,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#F5EAE4',
-  },
+    borderColor: '#F5EAE4' },
   tabBtn: {
     flexDirection: 'row',
     height: 36,
@@ -1514,62 +1467,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 16,
-  },
+    paddingHorizontal: 16 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB',
-  },
+    backgroundColor: '#FFF5EB' },
   tabLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   tabLabelActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // Tab Menu Styles
   tabButton: {
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   tabButtonActive: {
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
+    backgroundColor: '#fff' },
   tabButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A39081',
-  },
+    color: '#A39081' },
   tabButtonTextActive: {
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
 
   // Logo Section Styles
   logoSection: {
     alignItems: 'center',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   logoWrapper: {
     position: 'relative',
-    marginTop: 6,
-  },
+    marginTop: 6 },
   logoImage: {
     width: 80,
     height: 80,
     borderRadius: 10,
     borderWidth: 1.5,
     borderColor: '#F4EAE1',
-    backgroundColor: '#FFF7ED',
-  },
+    backgroundColor: '#FFF7ED' },
   logoPlaceholder: {
     width: 80,
     height: 80,
@@ -1579,8 +1516,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   editLogoBtn: {
     position: 'absolute',
     bottom: -4,
@@ -1592,7 +1528,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#fff',
-    elevation: 2,
-  },
-});
+    borderColor: '#fff' } });

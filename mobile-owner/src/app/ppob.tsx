@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
@@ -13,13 +13,12 @@ import {
   RefreshControl,
   Linking,
   StatusBar as RNStatusBar,
-  Image,
-} from 'react-native';
+  Image } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Portal, Dialog, Button, Divider } from 'react-native-paper';
-import api from '../../services/api';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -169,8 +168,7 @@ export default function PpobScreen() {
         amount: amountVal,
         payment_method: paymentMethod,
         duitku_channel: paymentMethod === 'duitku' ? selectedChannel : undefined,
-        device: 'mobile',
-      });
+        device: 'mobile' });
 
       if (paymentMethod === 'duitku') {
         if (data && data.payment_url) {
@@ -182,12 +180,10 @@ export default function PpobScreen() {
                 text: 'Bayar Sekarang',
                 onPress: () => {
                   Linking.openURL(data.payment_url);
-                },
-              },
+                } },
               {
                 text: 'Batal',
-                style: 'cancel',
-              },
+                style: 'cancel' },
             ]
           );
         } else {
@@ -228,8 +224,7 @@ export default function PpobScreen() {
           admin_fee: 0,
           final_price: 7000,
           category: { name: 'Pulsa Seluler' },
-          priceSettings: [{ is_active: true }],
-        },
+          priceSettings: [{ is_active: true }] },
         {
           id: 2,
           name: 'Token PLN 20.000',
@@ -238,8 +233,7 @@ export default function PpobScreen() {
           admin_fee: 1500,
           final_price: 23500,
           category: { name: 'Token & Tagihan PLN' },
-          priceSettings: [{ is_active: true }],
-        },
+          priceSettings: [{ is_active: true }] },
         {
           id: 3,
           name: 'Paket Data Indosat 10GB',
@@ -248,8 +242,7 @@ export default function PpobScreen() {
           admin_fee: 500,
           final_price: 52000,
           category: { name: 'Paket Data' },
-          priceSettings: [{ is_active: true }],
-        },
+          priceSettings: [{ is_active: true }] },
         {
           id: 4,
           name: 'Topup Gopay 50.000',
@@ -258,8 +251,7 @@ export default function PpobScreen() {
           admin_fee: 1000,
           final_price: 53000,
           category: { name: 'Topup E-Wallet' },
-          priceSettings: [{ is_active: false }],
-        },
+          priceSettings: [{ is_active: false }] },
         {
           id: 5,
           name: 'Tagihan Air PDAM Kota',
@@ -268,8 +260,7 @@ export default function PpobScreen() {
           admin_fee: 2500,
           final_price: 40000,
           category: { name: 'Air PDAM' },
-          priceSettings: [{ is_active: true }],
-        },
+          priceSettings: [{ is_active: true }] },
       ]);
     } finally {
       setLoading(false);
@@ -307,8 +298,7 @@ export default function PpobScreen() {
       const parsedSellPrice = parseFloat(parseThousands(sellPrice)) || 0;
       await api.post(`/admin/ppob/products/${editingItem.id}/price`, {
         sell_price: parsedSellPrice,
-        is_active: isActive,
-      });
+        is_active: isActive });
 
       showAlert('Sukses', 'Harga jual PPOB berhasil diperbarui');
       setIsModalOpen(false);
@@ -321,8 +311,7 @@ export default function PpobScreen() {
             return {
               ...item,
               final_price: parseFloat(parseThousands(sellPrice)) || 0,
-              priceSettings: [{ is_active: isActive }],
-            };
+              priceSettings: [{ is_active: isActive }] };
           }
           return item;
         })
@@ -385,13 +374,7 @@ export default function PpobScreen() {
         marginBottom: 8,
         padding: 18,
         backgroundColor: '#7C5C43',
-        borderRadius: 16,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 3,
-      }}>
+        borderRadius: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <View>
             <Text style={{ fontSize: 11, color: '#F4EAE1', fontWeight: '800', letterSpacing: 1 }}>SALDO PPOB AKTIF TOKO</Text>
@@ -404,8 +387,7 @@ export default function PpobScreen() {
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.2)',
               padding: 8,
-              borderRadius: 8,
-            }}
+              borderRadius: 8 }}
             activeOpacity={0.7}
           >
             <MaterialCommunityIcons name="refresh" size={20} color="#FFF" />
@@ -427,8 +409,7 @@ export default function PpobScreen() {
               flexDirection: 'row',
               justifyContent: 'center',
               alignItems: 'center',
-              gap: 6,
-            }}
+              gap: 6 }}
             activeOpacity={0.8}
           >
             <MaterialCommunityIcons name="wallet-plus-outline" size={18} color="#7C5C43" />
@@ -450,8 +431,7 @@ export default function PpobScreen() {
               alignItems: 'center',
               gap: 6,
               borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.3)',
-            }}
+              borderColor: 'rgba(255, 255, 255, 0.3)' }}
             activeOpacity={0.8}
           >
             <MaterialCommunityIcons name="history" size={18} color="#FFF" />
@@ -700,14 +680,12 @@ export default function PpobScreen() {
                     borderRadius: 8,
                     borderWidth: 1.2,
                     borderColor: parseThousands(topupAmountInput) === String(preset) ? BRAND : '#F4EAE1',
-                    backgroundColor: parseThousands(topupAmountInput) === String(preset) ? '#FFF7ED' : '#FDFCFB',
-                  }}
+                    backgroundColor: parseThousands(topupAmountInput) === String(preset) ? '#FFF7ED' : '#FDFCFB' }}
                 >
                   <Text style={{
                     fontSize: 12,
                     fontWeight: '700',
-                    color: parseThousands(topupAmountInput) === String(preset) ? BRAND : '#5C4A41',
-                  }}>
+                    color: parseThousands(topupAmountInput) === String(preset) ? BRAND : '#5C4A41' }}>
                     {formatCurrency(preset)}
                   </Text>
                 </TouchableOpacity>
@@ -746,8 +724,7 @@ export default function PpobScreen() {
                   borderWidth: 1.5,
                   borderColor: paymentMethod === 'duitku' ? BRAND : '#F4EAE1',
                   backgroundColor: paymentMethod === 'duitku' ? '#FFF7ED' : '#FDFCFB',
-                  alignItems: 'center',
-                }}
+                  alignItems: 'center' }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons
@@ -777,8 +754,7 @@ export default function PpobScreen() {
                   borderWidth: 1.5,
                   borderColor: paymentMethod === 'manual' ? BRAND : '#F4EAE1',
                   backgroundColor: paymentMethod === 'manual' ? '#FFF7ED' : '#FDFCFB',
-                  alignItems: 'center',
-                }}
+                  alignItems: 'center' }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons
@@ -815,8 +791,7 @@ export default function PpobScreen() {
                       style={{
                         padding: 10, borderRadius: 8, borderWidth: 1.2,
                         borderColor: BRAND, backgroundColor: '#FFF7ED',
-                        alignItems: 'center',
-                      }}
+                        alignItems: 'center' }}
                     >
                       <Text style={{ color: BRAND, fontWeight: '700', fontSize: 13 }}>Muat Channel Pembayaran</Text>
                     </TouchableOpacity>
@@ -837,8 +812,7 @@ export default function PpobScreen() {
                               backgroundColor: selectedChannel === ch.code ? '#FFF7ED' : '#FDFCFB',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              marginBottom: 4,
-                            }}
+                              marginBottom: 4 }}
                           >
                             {ch.code === '' ? (
                               <MaterialCommunityIcons name="credit-card-multiple-outline" size={20} color={selectedChannel === '' ? BRAND : '#8A7A71'} style={{ marginBottom: 4 }} />
@@ -852,8 +826,7 @@ export default function PpobScreen() {
                             <Text style={{
                               fontSize: 10, fontWeight: '700',
                               color: selectedChannel === ch.code ? BRAND : '#5C4A41',
-                              textAlign: 'center',
-                            }}>{ch.name}</Text>
+                              textAlign: 'center' }}>{ch.name}</Text>
                             {ch.fee > 0 && (
                               <Text style={{ fontSize: 9, color: '#A39081', marginTop: 2 }}>+{formatCurrency(ch.fee)}</Text>
                             )}
@@ -901,29 +874,25 @@ export default function PpobScreen() {
                     <View key={item.id} style={{
                       paddingVertical: 12,
                       borderBottomWidth: 1,
-                      borderBottomColor: '#F4EAE1',
-                    }}>
+                      borderBottomColor: '#F4EAE1' }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                         <View style={{
                           paddingHorizontal: 8,
                           paddingVertical: 2,
                           borderRadius: 4,
-                          backgroundColor: item.type === 'topup' ? '#E8F5E9' : (item.type === 'refund' ? '#E3F2FD' : '#FFEBEE'),
-                        }}>
+                          backgroundColor: item.type === 'topup' ? '#E8F5E9' : (item.type === 'refund' ? '#E3F2FD' : '#FFEBEE') }}>
                           <Text style={{
                             fontSize: 9,
                             fontWeight: '800',
                             textTransform: 'uppercase',
-                            color: item.type === 'topup' ? '#2E7D32' : (item.type === 'refund' ? '#1565C0' : '#C62828'),
-                          }}>
+                            color: item.type === 'topup' ? '#2E7D32' : (item.type === 'refund' ? '#1565C0' : '#C62828') }}>
                             {item.type}
                           </Text>
                         </View>
                         <Text style={{
                           fontSize: 13,
                           fontWeight: '800',
-                          color: isPositive ? '#2E7D32' : '#C62828',
-                        }}>
+                          color: isPositive ? '#2E7D32' : '#C62828' }}>
                           {isPositive ? '+' : '-'} {formatCurrency(item.amount)}
                         </Text>
                       </View>
@@ -960,8 +929,7 @@ export default function PpobScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   // PREMIUM WHITE HEADER
   whiteHeader: {
     height:
@@ -983,45 +951,35 @@ const styles = StyleSheet.create({
           : 28,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 2,
-    zIndex: 10,
-  },
+    
+    zIndex: 10 },
   headerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '100%',
-  },
+    width: '100%' },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   refreshBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   headerTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: BRAND,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   // SEARCH SECTION
   searchSection: {
     paddingHorizontal: 16,
     marginTop: 14,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1030,19 +988,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     paddingHorizontal: 12,
-    height: 44,
-  },
+    height: 44 },
   searchInput: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   // CATEGORIES SCROLL
   categoriesSection: {
     marginBottom: 12,
-    height: 34,
-  },
+    height: 34 },
   categoryChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1051,50 +1006,41 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: '#F3EFEA',
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   categoryChipActive: {
     backgroundColor: BRAND,
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   categoryChipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   categoryChipTextActive: {
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   // LOADING & EMPTY SCREEN
   centerWrap: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   loadingText: {
     marginTop: 10,
     fontSize: 13,
     color: '#A39081',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   emptyWrap: {
     alignItems: 'center',
     marginTop: 60,
-    paddingHorizontal: 30,
-  },
+    paddingHorizontal: 30 },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#5C4A41',
-    marginTop: 12,
-  },
+    marginTop: 12 },
   emptyDesc: {
     fontSize: 12,
     color: '#A39081',
     textAlign: 'center',
     marginTop: 6,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   // PRODUCT LIST CARDS
   productCard: {
     backgroundColor: '#ffffff',
@@ -1102,70 +1048,53 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 16,
-    marginBottom: 14,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    marginBottom: 14 },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   categoryBadge: {
     backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
-  },
+    borderRadius: 4 },
   categoryBadgeText: {
     color: '#3B82F6',
     fontSize: 10,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 4,
-  },
+    borderRadius: 4 },
   statusBadgeText: {
     fontSize: 10,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   productName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   productCode: {
     fontSize: 11,
     color: '#A39081',
     fontWeight: '600',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   financialRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   financialCol: {
-    width: '48%',
-  },
+    width: '48%' },
   financialLabel: {
     fontSize: 9,
     fontWeight: '800',
     color: '#A39081',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   financialValue: {
     fontSize: 13,
     color: '#2A1C15',
     fontWeight: '700',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   profitBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1174,18 +1103,15 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingVertical: 8,
     paddingHorizontal: 10,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   profitLabel: {
     fontSize: 9,
     color: '#16A34A',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   profitVal: {
     fontSize: 12,
     color: '#16A34A',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1195,43 +1121,36 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#FED7AA',
     backgroundColor: '#FFF7ED',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: BRAND,
-  },
+    color: BRAND },
   // DIALOG / BOTTOM SHEET MODAL
   dialog: {
     backgroundColor: '#ffffff',
-    borderRadius: 14,
-  },
+    borderRadius: 14 },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     textAlign: 'center',
-    paddingTop: 16,
-  },
+    paddingTop: 16 },
   modalMetaInfo: {
     backgroundColor: '#F3EFEA',
     borderRadius: 8,
     padding: 10,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   metaRow: {
     fontSize: 11,
     color: '#5C4A41',
     fontWeight: '600',
-    marginBottom: 3,
-  },
+    marginBottom: 3 },
   inputLabel: {
     fontSize: 12,
     fontWeight: '800',
     color: '#5C4A41',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   inputWithPrefix: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1241,8 +1160,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 14,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   prefixBadge: {
     backgroundColor: '#F3EFEA',
     height: '100%',
@@ -1250,21 +1168,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1.2,
-    borderRightColor: '#F4EAE1',
-  },
+    borderRightColor: '#F4EAE1' },
   prefixText: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   prefixInput: {
     flex: 1,
     height: '100%',
     paddingHorizontal: 12,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   liveProfitBox: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1272,41 +1187,32 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   liveProfitLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   liveProfitValue: {
     fontSize: 13,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
+    paddingVertical: 6 },
   switchTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   switchSubtitle: {
     fontSize: 10,
     color: '#A39081',
     fontWeight: '500',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   cancelBtn: {
     flex: 1,
     borderRadius: 8,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   saveBtn: {
     flex: 1,
-    borderRadius: 8,
-  },
-});
+    borderRadius: 8 } });

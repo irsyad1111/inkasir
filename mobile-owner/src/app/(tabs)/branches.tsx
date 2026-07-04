@@ -3,8 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Platform, ActivityIndicator, TextInput,
-  StatusBar as RNStatusBar, Alert, Modal, Switch,
-} from 'react-native';
+  StatusBar as RNStatusBar, Alert, Modal, Switch } from 'react-native';
 
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -45,8 +44,7 @@ function PicPickerModal({
   employees,
   selectedId,
   onSelect,
-  onClose,
-}: {
+  onClose }: {
   visible: boolean;
   employees: Employee[];
   selectedId: number | null;
@@ -131,8 +129,7 @@ const picStyles = StyleSheet.create({
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFF5EB', justifyContent: 'center', alignItems: 'center' },
   avatarText: { fontSize: 12, fontWeight: '900', color: BRAND },
   empName: { fontSize: 13, fontWeight: '800', color: '#2A1C15' },
-  empPos: { fontSize: 11, color: '#8A7A71', fontWeight: '600', marginTop: 1 },
-});
+  empPos: { fontSize: 11, color: '#8A7A71', fontWeight: '600', marginTop: 1 } });
 
 // ─── Main Screen ──────────────────────────────────────────
 export default function BranchesScreen() {
@@ -245,8 +242,7 @@ export default function BranchesScreen() {
         address: fAddress.trim() || undefined,
         is_main: fIsMain,
         is_active: fIsActive,
-        pic_employee_id: fPicId || undefined,
-      };
+        pic_employee_id: fPicId || undefined };
 
       if (formMode === 'edit' && editTarget) {
         await api.put(`/admin/branches/${editTarget.id}`, payload);
@@ -287,8 +283,7 @@ export default function BranchesScreen() {
             } catch (err: any) {
               showAlert('Gagal', err.response?.data?.message || 'Gagal menghapus cabang.');
             }
-          },
-        },
+          } },
       ]
     );
   };
@@ -657,13 +652,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerTitle: { fontSize: 20, fontWeight: '900', color: BRAND, letterSpacing: -0.5 },
   headerSub: { fontSize: 11, fontWeight: '600', color: '#8A7A71', marginTop: 1 },
   headerIconBtn: { width: 38, height: 38, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', borderRadius: 10, borderWidth: 1, borderColor: '#F4EAE1' },
@@ -671,8 +660,7 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: '#fff', paddingHorizontal: 20, paddingVertical: 12,
-    borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1',
-  },
+    borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1' },
   searchInput: { flex: 1, fontSize: 13, color: '#2A1C15', fontWeight: '600' },
 
   scroll: { paddingHorizontal: 16, paddingTop: 16 },
@@ -681,9 +669,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: 8, marginBottom: 16 },
   summaryCard: {
     flex: 1, borderRadius: 12, padding: 12, alignItems: 'center',
-    borderWidth: 1.2, gap: 4,
-    shadowColor: '#2A1C15', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 6, elevation: 1,
-  },
+    borderWidth: 1.2, gap: 4 },
   summaryVal: { fontSize: 20, fontWeight: '900' },
   summaryLbl: { fontSize: 9, fontWeight: '800', color: '#8A7A71', textTransform: 'uppercase', letterSpacing: 0.3 },
 
@@ -694,13 +680,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 14,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 12,
-    elevation: 1,
-    overflow: 'hidden',
-  },
+    
+    overflow: 'hidden' },
   cardTop: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   cardIconWrap: { width: 46, height: 46, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   cardMeta: { flex: 1 },
@@ -708,16 +689,14 @@ const styles = StyleSheet.create({
 
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1,
-  },
+    paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6, borderWidth: 1 },
   badgeText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.3 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
 
   actionBtn: {
     width: 34, height: 34, borderRadius: 8,
     justifyContent: 'center', alignItems: 'center',
-    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F4EAE1',
-  },
+    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F4EAE1' },
 
   cardInfo: { paddingHorizontal: 14, paddingBottom: 10, gap: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -727,13 +706,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'flex-end',
     paddingHorizontal: 14, paddingVertical: 10,
     borderTopWidth: 1, borderTopColor: '#F8FAFC',
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   detailBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: '#FEF0ED', borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8,
-    borderWidth: 1, borderColor: '#FCDAD0',
-  },
+    borderWidth: 1, borderColor: '#FCDAD0' },
   detailBtnText: { fontSize: 12, fontWeight: '900', color: BRAND },
 
   // Empty
@@ -746,16 +723,13 @@ const styles = StyleSheet.create({
     position: 'absolute', right: 20, bottom: 28,
     width: 56, height: 56, borderRadius: 14,
     backgroundColor: BRAND,
-    justifyContent: 'center', alignItems: 'center',
-    shadowColor: BRAND, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 4,
-  },
+    justifyContent: 'center', alignItems: 'center' },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: '#FFFFFF', borderTopLeftRadius: 22, borderTopRightRadius: 22,
-    padding: 22, paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-  },
+    padding: 22, paddingBottom: Platform.OS === 'ios' ? 40 : 24 },
   modalHandle: { width: 38, height: 4, backgroundColor: '#E2E8F0', borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   modalTitle: { fontSize: 17, fontWeight: '900', color: '#2A1C15', marginBottom: 16 },
 
@@ -763,14 +737,12 @@ const styles = StyleSheet.create({
   fieldInput: {
     borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10,
     paddingHorizontal: 14, height: 44, fontSize: 14, color: '#2A1C15',
-    backgroundColor: '#FDFCFB', fontWeight: '600',
-  },
+    backgroundColor: '#FDFCFB', fontWeight: '600' },
 
   toggleRow: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#F8FAFC', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1',
-    paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, gap: 12,
-  },
+    paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, gap: 12 },
   toggleLabel: { fontSize: 13, fontWeight: '800', color: '#2A1C15' },
   toggleSub: { fontSize: 10, color: '#8A7A71', fontWeight: '600', marginTop: 1 },
 
@@ -778,5 +750,4 @@ const styles = StyleSheet.create({
   cancelBtn: { flex: 1, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   cancelText: { fontSize: 14, fontWeight: '800', color: '#8A7A71' },
   saveBtn: { flex: 2, backgroundColor: BRAND, borderRadius: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
-  saveText: { fontSize: 14, fontWeight: '900', color: '#FFFFFF' },
-});
+  saveText: { fontSize: 14, fontWeight: '900', color: '#FFFFFF' } });

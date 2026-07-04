@@ -1,15 +1,14 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Platform, ActivityIndicator, TextInput,
-  StatusBar as RNStatusBar, Alert, Modal, Switch,
-} from 'react-native';
+  StatusBar as RNStatusBar, Alert, Modal, Switch } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
-import api from '../../services/api';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const BRAND  = '#f06209';
@@ -43,8 +42,7 @@ function PicPickerModal({
   employees,
   selectedId,
   onSelect,
-  onClose,
-}: {
+  onClose }: {
   visible: boolean;
   employees: Employee[];
   selectedId: number | null;
@@ -109,8 +107,7 @@ const picS = StyleSheet.create({
   avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFF5EB', justifyContent: 'center', alignItems: 'center' },
   avatarText: { fontSize: 12, fontWeight: '900', color: BRAND },
   name: { fontSize: 13, fontWeight: '800', color: '#2A1C15' },
-  pos: { fontSize: 10, color: '#8A7A71', fontWeight: '600', marginTop: 1 },
-});
+  pos: { fontSize: 10, color: '#8A7A71', fontWeight: '600', marginTop: 1 } });
 
 // ─── Helper components ─────────────────────────────────────
 function EmptyState({ icon, text }: { icon: string; text: string }) {
@@ -209,8 +206,7 @@ export default function BranchDetailsScreen() {
           setIncome({
             revenue: stats.revenue ?? 0,
             transactions: stats.transactions ?? 0,
-            aov: stats.transactions > 0 ? stats.revenue / stats.transactions : 0,
-          });
+            aov: stats.transactions > 0 ? stats.revenue / stats.transactions : 0 });
         }
       }
 
@@ -262,8 +258,7 @@ export default function BranchDetailsScreen() {
         address: eAddress.trim() || undefined,
         is_main: eIsMain,
         is_active: eIsActive,
-        pic_employee_id: ePicId || undefined,
-      };
+        pic_employee_id: ePicId || undefined };
       await api.put(`/admin/branches/${id}`, payload);
       setBranch(prev => prev ? { ...prev, ...payload, pic: ePicId ? { name: ePicName } : null } : prev);
       setEditVisible(false);
@@ -300,8 +295,7 @@ export default function BranchDetailsScreen() {
             } catch (err: any) {
               showAlert('Gagal', err.response?.data?.message || 'Gagal menghapus cabang.');
             }
-          },
-        },
+          } },
       ]
     );
   };
@@ -680,9 +674,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 12, paddingVertical: 12,
     borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1',
-    gap: 8,
-    shadowColor: '#2A1C15', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.01, shadowRadius: 10, elevation: 1,
-  },
+    gap: 8 },
   backBtn: { padding: 8 },
   headerCenter: { flex: 1, paddingLeft: 2 },
   headerTitle: { fontSize: 17, fontWeight: '900', color: BRAND, letterSpacing: -0.3 },
@@ -692,8 +684,7 @@ const styles = StyleSheet.create({
   headerActionBtn: {
     width: 34, height: 34, borderRadius: 8,
     justifyContent: 'center', alignItems: 'center',
-    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F4EAE1',
-  },
+    backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F4EAE1' },
 
   // Tab Bar
   tabBar: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1' },
@@ -709,9 +700,8 @@ const styles = StyleSheet.create({
   infoCard: {
     backgroundColor: '#FFFFFF', borderRadius: 14,
     borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 0,
-    shadowColor: '#2A1C15', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.02, shadowRadius: 8, elevation: 1,
-    overflow: 'hidden',
-  },
+        
+    overflow: 'hidden' },
   infoCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F8FAFC' },
   infoCardTitle: { fontSize: 12, fontWeight: '900', color: '#5C4A41', textTransform: 'uppercase', letterSpacing: 0.3 },
   infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
@@ -735,9 +725,7 @@ const styles = StyleSheet.create({
   // List Card
   listCard: {
     backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1',
-    padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12,
-    shadowColor: '#2A1C15', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.02, shadowRadius: 6, elevation: 1,
-  },
+    padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   listIconWrap: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#F8FAFC', justifyContent: 'center', alignItems: 'center' },
   listTitle: { fontSize: 13, fontWeight: '800', color: '#2A1C15', marginBottom: 2 },
   listSub: { fontSize: 11, color: '#8A7A71', fontWeight: '600' },
@@ -765,14 +753,12 @@ const styles = StyleSheet.create({
   fieldInput: {
     borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10,
     paddingHorizontal: 14, height: 44, fontSize: 14, color: '#2A1C15',
-    backgroundColor: '#FDFCFB', fontWeight: '600',
-  },
+    backgroundColor: '#FDFCFB', fontWeight: '600' },
 
   toggleRow: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#F8FAFC', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1',
-    paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, gap: 12,
-  },
+    paddingHorizontal: 14, paddingVertical: 12, marginTop: 12, gap: 12 },
   toggleLabel: { fontSize: 13, fontWeight: '800', color: '#2A1C15' },
   toggleSub: { fontSize: 10, color: '#8A7A71', fontWeight: '600', marginTop: 1 },
 
@@ -780,5 +766,4 @@ const styles = StyleSheet.create({
   cancelBtn: { flex: 1, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   cancelText: { fontSize: 14, fontWeight: '800', color: '#8A7A71' },
   saveBtn: { flex: 2, backgroundColor: BRAND, borderRadius: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
-  saveText: { fontSize: 14, fontWeight: '900', color: '#FFFFFF' },
-});
+  saveText: { fontSize: 14, fontWeight: '900', color: '#FFFFFF' } });

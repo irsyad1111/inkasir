@@ -12,8 +12,7 @@ const TAB_ICONS = {
   home:       require('../../../assets/icons/tab-home.png'),
   shop:       require('../../../assets/icons/tab-shop.png'),
   boxes:      require('../../../assets/icons/tab-boxes.png'),
-  profile:    require('../../../assets/icons/tab-profile.png'),
-};
+  profile:    require('../../../assets/icons/tab-profile.png') };
 
 type TabKey = keyof typeof TAB_ICONS;
 
@@ -21,8 +20,7 @@ function TabIcon({
   icon,
   label,
   focused,
-  badgeCount,
-}: {
+  badgeCount }: {
   icon: TabKey;
   label: string;
   focused: boolean;
@@ -58,15 +56,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'transparent',
     paddingVertical: 4,
-    marginTop: Platform.OS === 'ios' ? 18 : 12,
-  },
+    marginTop: Platform.OS === 'ios' ? 18 : 12 },
   tabItemFocused: {
-    backgroundColor: '#FFF5EB',
-  },
+    backgroundColor: '#FFF5EB' },
   icon: {
     width: 22,
-    height: 22,
-  },
+    height: 22 },
   badge: {
     position: 'absolute',
     right: -6,
@@ -79,20 +74,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 2,
     borderWidth: 1.2,
-    borderColor: '#FFFFFF',
-  },
+    borderColor: '#FFFFFF' },
   badgeText: {
     color: '#FFFFFF',
     fontSize: 8,
     fontWeight: '900',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   label: {
     fontSize: 10,
     fontWeight: '900',
-    marginTop: 2,
-  },
-});
+    marginTop: 2 } });
 
 export default function TabLayout() {
   const token = useAuthStore((state) => state.token);
@@ -124,27 +115,18 @@ export default function TabLayout() {
           backgroundColor: '#ffffff',
           borderTopWidth: 1,
           borderTopColor: '#F4EAE1',
-          height: Platform.OS === 'ios' ? 92 : 74,
-          elevation: 10,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.03,
-          shadowRadius: 12,
-        },
+          height: Platform.OS === 'ios' ? 92 : 74 },
         tabBarIconStyle: {
           justifyContent: 'center',
           alignItems: 'center',
           alignSelf: 'center',
           width: '100%',
-          height: '100%',
-        },
+          height: '100%' },
         tabBarItemStyle: {
           justifyContent: 'center',
           alignItems: 'center',
-          paddingVertical: 6,
-        },
-        headerShown: false,
-      }}
+          paddingVertical: 6 },
+        headerShown: false }}
     >
       <Tabs.Screen
         name="index"
@@ -152,8 +134,7 @@ export default function TabLayout() {
           title: 'Home',
           tabBarIcon: ({ focused }) => (
             <TabIcon icon="home" label="Home" focused={focused} />
-          ),
-        }}
+          ) }}
       />
       <Tabs.Screen
         name="branches"
@@ -162,8 +143,7 @@ export default function TabLayout() {
           href: canViewBranches ? undefined : null,
           tabBarIcon: ({ focused }) => (
             <TabIcon icon="shop" label="Cabang" focused={focused} />
-          ),
-        }}
+          ) }}
       />
       <Tabs.Screen
         name="inventory"
@@ -172,8 +152,7 @@ export default function TabLayout() {
           href: canViewInventory ? undefined : null,
           tabBarIcon: ({ focused }) => (
             <TabIcon icon="boxes" label="Inventori" focused={focused} badgeCount={lowStockCount} />
-          ),
-        }}
+          ) }}
       />
       <Tabs.Screen
         name="settings"
@@ -181,24 +160,9 @@ export default function TabLayout() {
           title: 'Profil',
           tabBarIcon: ({ focused }) => (
             <TabIcon icon="profile" label="Profil" focused={focused} />
-          ),
-        }}
+          ) }}
       />
 
-      <Tabs.Screen name="crm" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="reports" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="branch-details" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="product-management" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="employee-management" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="suppliers" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="warehouse" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="loyalty" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="ppob" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="cash-reconciliation" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="ai-analyst" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="store-settings" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="modules" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
-      <Tabs.Screen name="cashier-customize" options={{ href: null, headerShown: false, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

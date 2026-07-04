@@ -19,8 +19,7 @@ import {
   Switch,
   Vibration,
   Animated,
-  BackHandler,
-} from 'react-native';
+  BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -232,16 +231,14 @@ export default function CashierScreen() {
     Animated.timing(toastOpacity, {
       toValue: 1,
       duration: 250,
-      useNativeDriver: true,
-    }).start();
+      useNativeDriver: true }).start();
 
     // Hide toast after 2s
     toastTimeoutRef.current = setTimeout(() => {
       Animated.timing(toastOpacity, {
         toValue: 0,
         duration: 250,
-        useNativeDriver: true,
-      }).start(() => {
+        useNativeDriver: true }).start(() => {
         setToastVisible(false);
       });
     }, 2000);
@@ -274,32 +271,27 @@ export default function CashierScreen() {
       Animated.timing(animX, {
         toValue: endX,
         duration: 500,
-        useNativeDriver: true,
-      }),
+        useNativeDriver: true }),
       Animated.sequence([
         Animated.timing(animY, {
           toValue: startY - 80, // lift up slightly first for an arc effect
           duration: 150,
-          useNativeDriver: true,
-        }),
+          useNativeDriver: true }),
         Animated.timing(animY, {
           toValue: endY,
           duration: 350,
-          useNativeDriver: true,
-        })
+          useNativeDriver: true })
       ]),
       Animated.timing(animScale, {
         toValue: 0.3,
         duration: 500,
-        useNativeDriver: true,
-      }),
+        useNativeDriver: true }),
       Animated.sequence([
         Animated.delay(350),
         Animated.timing(animOpacity, {
           toValue: 0,
           duration: 150,
-          useNativeDriver: true,
-        })
+          useNativeDriver: true })
       ])
     ]).start(() => {
       // Remove item
@@ -429,8 +421,7 @@ export default function CashierScreen() {
     productCard: { backgroundColor: panelBg, borderColor: borderC },
     productName: { color: textColor },
     productPrice: { color: themePrimary },
-    productStock: { color: subText },
-  };
+    productStock: { color: subText } };
 
   useEffect(() => {
     const defaultCols = width >= 1024 ? 5 : width >= 768 ? 4 : width >= 480 ? 3 : 2;
@@ -661,8 +652,7 @@ export default function CashierScreen() {
         const { data } = await api.get('/pos/products/search', {
           params: {
             branch_id: register?.branch_id,
-            search: barcodeData,
-          }
+            search: barcodeData }
         });
         const list = Array.isArray(data) ? data : data?.data || [];
         // Look for exact match first
@@ -1003,8 +993,7 @@ export default function CashierScreen() {
     setSendingWaImage(true);
     try {
       const { data } = await api.post(`/pos/transactions/${successOrder.id}/send-whatsapp-receipt`, {
-        phone: formattedPhone,
-      });
+        phone: formattedPhone });
 
       showAlert('Sukses', data.message || 'Struk berupa gambar PNG berhasil dikirim ke WhatsApp!');
       setWaTargetPhone('');
@@ -1080,8 +1069,7 @@ export default function CashierScreen() {
       }
 
       const params: any = {
-        branch_id: register?.branch_id,
-      };
+        branch_id: register?.branch_id };
       if (search) params.search = search;
       if (categoryId) params.category_id = categoryId;
 
@@ -1124,8 +1112,7 @@ export default function CashierScreen() {
       }
 
       const params: any = {
-        branch_id: register?.branch_id,
-      };
+        branch_id: register?.branch_id };
       if (search) params.search = search;
 
       const { data } = await api.get('/pos/products/search', { params });
@@ -1169,8 +1156,7 @@ export default function CashierScreen() {
         unit_price: price,
         quantity: 1,
         subtotal: price,
-        stock_quantity: variant.stock,
-      };
+        stock_quantity: variant.stock };
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -1211,8 +1197,7 @@ export default function CashierScreen() {
         unit_price: price,
         quantity: 1,
         subtotal: price,
-        stock_quantity: product.stock_quantity,
-      };
+        stock_quantity: product.stock_quantity };
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -1250,8 +1235,7 @@ export default function CashierScreen() {
         unit_price: price,
         quantity: 1,
         subtotal: price,
-        stock_quantity: variant.stock,
-      };
+        stock_quantity: variant.stock };
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -1565,8 +1549,7 @@ export default function CashierScreen() {
     const enrichedOrder = {
       ...order,
       order_type: currentOrderType || order.order_type || 'dine_in',
-      table_number: currentTableNumber || order.table_number || null,
-    };
+      table_number: currentTableNumber || order.table_number || null };
 
     try {
       await printKitchenSlip(
@@ -1596,8 +1579,7 @@ export default function CashierScreen() {
         variant_id: item.variant_id || null,
         quantity: item.quantity,
         unit_price: item.unit_price,
-        discount_amount: 0,
-      })),
+        discount_amount: 0 })),
       member_id: member?.id || null,
       tax_amount: taxAmount,
       discount_amount: totalDiscount,
@@ -1606,14 +1588,12 @@ export default function CashierScreen() {
       payments: [
         {
           method: paymentMethod,
-          amount: paymentMethod === 'cash' ? parsedCashInput : grandTotal,
-        },
+          amount: paymentMethod === 'cash' ? parsedCashInput : grandTotal },
       ],
       paid_amount: paymentMethod === 'cash' ? parsedCashInput : grandTotal,
       notes: note || null,
       branch_id: register?.branch_id,
-      user_id: user?.id,
-    };
+      user_id: user?.id };
 
     if (storeSettings?.settings?.business_type === 'fnb') {
       payload.order_type = orderType || 'dine_in';
@@ -1639,14 +1619,12 @@ export default function CashierScreen() {
             product_name: item.name,
             quantity: item.quantity,
             unit_price: item.unit_price,
-            subtotal: item.subtotal,
-          })),
+            subtotal: item.subtotal })),
           transaction_items: cart.map((item) => ({
             product_name: item.name,
             quantity: item.quantity,
             unit_price: item.unit_price,
-            subtotal: item.subtotal,
-          })),
+            subtotal: item.subtotal })),
           subtotal: subtotal,
           discount_amount: totalDiscount,
           tax_amount: taxAmount,
@@ -1656,8 +1634,7 @@ export default function CashierScreen() {
           payment_method: paymentMethod,
           payments: payload.payments,
           pay_amount: payload.paid_amount,
-          change_amount: change,
-        };
+          change_amount: change };
 
         // Snapshot FnB fields sebelum clearCart
         const snapshotOrderType = orderType;
@@ -1666,8 +1643,7 @@ export default function CashierScreen() {
 
         const enrichedMockOrder = {
           ...mockCreatedOrder,
-          queue_number: snapshotQueueNumber,
-        };
+          queue_number: snapshotQueueNumber };
 
         const printerState = usePrinterStore.getState();
         const isPrinterActive = printerState.isEnabled && printerState.selectedPrinter && printerState.printReceiptEnabled !== false;
@@ -1714,8 +1690,7 @@ export default function CashierScreen() {
           if (cartItem && prod.stock_quantity !== null) {
             return {
               ...prod,
-              stock_quantity: Math.max(0, prod.stock_quantity - cartItem.quantity),
-            };
+              stock_quantity: Math.max(0, prod.stock_quantity - cartItem.quantity) };
           }
           return prod;
         });
@@ -1741,8 +1716,7 @@ export default function CashierScreen() {
           qr_string: response.data.qr_string,
           ipaymu_id: response.data.reference || response.data.ipaymu_id,
           transaction_id: createdOrder?.id,
-          total: grandTotal,
-        });
+          total: grandTotal });
         setIpaymuStatus('pending');
         setIpaymuModalVisible(true);
         setPayModalVisible(false);
@@ -1896,8 +1870,7 @@ export default function CashierScreen() {
         customer_no: ppobCustomerNo,
         payment_method: 'cash',
         cash_amount: parsedCash,
-        branch_id: register?.branch_id,
-      };
+        branch_id: register?.branch_id };
       const { data } = await api.post('/pos/ppob/checkout', payload);
       if (data && data.ppob_balance !== undefined) {
         updateUser({
@@ -2003,13 +1976,11 @@ export default function CashierScreen() {
           product_name: it.product_name || 'Produk Offline',
           quantity: it.quantity,
           unit_price: it.unit_price,
-          subtotal: it.unit_price * it.quantity,
-        })),
+          subtotal: it.unit_price * it.quantity })),
         payments: tx.payload.payments,
         isOfflinePending: true,
         status: tx.status,
-        errorMessage: tx.errorMessage,
-      }));
+        errorMessage: tx.errorMessage }));
 
       const onlineList = Array.isArray(data) ? data : [];
       setOrders([...formattedOffline, ...onlineList]);
@@ -2026,13 +1997,11 @@ export default function CashierScreen() {
           product_name: it.product_name || 'Produk Offline',
           quantity: it.quantity,
           unit_price: it.unit_price,
-          subtotal: it.unit_price * it.quantity,
-        })),
+          subtotal: it.unit_price * it.quantity })),
         payments: tx.payload.payments,
         isOfflinePending: true,
         status: tx.status,
-        errorMessage: tx.errorMessage,
-      }));
+        errorMessage: tx.errorMessage }));
       setOrders(formattedOffline);
     } finally {
       setOrdersLoading(false);
@@ -2046,8 +2015,7 @@ export default function CashierScreen() {
       await api.post('/pos/register/close', {
         actual_cash: parsedActual,
         closing_notes: 'Shift selesai dari mobile',
-        branch_id: register?.branch_id,
-      });
+        branch_id: register?.branch_id });
       await clearRegister();
       setCloseModalVisible(false);
       router.replace('/(pos)/register-check');
@@ -2176,8 +2144,7 @@ export default function CashierScreen() {
                       backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
                       flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
+                      justifyContent: 'space-between' }}
                     activeOpacity={0.7}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -2335,13 +2302,7 @@ export default function CashierScreen() {
                   outputRange: [-20, 0]
                 })
               }
-            ],
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.25,
-            shadowRadius: 6,
-            elevation: 6,
-          }}>
+            ] }}>
             <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
             <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
           </Animated.View>
@@ -2371,13 +2332,7 @@ export default function CashierScreen() {
               borderRadius: 18,
               backgroundColor: '#f06209',
               justifyContent: 'center',
-              alignItems: 'center',
-              shadowColor: '#f06209',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.4,
-              shadowRadius: 6,
-              elevation: 5,
-            }}>
+              alignItems: 'center' }}>
               <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
             </View>
           </Animated.View>
@@ -2581,13 +2536,7 @@ export default function CashierScreen() {
                   outputRange: [-20, 0]
                 })
               }
-            ],
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.25,
-            shadowRadius: 6,
-            elevation: 6,
-          }}>
+            ] }}>
             <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
             <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
           </Animated.View>
@@ -2617,13 +2566,7 @@ export default function CashierScreen() {
               borderRadius: 18,
               backgroundColor: '#f06209',
               justifyContent: 'center',
-              alignItems: 'center',
-              shadowColor: '#f06209',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.4,
-              shadowRadius: 6,
-              elevation: 5,
-            }}>
+              alignItems: 'center' }}>
               <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
             </View>
           </Animated.View>
@@ -2720,8 +2663,7 @@ export default function CashierScreen() {
             alignItems: 'center',
             justifyContent: 'space-between',
             borderBottomWidth: 1,
-            borderBottomColor: isOffline ? '#FCD34D' : '#A7F3D0',
-          }}
+            borderBottomColor: isOffline ? '#FCD34D' : '#A7F3D0' }}
           activeOpacity={0.9}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
@@ -2742,8 +2684,7 @@ export default function CashierScreen() {
               backgroundColor: '#059669',
               paddingHorizontal: 10,
               paddingVertical: 4,
-              borderRadius: 6,
-            }}>
+              borderRadius: 6 }}>
               <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700' }}>Sinkronkan</Text>
             </View>
           )}
@@ -2836,13 +2777,7 @@ export default function CashierScreen() {
                     borderRadius: 10, 
                     backgroundColor: themePrimary, 
                     justifyContent: 'center', 
-                    alignItems: 'center',
-                    shadowColor: themePrimary,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.25,
-                    shadowRadius: 6,
-                    elevation: 3,
-                  }}
+                    alignItems: 'center' }}
                   activeOpacity={0.8}
                 >
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
@@ -2938,8 +2873,7 @@ export default function CashierScreen() {
                               backgroundColor: '#000000',
                               paddingHorizontal: 4,
                               paddingVertical: 1,
-                              borderRadius: 4,
-                            }}>
+                              borderRadius: 4 }}>
                               <Text style={{ color: '#ffffff', fontSize: 8, fontWeight: '800' }}>TIKTOK</Text>
                             </View>
                           ) : null}
@@ -2963,13 +2897,7 @@ export default function CashierScreen() {
                     marginBottom: 16,
                     flexDirection: 'row',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.08,
-                    shadowRadius: 4,
-                    elevation: 2,
-                  }}>
+                    alignItems: 'center' }}>
                     <View>
                       <Text style={{ fontSize: 11, color: '#F4EAE1', fontWeight: '700', letterSpacing: 0.5 }}>SALDO PPOB TOKO</Text>
                       <Text style={{ fontSize: 20, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
@@ -2982,8 +2910,7 @@ export default function CashierScreen() {
                         style={{
                           backgroundColor: 'rgba(255, 255, 255, 0.2)',
                           padding: 10,
-                          borderRadius: 8,
-                        }}
+                          borderRadius: 8 }}
                         activeOpacity={0.7}
                       >
                         <MaterialCommunityIcons name="refresh" size={20} color="#FFF" />
@@ -2993,8 +2920,7 @@ export default function CashierScreen() {
                         style={{
                           backgroundColor: 'rgba(255, 255, 255, 0.2)',
                           padding: 10,
-                          borderRadius: 8,
-                        }}
+                          borderRadius: 8 }}
                         activeOpacity={0.7}
                       >
                         <MaterialCommunityIcons name="history" size={20} color="#FFF" />
@@ -3031,8 +2957,7 @@ export default function CashierScreen() {
                             alignItems: 'center',
                             borderWidth: 1.2,
                             borderColor: '#F4EAE1',
-                            marginBottom: 4,
-                          }}
+                            marginBottom: 4 }}
                           activeOpacity={0.7}
                         >
                           <View style={{
@@ -3355,8 +3280,7 @@ export default function CashierScreen() {
                             backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
                             flexDirection: 'row',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                          }}
+                            justifyContent: 'space-between' }}
                           activeOpacity={0.7}
                         >
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -3589,8 +3513,7 @@ export default function CashierScreen() {
                           backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
                           flexDirection: 'row',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
-                        }}
+                          justifyContent: 'space-between' }}
                         activeOpacity={0.7}
                       >
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -3757,8 +3680,7 @@ export default function CashierScreen() {
                   paddingHorizontal: 28,
                   marginBottom: 20,
                   width: '100%',
-                  alignItems: 'center',
-                }}>
+                  alignItems: 'center' }}>
                   <Text style={{ fontSize: 11, color: '#E0F2FE', fontWeight: '600' }}>TOTAL PEMBAYARAN</Text>
                   <Text style={{ fontSize: 28, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
                     {formatCurrency(ipaymuData?.total || 0)}
@@ -3779,13 +3701,7 @@ export default function CashierScreen() {
                       borderColor: '#10B981',
                       borderRadius: 16,
                       padding: 10,
-                      backgroundColor: '#FFF',
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.1,
-                      shadowRadius: 6,
-                      elevation: 3,
-                    }}>
+                      backgroundColor: '#FFF' }}>
                       <Image
                         source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M` }}
                         style={{ width: 220, height: 220, borderRadius: 8 }}
@@ -3808,8 +3724,7 @@ export default function CashierScreen() {
                       borderColor: '#FCD34D',
                       borderRadius: 16,
                       padding: 10,
-                      backgroundColor: '#FFF',
-                    }}>
+                      backgroundColor: '#FFF' }}>
                       <Image
                         source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.url)}&format=png&ecc=M` }}
                         style={{ width: 180, height: 180, borderRadius: 8 }}
@@ -3826,8 +3741,7 @@ export default function CashierScreen() {
                     borderRadius: 10,
                     borderWidth: 1,
                     borderColor: '#FCD34D',
-                    marginBottom: 16,
-                  }}>
+                    marginBottom: 16 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
                       <MaterialCommunityIcons name="alert-circle" size={16} color="#B45309" />
                       <Text style={{ fontSize: 13, color: '#B45309', textAlign: 'center', flex: 1 }}>
@@ -4413,15 +4327,13 @@ export default function CashierScreen() {
                           borderColor: isActive ? BRAND : '#F4EAE1',
                           backgroundColor: isActive ? BRAND : '#FFF',
                           justifyContent: 'center',
-                          alignItems: 'center',
-                        }}
+                          alignItems: 'center' }}
                         activeOpacity={0.7}
                       >
                         <Text style={{
                           fontSize: 15,
                           fontWeight: '800',
-                          color: isActive ? '#FFF' : '#2A1C15',
-                        }}>
+                          color: isActive ? '#FFF' : '#2A1C15' }}>
                           {n}
                         </Text>
                       </TouchableOpacity>
@@ -4447,8 +4359,7 @@ export default function CashierScreen() {
                         fontSize: 14,
                         color: '#2A1C15',
                         fontWeight: '600',
-                        backgroundColor: '#FDFCFB',
-                      }}
+                        backgroundColor: '#FDFCFB' }}
                     />
                     <TouchableOpacity
                       onPress={() => setTableModalVisible(false)}
@@ -4458,8 +4369,7 @@ export default function CashierScreen() {
                         paddingHorizontal: 20,
                         borderRadius: 8,
                         justifyContent: 'center',
-                        alignItems: 'center',
-                      }}
+                        alignItems: 'center' }}
                       activeOpacity={0.8}
                     >
                       <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>OK</Text>
@@ -4618,13 +4528,7 @@ export default function CashierScreen() {
                           borderRadius: 8,
                           maxHeight: 120,
                           overflow: 'hidden',
-                          marginTop: 2,
-                          shadowColor: '#000',
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 0.08,
-                          shadowRadius: 4,
-                          elevation: 3
-                        }}>
+                          marginTop: 2 }}>
                           <ScrollView nestedScrollEnabled>
                             {allMembers
                               .filter(m => 
@@ -4921,8 +4825,7 @@ export default function CashierScreen() {
                   borderRadius: 8,
                   width: '100%',
                   alignItems: 'center',
-                  marginBottom: 12,
-                }}
+                  marginBottom: 12 }}
                 activeOpacity={0.8}
               >
                 <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>
@@ -4954,16 +4857,14 @@ export default function CashierScreen() {
                               ord.status === 'voided' ? '#FEE2E2' : '#F3F4F6',
                             paddingHorizontal: 6,
                             paddingVertical: 2,
-                            borderRadius: 4,
-                          }}>
+                            borderRadius: 4 }}>
                             <Text style={{
                               fontSize: 9,
                               fontWeight: '800',
                               color: 
                                 ord.status === 'completed' ? '#10B981' :
                                 ord.status === 'pending' ? '#D97706' :
-                                ord.status === 'voided' ? '#EF4444' : '#6B7280',
-                            }}>
+                                ord.status === 'voided' ? '#EF4444' : '#6B7280' }}>
                               {(ord.status || 'completed').toUpperCase()}
                             </Text>
                           </View>
@@ -4973,13 +4874,11 @@ export default function CashierScreen() {
                               backgroundColor: ord.status === 'failed' ? '#FEE2E2' : '#FEF3C7',
                               paddingHorizontal: 6,
                               paddingVertical: 2,
-                              borderRadius: 4,
-                            }}>
+                              borderRadius: 4 }}>
                               <Text style={{
                                 fontSize: 9,
                                 fontWeight: '700',
-                                color: ord.status === 'failed' ? '#EF4444' : '#D97706',
-                              }}>
+                                color: ord.status === 'failed' ? '#EF4444' : '#D97706' }}>
                                 {ord.status === 'failed' ? 'Gagal Sinkron' : 'Belum Sinkron'}
                               </Text>
                             </View>
@@ -5365,8 +5264,7 @@ export default function CashierScreen() {
                 }
               }}
               barcodeScannerSettings={{
-                barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'],
-              }}
+                barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
             >
               <View style={styles.scannerOverlay}>
                 <View style={styles.scannerTargetBox}>
@@ -5428,7 +5326,7 @@ export default function CashierScreen() {
         }}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ width: '100%', maxWidth: 450, backgroundColor: isDark ? '#1e1e1e' : '#fff', borderRadius: 16, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 }}>
+          <View style={{ width: '100%', maxWidth: 450, backgroundColor: isDark ? '#1e1e1e' : '#fff', borderRadius: 16, padding: 20 }}>
             
             {/* Header Modal */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -5612,13 +5510,7 @@ export default function CashierScreen() {
           paddingHorizontal: 24,
           alignItems: 'center',
           justifyContent: 'center',
-          zIndex: 9999,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.35,
-          shadowRadius: 12,
-          elevation: 10,
-        }}>
+          zIndex: 9999 }}>
           <MaterialCommunityIcons name="check-circle" size={40} color="#10B981" style={{ marginBottom: 10 }} />
           <Text style={{ color: '#ffffff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>
             Berhasil Di-scan
@@ -5650,13 +5542,7 @@ export default function CashierScreen() {
                 outputRange: [-20, 0]
               })
             }
-          ],
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.25,
-          shadowRadius: 6,
-          elevation: 6,
-        }}>
+          ] }}>
           <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
           <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
         </Animated.View>
@@ -5686,13 +5572,7 @@ export default function CashierScreen() {
             borderRadius: 18,
             backgroundColor: '#f06209',
             justifyContent: 'center',
-            alignItems: 'center',
-            shadowColor: '#f06209',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.4,
-            shadowRadius: 6,
-            elevation: 5,
-          }}>
+            alignItems: 'center' }}>
             <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
           </View>
         </Animated.View>
@@ -5705,20 +5585,17 @@ export default function CashierScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   manualPayContainer: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingTop: 12,
-  },
+    paddingTop: 12 },
   manualPayTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     marginBottom: 10,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   qrisImageWrapper: {
     width: 200,
     height: 200,
@@ -5729,17 +5606,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 10,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-    marginBottom: 16,
-  },
+    
+    marginBottom: 16 },
   manualQrisImage: {
     width: '100%',
-    height: '100%',
-  },
+    height: '100%' },
   noImageFallback: {
     width: 200,
     height: 200,
@@ -5751,63 +5622,53 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   noImageText: {
     fontSize: 13,
     fontWeight: '700',
     color: '#8A7A71',
     marginTop: 10,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   noImageSub: {
     fontSize: 10,
     color: '#A39081',
     marginTop: 4,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   manualInstruction: {
     fontSize: 12,
     color: '#8A7A71',
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
-    paddingHorizontal: 16,
-  },
+    paddingHorizontal: 16 },
   bankInfoCard: {
     backgroundColor: '#FAF8F5',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     borderRadius: 12,
     padding: 16,
-    gap: 12,
-  },
+    gap: 12 },
   bankDetailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   bankLabel: {
     fontSize: 10,
     fontWeight: '900',
     color: '#8A7A71',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   bankValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   scannerModalContainer: {
     flex: 1,
-    backgroundColor: '#000000',
-  },
+    backgroundColor: '#000000' },
   scannerOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   scannerTargetBox: {
     width: 250,
     height: 250,
@@ -5816,32 +5677,27 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 16,
-  },
+    borderRadius: 16 },
   scannerTargetLine: {
     width: '90%',
     height: 2,
-    backgroundColor: '#EF4444',
-  },
+    backgroundColor: '#EF4444' },
   scannerInstructionText: {
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '600',
     marginTop: 24,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   scannerCloseButton: {
     marginTop: 40,
     paddingHorizontal: 28,
     paddingVertical: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 24,
-  },
+    borderRadius: 24 },
   scannerCloseButtonText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   scannerFlipButton: {
     marginTop: 24,
     flexDirection: 'row',
@@ -5852,19 +5708,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
+    borderColor: 'rgba(255, 255, 255, 0.3)' },
   scannerFlipButtonText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   permissionFallback: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#000000',
-  },
+    backgroundColor: '#000000' },
   header: {
     height: 56,
     backgroundColor: '#FFFFFF',
@@ -5873,42 +5726,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
+    gap: 12 },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: '#FEF2F2',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   branchTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   cashierName: {
     fontSize: 11,
     fontWeight: '600',
     color: '#A39081',
-    marginTop: 1,
-  },
+    marginTop: 1 },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   clearBtn: {
     width: 40,
     height: 40,
@@ -5917,18 +5759,15 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
 
   mainContainer: {
     flex: 1,
-    flexDirection: 'row',
-  },
+    flexDirection: 'row' },
 
   // Left Side Products Grid
   productsSide: {
-    padding: 16,
-  },
+    padding: 16 },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -5938,21 +5777,17 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     paddingHorizontal: 12,
     height: 44,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   searchIcon: {
-    marginRight: 8,
-  },
+    marginRight: 8 },
   searchInput: {
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   categoriesScroll: {
     gap: 8,
-    paddingRight: 20,
-  },
+    paddingRight: 20 },
   categoryChip: {
     paddingHorizontal: 16,
     height: 34,
@@ -5960,39 +5795,32 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   categoryChipActive: {
     backgroundColor: BRAND,
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   categoryChipText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   categoryChipTextActive: {
-    color: '#fff',
-  },
+    color: '#fff' },
   productsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
-    paddingBottom: 60,
-  },
+    paddingBottom: 60 },
   productsList: {
     flexDirection: 'column',
     gap: 10,
-    paddingBottom: 60,
-  },
+    paddingBottom: 60 },
   productCard: {
     width: '47.5%',
     backgroundColor: '#fff',
     borderRadius: 12,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   productCardList: {
     width: '100%',
     flexDirection: 'row',
@@ -6001,63 +5829,52 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     overflow: 'hidden',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   productImg: {
     width: '100%',
     height: 100,
-    resizeMode: 'cover',
-  },
+    resizeMode: 'cover' },
   productImgList: {
     width: 70,
     height: 70,
-    resizeMode: 'cover',
-  },
+    resizeMode: 'cover' },
   placeholderImg: {
     width: '100%',
     height: 100,
     backgroundColor: '#FDFCFB',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   placeholderImgList: {
     width: 70,
     height: 70,
     backgroundColor: '#FDFCFB',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   productInfo: {
     padding: 10,
-    gap: 3,
-  },
+    gap: 3 },
   productInfoList: {
     flex: 1,
     padding: 10,
     gap: 2,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   productName: {
     fontSize: 13,
     fontWeight: '800',
     color: '#2A1C15',
-    height: 36,
-  },
+    height: 36 },
   productNameList: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   productPrice: {
     fontSize: 13,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   productStock: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#A39081',
-  },
+    color: '#A39081' },
 
   // Right Side Cart Panel
   cartSide: {
@@ -6065,47 +5882,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderLeftWidth: 1.2,
     borderLeftColor: '#F4EAE1',
-    padding: 16,
-  },
+    padding: 16 },
   cartTitle: {
     fontSize: 16,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   emptyCartBox: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   emptyCartText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#A39081',
-  },
+    color: '#A39081' },
   cartItemsScroll: {
-    flex: 1,
-  },
+    flex: 1 },
   cartItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#FDFCFB',
-  },
+    borderBottomColor: '#FDFCFB' },
   cartItemName: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   cartItemPrice: {
     fontSize: 11,
     fontWeight: '700',
     color: BRAND,
-    marginTop: 2,
-  },
+    marginTop: 2 },
 
   qtyControls: {
     flexDirection: 'row',
@@ -6115,8 +5924,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    padding: 3,
-  },
+    padding: 3 },
   qtyBtn: {
     width: 32,
     height: 32,
@@ -6125,15 +5933,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FCDAD0',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   qtyText: {
     fontSize: 14,
     fontWeight: '900',
     color: '#2A1C15',
     minWidth: 24,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
 
   memberBox: {
     backgroundColor: '#FDFCFB',
@@ -6141,19 +5947,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 10,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   sectionLabel: {
     fontSize: 9,
     fontWeight: '900',
     color: '#A39081',
-    letterSpacing: 1,
-  },
+    letterSpacing: 1 },
   linkText: {
     fontSize: 11,
     fontWeight: '800',
-    color: BRAND,
-  },
+    color: BRAND },
   memberTag: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -6162,49 +5965,40 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF0ED',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   memberTagName: {
     fontSize: 11,
     fontWeight: '800',
-    color: BRAND,
-  },
+    color: BRAND },
   summaryBox: {
     borderTopWidth: 1.2,
     borderTopColor: '#F4EAE1',
     paddingTop: 12,
-    gap: 8,
-  },
+    gap: 8 },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   summaryLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   summaryValue: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   divider: {
     height: 1,
     backgroundColor: '#F4EAE1',
-    marginVertical: 4,
-  },
+    marginVertical: 4 },
   grandTotalLabel: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   grandTotalValue: {
     fontSize: 16,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   payBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -6213,13 +6007,11 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND,
     borderRadius: 12,
     height: 56,
-    marginTop: 6,
-  },
+    marginTop: 6 },
   payBtnText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#fff',
-  },
+    color: '#fff' },
 
   // Mobile Bottom Bar
   mobileFloatingBar: {
@@ -6233,93 +6025,69 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 8,
-  },
+    paddingHorizontal: 16 },
   floatingLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
+    gap: 12 },
   floatingBadge: {
     width: 24,
     height: 24,
     borderRadius: 12,
     backgroundColor: '#fff',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   floatingBadgeText: {
     fontSize: 12,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   floatingTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: 'rgba(255,255,255,0.7)',
-  },
+    color: 'rgba(255,255,255,0.7)' },
   floatingTotal: {
     fontSize: 14,
     fontWeight: '900',
     color: '#fff',
-    marginTop: 1,
-  },
+    marginTop: 1 },
   floatingRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   floatingActionText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
 
   // Mobile Cart Sheet
   mobileModalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(42, 28, 21, 0.4)',
-    justifyContent: 'flex-end',
-  },
+    justifyContent: 'flex-end' },
   mobileCartSheet: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    height: '75%',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 20,
-  },
+    height: '75%' },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   sheetTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   modalCloseBtn: {
-    padding: 4,
-  },
+    padding: 4 },
 
   // Modal Overlays
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(42, 28, 21, 0.4)',
-    justifyContent: 'flex-end',
-  },
+    justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
@@ -6327,34 +6095,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: Platform.OS === 'ios' ? 40 : 20,
-    gap: 12,
-  },
+    gap: 12 },
   modalHandle: {
     width: 36,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#F4EAE1',
     alignSelf: 'center',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   modalTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     textAlign: 'center',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   grandTotalValueCenter: {
     fontSize: 28,
     fontWeight: '900',
     color: BRAND,
     textAlign: 'center',
-    marginVertical: 8,
-  },
+    marginVertical: 8 },
   paymentMethodRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
+    gap: 8 },
   methodBtn: {
     flex: 1,
     height: 48,
@@ -6364,27 +6127,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-  },
+    gap: 6 },
   methodBtnActive: {
     borderColor: BRAND,
-    backgroundColor: '#FEF0ED',
-  },
+    backgroundColor: '#FEF0ED' },
   methodBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   methodBtnTextActive: {
-    color: BRAND,
-  },
+    color: BRAND },
   inputLabel: {
     fontSize: 10,
     fontWeight: '900',
     color: '#A39081',
     letterSpacing: 1.2,
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   cashInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -6393,26 +6151,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     paddingHorizontal: 12,
-    height: 46,
-  },
+    height: 46 },
   cashPrefix: {
     fontSize: 14,
     fontWeight: '800',
     color: '#A39081',
-    marginRight: 6,
-  },
+    marginRight: 6 },
   cashTextInput: {
     flex: 1,
     fontSize: 16,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   quickCashContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   quickCashChip: {
     backgroundColor: '#FDFCFB',
     borderWidth: 1.2,
@@ -6423,13 +6177,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
-    minWidth: 72,
-  },
+    minWidth: 72 },
   quickCashChipText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   changeBox: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -6437,34 +6189,28 @@ const styles = StyleSheet.create({
     backgroundColor: '#E6F7F0',
     borderRadius: 8,
     padding: 12,
-    marginTop: 12,
-  },
+    marginTop: 12 },
   changeLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: GREEN,
-  },
+    color: GREEN },
   changeValue: {
     fontSize: 14,
     fontWeight: '900',
-    color: GREEN,
-  },
+    color: GREEN },
   btnRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 10,
-  },
+    marginTop: 10 },
   modalActionBtn: {
     height: 56,
     borderRadius: 12,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   modalActionText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#fff',
-  },
+    color: '#fff' },
   // ── NEW PAYMENT FULL-SCREEN STYLES ──
   payFullSheet: {
     position: 'absolute',
@@ -6476,8 +6222,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     paddingBottom: Platform.OS === 'ios' ? 30 : 12,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   payHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -6486,45 +6231,38 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   payHeaderTitle: {
     fontSize: 17,
     fontWeight: '900',
     color: '#2A1C15',
     flex: 1,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   payHeaderClose: {
     position: 'absolute',
     right: 16,
-    padding: 6,
-  },
+    padding: 6 },
   payTotalBox: {
     backgroundColor: BRAND,
     paddingVertical: 14,
     paddingHorizontal: 20,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payTotalLabel: {
     fontSize: 11,
     fontWeight: '900',
     color: 'rgba(255,255,255,0.75)',
     letterSpacing: 1.5,
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   payTotalValue: {
     fontSize: 38,
     fontWeight: '900',
     color: '#fff',
-    letterSpacing: -1,
-  },
+    letterSpacing: -1 },
   payMethodRow: {
     flexDirection: 'row',
     gap: 2,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
+    paddingVertical: 8 },
   payMethodBtn: {
     flex: 1,
     height: 56,
@@ -6534,20 +6272,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#FAFAFA',
-  },
+    backgroundColor: '#FAFAFA' },
   payMethodBtnActive: {
     backgroundColor: BRAND,
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   payMethodBtnText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#A39081',
-  },
+    color: '#A39081' },
   payMethodBtnTextActive: {
-    color: '#fff',
-  },
+    color: '#fff' },
   payCashDisplay: {
     marginHorizontal: 12,
     marginBottom: 4,
@@ -6556,38 +6290,32 @@ const styles = StyleSheet.create({
     borderColor: '#EFE6DE',
     borderRadius: 6,
     paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
+    paddingVertical: 10 },
   payCashLabel: {
     fontSize: 10,
     fontWeight: '900',
     color: '#A39081',
     letterSpacing: 1.2,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   payCashRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 8,
-  },
+    gap: 8 },
   payCashPrefix: {
     fontSize: 20,
     fontWeight: '800',
     color: '#A39081',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   payCashAmount: {
     fontSize: 32,
     fontWeight: '900',
     color: '#2A1C15',
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   payQuickRow: {
     flexDirection: 'row',
     gap: 2,
     paddingHorizontal: 12,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   payQuickBtn: {
     flex: 1,
     height: 44,
@@ -6596,24 +6324,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#EFE6DE',
-  },
+    borderColor: '#EFE6DE' },
   payQuickBtnText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   payNumpadArea: {
     flex: 1,
     flexDirection: 'row',
     gap: 2,
-    paddingHorizontal: 12,
-  },
+    paddingHorizontal: 12 },
   payNumpadRow: {
     flexDirection: 'row',
     gap: 2,
-    flex: 1,
-  },
+    flex: 1 },
   payNumpadBtn: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -6621,17 +6345,14 @@ const styles = StyleSheet.create({
     borderColor: '#EFE6DE',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 2,
-  },
+    borderRadius: 2 },
   payNumpadBtnPressed: {
     backgroundColor: '#F0E8E3',
-    borderColor: '#D4C5BB',
-  },
+    borderColor: '#D4C5BB' },
   payNumpadBtnText: {
     fontSize: 26,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   payActionBtnDel: {
     flex: 1,
     backgroundColor: '#F4EAE1',
@@ -6639,8 +6360,7 @@ const styles = StyleSheet.create({
     borderColor: '#EFE6DE',
     borderRadius: 2,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payActionBtnClear: {
     flex: 1,
     backgroundColor: '#FEE2E2',
@@ -6648,26 +6368,22 @@ const styles = StyleSheet.create({
     borderColor: '#FCA5A5',
     borderRadius: 2,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payActionBtnClearText: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#EF4444',
-  },
+    color: '#EF4444' },
   payActionBtnPay: {
     flex: 2,
     backgroundColor: BRAND,
     borderRadius: 2,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payActionBtnPayText: {
     fontSize: 20,
     fontWeight: '900',
     color: '#fff',
-    letterSpacing: 1,
-  },
+    letterSpacing: 1 },
   payChangeBox: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -6679,51 +6395,43 @@ const styles = StyleSheet.create({
     marginTop: 4,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: '#6EE7B7',
-  },
+    borderColor: '#6EE7B7' },
   payChangeLabel: {
     fontSize: 12,
     fontWeight: '900',
     color: '#065F46',
-    letterSpacing: 1,
-  },
+    letterSpacing: 1 },
   payChangeValue: {
     fontSize: 22,
     fontWeight: '900',
-    color: '#10B981',
-  },
+    color: '#10B981' },
   payNonCashFooter: {
     flexDirection: 'row',
     gap: 2,
     paddingHorizontal: 12,
-    paddingTop: 12,
-  },
+    paddingTop: 12 },
   payNonCashBtnCancel: {
     flex: 1,
     height: 60,
     borderRadius: 4,
     backgroundColor: '#F4EAE1',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payNonCashBtnCancelText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   payNonCashBtnPay: {
     flex: 2,
     height: 60,
     borderRadius: 4,
     backgroundColor: BRAND,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   payNonCashBtnPayText: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#fff',
-  },
+    color: '#fff' },
   textInput: {
     height: 46,
     backgroundColor: '#FDFCFB',
@@ -6733,15 +6441,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 14,
     color: '#2A1C15',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   sectionSubtitle: {
     fontSize: 12,
     color: '#5C4A41',
     fontWeight: '500',
     textAlign: 'center',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   variantItemBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -6751,55 +6457,41 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     backgroundColor: '#FDFCFB',
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   variantLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   variantPrice: {
     fontSize: 14,
     fontWeight: '800',
     color: '#f06209',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   variantStock: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   // Tab Switch styles
   tabSwitchContainer: {
     flexDirection: 'row',
     backgroundColor: '#F4EAE1',
     borderRadius: 10,
     padding: 3,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   tabSwitchBtn: {
     flex: 1,
     height: 38,
     borderRadius: 8,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   tabSwitchBtnActive: {
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
+    backgroundColor: '#fff' },
   tabSwitchText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   tabSwitchTextActive: {
-    color: BRAND,
-  },
+    color: BRAND },
   // FnB Mode Styles
   fnbBox: {
     backgroundColor: '#FDFCFB',
@@ -6807,13 +6499,11 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 10,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   fnbTypeRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 6,
-  },
+    marginTop: 6 },
   fnbTypeBtn: {
     flex: 1,
     height: 38,
@@ -6822,28 +6512,23 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     backgroundColor: '#fff',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   fnbTypeBtnActive: {
     borderColor: BRAND,
-    backgroundColor: '#FEF0ED',
-  },
+    backgroundColor: '#FEF0ED' },
   fnbTypeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   fnbTypeTextActive: {
-    color: BRAND,
-  },
+    color: BRAND },
   inputLabelSmall: {
     fontSize: 9,
     fontWeight: '900',
     color: '#A39081',
     letterSpacing: 1,
     marginTop: 6,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   textInputSmall: {
     height: 36,
     backgroundColor: '#fff',
@@ -6853,8 +6538,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     fontSize: 12,
     color: '#2A1C15',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   numpadContainer: {
     marginTop: 14,
     backgroundColor: '#F9F6F3',
@@ -6862,12 +6546,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#EFE6DE',
     padding: 8,
-    gap: 8,
-  },
+    gap: 8 },
   numpadRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
+    gap: 8 },
   numpadBtn: {
     flex: 1,
     height: 64,
@@ -6876,16 +6558,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#EFE6DE',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 1,
-    elevation: 1,
-  },
+    borderColor: '#EFE6DE' },
   numpadBtnText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
-});
+    color: '#2A1C15' } });

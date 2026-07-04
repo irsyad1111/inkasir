@@ -13,8 +13,7 @@ import {
   Image,
   StatusBar as RNStatusBar,
   Linking,
-  KeyboardAvoidingView,
-} from 'react-native';
+  KeyboardAvoidingView } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -22,14 +21,15 @@ import { useAuthStore } from '../../store/authStore';
 import * as SecureStore from 'expo-secure-store';
 import * as ImagePicker from 'expo-image-picker';
 import api, { DEFAULT_API_URL } from '../../services/api';
-import { usePrinterStore } from '../../store/printerStore';
-import { scanPrinters, connectToPrinter, printTestPage } from '../../utils/printer-utility';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 const BRAND = '#f06209';
-const BG = '#FDFCFB';
+const BG = '#FCFCFC';
+const CARD_BG = '#FFFFFF';
+const SEPARATOR = '#F0EBE8';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { user, logout } = useAuthStore();
   const params = useLocalSearchParams();
   
@@ -53,93 +53,20 @@ export default function SettingsScreen() {
   }, []);
 
   // ─── Profile Fields States ───
-  const [profileName, setProfileName] = useState(user?.name || '');
-  const [profilePhone, setProfilePhone] = useState(user?.phone || '');
-  const [updatingProfile, setUpdatingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  // ─── Security Fields States ───
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [cashierPin, setCashierPin] = useState(user?.pin || '');
-  const [updatingSecurity, setUpdatingSecurity] = useState(false);
-
-  // ─── Help Sub Tab & Contents ───
-  const [helpSubTab, setHelpSubTab] = useState<'guide' | 'privacy' | 'contact'>('guide');
-  const [helpContent, setHelpContent] = useState('');
-  const [privacyContent, setPrivacyContent] = useState('');
   const [appVersion, setAppVersion] = useState('v1.0.0');
   const [appName, setAppName] = useState('InKasir POS');
-  const [supportWhatsapp, setSupportWhatsapp] = useState('6281234567890');
-  const [supportEmail, setSupportEmail] = useState('support@inkasir.com');
 
-  // ─── License States ───
-  const [licenseVisible, setLicenseVisible] = useState(false);
-  const [licenseData, setLicenseData] = useState<any>(null);
-  const [loadingLicense, setLoadingLicense] = useState(false);
-
-  // Modal Visibility states
-  const [infoVisible, setInfoVisible] = useState(false);
-  const [securityVisible, setSecurityVisible] = useState(false);
-  const [helpVisible, setHelpVisible] = useState(false);
-  const [printerVisible, setPrinterVisible] = useState(false);
-
-  // Printer settings states
-  const printerStore = usePrinterStore();
-  const [scanning, setScanning] = useState(false);
-  const [devices, setDevices] = useState<any[]>([]);
-  const [connectingMac, setConnectingMac] = useState(null);
-  const [testPrinting, setTestPrinting] = useState(false);
-  const [testPrintingKitchen, setTestPrintingKitchen] = useState(false);
-
-  useEffect(() => {
-    printerStore.loadSettings();
-  }, []);
-
-  // Fetch help & privacy content from public system settings
-  const fetchLegalContent = async () => {
+  // Fetch app settings from public system settings
+  const fetchAppSettings = async () => {
     try {
       const { data } = await api.get('/public/system-settings');
-      if (data?.help_content) setHelpContent(data.help_content);
-      if (data?.privacy_policy_content) setPrivacyContent(data.privacy_policy_content);
       if (data?.app_version) setAppVersion(data.app_version);
       if (data?.app_name) setAppName(data.app_name);
-      if (data?.support_whatsapp) setSupportWhatsapp(data.support_whatsapp);
-      if (data?.support_email) setSupportEmail(data.support_email);
     } catch (e) {
-      console.log('Failed to fetch public legal content', e);
+      console.log('Failed to fetch public app settings', e);
     }
-  };
-
-  // Update profile fields when store state changes
-  useEffect(() => {
-    if (user) {
-      setProfileName(user.name || '');
-      setProfilePhone(user.phone || '');
-      setCashierPin(user.pin || '');
-    }
-  }, [user]);
-
-  useEffect(() => {
-    fetchLegalContent();
-  }, []);
-
-  // ─── Fetch License Info ───
-  const fetchLicense = async () => {
-    setLoadingLicense(true);
-    try {
-      const { data } = await api.get('/admin/license');
-      setLicenseData(data);
-    } catch (e) {
-      console.log('Failed fetching license:', e);
-    } finally {
-      setLoadingLicense(false);
-    }
-  };
-
-  const handleOpenLicense = () => {
-    setLicenseVisible(true);
-    fetchLicense();
   };
 
   // ─── Image Upload Helper ───
@@ -150,8 +77,7 @@ export default function SettingsScreen() {
     return {
       uri: Platform.OS === 'android' ? uri : uri.replace('file://', ''),
       name: filename,
-      type,
-    } as any;
+      type } as any;
   };
 
   // ─── Select and Upload Photo Profil (Avatar) ───
@@ -166,8 +92,7 @@ export default function SettingsScreen() {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
-    });
+      quality: 0.8 });
 
     if (!result.canceled && result.assets?.[0]?.uri) {
       const selectedUri = result.assets[0].uri;
@@ -193,142 +118,9 @@ export default function SettingsScreen() {
     }
   };
 
-  // ─── Bluetooth Printer Handlers ───
-  const handleScanPrinters = async () => {
-    setScanning(true);
-    try {
-      const list = await scanPrinters();
-      setDevices(list);
-      if (list.length === 0) {
-        showAlert('Scan Selesai', 'Tidak ditemukan printer Bluetooth. Pastikan printer menyala dan bluetooth aktif.');
-      }
-    } catch (err: any) {
-      showAlert('Gagal Scan', err.message || 'Gagal memindai perangkat Bluetooth.');
-    } finally {
-      setScanning(false);
-    }
-  };
-
-  const handleConnectPrinter = async (device: any, role: 'cashier' | 'kitchen') => {
-    setConnectingMac(device.mac_address);
-    try {
-      await connectToPrinter(device.mac_address);
-      if (role === 'cashier') {
-        await printerStore.setSelectedPrinter(device);
-        await printerStore.setEnabled(true);
-      } else {
-        await printerStore.setSelectedKitchenPrinter(device);
-        await printerStore.setKitchenEnabled(true);
-      }
-      showAlert('Tersambung', `Berhasil menyambungkan ke ${device.device_name} sebagai Printer ${role === 'cashier' ? 'Kasir' : 'Dapur'}`);
-    } catch (err: any) {
-      showAlert('Gagal Sambung', err.message || 'Gagal menyambungkan ke printer.');
-    } finally {
-      setConnectingMac(null);
-    }
-  };
-
-  const handleTestPrint = async () => {
-    setTestPrinting(true);
-    try {
-      await printTestPage(printerStore.paperSize);
-      showAlert('Sukses', 'Halaman test telah dikirim ke Printer Kasir!');
-    } catch (err: any) {
-      showAlert('Gagal Print', err.message || 'Gagal mencetak halaman test.');
-    } finally {
-      setTestPrinting(false);
-    }
-  };
-
-  const handleTestPrintKitchen = async () => {
-    if (!printerStore.selectedKitchenPrinter) return;
-    setTestPrintingKitchen(true);
-    try {
-      await connectToPrinter(printerStore.selectedKitchenPrinter.mac_address);
-      await printTestPage(printerStore.kitchenPaperSize);
-      showAlert('Sukses', 'Halaman test telah dikirim ke Printer Dapur!');
-    } catch (err: any) {
-      showAlert('Gagal Print', err.message || 'Gagal mencetak halaman test.');
-    } finally {
-      setTestPrintingKitchen(false);
-    }
-  };
-
-  // ─── Update Profile Information ───
-  const handleUpdateProfile = async () => {
-    if (!profileName.trim()) {
-      showAlert('Peringatan', 'Nama lengkap tidak boleh kosong.');
-      return;
-    }
-    setUpdatingProfile(true);
-    try {
-      const formData = new FormData();
-      formData.append('name', profileName);
-      formData.append('phone', profilePhone);
-      formData.append('_method', 'PUT');
-
-      const { data } = await api.post('/profile', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (data.user) {
-        useAuthStore.setState({ user: data.user });
-        showAlert('Sukses', 'Profil berhasil diperbarui!');
-        setInfoVisible(false);
-      }
-    } catch (e: any) {
-      showAlert('Gagal', e.response?.data?.message || 'Gagal memperbarui profil.');
-    } finally {
-      setUpdatingProfile(false);
-    }
-  };
-
-  // ─── Update Security Settings (Password & PIN) ───
-  const handleUpdateSecurity = async () => {
-    if (newPassword) {
-      if (newPassword.length < 8) {
-        showAlert('Peringatan', 'Kata sandi baru minimal 8 karakter.');
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        showAlert('Peringatan', 'Konfirmasi kata sandi baru tidak cocok.');
-        return;
-      }
-    }
-    if (cashierPin && cashierPin.length !== 6) {
-      showAlert('Peringatan', 'PIN keamanan kasir harus tepat 6 digit.');
-      return;
-    }
-
-    setUpdatingSecurity(true);
-    try {
-      const formData = new FormData();
-      formData.append('_method', 'PUT');
-      if (newPassword) {
-        formData.append('password', newPassword);
-        formData.append('password_confirmation', confirmPassword);
-      }
-      if (cashierPin) {
-        formData.append('pin', cashierPin);
-      }
-
-      const { data } = await api.post('/profile', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (data.user) {
-        useAuthStore.setState({ user: data.user });
-        showAlert('Sukses', 'Keamanan akun berhasil diperbarui!');
-        setNewPassword('');
-        setConfirmPassword('');
-        setSecurityVisible(false);
-      }
-    } catch (e: any) {
-      showAlert('Gagal', e.response?.data?.message || 'Gagal memperbarui keamanan.');
-    } finally {
-      setUpdatingSecurity(false);
-    }
-  };
+  useEffect(() => {
+    fetchAppSettings();
+  }, []);
 
   const handleLogout = () => {
     showAlert(
@@ -351,10 +143,10 @@ export default function SettingsScreen() {
       <View style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar style="dark" />
 
-      {/* ── PURE WHITE HEADER ── */}
+      {/* ── HEADER: Profil Pengguna ── */}
       <View style={styles.whiteHeader}>
         <View style={styles.headerLeft}>
-          <Text style={styles.brandName}>Profil Anda</Text>
+          <Text style={styles.brandName}>Profil Pengguna</Text>
         </View>
       </View>
 
@@ -362,7 +154,7 @@ export default function SettingsScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Profile Avatar & Info Card ── */}
+        {/* ── Profile Avatar & Info ── */}
         <View style={styles.profileSection}>
           <View style={styles.avatarWrap}>
             {uploadingAvatar ? (
@@ -376,90 +168,72 @@ export default function SettingsScreen() {
               />
             )}
             <TouchableOpacity style={styles.editAvatarBtn} activeOpacity={0.85} onPress={handlePickAvatar}>
-              <MaterialCommunityIcons name="camera" size={14} color="#fff" />
+              <MaterialCommunityIcons name="pencil" size={13} color="#fff" />
             </TouchableOpacity>
           </View>
 
           <Text style={styles.userName}>{user?.name || 'Budi Santoso'}</Text>
           <View style={styles.roleBadge}>
-            <Text style={styles.roleText}>{isOwnerOrAdmin ? 'Owner / Admin Utama' : 'Kasir / Staff'}</Text>
+            <Text style={styles.roleText}>{isOwnerOrAdmin ? 'Admin Utama' : 'Kasir / Staff'}</Text>
           </View>
         </View>
 
-
-        {/* ── Menu List Container ── */}
-        <View style={styles.menuContainer}>
+        {/* ── Separate Menu Cards ── */}
+        <View style={styles.menuListWrap}>
           {[
             {
-              title: 'Edit Profil Owner',
-              icon: 'account-edit-outline',
-              color: '#DB2777',
-              bg: '#FDF2F8',
-              onPress: () => setInfoVisible(true),
-            },
+              title: 'Informasi Akun',
+              icon: 'account-circle-outline',
+              onPress: () => router.push('/account-info'),
+              show: isOwnerOrAdmin },
             {
-              title: 'Keamanan & PIN',
-              icon: 'shield-lock-outline',
-              color: '#3B82F6',
-              bg: '#EFF6FF',
-              onPress: () => setSecurityVisible(true),
-            },
+              title: 'Keamanan',
+              icon: 'shield-outline',
+              onPress: () => router.push('/security'),
+              show: true },
             {
-              title: 'Printer Bluetooth',
+              title: 'Pengaturan Printer',
               icon: 'printer-outline',
-              color: '#10B981',
-              bg: '#ECFDF5',
-              onPress: () => {
-                setPrinterVisible(true);
-                handleScanPrinters();
-              },
-            },
+              onPress: () => router.push('/printer-settings'),
+              show: true },
             {
               title: 'Lisensi & Langganan',
               icon: 'shield-star-outline',
-              color: '#8B5CF6',
-              bg: '#F5F3FF',
-              onPress: handleOpenLicense,
-            },
+              onPress: () => router.push('/license'),
+              show: isOwnerOrAdmin },
             {
               title: 'Pusat Bantuan',
               icon: 'help-circle-outline',
-              color: '#D97706',
-              bg: '#FEF3C7',
-              onPress: () => setHelpVisible(true),
-            },
-            {
-              title: 'Keluar',
-              icon: 'logout',
-              color: '#EF4444',
-              bg: '#FEE2E2',
-              onPress: handleLogout,
-              isLogout: true,
-            },
-          ].filter((item: any) => {
-            if (item.title === 'Edit Profil Owner') {
-              return isOwnerOrAdmin;
-            }
-            if (item.title === 'Lisensi & Langganan') {
-              return isOwnerOrAdmin;
-            }
-            return true;
-          }).map((item: any, index: number) => (
-            <TouchableOpacity
-              key={index}
-              style={styles.menuItem}
-              onPress={item.onPress}
-              activeOpacity={0.7}
-            >
-              <View style={[styles.menuIconWrap, { backgroundColor: item.bg }]}>
-                <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
-              </View>
-              <Text style={[styles.menuText, item.isLogout && { color: '#EF4444' }]}>
-                {item.title}
-              </Text>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#A39081" />
-            </TouchableOpacity>
-          ))}
+              onPress: () => router.push('/help'),
+              show: true },
+          ]
+            .filter((item: any) => item.show)
+            .map((item: any, index: number) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.menuCard}
+                onPress={item.onPress}
+                activeOpacity={0.75}
+              >
+                <View style={styles.menuIconWrap}>
+                  <MaterialCommunityIcons name={item.icon as any} size={22} color={BRAND} />
+                </View>
+                <Text style={styles.menuText}>{item.title}</Text>
+                <MaterialCommunityIcons name="chevron-right" size={20} color="#BFAEAA" />
+              </TouchableOpacity>
+            ))}
+
+          {/* Logout card */}
+          <TouchableOpacity
+            style={styles.menuCard}
+            onPress={handleLogout}
+            activeOpacity={0.75}
+          >
+            <View style={styles.menuIconWrap}>
+              <MaterialCommunityIcons name="logout" size={22} color={BRAND} />
+            </View>
+            <Text style={[styles.menuText, { color: BRAND }]}>Keluar</Text>
+          </TouchableOpacity>
         </View>
 
         {/* ── Footer Info ── */}
@@ -470,598 +244,13 @@ export default function SettingsScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
-
-      {/* ── MODAL: EDIT PROFIL OWNER ── */}
-      <Modal visible={infoVisible} transparent animationType="slide" onRequestClose={() => setInfoVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-                <Text style={styles.modalTitle}>Pengaturan Akun & Profil</Text>
-                
-                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
-                  <Text style={styles.inputLabel}>Nama Lengkap</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={profileName}
-                    onChangeText={setProfileName}
-                    placeholder="Masukkan nama lengkap Anda..."
-                    placeholderTextColor="#A39081"
-                  />
-
-                  <Text style={styles.inputLabel}>WhatsApp Owner</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={profilePhone}
-                    onChangeText={setProfilePhone}
-                    placeholder="Format: 0812xxxx"
-                    placeholderTextColor="#A39081"
-                    keyboardType="phone-pad"
-                  />
-
-                  <Text style={styles.inputLabel}>Alamat Email (Akun Utama)</Text>
-                  <TextInput
-                    style={[styles.textInput, { backgroundColor: '#F3ECE7', color: '#8C7B70' }]}
-                    value={user?.email}
-                    editable={false}
-                    selectTextOnFocus={false}
-                  />
-
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity 
-                      style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 1 }]}
-                      onPress={handleUpdateProfile}
-                      disabled={updatingProfile}
-                    >
-                      {updatingProfile ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <Text style={styles.modalActionText}>Simpan Perubahan</Text>
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity 
-                      style={[styles.modalActionBtn, { backgroundColor: '#FFF7ED', borderWidth: 1.2, borderColor: '#FED7AA', flex: 1 }]}
-                      onPress={() => setInfoVisible(false)}
-                    >
-                      <Text style={[styles.modalActionText, { color: BRAND }]}>Batal</Text>
-                    </TouchableOpacity>
-                  </View>
-                </ScrollView>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: KEAMANAN & PIN ── */}
-      <Modal visible={securityVisible} transparent animationType="slide" onRequestClose={() => setSecurityVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-                <Text style={styles.modalTitle}>Keamanan Akun & Sandi</Text>
-                
-                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
-                  <Text style={styles.inputLabel}>Kata Sandi Baru (Kosongkan jika tidak ingin diubah)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={newPassword}
-                    onChangeText={setNewPassword}
-                    placeholder="Minimal 8 karakter..."
-                    placeholderTextColor="#A39081"
-                    secureTextEntry
-                    autoCapitalize="none"
-                  />
-
-                  <Text style={styles.inputLabel}>Konfirmasi Kata Sandi Baru</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    placeholder="Ulangi sandi baru..."
-                    placeholderTextColor="#A39081"
-                    secureTextEntry
-                    autoCapitalize="none"
-                  />
-
-                  <Text style={styles.inputLabel}>PIN Transaksi Kasir (6 Digit)</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={cashierPin}
-                    onChangeText={setCashierPin}
-                    placeholder="Masukkan 6 digit angka PIN..."
-                    placeholderTextColor="#A39081"
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    secureTextEntry
-                  />
-
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity 
-                      style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 1 }]}
-                      onPress={handleUpdateSecurity}
-                      disabled={updatingSecurity}
-                    >
-                      {updatingSecurity ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <Text style={styles.modalActionText}>Update Keamanan</Text>
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity 
-                      style={[styles.modalActionBtn, { backgroundColor: '#FFF7ED', borderWidth: 1.2, borderColor: '#FED7AA', flex: 1 }]}
-                      onPress={() => setSecurityVisible(false)}
-                    >
-                      <Text style={[styles.modalActionText, { color: BRAND }]}>Batal</Text>
-                    </TouchableOpacity>
-                  </View>
-                </ScrollView>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: PUSAT BANTUAN & PRIVASI ── */}
-      <Modal visible={helpVisible} transparent animationType="slide" onRequestClose={() => setHelpVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Dukungan & Legalitas</Text>
-
-            {/* Sub Tab Pusat Bantuan */}
-            <View style={styles.tabContainer}>
-              <TouchableOpacity
-                style={[styles.tabButton, helpSubTab === 'guide' && styles.tabButtonActive]}
-                onPress={() => setHelpSubTab('guide')}
-              >
-                <Text style={[styles.tabButtonText, helpSubTab === 'guide' && styles.tabButtonTextActive]}>Bantuan & FAQ</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.tabButton, helpSubTab === 'privacy' && styles.tabButtonActive]}
-                onPress={() => setHelpSubTab('privacy')}
-              >
-                <Text style={[styles.tabButtonText, helpSubTab === 'privacy' && styles.tabButtonTextActive]}>Privasi</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.tabButton, helpSubTab === 'contact' && styles.tabButtonActive]}
-                onPress={() => setHelpSubTab('contact')}
-              >
-                <Text style={[styles.tabButtonText, helpSubTab === 'contact' && styles.tabButtonTextActive]}>Kontak</Text>
-              </TouchableOpacity>
-            </View>
-            
-            <ScrollView showsVerticalScrollIndicator={true} style={{ maxHeight: 380, marginBottom: 16 }}>
-              {helpSubTab === 'guide' && (
-                <View style={{ paddingVertical: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                    <MaterialCommunityIcons name="book-open-page-variant-outline" size={16} color={BRAND} />
-                    <Text style={{ fontWeight: '700', fontSize: 13, color: BRAND }}>Panduan & Cara Penggunaan Platform</Text>
-                  </View>
-                  <Text style={[styles.helpDesc, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, padding: 12, fontSize: 12.5, color: '#3B2A20', lineHeight: 20 }]}>
-                    {helpContent || 'Panduan belum tersedia dari Superadmin. Silakan hubungi support.'}
-                  </Text>
-                </View>
-              )}
-
-              {helpSubTab === 'privacy' && (
-                <View style={{ paddingVertical: 4 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                    <MaterialCommunityIcons name="shield-check-outline" size={16} color="#10B981" />
-                    <Text style={{ fontWeight: '700', fontSize: 13, color: '#10B981' }}>Kebijakan Privasi Pengguna</Text>
-                  </View>
-                  <Text style={[styles.helpDesc, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 10, padding: 12, fontSize: 12.5, color: '#3B2A20', lineHeight: 20 }]}>
-                    {privacyContent || 'Kebijakan Privasi sedang diperbarui oleh Superadmin.'}
-                  </Text>
-                </View>
-              )}
-
-              {helpSubTab === 'contact' && (
-                <View style={styles.modalInfoContent}>
-                  <Text style={styles.helpDesc}>
-                    Butuh bantuan langsung dengan akun atau memiliki kendala operasional? Hubungi tim Customer Support kami.
-                  </Text>
-                  <TouchableOpacity 
-                    style={styles.contactItem}
-                    onPress={() => Linking.openURL(`https://wa.me/${supportWhatsapp}`)}
-                  >
-                    <MaterialCommunityIcons name="whatsapp" size={24} color="#25D366" />
-                    <View>
-                      <Text style={styles.contactTitle}>WhatsApp Support</Text>
-                      <Text style={styles.contactDetail}>
-                        {supportWhatsapp.startsWith('62') ? `+62 ${supportWhatsapp.slice(2).replace(/(\d{3,4})/g, '$1-').replace(/-$/, '')}` : supportWhatsapp}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity 
-                    style={styles.contactItem}
-                    onPress={() => Linking.openURL(`mailto:${supportEmail}`)}
-                  >
-                    <MaterialCommunityIcons name="email-outline" size={24} color={BRAND} />
-                    <View>
-                      <Text style={styles.contactTitle}>Email Support</Text>
-                      <Text style={styles.contactDetail}>{supportEmail}</Text>
-                    </View>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </ScrollView>
-
-            <TouchableOpacity style={styles.closeBtn} onPress={() => setHelpVisible(false)}>
-              <Text style={styles.closeBtnText}>Tutup</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: LISENSI & LANGGANAN ── */}
-      <Modal visible={licenseVisible} transparent animationType="slide" onRequestClose={() => setLicenseVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalSheet}>
-              <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>Lisensi & Langganan</Text>
-
-              {loadingLicense ? (
-                <View style={{ padding: 32, alignItems: 'center' }}>
-                  <ActivityIndicator size="large" color="#8B5CF6" />
-                  <Text style={{ marginTop: 12, color: '#8A7A71', fontSize: 13, fontWeight: '600' }}>Memuat info lisensi...</Text>
-                </View>
-              ) : licenseData && licenseData.has_subscription ? (() => {
-                const sub = licenseData.subscription || {};
-                const plan = licenseData.plan || {};
-                const isActive = sub.status === 'active';
-                const isExpiring = sub.days_remaining != null && sub.days_remaining <= 14 && sub.days_remaining > 0;
-                const isExpired = sub.status === 'expired' || sub.is_expired || sub.days_remaining <= 0;
-                const bannerBg = isExpired ? '#FEF2F2' : isExpiring ? '#FFFBEB' : '#ECFDF5';
-                const bannerBorder = isExpired ? '#FECACA' : isExpiring ? '#FDE68A' : '#A7F3D0';
-                const bannerIcon = isExpired ? 'close-circle' : isExpiring ? 'alert-circle' : 'check-circle';
-                const bannerColor = isExpired ? '#EF4444' : isExpiring ? '#F59E0B' : '#10B981';
-                const bannerText = isExpired ? 'Lisensi Telah Kadaluarsa' : isExpiring ? `Lisensi habis dalam ${sub.days_remaining} hari` : 'Lisensi Aktif & Valid';
-
-                return (
-                  <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
-                    {/* Status Banner */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: bannerBg, borderWidth: 1.2, borderColor: bannerBorder, borderRadius: 12, padding: 14, marginBottom: 16 }}>
-                      <MaterialCommunityIcons name={bannerIcon as any} size={22} color={bannerColor} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '800', color: bannerColor }}>{bannerText}</Text>
-                        <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 2 }}>Status berlangganan Anda saat ini</Text>
-                      </View>
-                    </View>
-
-                    {/* Plan Card */}
-                    <View style={{ backgroundColor: '#F5F3FF', borderWidth: 1.2, borderColor: '#DDD6FE', borderRadius: 14, padding: 16, marginBottom: 14 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                        <MaterialCommunityIcons name="crown" size={22} color="#8B5CF6" />
-                        <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 16, fontWeight: '900', color: '#5B21B6' }}>
-                            {plan.name || 'Basic Plan'}
-                          </Text>
-                          <Text style={{ fontSize: 11, color: '#7C3AED', fontWeight: '600' }}>Paket Berlangganan Aktif</Text>
-                        </View>
-                      </View>
-
-                      {/* Dates */}
-                      <View style={{ flexDirection: 'row', gap: 10 }}>
-                        <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#EDE9FE' }}>
-                          <Text style={{ fontSize: 9, fontWeight: '900', color: '#8B5CF6', letterSpacing: 0.5, marginBottom: 4 }}>TANGGAL MULAI</Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
-                            {sub.start_date || '-'}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 10, padding: 10, borderWidth: 1, borderColor: '#EDE9FE' }}>
-                          <Text style={{ fontSize: 9, fontWeight: '900', color: '#8B5CF6', letterSpacing: 0.5, marginBottom: 4 }}>TANGGAL BERAKHIR</Text>
-                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
-                            {sub.end_date || 'Selamanya'}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Feature list */}
-                    {plan.features && (
-                      <View>
-                        <Text style={{ fontSize: 11, fontWeight: '900', color: '#6B7280', letterSpacing: 0.8, marginBottom: 10 }}>FITUR YANG TERSEDIA</Text>
-                        {Array.isArray(plan.features) ? (
-                          plan.features.map((feat: string, idx: number) => (
-                            <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
-                              <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
-                              <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: '#2A1C15' }}>
-                                {feat}
-                              </Text>
-                            </View>
-                          ))
-                        ) : (
-                          Object.entries(plan.features as Record<string, boolean>).map(([key, val]) => (
-                            <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
-                              <MaterialCommunityIcons name={val ? 'check-circle' : 'close-circle'} size={18} color={val ? '#10B981' : '#D1D5DB'} />
-                              <Text style={{ flex: 1, fontSize: 13, fontWeight: '600', color: val ? '#2A1C15' : '#9CA3AF' }}>
-                                {key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}
-                              </Text>
-                            </View>
-                          ))
-                        )}
-                      </View>
-                    )}
-
-                    <View style={{ height: 16 }} />
-                  </ScrollView>
-                );
-              })() : licenseData && !licenseData.has_subscription ? (
-                <View style={{ padding: 32, alignItems: 'center' }}>
-                  <MaterialCommunityIcons name="alert-decagram-outline" size={48} color="#D97706" />
-                  <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '800', color: '#374151' }}>Belum Ada Langganan Aktif</Text>
-                  <Text style={{ marginTop: 6, fontSize: 13, color: '#6B7280', textAlign: 'center' }}>
-                    Tenant Anda belum memiliki paket langganan aktif. Silakan hubungi administrator atau aktifkan paket di web panel.
-                  </Text>
-                </View>
-              ) : (
-                <View style={{ padding: 32, alignItems: 'center' }}>
-                  <MaterialCommunityIcons name="shield-off-outline" size={48} color="#D1D5DB" />
-                  <Text style={{ marginTop: 12, fontSize: 15, fontWeight: '800', color: '#374151' }}>Tidak Ada Data Lisensi</Text>
-                  <Text style={{ marginTop: 6, fontSize: 13, color: '#6B7280', textAlign: 'center' }}>Gagal memuat informasi lisensi. Coba lagi nanti.</Text>
-                </View>
-              )}
-
-              <TouchableOpacity style={styles.closeBtn} onPress={() => setLicenseVisible(false)}>
-                <Text style={styles.closeBtnText}>Tutup</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: PRINTER BLUETOOTH CONFIG ── */}
-      <Modal visible={printerVisible} transparent animationType="slide" onRequestClose={() => setPrinterVisible(false)}>
-        <View style={styles.fullHeightModalOverlay}>
-          <View style={styles.fullHeightModalSheet}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Pengaturan Printer Bluetooth</Text>
-
-            <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, width: '100%' }}>
-              {/* Toggle Enable Printer */}
-              <View style={styles.toggleRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.toggleTitle}>Aktifkan Printer</Text>
-                  <Text style={styles.toggleSub}>Gunakan printer thermal untuk cetak struk kasir.</Text>
-                </View>
-                <TouchableOpacity 
-                  onPress={() => printerStore.setEnabled(!printerStore.isEnabled)}
-                  activeOpacity={0.8}
-                  style={[styles.toggleBtn, { backgroundColor: printerStore.isEnabled ? BRAND : '#E2E8F0' }]}
-                >
-                  <View style={[styles.toggleCircle, { transform: [{ translateX: printerStore.isEnabled ? 18 : 2 }] }]} />
-                </TouchableOpacity>
-              </View>
-
-              {printerStore.isEnabled && (
-                <>
-                  {/* Toggle Auto Print */}
-                  <View style={styles.toggleRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.toggleTitle}>Cetak Otomatis</Text>
-                      <Text style={styles.toggleSub}>Langsung cetak struk setelah transaksi berhasil.</Text>
-                    </View>
-                    <TouchableOpacity 
-                      onPress={() => printerStore.setAutoPrint(!printerStore.isAutoPrint)}
-                      activeOpacity={0.8}
-                      style={[styles.toggleBtn, { backgroundColor: printerStore.isAutoPrint ? BRAND : '#E2E8F0' }]}
-                    >
-                      <View style={[styles.toggleCircle, { transform: [{ translateX: printerStore.isAutoPrint ? 18 : 2 }] }]} />
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Printer Paper Size Option */}
-                  <Text style={styles.inputLabel}>Ukuran Kertas Printer Kasir</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-                    {[
-                      { key: '58mm', label: '58 mm' },
-                      { key: '80mm', label: '80 mm' }
-                    ].map((sz) => (
-                      <TouchableOpacity
-                        key={sz.key}
-                        style={[
-                          styles.tabButton,
-                          { flex: 1, height: 42, justifyContent: 'center', alignItems: 'center' },
-                          printerStore.paperSize === sz.key && { backgroundColor: BRAND, borderColor: BRAND }
-                        ]}
-                        onPress={() => printerStore.setPaperSize(sz.key as any)}
-                      >
-                        <Text style={[styles.tabButtonText, printerStore.paperSize === sz.key && styles.tabButtonTextActiveInverse]}>
-                          {sz.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  {/* Toggle Kitchen Printer */}
-                  <View style={styles.toggleRow}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.toggleTitle}>Aktifkan Printer Dapur</Text>
-                      <Text style={styles.toggleSub}>Gunakan printer tambahan untuk orderan dapur.</Text>
-                    </View>
-                    <TouchableOpacity 
-                      onPress={() => printerStore.setKitchenEnabled(!printerStore.isKitchenEnabled)}
-                      activeOpacity={0.8}
-                      style={[styles.toggleBtn, { backgroundColor: printerStore.isKitchenEnabled ? BRAND : '#E2E8F0' }]}
-                    >
-                      <View style={[styles.toggleCircle, { transform: [{ translateX: printerStore.isKitchenEnabled ? 18 : 2 }] }]} />
-                    </TouchableOpacity>
-                  </View>
-
-                  {printerStore.isKitchenEnabled && (
-                    <>
-                      <Text style={styles.inputLabel}>Ukuran Kertas Printer Dapur</Text>
-                      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-                        {[
-                          { key: '58mm', label: '58 mm' },
-                          { key: '80mm', label: '80 mm' }
-                        ].map((sz) => (
-                          <TouchableOpacity
-                            key={sz.key}
-                            style={[
-                              styles.tabButton,
-                              { flex: 1, height: 42, justifyContent: 'center', alignItems: 'center' },
-                              printerStore.kitchenPaperSize === sz.key && { backgroundColor: BRAND, borderColor: BRAND }
-                            ]}
-                            onPress={() => printerStore.setKitchenPaperSize(sz.key as any)}
-                          >
-                            <Text style={[styles.tabButtonText, printerStore.kitchenPaperSize === sz.key && styles.tabButtonTextActiveInverse]}>
-                              {sz.label}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </>
-                  )}
-
-                  {/* Print Action Buttons */}
-                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-                    <TouchableOpacity 
-                      onPress={handleTestPrint}
-                      disabled={testPrinting}
-                      style={{ flex: 1, backgroundColor: '#FFF7ED', borderWidth: 1.2, borderColor: '#FED7AA', paddingVertical: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      {testPrinting ? (
-                        <ActivityIndicator size="small" color={BRAND} />
-                      ) : (
-                        <Text style={{ fontSize: 11, color: BRAND, fontWeight: '800' }}>Test Print Kasir</Text>
-                      )}
-                    </TouchableOpacity>
-
-                    {printerStore.isKitchenEnabled && printerStore.selectedKitchenPrinter && (
-                      <TouchableOpacity 
-                        onPress={handleTestPrintKitchen}
-                        disabled={testPrintingKitchen}
-                        style={{ flex: 1, backgroundColor: '#F3E8FF', borderWidth: 1.2, borderColor: '#D8B4FE', paddingVertical: 10, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
-                      >
-                        {testPrintingKitchen ? (
-                          <ActivityIndicator size="small" color="#722ED1" />
-                        ) : (
-                          <Text style={{ fontSize: 11, color: '#722ED1', fontWeight: '800' }}>Test Print Dapur</Text>
-                        )}
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  {/* Bluetooth scan results */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 10 }}>
-                    <Text style={[styles.inputLabel, { marginBottom: 0 }]}>Perangkat Bluetooth Tersedia</Text>
-                    <TouchableOpacity 
-                      onPress={handleScanPrinters}
-                      disabled={scanning}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                    >
-                      {scanning ? (
-                        <ActivityIndicator size="small" color={BRAND} />
-                      ) : (
-                        <>
-                          <MaterialCommunityIcons name="cached" size={16} color={BRAND} />
-                          <Text style={{ fontSize: 12, color: BRAND, fontWeight: '700' }}>Pindai Ulang</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-
-                  {scanning ? (
-                    <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-                      <ActivityIndicator size="small" color={BRAND} />
-                      <Text style={{ fontSize: 12, color: '#A39081', marginTop: 8, fontWeight: '600' }}>Mencari printer Bluetooth...</Text>
-                    </View>
-                  ) : devices.length === 0 ? (
-                    <View style={{ paddingVertical: 14, alignItems: 'center', backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, marginBottom: 16 }}>
-                      <Text style={{ fontSize: 11, color: '#A39081', fontWeight: '600' }}>Tidak ada perangkat terdeteksi.</Text>
-                    </View>
-                  ) : (
-                    <View style={{ marginBottom: 16, gap: 8 }}>
-                      {devices.map((device: any, idx) => {
-                        const isConnecting = connectingMac === device.mac_address;
-                        const isSelectedCashier = printerStore.selectedPrinter?.mac_address === device.mac_address;
-                        const isSelectedKitchen = printerStore.selectedKitchenPrinter?.mac_address === device.mac_address;
-                        
-                        return (
-                          <View
-                            key={idx}
-                            style={[
-                              styles.contactItem,
-                              (isSelectedCashier || isSelectedKitchen) && { borderColor: isSelectedCashier ? '#10B981' : '#722ED1', backgroundColor: isSelectedCashier ? '#ECFDF5' : '#F3E8FF' }
-                            ]}
-                          >
-                            <MaterialCommunityIcons 
-                              name="bluetooth" 
-                              size={20} 
-                              color={isSelectedCashier ? '#10B981' : (isSelectedKitchen ? '#722ED1' : '#A39081')} 
-                            />
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.contactTitle}>{device.device_name}</Text>
-                              <Text style={styles.contactDetail}>{device.mac_address}</Text>
-                            </View>
-                            {isConnecting ? (
-                              <ActivityIndicator size="small" color={BRAND} />
-                            ) : (
-                              <View style={{ flexDirection: 'row', gap: 6 }}>
-                                {isSelectedCashier ? (
-                                  <View style={{ backgroundColor: '#10B981', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4 }}>
-                                    <Text style={{ fontSize: 9, color: '#FFF', fontWeight: '800' }}>KASIR</Text>
-                                  </View>
-                                ) : isSelectedKitchen ? (
-                                  <View style={{ backgroundColor: '#722ED1', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4 }}>
-                                    <Text style={{ fontSize: 9, color: '#FFF', fontWeight: '800' }}>DAPUR</Text>
-                                  </View>
-                                ) : (
-                                  <>
-                                    <TouchableOpacity 
-                                      onPress={() => handleConnectPrinter(device, 'cashier')}
-                                      style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#A7F3D0' }}
-                                    >
-                                      <Text style={{ fontSize: 9, color: '#10B981', fontWeight: '800' }}>+ Kasir</Text>
-                                    </TouchableOpacity>
-                                    {printerStore.isKitchenEnabled && (
-                                      <TouchableOpacity 
-                                        onPress={() => handleConnectPrinter(device, 'kitchen')}
-                                        style={{ backgroundColor: '#F3E8FF', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#D8B4FE' }}
-                                      >
-                                        <Text style={{ fontSize: 9, color: '#722ED1', fontWeight: '800' }}>+ Dapur</Text>
-                                      </TouchableOpacity>
-                                    )}
-                                  </>
-                                )}
-                              </View>
-                            )}
-                          </View>
-                        );
-                      })}
-                    </View>
-                  )}
-                </>
-              )}
-            </ScrollView>
-
-            <TouchableOpacity style={styles.closeBtn} onPress={() => setPrinterVisible(false)}>
-              <Text style={styles.closeBtnText}>Tutup</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  // REDESIGNED WHITE HEADER (100% matched to index.tsx)
+  // ── HEADER ──
   whiteHeader: {
     height: 56,
     backgroundColor: '#FFFFFF',
@@ -1069,114 +258,93 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomWidth: 1,
+    borderBottomColor: '#EFE8E3' },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   brandName: {
     fontSize: 22,
     fontWeight: '900',
     color: BRAND,
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
 
-  scroll: { paddingHorizontal: 18, paddingTop: 20 },
+  scroll: { paddingHorizontal: 16, paddingTop: 24 },
 
-  // Profile Section
+  // ── Profile Section ──
   profileSection: {
     alignItems: 'center',
-    marginBottom: 20,
-  },
+    marginBottom: 28 },
   avatarWrap: {
     position: 'relative',
-    marginBottom: 12,
-  },
+    marginBottom: 14 },
   avatarImage: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     borderWidth: 3,
     borderColor: '#fff',
-    backgroundColor: '#FFF7ED',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-  },
+    backgroundColor: '#F5EEE8' },
   editAvatarBtn: {
     position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    bottom: 2,
+    right: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     backgroundColor: BRAND,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#fff',
-    elevation: 2,
-  },
+    borderWidth: 2.5,
+    borderColor: '#fff' },
   userName: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '800',
-    color: '#2A1C15',
-    marginBottom: 4,
-  },
+    color: '#1A1008',
+    marginBottom: 8,
+    letterSpacing: -0.3 },
   roleBadge: {
-    backgroundColor: '#FEF0ED',
     borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
+    paddingHorizontal: 16,
+    paddingVertical: 5,
+    borderWidth: 1.5,
+    borderColor: BRAND,
+    backgroundColor: 'transparent' },
   roleText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: BRAND,
-  },
+    fontSize: 13,
+    fontWeight: '600',
+    color: BRAND },
 
-  // Stats Row
-  statsRow: {
+  // ── Menu List (separate cards) ──
+  menuListWrap: {
+    gap: 10,
+    marginBottom: 30 },
+  menuCard: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-    paddingVertical: 14,
     alignItems: 'center',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
-  statNum: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: BRAND,
-    marginBottom: 2,
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#A39081',
-  },
-
-  // Menu List Container
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    // Same as actionCard in index.tsx
+    
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1' },
+  menuIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: '#F4EAE1',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14 },
+  menuText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#1b1c1c' },
+  // kept for backward compat with modal uses
   menuContainer: {
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -1184,78 +352,47 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     paddingVertical: 4,
     paddingHorizontal: 6,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-    marginBottom: 24,
-  },
+    
+    marginBottom: 24 },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 10,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#FDFCFB',
-  },
-  menuIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  menuText: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#2A1C15',
-  },
+    borderBottomColor: '#FDFCFB' },
 
-  // Footer
+  // ── Footer ──
   footer: {
     alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 16,
-  },
+    marginTop: 0,
+    marginBottom: 16 },
   footerTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#CDBEB3',
-    marginBottom: 2,
-  },
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#C4B5AB',
+    marginBottom: 2 },
   footerSub: {
-    fontSize: 9,
-    fontWeight: '600',
-    color: '#DCCFC6',
-  },
+    fontSize: 11,
+    fontWeight: '400',
+    color: '#C4B5AB' },
 
   // Modals Styling
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(42, 28, 21, 0.4)',
-    justifyContent: 'flex-end',
-  },
+    justifyContent: 'flex-end' },
   fullHeightModalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(42, 28, 21, 0.4)',
-    justifyContent: 'flex-end',
-  },
+    justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingHorizontal: 20,
     paddingTop: 10,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 20,
-  },
+    paddingBottom: Platform.OS === 'ios' ? 40 : 20 },
   fullHeightModalSheet: {
     height: '94%',
     backgroundColor: '#fff',
@@ -1263,64 +400,50 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
     paddingTop: 12,
-    paddingBottom: Platform.OS === 'ios' ? 40 : 20,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 20,
-  },
+    paddingBottom: Platform.OS === 'ios' ? 40 : 20 },
   modalHandle: {
     width: 36,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#F4EAE1',
     alignSelf: 'center',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   modalTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     marginBottom: 14,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   modalInfoContent: {
     gap: 12,
-    marginBottom: 18,
-  },
+    marginBottom: 18 },
   infoField: {
     backgroundColor: '#FDFCFB',
     borderRadius: 8,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
+    paddingVertical: 10 },
   fieldLabel: {
     fontSize: 9,
     fontWeight: '800',
     color: '#A39081',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   fieldVal: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   closeBtn: {
     backgroundColor: '#FDFCFB',
     borderRadius: 8,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     paddingVertical: 12,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   closeBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
 
   // Help Section
   helpDesc: {
@@ -1328,8 +451,7 @@ const styles = StyleSheet.create({
     color: '#5C4A41',
     lineHeight: 18,
     marginBottom: 8,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   contactItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1338,19 +460,16 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   contactTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   contactDetail: {
     fontSize: 11,
     color: '#A39081',
     fontWeight: '600',
-    marginTop: 1,
-  },
+    marginTop: 1 },
 
   // Store Settings (InWhatsApp API Layout)
   toggleRow: {
@@ -1362,42 +481,32 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 12,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   toggleTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   toggleSub: {
     fontSize: 10,
     color: '#A39081',
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   toggleBtn: {
     width: 44,
     height: 26,
     borderRadius: 13,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   toggleCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
+    backgroundColor: '#fff' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#5C4A41',
     marginBottom: 4,
-    paddingHorizontal: 2,
-  },
+    paddingHorizontal: 2 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -1408,25 +517,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#2A1C15',
     marginBottom: 14,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   btnRow: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 4,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   modalActionBtn: {
     height: 44,
     borderRadius: 8,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   modalActionText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
 
   // Tab Menu Styles
   tabContainer: {
@@ -1434,31 +539,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4EAE1',
     borderRadius: 8,
     padding: 2,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   tabButton: {
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   tabButtonActive: {
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
+    backgroundColor: '#fff' },
   tabButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A39081',
-  },
+    color: '#A39081' },
   tabButtonTextActive: {
-    color: BRAND,
-  },
+    color: BRAND },
   tabButtonTextActiveInverse: {
-    color: '#FFFFFF',
-  },
-});
+    color: '#FFFFFF' } });

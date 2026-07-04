@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
@@ -17,8 +17,8 @@ import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import api from '../../services/api';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
@@ -71,6 +71,9 @@ export default function ProductManagementScreen() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'products' | 'categories'>('products');
+
+  const [hideExpiredAlert, setHideExpiredAlert] = useState(false);
+  const [hideNearExpiryAlert, setHideNearExpiryAlert] = useState(false);
 
   // Dynamic Base URL Resolver for Storage Images
   const [baseUrl, setBaseUrl] = useState('https://backend.inkasir.com');
@@ -288,8 +291,7 @@ export default function ProductManagementScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
-    });
+      quality: 0.8 });
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setSelectedImageUri(result.assets[0].uri);
     }
@@ -305,8 +307,7 @@ export default function ProductManagementScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8,
-    });
+      quality: 0.8 });
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setSelectedImageUri(result.assets[0].uri);
     }
@@ -496,8 +497,7 @@ export default function ProductManagementScreen() {
         formData.append('image', {
           uri: selectedImageUri,
           name: `product_${Date.now()}.${fileType}`,
-          type: `image/${fileType === 'jpg' ? 'jpeg' : fileType}`,
-        } as any);
+          type: `image/${fileType === 'jpg' ? 'jpeg' : fileType}` } as any);
       }
 
       if (isEditing) {
@@ -878,8 +878,7 @@ export default function ProductManagementScreen() {
                 borderRadius: 10,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                marginBottom: 8,
-              }}
+                marginBottom: 8 }}
               activeOpacity={0.8}
             >
               <Text style={{ fontSize: 13, fontWeight: '700', color: prodCategoryId === null ? '#A78B7A' : '#2A1C15' }}>
@@ -1184,8 +1183,7 @@ export default function ProductManagementScreen() {
                   facing={skuCameraFacing}
                   enableTorch={skuTorchEnabled}
                   barcodeScannerSettings={{
-                    barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'],
-                  }}
+                    barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
                   onBarcodeScanned={({ data }) => {
                     if (data) {
                       setProdSku(data);
@@ -1436,8 +1434,7 @@ export default function ProductManagementScreen() {
                       gap: 8,
                       paddingVertical: 12,
                       borderBottomWidth: 0.8,
-                      borderBottomColor: '#F1F5F9',
-                    }}
+                      borderBottomColor: '#F1F5F9' }}
                     onPress={() => {
                       setFormCategorySelectVisible(false);
                       setCategorySearchQuery('');
@@ -1464,8 +1461,7 @@ export default function ProductManagementScreen() {
                       alignItems: 'center',
                       paddingVertical: 12,
                       borderBottomWidth: 0.8,
-                      borderBottomColor: '#F1F5F9',
-                    }}
+                      borderBottomColor: '#F1F5F9' }}
                     onPress={() => {
                       setProdCategoryId(null);
                       setFormCategorySelectVisible(false);
@@ -1495,8 +1491,7 @@ export default function ProductManagementScreen() {
                             alignItems: 'center',
                             paddingVertical: 12,
                             borderBottomWidth: 0.8,
-                            borderBottomColor: '#F1F5F9',
-                          }}
+                            borderBottomColor: '#F1F5F9' }}
                           onPress={() => {
                             setProdCategoryId(c.id);
                             setFormCategorySelectVisible(false);
@@ -1575,8 +1570,7 @@ export default function ProductManagementScreen() {
               borderWidth: 1.2,
               borderColor: '#F4EAE1',
               justifyContent: 'center',
-              alignItems: 'center',
-            }}
+              alignItems: 'center' }}
             activeOpacity={0.8}
           >
             <MaterialCommunityIcons
@@ -1597,8 +1591,7 @@ export default function ProductManagementScreen() {
                   width: 8,
                   height: 8,
                   borderRadius: 4,
-                  backgroundColor: BRAND,
-                }}
+                  backgroundColor: BRAND }}
               />
             )}
           </TouchableOpacity>
@@ -1617,8 +1610,7 @@ export default function ProductManagementScreen() {
             borderRadius: 10,
             paddingHorizontal: 14,
             paddingVertical: 10,
-            marginBottom: 4,
-          }}
+            marginBottom: 4 }}
           activeOpacity={0.8}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1634,7 +1626,8 @@ export default function ProductManagementScreen() {
       </View>
 
       <ScrollView
-        style={{ flex: 1, paddingHorizontal: 16 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#f06209']} tintColor="#f06209" />}
         showsVerticalScrollIndicator={false}
       >
@@ -1651,22 +1644,54 @@ export default function ProductManagementScreen() {
               });
               return (
                 <>
-                  {expired.length > 0 && (
-                    <View style={{ backgroundColor: '#FEF2F2', borderLeftWidth: 4, borderLeftColor: '#EF4444', borderRadius: 8, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <MaterialCommunityIcons name="alert-circle" size={16} color="#EF4444" />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#EF4444', fontWeight: '700', fontSize: 13 }}>{expired.length} produk telah kadaluarsa!</Text>
-                        <Text style={{ color: '#991B1B', fontSize: 12, marginTop: 2 }}>{expired.map((p: any) => p.name).join(', ')}</Text>
+                  {expired.length > 0 && !hideExpiredAlert && (
+                    <View style={{
+                      backgroundColor: '#FEE2E2',
+                      borderColor: '#FCA5A5',
+                      borderWidth: 1.2,
+                      borderRadius: 12,
+                      padding: 14,
+                      marginBottom: 10,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      position: 'relative'
+                    }}>
+                      <MaterialCommunityIcons name="alert-outline" size={22} color="#EF4444" />
+                      <View style={{ flex: 1, paddingRight: 20 }}>
+                        <Text style={{ color: '#991B1B', fontWeight: 'bold', fontSize: 13, lineHeight: 18 }}>Kadaluarsa</Text>
+                        <Text style={{ color: '#7F1D1D', fontSize: 12, marginTop: 2, lineHeight: 16 }}>
+                          {expired.length} Produk telah kadaluarsa. Segera tarik dari rak.
+                        </Text>
                       </View>
+                      <TouchableOpacity onPress={() => setHideExpiredAlert(true)} style={{ position: 'absolute', right: 12, top: 14 }}>
+                        <MaterialCommunityIcons name="close" size={18} color="#991B1B" />
+                      </TouchableOpacity>
                     </View>
                   )}
-                  {nearExpiry.length > 0 && (
-                    <View style={{ backgroundColor: '#FFFBEB', borderLeftWidth: 4, borderLeftColor: '#F59E0B', borderRadius: 8, padding: 12, marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <MaterialCommunityIcons name="clock-alert-outline" size={16} color="#F59E0B" />
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: '#D97706', fontWeight: '700', fontSize: 13 }}>{nearExpiry.length} produk akan kadaluarsa dalam 30 hari</Text>
-                        <Text style={{ color: '#92400E', fontSize: 12, marginTop: 2 }}>{nearExpiry.map((p: any) => p.name).join(', ')}</Text>
+                  {nearExpiry.length > 0 && !hideNearExpiryAlert && (
+                    <View style={{
+                      backgroundColor: '#FFF7ED',
+                      borderColor: '#FFD8A8',
+                      borderWidth: 1.2,
+                      borderRadius: 12,
+                      padding: 14,
+                      marginBottom: 10,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      position: 'relative'
+                    }}>
+                      <MaterialCommunityIcons name="alert-circle-outline" size={22} color="#F59E0B" />
+                      <View style={{ flex: 1, paddingRight: 20 }}>
+                        <Text style={{ color: '#C2410C', fontWeight: 'bold', fontSize: 13, lineHeight: 18 }}>Akan Kadaluarsa</Text>
+                        <Text style={{ color: '#7C2D12', fontSize: 12, marginTop: 2, lineHeight: 16 }}>
+                          {nearExpiry.length} Produk akan kadaluarsa dalam 30 hari ke depan.
+                        </Text>
                       </View>
+                      <TouchableOpacity onPress={() => setHideNearExpiryAlert(true)} style={{ position: 'absolute', right: 12, top: 14 }}>
+                        <MaterialCommunityIcons name="close" size={18} color="#C2410C" />
+                      </TouchableOpacity>
                     </View>
                   )}
                 </>
@@ -1783,7 +1808,7 @@ export default function ProductManagementScreen() {
               <Title style={styles.sectionTitle}>Daftar Kategori</Title>
               {canManageCategory && (
                 <TouchableOpacity
-                  style={[styles.addButton, { backgroundColor: '#10B981', shadowColor: '#10B981' }]}
+                  style={[styles.addButton, { backgroundColor: '#10B981' }]}
                   onPress={() => {
                     setEditingCategory(null);
                     setCatName(''); setCatSlug(''); setCatSortOrder('0'); setCatIsActive(true);
@@ -2047,8 +2072,7 @@ export default function ProductManagementScreen() {
                     alignItems: 'center',
                     paddingVertical: 12,
                     borderBottomWidth: 0.8,
-                    borderBottomColor: '#F1F5F9',
-                  }}
+                    borderBottomColor: '#F1F5F9' }}
                   onPress={() => {
                     setSelectedListCategoryId(null);
                     setCategorySelectVisible(false);
@@ -2078,8 +2102,7 @@ export default function ProductManagementScreen() {
                           alignItems: 'center',
                           paddingVertical: 12,
                           borderBottomWidth: 0.8,
-                          borderBottomColor: '#F1F5F9',
-                        }}
+                          borderBottomColor: '#F1F5F9' }}
                         onPress={() => {
                           setSelectedListCategoryId(c.id);
                           setCategorySelectVisible(false);
@@ -2111,17 +2134,35 @@ export default function ProductManagementScreen() {
         </Dialog>
       </Portal>
 
-
-
       {/* dialog for Filter Lengkap */}
-      <Portal>
-        <Dialog visible={filterModalVisible} onDismiss={() => setFilterModalVisible(false)} style={styles.dialog}>
-          <View style={{ paddingVertical: 10 }}>
-            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-              <Text style={styles.dialogTitle}>Filter Lengkap Produk</Text>
+      <RNModal
+        visible={filterModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setFilterModalVisible(false)}
+      >
+        <View style={styles.bottomSheetBackdrop}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setFilterModalVisible(false)}
+          />
+          <View style={styles.bottomSheetContent}>
+            <View style={styles.bottomSheetHandle} />
+            <View style={styles.bottomSheetHeader}>
+              <Text style={styles.bottomSheetTitle}>Filter Lengkap Produk</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setFilterStatus('all');
+                  setFilterStock('all');
+                  setFilterSort('name_asc');
+                }}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '700', color: BRAND }}>Reset</Text>
+              </TouchableOpacity>
             </View>
             
-            <ScrollView style={{ maxHeight: 380, paddingHorizontal: 20 }}>
+            <ScrollView style={styles.bottomSheetBody} showsVerticalScrollIndicator={false}>
               {/* Filter Status */}
               <Text style={{ fontSize: 11, fontWeight: '900', color: '#64748B', marginBottom: 8, marginTop: 4, textTransform: 'uppercase' }}>
                 Status Penjualan
@@ -2211,8 +2252,7 @@ export default function ProductManagementScreen() {
                         borderRadius: 8,
                         borderWidth: 1.2,
                         borderColor: active ? BRAND : '#E2E8F0',
-                        backgroundColor: active ? '#FFF5EB' : '#FFF',
-                      }}
+                        backgroundColor: active ? '#FFF5EB' : '#FFF' }}
                       onPress={() => setFilterSort(item.key as any)}
                       activeOpacity={0.8}
                     >
@@ -2225,23 +2265,17 @@ export default function ProductManagementScreen() {
               </View>
             </ScrollView>
 
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 10, borderTopWidth: 0.8, borderTopColor: '#F1F5F9' }}>
-              <Button
-                textColor="#64748B"
-                onPress={() => {
-                  setFilterStatus('all');
-                  setFilterStock('all');
-                  setFilterSort('name_asc');
-                  setFilterModalVisible(false);
-                }}
+            <View style={styles.bottomSheetFooter}>
+              <TouchableOpacity
+                style={styles.bottomSheetSubmitBtn}
+                onPress={() => setFilterModalVisible(false)}
               >
-                Reset
-              </Button>
-              <Button textColor={BRAND} onPress={() => setFilterModalVisible(false)}>Terapkan</Button>
+                <Text style={styles.bottomSheetSubmitText}>Terapkan Filter</Text>
+              </TouchableOpacity>
             </View>
           </View>
-        </Dialog>
-      </Portal>
+        </View>
+      </RNModal>
 
       {/* dialog for Add Category */}
       <Portal>
@@ -2331,8 +2365,7 @@ export default function ProductManagementScreen() {
                 style={StyleSheet.absoluteFillObject}
                 facing={skuCameraFacing}
                 barcodeScannerSettings={{
-                  barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'],
-                }}
+                  barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
                 onBarcodeScanned={({ data }) => {
                   if (data) {
                     setProdSku(data);
@@ -2394,8 +2427,7 @@ export default function ProductManagementScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   customDateSelectorBtn: {
     height: 44,
     backgroundColor: '#ffffff',
@@ -2405,51 +2437,42 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   customDateSelectorText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   pickerContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   pickerItem: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   pickerItemActive: {
     backgroundColor: '#FFF5EB',
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   pickerItemText: {
     fontSize: 11,
     color: '#8A7A71',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   pickerItemTextActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadingText: {
     marginTop: 12,
     color: '#64748B',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2457,39 +2480,27 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
     paddingHorizontal: 8,
     borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
+    borderBottomRightRadius: 16 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-  },
+    gap: 4 },
   backBtn: {
-    padding: 10,
-  },
+    padding: 10 },
   headerCenter: {
-    flex: 1,
-  },
+    flex: 1 },
   headerTitle: {
     color: '#ffffff',
     fontSize: 18,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   headerSubtitle: {
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 11,
     marginTop: 1,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   content: {
     flex: 1,
-    padding: 16,
-  },
+    padding: 16 },
   // Switch tab container styling
   tabContainer: {
     flexDirection: 'row',
@@ -2498,8 +2509,7 @@ const styles = StyleSheet.create({
     padding: 4,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    borderColor: '#E2E8F0' },
   tabButton: {
     flex: 1,
     flexDirection: 'row',
@@ -2507,33 +2517,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 10,
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
   tabButtonActive: {
-    backgroundColor: BRAND,
-  },
+    backgroundColor: BRAND },
   tabText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#64748B',
-  },
+    color: '#64748B' },
   tabTextActive: {
-    color: '#fff',
-  },
+    color: '#fff' },
   tabSection: {
-    flex: 1,
-  },
+    flex: 1 },
   actionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   sectionTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#1E293B',
-  },
+    color: '#1E293B' },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2541,185 +2544,192 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    shadowColor: BRAND,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 2,
-  },
+    paddingVertical: 8 },
   addButtonText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
   itemCard: {
     borderRadius: 16,
     backgroundColor: '#ffffff',
     padding: 14,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    marginBottom: 10 },
   productContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   productLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
+    flex: 1 },
   productThumbnail: {
     width: 40,
     height: 40,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    borderColor: '#E2E8F0' },
   productDetails: {
     marginLeft: 12,
-    flex: 1,
-  },
+    flex: 1 },
   productName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#1E293B',
-  },
+    color: '#1E293B' },
   productSub: {
     fontSize: 11,
     color: '#94A3B8',
     fontWeight: '600',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   priceRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   basePriceText: {
     fontSize: 11,
     color: '#D97706',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   sellPriceText: {
     fontSize: 11,
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   statusCol: {
-    alignItems: 'flex-end',
-  },
+    alignItems: 'flex-end' },
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   statusLabel: {
     fontSize: 10,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   categoryContent: {
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   categoryLeft: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   categoryName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#1E293B',
-  },
+    color: '#1E293B' },
   categorySlug: {
     fontSize: 11,
     color: '#94A3B8',
     fontWeight: '600',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   dialog: {
     borderRadius: 20,
-    backgroundColor: '#ffffff',
-  },
+    backgroundColor: '#ffffff' },
+  bottomSheetBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end' },
+  bottomSheetContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 10,
+    paddingBottom: 24,
+    maxHeight: '85%' },
+  bottomSheetHandle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#E4D5C9',
+    borderRadius: 3,
+    alignSelf: 'center',
+    marginBottom: 10 },
+  bottomSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F4EAE1' },
+  bottomSheetTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2A1C15' },
+  bottomSheetBody: {
+    paddingHorizontal: 20,
+    paddingTop: 16 },
+  bottomSheetFooter: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F4EAE1',
+    marginTop: 10 },
+  bottomSheetSubmitBtn: {
+    backgroundColor: BRAND,
+    borderRadius: 12,
+    height: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%' },
+  bottomSheetSubmitText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800' },
   detailDialog: {
     height: '90%',
     borderRadius: 20,
-    backgroundColor: '#ffffff',
-  },
+    backgroundColor: '#ffffff' },
   dialogCloseBtn: {
     height: 48,
     borderRadius: 12,
     backgroundColor: BRAND,
     justifyContent: 'center',
     alignItems: 'center',
-    width: '100%',
-  },
+    width: '100%' },
   dialogCloseBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   dialogTitle: {
     fontSize: 18,
     fontWeight: '800',
     textAlign: 'center',
-    color: '#1E293B',
-  },
+    color: '#1E293B' },
   detailAvatarSection: {
     alignItems: 'center',
-    marginVertical: 10,
-  },
+    marginVertical: 10 },
   detailAvatarImage: {
     width: 80,
     height: 80,
     borderRadius: 40,
     borderWidth: 2,
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   detailProductName: {
     fontSize: 15,
     fontWeight: '900',
     color: '#1E293B',
     marginTop: 10,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   detailProductSku: {
     fontSize: 11,
     color: '#94A3B8',
     fontWeight: '700',
     marginTop: 2,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   detailTagRow: {
     flexDirection: 'row',
     gap: 6,
     marginTop: 8,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   detailCategoryTag: {
     backgroundColor: '#FEF0ED',
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 12,
-  },
+    borderRadius: 12 },
   detailCategoryTagText: {
     fontSize: 10,
     fontWeight: '800',
-    color: BRAND,
-  },
+    color: BRAND },
   detailStatusTag: {
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: 12,
-  },
+    borderRadius: 12 },
   detailStatusTagText: {
     fontSize: 10,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailSectionTitle: {
     fontSize: 11,
     fontWeight: '900',
@@ -2727,90 +2737,74 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 6,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   detailMetricCard: {
     backgroundColor: '#F8FAFC',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   detailMetricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   detailMetricLabel: {
     fontSize: 12,
     color: '#64748B',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   detailMetricValueBase: {
     fontSize: 12,
     color: '#D97706',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailMetricValueSell: {
     fontSize: 12,
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailMetricValueProfit: {
     fontSize: 12,
     color: '#10B981',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailMetricValueMinAlert: {
     fontSize: 12,
     color: '#EF4444',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailMetricValueStock: {
     fontSize: 12,
     color: '#10B981',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   detailVariantCard: {
     backgroundColor: '#F1F5F9',
     borderRadius: 8,
     marginBottom: 6,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    borderColor: '#E2E8F0' },
   detailVariantCardContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 8,
-  },
+    padding: 8 },
   detailVariantTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#1E293B',
-  },
+    color: '#1E293B' },
   detailVariantSub: {
     fontSize: 9,
     color: '#64748B',
     fontWeight: '700',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   detailVariantBadge: {
     backgroundColor: '#CBD5E1',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   detailVariantBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#334155',
-  },
+    color: '#334155' },
   imagePickerSection: {
     alignItems: 'center',
-    marginVertical: 10,
-  },
+    marginVertical: 10 },
   imagePickerButton: {
     width: 90,
     height: 90,
@@ -2821,32 +2815,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   pickedImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 45,
-  },
+    borderRadius: 45 },
   imagePickerPlaceholder: {
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 8,
-  },
+    padding: 8 },
   imagePickerText: {
     fontSize: 9,
     fontWeight: '800',
     color: BRAND,
     marginTop: 2,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#64748B',
     marginTop: 10,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   textInput: {
     borderWidth: 1,
     borderColor: '#CBD5E1',
@@ -2857,26 +2846,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     backgroundColor: '#F8FAFC',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   livePricePreview: {
     fontSize: 10,
     fontWeight: '700',
     color: '#10B981',
     marginTop: -4,
     marginBottom: 6,
-    paddingLeft: 2,
-  },
+    paddingLeft: 2 },
   rowInputs: {
-    flexDirection: 'row',
-  },
+    flexDirection: 'row' },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   // Custom beautiful chip buttons
   customChip: {
     borderRadius: 10,
@@ -2884,42 +2869,34 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    backgroundColor: '#FFF',
-  },
+    backgroundColor: '#FFF' },
   customChipActive: {
     backgroundColor: BRAND,
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   customChipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#64748B',
-  },
+    color: '#64748B' },
   customChipTextActive: {
-    color: '#FFF',
-  },
+    color: '#FFF' },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
+    borderBottomColor: '#F1F5F9' },
   switchLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#475569',
-  },
+    color: '#475569' },
   variantHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   snackbar: {
     backgroundColor: '#334155',
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
   // --- MOCKUP HIGH-FIDELITY PREMIUM STYLES ---
   whiteHeader: {
     height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
@@ -2930,36 +2907,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0E5DE',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 3,
-  },
+    borderBottomColor: '#F0E5DE' },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   formScroll: {
     flex: 1,
     paddingHorizontal: 18,
-    paddingTop: 16,
-  },
+    paddingTop: 16 },
   photoPickerContainer: {
     alignItems: 'center',
     marginBottom: 20,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   dashedPhotoBox: {
     width: '100%',
     paddingVertical: 24,
@@ -2969,35 +2936,29 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     backgroundColor: '#FAF5F0',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   dashedPhotoPreview: {
     width: 110,
     height: 110,
     borderRadius: 14,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   photoPickerLabel: {
     fontSize: 10,
     fontWeight: '700',
     color: '#8A7163',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   removePhotoBtn: {
     marginTop: 8,
     paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   removePhotoText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#EF4444',
-  },
+    color: '#EF4444' },
   photoActionRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   photoActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3005,22 +2966,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#f06209',
     paddingHorizontal: 16,
     paddingVertical: 9,
-    borderRadius: 24,
-  },
+    borderRadius: 24 },
   photoActionBtnText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   formField: {
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   customLabel: {
     fontSize: 12,
     fontWeight: '800',
     color: '#5C4A41',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   customInput: {
     height: 46,
     borderRadius: 12,
@@ -3030,25 +2987,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 14,
     fontWeight: '600',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   skuInputRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   generateBtn: {
     height: 46,
     borderRadius: 12,
     backgroundColor: '#f06209',
     paddingHorizontal: 14,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   generateBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#ffffff',
-  },
+    color: '#ffffff' },
   skuErrorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3057,25 +3010,21 @@ const styles = StyleSheet.create({
     borderColor: '#FCA5A5',
     borderRadius: 10,
     padding: 10,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   skuErrorText: {
     flex: 1,
     fontSize: 12,
     color: '#EF4444',
     marginLeft: 6,
-    lineHeight: 16,
-  },
+    lineHeight: 16 },
   scannerModalContainer: {
     flex: 1,
-    backgroundColor: '#000000',
-  },
+    backgroundColor: '#000000' },
   scannerOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   scannerTargetBox: {
     width: 250,
     height: 250,
@@ -3084,32 +3033,27 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 16,
-  },
+    borderRadius: 16 },
   scannerTargetLine: {
     width: '90%',
     height: 2,
-    backgroundColor: '#EF4444',
-  },
+    backgroundColor: '#EF4444' },
   scannerInstructionText: {
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '600',
     marginTop: 24,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   scannerCloseButton: {
     marginTop: 40,
     paddingHorizontal: 28,
     paddingVertical: 12,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 24,
-  },
+    borderRadius: 24 },
   scannerCloseButtonText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   scannerFlipButton: {
     marginTop: 24,
     flexDirection: 'row',
@@ -3120,49 +3064,41 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-  },
+    borderColor: 'rgba(255, 255, 255, 0.3)' },
   scannerFlipButtonText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   permissionFallback: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#000000',
-    padding: 24,
-  },
+    padding: 24 },
   permissionTitle: {
     color: '#ffffff',
     fontSize: 18,
     fontWeight: '800',
     marginBottom: 8,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   permissionDesc: {
     color: '#E6D8CE',
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
-    marginBottom: 24,
-  },
+    marginBottom: 24 },
   permissionBtn: {
     backgroundColor: '#f06209',
     paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: 24,
-  },
+    borderRadius: 24 },
   permissionBtnText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   priceInputRow: {
     flexDirection: 'row',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   currencyInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3171,8 +3107,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#E6D8CE',
     backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   currencyPrefix: {
     paddingHorizontal: 12,
     fontSize: 14,
@@ -3182,16 +3117,14 @@ const styles = StyleSheet.create({
     height: '100%',
     lineHeight: 44,
     borderRightWidth: 1.2,
-    borderRightColor: '#E6D8CE',
-  },
+    borderRightColor: '#E6D8CE' },
   currencyInput: {
     flex: 1,
     height: '100%',
     paddingHorizontal: 12,
     fontSize: 14,
     fontWeight: '600',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   marginProfitBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3201,31 +3134,25 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: '#F3E5DA',
-  },
+    borderColor: '#F3E5DA' },
   marginTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   marginSubtitle: {
     fontSize: 10,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   marginPercentage: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   selectorSection: {
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   chipsScrollContainer: {
     paddingVertical: 4,
-    gap: 8,
-  },
+    gap: 8 },
   formChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -3233,20 +3160,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E6D8CE',
     backgroundColor: '#FFFFFF',
-    marginRight: 6,
-  },
+    marginRight: 6 },
   formChipActive: {
     backgroundColor: '#f06209',
-    borderColor: '#f06209',
-  },
+    borderColor: '#f06209' },
   formChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   formChipTextActive: {
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3256,25 +3179,21 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#F0E5DE',
-  },
+    borderColor: '#F0E5DE' },
   toggleLeft: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   toggleText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   stickyFooter: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     padding: 16,
     borderTopWidth: 1.5,
     borderTopColor: '#F0E5DE',
-    gap: 12,
-  },
+    gap: 12 },
   footerCancelBtn: {
     flex: 1,
     height: 48,
@@ -3283,33 +3202,28 @@ const styles = StyleSheet.create({
     borderColor: '#D7C7BD',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   footerCancelBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   footerSaveBtn: {
     flex: 1.5,
     height: 48,
     borderRadius: 12,
     backgroundColor: '#f06209',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   footerSaveBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   listSubHeader: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingTop: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F0E5DE',
-  },
+    borderBottomColor: '#F0E5DE' },
   customSearchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -3318,20 +3232,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#E6D8CE',
     paddingHorizontal: 12,
-    height: 44,
-    marginBottom: 12,
-  },
+    height: 44 },
   customSearchInput: {
     flex: 1,
     marginLeft: 8,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   categoryChipsScroll: {
     gap: 8,
-    paddingRight: 16,
-  },
+    paddingRight: 16 },
   catFilterChip: {
     paddingHorizontal: 16,
     paddingVertical: 7,
@@ -3339,95 +3249,73 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5EFEB',
     marginRight: 6,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   catFilterChipActive: {
-    backgroundColor: '#f06209',
-  },
+    backgroundColor: '#f06209' },
   catFilterChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6E584E',
-  },
+    color: '#6E584E' },
   catFilterChipTextActive: {
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   mockupCard: {
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    overflow: 'hidden' },
   mockupCardPressable: {
     flexDirection: 'row',
     padding: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   mockupCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
+    flex: 1 },
   mockupThumbnail: {
     width: 56,
     height: 56,
     borderRadius: 28,
     borderWidth: 1.2,
-    borderColor: '#E6D8CE',
-  },
+    borderColor: '#E6D8CE' },
   mockupDetails: {
     marginLeft: 14,
-    flex: 1,
-  },
+    flex: 1 },
   mockupName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   mockupSku: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   mockupPrice: {
     fontSize: 13,
     fontWeight: '800',
     color: '#f06209',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   mockupCardRight: {
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: 56,
-  },
+    height: 56 },
   mockupStatusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   mockupStatusText: {
     fontSize: 9,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   mockupThreeDots: {
-    padding: 4,
-  },
+    padding: 4 },
   drawerActionBar: {
     flexDirection: 'row',
     backgroundColor: '#FAF5F1',
     borderTopWidth: 1,
     borderTopColor: '#F0E5DE',
-    height: 40,
-  },
+    height: 40 },
   drawerBtnEdit: {
     flex: 1,
     flexDirection: 'row',
@@ -3435,67 +3323,53 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderRightWidth: 1,
-    borderRightColor: '#F0E5DE',
-  },
+    borderRightColor: '#F0E5DE' },
   drawerBtnTextEdit: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#3B82F6',
-  },
+    color: '#3B82F6' },
   drawerBtnDelete: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   drawerBtnTextDelete: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#EF4444',
-  },
+    color: '#EF4444' },
   mockupFAB: {
     position: 'absolute',
     bottom: 24,
     right: 20,
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 16,
     backgroundColor: '#f06209',
     justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#f06209',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
+    alignItems: 'center' },
   variantSectionHeader: {
     marginTop: 24,
     marginBottom: 12,
     borderTopWidth: 1,
     borderTopColor: '#F0E5DE',
-    paddingTop: 16,
-  },
+    paddingTop: 16 },
   variantSectionTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   variantSectionSubtitle: {
     fontSize: 11,
     color: '#8A7A71',
     fontWeight: '600',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   variantCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     borderRadius: 14,
     padding: 14,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   variantCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -3503,16 +3377,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#F8F1EC',
-    paddingBottom: 8,
-  },
+    paddingBottom: 8 },
   variantCardNumber: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#6E584E',
-  },
+    color: '#6E584E' },
   variantRemoveBtn: {
-    padding: 4,
-  },
+    padding: 4 },
   variantSwitchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -3521,13 +3392,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAF7F5',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-  },
+    borderRadius: 10 },
   variantSwitchLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#4A3525',
-  },
+    color: '#4A3525' },
   variantAddBtn: {
     flexDirection: 'row',
     borderWidth: 1.5,
@@ -3539,13 +3408,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 8,
     marginBottom: 30,
-    backgroundColor: '#FFF7F5',
-  },
+    backgroundColor: '#FFF7F5' },
   variantAddBtnText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   suggestionsContainer: {
     position: 'absolute',
     top: 72,
@@ -3555,38 +3422,27 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#E8DED7',
-    shadowColor: '#8A7A71',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 5,
+    
     zIndex: 999,
-    maxHeight: 250,
-  },
+    maxHeight: 250 },
   suggestionItem: {
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2ECE7',
-  },
+    borderBottomColor: '#F2ECE7' },
   suggestionTextRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   suggestionName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#4A3E3D',
-  },
+    color: '#4A3E3D' },
   suggestionSku: {
     fontSize: 11,
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   suggestionPrice: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#f06209',
-  },
-});
+    color: '#f06209' } });

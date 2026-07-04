@@ -49,6 +49,40 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        /*
+        |------------------------------------------------------------------
+        | Mailer khusus OTP (verifikasi login / registrasi)
+        | Konfigurasi menggunakan MAIL_OTP_* di .env
+        |------------------------------------------------------------------
+        */
+        'otp' => [
+            'transport' => 'smtp',
+            'host'      => env('MAIL_OTP_HOST', env('MAIL_HOST', '127.0.0.1')),
+            'port'      => env('MAIL_OTP_PORT', env('MAIL_PORT', 2525)),
+            'username'  => env('MAIL_OTP_USERNAME', env('MAIL_USERNAME')),
+            'password'  => env('MAIL_OTP_PASSWORD', env('MAIL_PASSWORD')),
+            'encryption' => env('MAIL_OTP_ENCRYPTION', env('MAIL_ENCRYPTION', null)),
+            'timeout'   => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
+        /*
+        |------------------------------------------------------------------
+        | Mailer khusus notifikasi bisnis (Purchase Order, dll.)
+        | Konfigurasi menggunakan MAIL_NOTIF_* di .env
+        |------------------------------------------------------------------
+        */
+        'notifications' => [
+            'transport' => 'smtp',
+            'host'      => env('MAIL_NOTIF_HOST', env('MAIL_HOST', '127.0.0.1')),
+            'port'      => env('MAIL_NOTIF_PORT', env('MAIL_PORT', 2525)),
+            'username'  => env('MAIL_NOTIF_USERNAME', env('MAIL_USERNAME')),
+            'password'  => env('MAIL_NOTIF_PASSWORD', env('MAIL_PASSWORD')),
+            'encryption' => env('MAIL_NOTIF_ENCRYPTION', env('MAIL_ENCRYPTION', null)),
+            'timeout'   => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

@@ -7,8 +7,7 @@ import {
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
-  Platform,
-} from 'react-native';
+  Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -38,8 +37,7 @@ const formatRelativeTime = (isoString: string) => {
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
-      minute: '2-digit',
-    });
+      minute: '2-digit' });
   } catch {
     return isoString;
   }
@@ -204,8 +202,7 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   header: {
     height: 56,
     backgroundColor: '#FFFFFF',
@@ -214,44 +211,37 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2EBE5',
-  },
+    borderBottomColor: '#F2EBE5' },
   backBtn: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: BRAND,
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'normal',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'normal' },
   loadingWrap: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   loadingText: {
     marginTop: 12,
     fontSize: 14,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   scrollContent: {
     padding: 16,
-    flexGrow: 1,
-  },
+    flexGrow: 1 },
   emptyWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
-    marginTop: 64,
-  },
+    marginTop: 64 },
   emptyIconCircle: {
     width: 96,
     height: 96,
@@ -261,85 +251,63 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#F2EBE5',
-  },
+    borderColor: '#F2EBE5' },
   emptyTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   emptyDesc: {
     fontSize: 14,
     color: '#8A7A71',
     textAlign: 'center',
-    lineHeight: 22,
-  },
+    lineHeight: 22 },
   notifRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 8,
     marginBottom: 8,
-    backgroundColor: 'transparent',
-  },
+    backgroundColor: 'transparent' },
   iconBadge: {
     width: 48,
     height: 48,
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
-  },
+    marginRight: 16 },
   unreadIconBadge: {
-    backgroundColor: BRAND,
-    shadowColor: BRAND,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
+    backgroundColor: BRAND },
   readIconBadge: {
-    backgroundColor: '#FAF0E6',
-  },
+    backgroundColor: '#FAF0E6' },
   textContent: {
     flex: 1,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   messageFlow: {
     lineHeight: 18,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   notifTitle: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   unreadTitle: {
     color: '#2A1C15',
-    fontWeight: '850' as any,
-  },
+    fontWeight: '850' as any },
   notifTime: {
     fontSize: 11,
     color: '#A39288',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   notifBody: {
     fontSize: 13.5,
     color: '#8A7A71',
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   unreadBody: {
     color: '#473A33',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   readAllBtn: {
     paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
+    paddingHorizontal: 8 },
   readAllText: {
     color: BRAND,
     fontSize: 13,
-    fontWeight: '800',
-  },
-});
+    fontWeight: '800' } });

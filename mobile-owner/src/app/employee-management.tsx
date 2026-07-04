@@ -12,7 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import api from '../../services/api';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
@@ -299,8 +299,7 @@ export default function EmployeeManagementScreen() {
     try {
       const res = await api.get('/admin/attendances', {
         params: {
-          date: attDate || null,
-        }
+          date: attDate || null }
       });
       const data = res.data?.data ?? res.data ?? [];
       setAttendances(Array.isArray(data) ? data : []);
@@ -417,8 +416,7 @@ export default function EmployeeManagementScreen() {
         settings: {
           ...currentSettings,
           attendance_require_location: attendanceRequireLocation,
-          attendance_require_selfie: attendanceRequireSelfie,
-        }
+          attendance_require_selfie: attendanceRequireSelfie }
       });
       showToast('Pengaturan absensi berhasil disimpan!');
       setAttSettingsModalVisible(false);
@@ -1904,8 +1902,7 @@ export default function EmployeeManagementScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   whiteHeader: {
     height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
     backgroundColor: '#FFFFFF',
@@ -1915,34 +1912,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0E5DE',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 3,
-  },
+    borderBottomColor: '#F0E5DE' },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#f06209',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   listSubHeader: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 14,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F0E5DE',
-  },
+    borderBottomColor: '#F0E5DE' },
   customSearchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1951,28 +1939,23 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#E6D8CE',
     paddingHorizontal: 12,
-    height: 44,
-  },
+    height: 44 },
   customSearchInput: {
     flex: 1,
     marginLeft: 8,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   scroll: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-  },
+    paddingTop: 16 },
   loaderContainer: {
     paddingVertical: 40,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   loaderText: {
     marginTop: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   emptyCard: {
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
@@ -1981,102 +1964,80 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingVertical: 32,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '800',
     color: '#5C4A41',
-    marginTop: 12,
-  },
+    marginTop: 12 },
   emptySubtitle: {
     fontSize: 12,
     color: '#8A7A71',
     marginTop: 4,
     fontWeight: '500',
     textAlign: 'center',
-    paddingHorizontal: 20,
-  },
+    paddingHorizontal: 20 },
   mockupCard: {
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    overflow: 'hidden' },
   mockupCardPressable: {
     flexDirection: 'row',
     padding: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   mockupCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
+    flex: 1 },
   mockupDetails: {
     marginLeft: 12,
-    flex: 1,
-  },
+    flex: 1 },
   mockupName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   mockupSku: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   mockupCardRight: {
     alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   mockupPrice: {
     fontSize: 13,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   mockupStatusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   mockupStatusText: {
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   cardFooterDivider: {
     height: 1,
-    backgroundColor: '#FAF5F1',
-  },
+    backgroundColor: '#FAF5F1' },
   cardFooterRow: {
     flexDirection: 'row',
     backgroundColor: '#FAF5F1',
     paddingVertical: 8,
     paddingHorizontal: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   chipFilter: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1.2,
     borderColor: '#E6D8CE',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   chipFilterText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   fab: {
     position: 'absolute',
     right: 20,
@@ -2086,23 +2047,15 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: '#f06209',
     justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#f06209',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
-  },
+    alignItems: 'center' },
   // Form Styling
   fieldBlock: {
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   fieldLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   fieldInput: {
     height: 44,
     backgroundColor: '#FFFFFF',
@@ -2112,8 +2065,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontSize: 13,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   periodButton: {
     flex: 1,
     borderRadius: 12,
@@ -2121,68 +2073,57 @@ const styles = StyleSheet.create({
     borderColor: '#E6D8CE',
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   periodButtonText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   // Dialog Styling
   dialog: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '80%',
-  },
+    maxHeight: '80%' },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '800',
     textAlign: 'center',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   dialogSectionTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#f06209',
     marginBottom: 10,
     marginTop: 6,
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
-  },
+    paddingVertical: 6 },
   detailLabel: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   detailValue: {
     fontSize: 12,
     color: '#2A1C15',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   dialogDivider: {
     marginVertical: 10,
-    backgroundColor: '#F0E5DE',
-  },
+    backgroundColor: '#F0E5DE' },
   tabsWrapper: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   tabsContainer: {
     flexDirection: 'row',
     backgroundColor: '#FDF8F5',
     borderRadius: 10,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#F5EAE4',
-  },
+    borderColor: '#F5EAE4' },
   tabBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -2190,18 +2131,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB',
-  },
+    backgroundColor: '#FFF5EB' },
   tabLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   tabLabelActive: {
     color: '#f06209',
-    fontWeight: '800',
-  },
-});
+    fontWeight: '800' } });

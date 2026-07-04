@@ -8,8 +8,8 @@ import { Text, Divider, Portal, Dialog, Button } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import api from '../../services/api';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BRAND_LIGHT = '#FEF0ED';
@@ -51,8 +51,7 @@ const mbStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: 5, gap: 6 },
   label: { width: 36, fontSize: 10, fontWeight: '700', color: '#64748B' },
   bar: { flex: 1, fontSize: 10, letterSpacing: -0.5, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  val: { width: 28, fontSize: 10, fontWeight: '800', color: '#334155', textAlign: 'right' },
-});
+  val: { width: 28, fontSize: 10, fontWeight: '800', color: '#334155', textAlign: 'right' } });
 
 /** Render Insight / Recommendation list */
 function InsightList({ items, isRecommendation = false }: { items: string[]; isRecommendation?: boolean }) {
@@ -136,9 +135,8 @@ const hsStyles = StyleSheet.create({
     marginBottom: 16,
     borderWidth: 1.5,
     borderColor: '#F5EAE4',
-    elevation: 2,
-    gap: 16,
-  },
+    
+    gap: 16 },
   left: { alignItems: 'center', justifyContent: 'center', width: 64 },
   score: { fontSize: 40, fontWeight: '900', lineHeight: 44 },
   outOf: { fontSize: 12, color: '#94A3B8', fontWeight: '700' },
@@ -147,8 +145,7 @@ const hsStyles = StyleSheet.create({
   barRow: { flexDirection: 'row', marginBottom: 4 },
   barFull: { fontSize: 12, letterSpacing: -0.5 },
   barEmpty: { fontSize: 12, letterSpacing: -0.5, color: '#E2E8F0' },
-  desc: { fontSize: 10, color: '#94A3B8', fontWeight: '600' },
-});
+  desc: { fontSize: 10, color: '#94A3B8', fontWeight: '600' } });
 
 /** Stat Card */
 function StatCard({ label, value, color = '#1E293B', icon, bg }: { label: string; value: string; color?: string; icon?: string; bg?: string }) {
@@ -767,8 +764,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
-    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
-  },
+    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28) },
   header: {
     height: 56,
     backgroundColor: CARD_BG,
@@ -777,19 +773,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5EAE4',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-  },
+    borderBottomColor: '#F5EAE4' },
   headerIconBtn: { padding: 6 },
   headerTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   filterBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -798,8 +787,7 @@ const styles = StyleSheet.create({
     backgroundColor: CARD_BG,
     borderBottomWidth: 1,
     borderBottomColor: '#F5EAE4',
-    gap: 8,
-  },
+    gap: 8 },
   branchSelect: {
     flex: 1,
     flexDirection: 'row',
@@ -810,29 +798,23 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#FCDAD0',
-    gap: 4,
-  },
+    gap: 4 },
   branchSelectText: {
     flex: 1,
     fontSize: 11,
     fontWeight: '700',
-    color: BRAND,
-  },
+    color: BRAND },
   periodTabs: {
     flexDirection: 'row',
     backgroundColor: '#F1F5F9',
     borderRadius: 8,
-    padding: 2,
-  },
+    padding: 2 },
   periodTab: {
     paddingVertical: 5,
     paddingHorizontal: 9,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   periodTabActive: {
-    backgroundColor: BRAND,
-    elevation: 1,
-  },
+    backgroundColor: BRAND },
   periodTabText: { fontSize: 10, fontWeight: '700', color: '#64748B' },
   periodTabTextActive: { color: '#FFFFFF', fontWeight: '900' },
   tabsWrapper: {
@@ -840,12 +822,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5EAE4',
-  },
+    borderBottomColor: '#F5EAE4' },
   tabsContainer: {
     flexDirection: 'row',
-    gap: 4,
-  },
+    gap: 4 },
   tabBtn: {
     flexDirection: 'row',
     height: 34,
@@ -854,13 +834,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 12,
-    backgroundColor: '#F8F9FA',
-  },
+    backgroundColor: '#F8F9FA' },
   tabBtnActive: {
     backgroundColor: BRAND_LIGHT,
     borderWidth: 1,
-    borderColor: '#FCDAD0',
-  },
+    borderColor: '#FCDAD0' },
   tabBtnText: { fontSize: 11, fontWeight: '700', color: '#8A7A71' },
   tabBtnTextActive: { color: BRAND, fontWeight: '900' },
   contentScroll: { flex: 1 },
@@ -870,39 +848,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 16,
     marginBottom: 10,
-    gap: 8,
-  },
+    gap: 8 },
   sectionTitleAccent: {
     width: 3,
     height: 16,
     borderRadius: 2,
-    backgroundColor: BRAND,
-  },
+    backgroundColor: BRAND },
   sectionTitle: {
     fontSize: 13,
     fontWeight: '900',
     color: '#1E293B',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
-  },
+    textTransform: 'uppercase' },
   // Exec Summary
   execCard: {
     backgroundColor: '#7C2D0A',
     borderRadius: 16,
     padding: 16,
-    marginBottom: 16,
-    elevation: 3,
-    shadowColor: BRAND,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-  },
+    marginBottom: 16 },
   execHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   execLabel: { fontSize: 10, fontWeight: '900', color: '#FCA5A5', letterSpacing: 1.5 },
   execText: { fontSize: 13, lineHeight: 21, color: '#FEF0ED', textAlign: 'justify' },
   // Stats grid
@@ -910,22 +878,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   statsCard: {
     flex: 1,
     minWidth: '45%',
     backgroundColor: CARD_BG,
     borderRadius: 12,
     padding: 14,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
+    
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-  },
+    borderColor: '#F1F5F9' },
   statsLabel: { fontSize: 10, fontWeight: '700', color: '#64748B', marginBottom: 3, marginTop: 2 },
   statsValue: { fontSize: 16, fontWeight: '900', color: '#1E293B' },
   // Chart card
@@ -934,10 +896,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     marginBottom: 4,
-    elevation: 1,
+    
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-  },
+    borderColor: '#F1F5F9' },
   // Metric card
   metricCard: {
     backgroundColor: CARD_BG,
@@ -946,16 +907,14 @@ const styles = StyleSheet.create({
     paddingTop: 4,
     paddingBottom: 4,
     marginBottom: 4,
-    elevation: 1,
+    
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-  },
+    borderColor: '#F1F5F9' },
   metricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
-  },
+    paddingVertical: 10 },
   metricRowLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metricName: { fontSize: 12, fontWeight: '600', color: '#64748B' },
   metricVal: { fontSize: 12, fontWeight: '800', color: '#1E293B' },
@@ -968,8 +927,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     alignItems: 'flex-start',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   narrativeText: { flex: 1, fontSize: 12, lineHeight: 18, fontWeight: '600' },
   emptyNarrative: {
     backgroundColor: '#F4F4F5',
@@ -978,24 +936,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   emptyText: { fontSize: 12, color: '#71717A', fontWeight: '600', marginTop: 8 },
   // Item rows in cards
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
-    gap: 10,
-  },
+    gap: 10 },
   rankBadge: {
     width: 26,
     height: 26,
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BRAND_LIGHT,
-  },
+    backgroundColor: BRAND_LIGHT },
   rankText: { fontSize: 11, fontWeight: '900', color: BRAND },
   itemName: { flex: 1, fontSize: 13, fontWeight: '700', color: '#1E293B' },
   itemQty: { fontSize: 12, fontWeight: '800', color: '#64748B' },
@@ -1006,13 +961,11 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     marginTop: 4,
     marginBottom: 2,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   progressBar: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: BRAND,
-  },
+    backgroundColor: BRAND },
   // AOV card
   aovCard: {
     backgroundColor: CARD_BG,
@@ -1021,9 +974,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
     borderWidth: 1.5,
-    borderColor: '#FCDAD0',
-    elevation: 1,
-  },
+    borderColor: '#FCDAD0' },
   aovLabel: { fontSize: 10, fontWeight: '800', color: BRAND, letterSpacing: 0.5, marginBottom: 4, textAlign: 'center' },
   aovValue: { fontSize: 24, fontWeight: '900' },
   aovSub: { fontSize: 11, color: '#94A3B8', marginTop: 4, fontWeight: '600' },
@@ -1035,8 +986,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   // Contribution bar
   contribCard: {
     backgroundColor: CARD_BG,
@@ -1044,36 +994,30 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 4,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-    elevation: 1,
-  },
+    borderColor: '#F1F5F9' },
   contribLabel: { fontSize: 11, fontWeight: '700', color: '#64748B', marginBottom: 8 },
   contribBarBg: {
     height: 8,
     backgroundColor: '#F1F5F9',
     borderRadius: 4,
     overflow: 'hidden',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   contribBarFill: {
     height: '100%',
-    borderRadius: 4,
-  },
+    borderRadius: 4 },
   contribPct: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
   // Safe row
   safeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 14,
-  },
+    paddingVertical: 14 },
   // Center & generic
   centerContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 32,
-  },
+    padding: 32 },
   centerText: { textAlign: 'center', paddingVertical: 12, color: '#64748B', fontSize: 12 },
   retryBtn: { backgroundColor: BRAND, borderRadius: 10, paddingHorizontal: 24, paddingVertical: 10, marginTop: 12 },
   retryBtnText: { color: '#FFF', fontWeight: '800', fontSize: 13 },
@@ -1088,9 +1032,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
+    borderBottomColor: '#F1F5F9' },
   dialogOptionActive: { backgroundColor: BRAND_LIGHT },
   dialogOptionText: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  dialogOptionTextActive: { color: BRAND, fontWeight: '800' },
-});
+  dialogOptionTextActive: { color: BRAND, fontWeight: '800' } });

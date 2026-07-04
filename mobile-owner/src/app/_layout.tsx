@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { Provider as PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { useFonts } from 'expo-font';
+import { Text as RNText } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity, Alert } from 'react-native';
@@ -48,9 +49,7 @@ if (Notifications) {
     handleNotification: async () => ({
       shouldShowAlert: true,
       shouldPlaySound: true,
-      shouldSetBadge: false,
-    } as any),
-  });
+      shouldSetBadge: false } as any) });
 }
 
 // Suppress "Unable to activate keep awake" warning/error on emulators
@@ -77,9 +76,26 @@ const customTheme = {
     secondary: '#2A2E3D',
     background: '#F8FAFC',
     surface: '#ffffff',
-    error: '#b00020',
-  },
-};
+    error: '#b00020' },
+  fonts: {
+    ...MD3LightTheme.fonts,
+    default: { ...MD3LightTheme.fonts.default, fontFamily: 'CircularStd-Book' },
+    displayLarge: { ...MD3LightTheme.fonts.displayLarge, fontFamily: 'CircularStd-Book' },
+    displayMedium: { ...MD3LightTheme.fonts.displayMedium, fontFamily: 'CircularStd-Book' },
+    displaySmall: { ...MD3LightTheme.fonts.displaySmall, fontFamily: 'CircularStd-Book' },
+    headlineLarge: { ...MD3LightTheme.fonts.headlineLarge, fontFamily: 'CircularStd-Book' },
+    headlineMedium: { ...MD3LightTheme.fonts.headlineMedium, fontFamily: 'CircularStd-Book' },
+    headlineSmall: { ...MD3LightTheme.fonts.headlineSmall, fontFamily: 'CircularStd-Book' },
+    titleLarge: { ...MD3LightTheme.fonts.titleLarge, fontFamily: 'CircularStd-Book' },
+    titleMedium: { ...MD3LightTheme.fonts.titleMedium, fontFamily: 'CircularStd-Book' },
+    titleSmall: { ...MD3LightTheme.fonts.titleSmall, fontFamily: 'CircularStd-Book' },
+    labelLarge: { ...MD3LightTheme.fonts.labelLarge, fontFamily: 'CircularStd-Book' },
+    labelMedium: { ...MD3LightTheme.fonts.labelMedium, fontFamily: 'CircularStd-Book' },
+    labelSmall: { ...MD3LightTheme.fonts.labelSmall, fontFamily: 'CircularStd-Book' },
+    bodyLarge: { ...MD3LightTheme.fonts.bodyLarge, fontFamily: 'CircularStd-Book' },
+    bodyMedium: { ...MD3LightTheme.fonts.bodyMedium, fontFamily: 'CircularStd-Book' },
+    bodySmall: { ...MD3LightTheme.fonts.bodySmall, fontFamily: 'CircularStd-Book' },
+  } };
 
 const KASIR_ROLES = ['kasir', 'cashier', 'employee'];
 
@@ -94,8 +110,7 @@ async function registerForPushNotificationsAsync() {
       name: 'default',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#FF231F7C',
-    });
+      lightColor: '#FF231F7C' });
   }
 
   if (Device.isDevice) {
@@ -122,10 +137,68 @@ async function registerForPushNotificationsAsync() {
   }
 }
 
+// Safe global monkey patch for Poppins font family in React Native Text
+try {
+  const patchText = (origin: any) => {
+    if (!origin || !origin.props) return origin;
+    const style = StyleSheet.flatten(origin.props.style || {});
+    
+    // Hanya pertahankan fontFamily asli jika itu adalah icon fonts (uicons, material icons, dll)
+    if (style.fontFamily && (
+      style.fontFamily === 'uicons-solid-rounded' || 
+      style.fontFamily === 'uicons-solid-straight' ||
+      style.fontFamily.includes('Material') || 
+      style.fontFamily.includes('FontAwesome') || 
+      style.fontFamily.includes('Ionicons') || 
+      style.fontFamily.includes('vector-icons') ||
+      style.fontFamily.includes('EvilIcons') ||
+      style.fontFamily.includes('Entypo') ||
+      style.fontFamily.includes('Feather') ||
+      style.fontFamily.includes('Foundation') ||
+      style.fontFamily.includes('Octicons') ||
+      style.fontFamily.includes('SimpleLineIcons') ||
+      style.fontFamily.includes('Zocial') ||
+      style.fontFamily.includes('AntDesign')
+    )) {
+      return origin;
+    }
+
+    let fontFamily = 'CircularStd-Book';
+    const fw = String(style.fontWeight || '');
+    if (fw === 'bold' || fw === '700' || fw === '800' || fw === '900') {
+      fontFamily = 'CircularStd-Bold';
+    } else if (fw === '500' || fw === '600') {
+      fontFamily = 'CircularStd-Medium';
+    }
+
+    return React.cloneElement(origin, {
+      style: [origin.props.style, { fontFamily }],
+    });
+  };
+
+  if ((RNText as any).prototype && (RNText as any).prototype.render) {
+    const oldRender = (RNText as any).prototype.render;
+    (RNText as any).prototype.render = function (...args: any[]) {
+      return patchText(oldRender.call(this, ...args));
+    };
+  } else if ((RNText as any).render) {
+    const oldRender = (RNText as any).render;
+    (RNText as any).render = function (...args: any[]) {
+      return patchText(oldRender.call(this, ...args));
+    };
+  }
+} catch (err) {
+  console.warn('Failed to monkey patch RNText render:', err);
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     'uicons-solid-rounded': require('../../assets/fonts/uicons-solid-rounded.ttf'),
     'uicons-solid-straight': require('../../assets/fonts/uicons-solid-straight.ttf'),
+    'CircularStd-Book': require('../../assets/fonts/CircularStd-Book.ttf'),
+    'CircularStd-Medium': require('../../assets/fonts/CircularStd-Medium.ttf'),
+    'CircularStd-Bold': require('../../assets/fonts/CircularStd-Bold.ttf'),
+    'CircularStd-Black': require('../../assets/fonts/CircularStd-Black.ttf')
   });
   const { token, user, loading, loadPersistedAuth } = useAuthStore();
   const [isSplashActive, setIsSplashActive] = React.useState(true);
@@ -188,8 +261,7 @@ export default function RootLayout() {
           }
 
           const location = await Location.getCurrentPositionAsync({
-            accuracy: Location.Accuracy.Balanced,
-          });
+            accuracy: Location.Accuracy.Balanced });
 
           if (location && location.coords) {
             const { latitude, longitude } = location.coords;
@@ -305,7 +377,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <PaperProvider theme={customTheme}>
         <StatusBar style="auto" />
-        <Slot />
+        <Stack screenOptions={{ headerShown: false }} />
         <CustomAlert />
       </PaperProvider>
     </SafeAreaProvider>
@@ -317,12 +389,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f06209', // Primary Brand Orange Background
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   splashContent: {
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   splashLogo: {
     width: 320,
     height: 110,
@@ -331,33 +401,28 @@ const styles = StyleSheet.create({
     tintColor: '#FFFFFF', // White Logo Overlay
   },
   splashLoader: {
-    marginTop: 8,
-  },
+    marginTop: 8 },
   splashFooter: {
     position: 'absolute',
     bottom: 40,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   splashTagline: {
     color: '#FFFFFF', // Clean White text
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   splashCopyright: {
     color: 'rgba(255, 255, 255, 0.75)', // Soft White text
     fontSize: 10,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   updateContainer: {
     flex: 1,
     backgroundColor: '#F8FAFC',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 24,
-  },
+    paddingHorizontal: 24 },
   updateCard: {
     backgroundColor: '#ffffff',
     borderRadius: 24,
@@ -365,13 +430,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     padding: 32,
     alignItems: 'center',
-    width: '100%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 3,
-  },
+    width: '100%' },
   iconCircle: {
     width: 100,
     height: 100,
@@ -379,22 +438,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF0ED',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   updateTitle: {
     fontSize: 20,
     fontWeight: '800',
     color: '#0F172A',
     marginBottom: 12,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   updateDesc: {
     fontSize: 14,
     color: '#64748B',
     lineHeight: 22,
     textAlign: 'center',
-    marginBottom: 28,
-  },
+    marginBottom: 28 },
   updateButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -403,18 +459,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#f06209',
     borderRadius: 14,
     width: '100%',
-    paddingVertical: 16,
-  },
+    paddingVertical: 16 },
   updateBtnText: {
     color: '#ffffff',
     fontSize: 16,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   updateFooter: {
     position: 'absolute',
     bottom: 30,
     fontSize: 11,
     color: '#94A3B8',
-    fontWeight: '600',
-  },
-});
+    fontWeight: '600' } });

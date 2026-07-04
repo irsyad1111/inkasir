@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PurchaseOrderCreatedMail;
+use App\Mail\PurchaseOrderReceivedMail;
 use App\Models\{PurchaseOrder, PurchaseOrderItem, Stock, StockBatch, StockMutation, Product};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class PurchaseOrderController extends Controller
@@ -96,6 +100,9 @@ class PurchaseOrderController extends Controller
             }
 
             $po->update(['subtotal' => $subtotal, 'total' => $subtotal]);
+
+            // Kirim notifikasi email ke owner tenant
+            $this->sendPoCreatedNotification($po->load(['items.product', 'supplier', 'branch', 'user']), $request->user());
 
             return response()->json(['message' => 'Purchase Order berhasil dibuat.', 'data' => $po->load('items.product')], 201);
         });
@@ -228,9 +235,84 @@ class PurchaseOrderController extends Controller
                     'status'        => $allReceived ? 'received' : 'partial',
                     'received_date' => now()->toDateString(),
                 ]);
+
+                // Kirim notifikasi email ke owner tenant
+                $purchaseOrder->load(['items.product', 'supplier', 'branch', 'user']);
+                $this->sendPoReceivedNotification($purchaseOrder, $request->user(), $allReceived);
             }
 
             return response()->json(['message' => 'Penerimaan barang berhasil dicatat.', 'data' => $purchaseOrder->load('items')]);
         });
+    }
+
+    /**
+     * Kirim email notifikasi Purchase Order baru ke owner tenant.
+     * Menggunakan mailer 'notifications' (SMTP terpisah dari OTP).
+     */
+    private function sendPoCreatedNotification(PurchaseOrder $po, $requestUser): void
+    {
+        try {
+            $ownerInfo = $this->getTenantOwnerInfo($requestUser->tenant_id);
+            if (!$ownerInfo) {
+                Log::warning("[PO Notification] Email owner tidak ditemukan untuk tenant_id={$requestUser->tenant_id}");
+                return;
+            }
+
+            Mail::mailer('notifications')
+                ->to($ownerInfo['email'], $ownerInfo['name'])
+                ->send(new PurchaseOrderCreatedMail($po, $ownerInfo['name']));
+
+            Log::info("[PO Notification] Email PO Created #{$po->po_number} dikirim ke {$ownerInfo['email']}");
+        } catch (\Exception $e) {
+            Log::error("[PO Notification] Gagal mengirim email PO Created: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Kirim email notifikasi penerimaan barang PO ke owner tenant.
+     * Menggunakan mailer 'notifications' (SMTP terpisah dari OTP).
+     */
+    private function sendPoReceivedNotification(PurchaseOrder $po, $requestUser, bool $fullyReceived): void
+    {
+        try {
+            $ownerInfo = $this->getTenantOwnerInfo($requestUser->tenant_id);
+            if (!$ownerInfo) {
+                Log::warning("[PO Notification] Email owner tidak ditemukan untuk tenant_id={$requestUser->tenant_id}");
+                return;
+            }
+            $receivedBy = $requestUser->name ?? 'Staff Gudang';
+
+            Mail::mailer('notifications')
+                ->to($ownerInfo['email'], $ownerInfo['name'])
+                ->send(new PurchaseOrderReceivedMail($po, $ownerInfo['name'], $receivedBy, $fullyReceived));
+
+            Log::info("[PO Notification] Email PO Received #{$po->po_number} dikirim ke {$ownerInfo['email']} (fully={$fullyReceived})");
+        } catch (\Exception $e) {
+            Log::error("[PO Notification] Gagal mengirim email PO Received: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Ambil email & nama owner dari tenant.
+     * Prioritas: (1) user dengan role 'owner' di tenant, (2) email langsung di tabel tenants.
+     */
+    private function getTenantOwnerInfo(int $tenantId): ?array
+    {
+        // Cari user owner di tenant
+        $ownerUser = \App\Models\User::where('tenant_id', $tenantId)
+            ->whereHas('roles', fn($q) => $q->where('name', 'owner'))
+            ->first();
+
+        if ($ownerUser) {
+            return ['email' => $ownerUser->email, 'name' => $ownerUser->name];
+        }
+
+        // Fallback: ambil email dari tenant langsung
+        $tenant = \App\Models\Tenant::find($tenantId);
+        if ($tenant && $tenant->email) {
+            return ['email' => $tenant->email, 'name' => $tenant->name ?? 'Pemilik Toko'];
+        }
+
+        return null;
     }
 }

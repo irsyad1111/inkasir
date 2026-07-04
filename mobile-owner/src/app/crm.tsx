@@ -9,8 +9,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import api from '../../services/api';
-import { showAlert } from '../../utils/showAlert';
+import api from '../services/api';
+import { showAlert } from '../utils/showAlert';
 import * as SecureStore from 'expo-secure-store';
 
 const BRAND = '#f06209';
@@ -260,8 +260,7 @@ export default function CRMScreen() {
         tier: m.tier || 'Bronze Member',
         points: Math.round(Number(m.total_points || 0)),
         color: m.tier === 'Gold' || m.tier === 'Gold Member' ? '#eab308' : 
-               m.tier === 'Silver' || m.tier === 'Silver Member' ? '#94a3b8' : '#b45309',
-      }));
+               m.tier === 'Silver' || m.tier === 'Silver Member' ? '#94a3b8' : '#b45309' }));
       setMembers(mapped);
       setFilteredMembers(mapped);
     } catch (e) {
@@ -389,8 +388,7 @@ export default function CRMScreen() {
                   inwhatsappStatus === 'connected' ? '#10B981' :
                   inwhatsappStatus === 'disconnected' ? '#EF4444' :
                   inwhatsappStatus === 'checking' ? '#3B82F6' : '#E2E8F0',
-                marginBottom: 16,
-              }}>
+                marginBottom: 16 }}>
                 {inwhatsappStatus === 'checking' ? (
                   <ActivityIndicator size={16} color="#3B82F6" />
                 ) : (
@@ -413,8 +411,7 @@ export default function CRMScreen() {
                     color:
                       inwhatsappStatus === 'connected' ? '#059669' :
                       inwhatsappStatus === 'disconnected' ? '#DC2626' :
-                      inwhatsappStatus === 'checking' ? '#2563EB' : '#64748B',
-                  }}>
+                      inwhatsappStatus === 'checking' ? '#2563EB' : '#64748B' }}>
                     {inwhatsappStatus === 'checking' ? 'Mengecek koneksi InWhatsApp...' :
                      inwhatsappStatus === 'connected' ? `InWhatsApp Terhubung${inwhatsappDevice ? ` (${inwhatsappDevice})` : ''}` :
                      inwhatsappStatus === 'disconnected' ? 'InWhatsApp Tidak Terhubung' :
@@ -459,8 +456,7 @@ export default function CRMScreen() {
                       borderRadius: 10,
                       paddingVertical: 10,
                       alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
+                      justifyContent: 'center' }}
                     activeOpacity={0.8}
                   >
                     <Text style={{
@@ -486,8 +482,7 @@ export default function CRMScreen() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 6,
-                  marginBottom: 16,
-                }}
+                  marginBottom: 16 }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name="content-save-outline" size={16} color="#f06209" />
@@ -513,8 +508,7 @@ export default function CRMScreen() {
                   backgroundColor: '#FFF',
                   fontSize: 13,
                   lineHeight: 20,
-                  fontWeight: '600',
-                }}
+                  fontWeight: '600' }}
                 placeholder="Ketik template pesan di sini..."
               />
 
@@ -561,8 +555,7 @@ export default function CRMScreen() {
                     backgroundColor: '#FFF',
                     fontSize: 13,
                     width: 80,
-                    fontWeight: '600',
-                  }}
+                    fontWeight: '600' }}
                 />
                 <Text style={{ flex: 1, fontSize: 11, color: '#8A7A71', lineHeight: 15, fontWeight: '600' }}>
                   Jeda waktu antar pesan bertujuan untuk meminimalisir risiko pemblokiran nomor WhatsApp Anda oleh pihak WhatsApp (anti-spam). Disarankan menggunakan jeda minimal 15 detik.
@@ -584,8 +577,7 @@ export default function CRMScreen() {
                   borderRadius: 12,
                   padding: 12,
                   borderWidth: 1.2,
-                  borderColor: '#E6D8CE',
-                }}
+                  borderColor: '#E6D8CE' }}
                 contentContainerStyle={{ paddingBottom: 10 }}
               >
                 {blastLogs.map((log, idx) => {
@@ -635,8 +627,7 @@ export default function CRMScreen() {
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexDirection: 'row',
-                  gap: 8,
-                }}
+                  gap: 8 }}
                 onPress={handleStartBlast}
                 activeOpacity={0.85}
                 disabled={inwhatsappStatus !== 'connected'}
@@ -650,8 +641,7 @@ export default function CRMScreen() {
                   borderRadius: 12,
                   paddingVertical: 14,
                   alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                  justifyContent: 'center' }}
                 onPress={() => setViewMode('list')}
                 activeOpacity={0.8}
               >
@@ -665,8 +655,7 @@ export default function CRMScreen() {
                 borderRadius: 12,
                 paddingVertical: 14,
                 alignItems: 'center',
-                justifyContent: 'center',
-              }}
+                justifyContent: 'center' }}
               onPress={() => {
                 blastCancelRef.current = true;
                 setBlastLogs(prev => [...prev, '⏳ Membatalkan pengiriman...']);
@@ -956,8 +945,7 @@ export default function CRMScreen() {
                 textAlignVertical: 'top',
                 color: '#1E293B',
                 backgroundColor: '#F8FAFC',
-                fontSize: 13,
-              }}
+                fontSize: 13 }}
               placeholder="Ketik pesan WhatsApp di sini..."
               editable={!sendingWa}
             />
@@ -978,8 +966,6 @@ export default function CRMScreen() {
             </Button>
           </Dialog.Actions>
         </Dialog>
-
-
 
         {/* Delete Member Verification Dialog */}
         <Dialog
@@ -1019,8 +1005,7 @@ export default function CRMScreen() {
                 backgroundColor: '#F8FAFC',
                 fontSize: 14,
                 fontWeight: 'bold',
-                textAlign: 'center',
-              }}
+                textAlign: 'center' }}
               placeholder="Masukkan 4 digit kode"
               editable={!deletingLoading}
             />
@@ -1049,19 +1034,16 @@ export default function CRMScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadingText: {
     marginTop: 12,
     color: '#64748B',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   whiteHeader: {
     height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
     backgroundColor: '#FFFFFF',
@@ -1071,34 +1053,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1,
-    borderBottomColor: '#F0E5DE',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 3,
-  },
+    borderBottomColor: '#F0E5DE' },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#f06209',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   listSubHeader: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 14,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F0E5DE',
-  },
+    borderBottomColor: '#F0E5DE' },
   customSearchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1108,102 +1081,76 @@ const styles = StyleSheet.create({
     borderColor: '#E6D8CE',
     paddingHorizontal: 12,
     height: 44,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   customSearchInput: {
     flex: 1,
     marginLeft: 8,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2D1910',
-  },
+    color: '#2D1910' },
   mockupBlastBtn: {
     flexDirection: 'row',
     backgroundColor: '#10B981',
     borderRadius: 12,
     height: 44,
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
+    justifyContent: 'center' },
   mockupBlastBtnText: {
     color: '#FFFFFF',
     fontWeight: '800',
-    fontSize: 13,
-  },
+    fontSize: 13 },
   mockupCard: {
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    overflow: 'hidden' },
   mockupCardPressable: {
     flexDirection: 'row',
     padding: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   mockupCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
+    flex: 1 },
   mockupDetails: {
     marginLeft: 14,
-    flex: 1,
-  },
+    flex: 1 },
   mockupName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   mockupSku: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   mockupPrice: {
     fontSize: 13,
     fontWeight: '800',
     color: '#f06209',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   mockupCardRight: {
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    height: 56,
-  },
+    height: 56 },
   mockupStatusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   mockupStatusText: {
     fontSize: 9,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   mockupThreeDots: {
-    padding: 4,
-  },
+    padding: 4 },
   drawerActionBar: {
     flexDirection: 'row',
     backgroundColor: '#FAF5F1',
     borderTopWidth: 1,
     borderTopColor: '#F0E5DE',
-    height: 40,
-  },
+    height: 40 },
   drawerBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -1211,19 +1158,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     borderRightWidth: 1,
-    borderRightColor: '#F0E5DE',
-  },
+    borderRightColor: '#F0E5DE' },
   drawerBtnLast: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 4,
-  },
+    gap: 4 },
   drawerBtnText: {
     fontSize: 10,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   emptyCard: {
     borderRadius: 16,
     backgroundColor: '#ffffff',
@@ -1233,46 +1177,37 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 16,
-  },
+    marginTop: 16 },
   emptyText: {
     marginTop: 12,
     color: '#5C4A41',
     fontSize: 14,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   emptySubtext: {
     color: '#8A7A71',
     fontSize: 11,
     fontWeight: '500',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   snackbar: {
     backgroundColor: '#334155',
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
   detailDialog: {
     height: '90%',
     borderRadius: 20,
-    backgroundColor: '#ffffff',
-  },
+    backgroundColor: '#ffffff' },
   dialogCloseBtn: {
     height: 48,
     borderRadius: 12,
     backgroundColor: BRAND,
     justifyContent: 'center',
     alignItems: 'center',
-    width: '100%',
-  },
+    width: '100%' },
   dialogCloseBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   dialogTitle: {
     fontSize: 18,
     fontWeight: '800',
     textAlign: 'center',
-    color: '#1E293B',
-  },
-});
+    color: '#1E293B' } });

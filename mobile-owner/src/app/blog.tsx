@@ -11,8 +11,7 @@ import {
   Image,
   TextInput,
   Modal,
-  Linking,
-} from 'react-native';
+  Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -254,8 +253,7 @@ const Divider = ({ style }: { style?: any }) => <View style={[{ height: 1, backg
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   header: {
     height: 56,
     backgroundColor: '#FFFFFF',
@@ -264,29 +262,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2EBE5',
-  },
+    borderBottomColor: '#F2EBE5' },
   backBtn: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: BRAND,
-    fontFamily: Platform.OS === 'ios' ? 'System' : 'normal',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'System' : 'normal' },
   searchContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F2EBE5',
-  },
+    borderBottomColor: '#F2EBE5' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -295,36 +289,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 44,
     borderWidth: 1.2,
-    borderColor: '#EFE5DD',
-  },
+    borderColor: '#EFE5DD' },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: '#2A1C15',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   loadingWrap: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   loadingText: {
     marginTop: 12,
     fontSize: 14,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   scrollContent: {
     padding: 16,
-    flexGrow: 1,
-  },
+    flexGrow: 1 },
   emptyWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
-    marginTop: 64,
-  },
+    marginTop: 64 },
   emptyIconCircle: {
     width: 96,
     height: 96,
@@ -334,20 +322,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#F2EBE5',
-  },
+    borderColor: '#F2EBE5' },
   emptyTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   emptyDesc: {
     fontSize: 14,
     color: '#8A7A71',
     textAlign: 'center',
-    lineHeight: 22,
-  },
+    lineHeight: 22 },
   blogCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
@@ -357,60 +342,47 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     ...Platform.select({
       ios: {
-        shadowColor: '#2A1C15',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
+        
       },
       android: {
-        elevation: 2,
-      },
-    }),
-  },
+        
+      } }) },
   cardImage: {
     width: '100%',
     height: 160,
-    resizeMode: 'cover',
-  },
+    resizeMode: 'cover' },
   cardImagePlaceholder: {
     width: '100%',
     height: 160,
     backgroundColor: '#FAF8F5',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   cardContent: {
-    padding: 16,
-  },
+    padding: 16 },
   cardTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     marginBottom: 8,
-    lineHeight: 22,
-  },
+    lineHeight: 22 },
   cardSnippet: {
     fontSize: 13,
     color: '#8A7A71',
     lineHeight: 18,
     marginBottom: 12,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   cardMeta: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   cardAuthor: {
     fontSize: 11,
     color: BRAND,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   cardDate: {
     fontSize: 11,
     color: '#A39288',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   modalHeader: {
     height: 56,
     flexDirection: 'row',
@@ -419,55 +391,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#F2EBE5',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   closeBtn: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   modalHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     flex: 1,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   modalScroll: {
     flexGrow: 1,
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   modalImage: {
     width: '100%',
     height: 220,
-    resizeMode: 'cover',
-  },
+    resizeMode: 'cover' },
   modalImagePlaceholder: {
     width: '100%',
     height: 220,
     backgroundColor: '#FAF8F5',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   modalBody: {
-    padding: 20,
-  },
+    padding: 20 },
   modalTitle: {
     fontSize: 22,
     fontWeight: '900',
     color: '#2A1C15',
     lineHeight: 28,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   modalMetaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   authorBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -475,25 +438,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    gap: 4,
-  },
+    gap: 4 },
   authorBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: BRAND,
-  },
+    color: BRAND },
   modalDate: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   modalDivider: {
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   modalContent: {
     fontSize: 15,
     color: '#473A33',
     lineHeight: 24,
-    fontWeight: '500',
-  },
-});
+    fontWeight: '500' } });

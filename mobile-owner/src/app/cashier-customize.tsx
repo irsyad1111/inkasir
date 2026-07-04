@@ -9,13 +9,12 @@ import {
   ActivityIndicator,
   StatusBar as RNStatusBar,
   TextInput as RNTextInput,
-  Switch,
-} from 'react-native';
+  Switch } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Portal, Snackbar } from 'react-native-paper';
-import api from '../../services/api';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -81,8 +80,7 @@ export default function CashierCustomizeScreen() {
           kasir_card_size: kasirCardSize,
           kasir_button_style: kasirButtonStyle,
           kasir_show_product_image: kasirShowProductImage,
-          kasir_show_cashier_name: kasirShowCashierName,
-        }
+          kasir_show_cashier_name: kasirShowCashierName }
       });
       showToast('Pengaturan tampilan kasir berhasil disimpan!');
       setTimeout(() => {
@@ -178,12 +176,10 @@ export default function CashierCustomizeScreen() {
                 kasirProductLayout === 'grid' ? styles.previewCardGrid : styles.previewCardList,
                 { 
                   backgroundColor: kasirThemeMode === 'dark' ? '#1E293B' : '#FFFFFF',
-                  borderColor: kasirThemeMode === 'dark' ? '#334155' : '#E2E8F0',
-                },
+                  borderColor: kasirThemeMode === 'dark' ? '#334155' : '#E2E8F0' },
                 kasirProductLayout === 'grid' && {
                   padding: kasirCardSize === 'small' ? 6 : kasirCardSize === 'medium' ? 8 : 12,
-                  height: kasirCardSize === 'small' ? 95 : kasirCardSize === 'medium' ? 115 : 135,
-                }
+                  height: kasirCardSize === 'small' ? 95 : kasirCardSize === 'medium' ? 115 : 135 }
               ]}>
                 {kasirShowProductImage && (
                   <View style={[
@@ -193,8 +189,7 @@ export default function CashierCustomizeScreen() {
                       width: kasirProductLayout === 'grid' ? '100%' : 40,
                       height: kasirProductLayout === 'grid' 
                         ? (kasirCardSize === 'small' ? 35 : kasirCardSize === 'medium' ? 50 : 65) 
-                        : 40,
-                    }
+                        : 40 }
                   ]}>
                     <MaterialCommunityIcons 
                       name="coffee" 
@@ -230,12 +225,10 @@ export default function CashierCustomizeScreen() {
                 kasirProductLayout === 'grid' ? styles.previewCardGrid : styles.previewCardList,
                 { 
                   backgroundColor: kasirThemeMode === 'dark' ? '#1E293B' : '#FFFFFF',
-                  borderColor: kasirThemeMode === 'dark' ? '#334155' : '#E2E8F0',
-                },
+                  borderColor: kasirThemeMode === 'dark' ? '#334155' : '#E2E8F0' },
                 kasirProductLayout === 'grid' && {
                   padding: kasirCardSize === 'small' ? 6 : kasirCardSize === 'medium' ? 8 : 12,
-                  height: kasirCardSize === 'small' ? 95 : kasirCardSize === 'medium' ? 115 : 135,
-                }
+                  height: kasirCardSize === 'small' ? 95 : kasirCardSize === 'medium' ? 115 : 135 }
               ]}>
                 {kasirShowProductImage && (
                   <View style={[
@@ -245,8 +238,7 @@ export default function CashierCustomizeScreen() {
                       width: kasirProductLayout === 'grid' ? '100%' : 40,
                       height: kasirProductLayout === 'grid' 
                         ? (kasirCardSize === 'small' ? 35 : kasirCardSize === 'medium' ? 50 : 65) 
-                        : 40,
-                    }
+                        : 40 }
                   ]}>
                     <MaterialCommunityIcons 
                       name="food-variant" 
@@ -501,20 +493,17 @@ export default function CashierCustomizeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadWrap: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadText: {
     marginTop: 12,
     fontSize: 14,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   whiteHeader: {
     height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
     backgroundColor: '#FFFFFF',
@@ -524,75 +513,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: BRAND,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   scroll: {
     padding: 16,
-    paddingBottom: 40,
-  },
+    paddingBottom: 40 },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 16,
-    marginBottom: 20,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    marginBottom: 20 },
   sectionSubtitle: {
     fontSize: 11,
     color: '#5C4A41',
     lineHeight: 16,
     marginBottom: 16,
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#5C4A41',
     marginBottom: 8,
     paddingHorizontal: 2,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   colorsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginVertical: 8,
-  },
+    marginVertical: 8 },
   colorCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 2,
-  },
+    borderWidth: 3 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -604,13 +569,11 @@ const styles = StyleSheet.create({
     color: '#2A1C15',
     marginTop: 10,
     marginBottom: 14,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   tabRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   tabButton: {
     flex: 1,
     paddingVertical: 8,
@@ -620,16 +583,13 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     backgroundColor: '#FDFCFB',
     height: 42,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   tabButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A39081',
-  },
+    color: '#A39081' },
   tabButtonTextActive: {
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -639,73 +599,53 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 12,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   toggleTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   toggleSub: {
     fontSize: 10,
     color: '#A39081',
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   saveBtn: {
     height: 48,
     borderRadius: 12,
     backgroundColor: BRAND,
     justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: BRAND,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
+    alignItems: 'center' },
   saveBtnText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   previewTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
     marginBottom: 4,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   previewContainer: {
     borderWidth: 1.5,
     borderColor: '#F4EAE1',
     borderRadius: 12,
     overflow: 'hidden',
-    marginTop: 12,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 1,
-  },
+    marginTop: 12 },
   previewHeader: {
     height: 36,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 10,
-    borderBottomWidth: 1.2,
-  },
+    borderBottomWidth: 1.2 },
   previewHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-  },
+    gap: 4 },
   previewHeaderText: {
     fontSize: 9,
     fontWeight: '900',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   previewCashierBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,43 +653,36 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 8,
     gap: 2,
-    maxWidth: 90,
-  },
+    maxWidth: 90 },
   previewCashierText: {
     color: '#FFFFFF',
     fontSize: 7,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   previewSearchBar: {
     paddingHorizontal: 10,
     paddingTop: 8,
-    paddingBottom: 4,
-  },
+    paddingBottom: 4 },
   previewSearchInput: {
     height: 22,
     borderRadius: 4,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 6,
-  },
+    paddingHorizontal: 6 },
   previewCatalogGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     padding: 8,
-    gap: 8,
-  },
+    gap: 8 },
   previewCatalogList: {
     flexDirection: 'column',
     padding: 8,
-    gap: 6,
-  },
+    gap: 6 },
   previewCardGrid: {
     width: '47.5%',
     borderRadius: 8,
     borderWidth: 1,
-    position: 'relative',
-  },
+    position: 'relative' },
   previewCardList: {
     width: '100%',
     borderRadius: 8,
@@ -757,26 +690,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 8,
-    position: 'relative',
-  },
+    position: 'relative' },
   previewProductImage: {
     borderRadius: 6,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   previewProductInfo: {
     marginTop: 4,
-    flex: 1,
-  },
+    flex: 1 },
   previewProductName: {
     fontSize: 9,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   previewProductPrice: {
     fontSize: 8,
     fontWeight: '800',
-    marginTop: 1,
-  },
+    marginTop: 1 },
   previewAddIcon: {
     position: 'absolute',
     bottom: 6,
@@ -785,31 +713,24 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   previewFooter: {
     height: 38,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 10,
-    borderTopWidth: 1.2,
-  },
+    borderTopWidth: 1.2 },
   previewTotalWrap: {
-    flexDirection: 'column',
-  },
+    flexDirection: 'column' },
   previewTotalText: {
     fontSize: 9,
-    fontWeight: '900',
-  },
+    fontWeight: '900' },
   previewCheckoutBtn: {
     height: 22,
     paddingHorizontal: 12,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   previewCheckoutBtnText: {
     fontSize: 8,
-    fontWeight: '800',
-  },
-});
+    fontWeight: '800' } });

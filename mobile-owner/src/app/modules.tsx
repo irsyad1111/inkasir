@@ -12,15 +12,14 @@ import {
   StatusBar as RNStatusBar,
   KeyboardAvoidingView,
   Image,
-  Modal,
-} from 'react-native';
+  Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import api from '../../services/api';
-import { showAlert } from '../../utils/showAlert';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { showAlert } from '../utils/showAlert';
+import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -137,8 +136,7 @@ export default function ModulesScreen() {
         {
           number: user?.phone || '081234567890',
           message: `Halo, ini adalah pesan uji dari aplikasi Owner InKasir POS. Integrasi WhatsApp Anda dengan InWhatsApp aktif dan bekerja dengan baik!`,
-          sessionId: tId ? `tenant_${tId}` : 'superadmin',
-        }
+          sessionId: tId ? `tenant_${tId}` : 'superadmin' }
       );
       if (response.data.status === 'success') {
         showAlert('Sukses', 'Koneksi berhasil! Pesan tes telah dimasukkan ke antrean InWhatsApp.');
@@ -272,16 +270,14 @@ export default function ModulesScreen() {
       icon: 'chart-line' as const,
       color: '#8B5CF6',
       bgColor: '#f5f3ff',
-      description: 'Analisis laba-rugi mendalam, buku besar, neraca keuangan otomatis, dan integrasi pajak usaha dalam satu klik.',
-    },
+      description: 'Analisis laba-rugi mendalam, buku besar, neraca keuangan otomatis, dan integrasi pajak usaha dalam satu klik.' },
     {
       key: 'ai_marketing',
       name: 'Smart AI Marketing',
       icon: 'robot-outline' as const,
       color: '#EC4899',
       bgColor: '#fdf2f8',
-      description: 'Asisten AI untuk blasting promo cerdas terpersonalisasi, pembuatan kupon diskon dinamis, dan segmentasi loyalitas pelanggan.',
-    },
+      description: 'Asisten AI untuk blasting promo cerdas terpersonalisasi, pembuatan kupon diskon dinamis, dan segmentasi loyalitas pelanggan.' },
   ];
 
   return (
@@ -584,8 +580,7 @@ export default function ModulesScreen() {
                       {
                         borderColor: isActive ? '#10B981' : (isPending ? '#ff9900' : '#F4EAE1'),
                         borderWidth: isActive || isPending ? 2 : 1.2,
-                        marginBottom: 16,
-                      }
+                        marginBottom: 16 }
                     ]}
                   >
                     {/* Module Card Header */}
@@ -593,8 +588,7 @@ export default function ModulesScreen() {
                       <View style={[
                         styles.iconContainer,
                         {
-                          backgroundColor: isActive ? '#DCFCE7' : (isPending ? '#FFF3E0' : '#F1F5F9'),
-                        }
+                          backgroundColor: isActive ? '#DCFCE7' : (isPending ? '#FFF3E0' : '#F1F5F9') }
                       ]}>
                         <MaterialCommunityIcons 
                           name={getIconName(module.key) as any} 
@@ -605,14 +599,12 @@ export default function ModulesScreen() {
                       <View style={[
                         styles.statusBadge,
                         {
-                          backgroundColor: isActive ? '#DCFCE7' : (isPending ? '#FFF3E0' : '#F1F5F9'),
-                        }
+                          backgroundColor: isActive ? '#DCFCE7' : (isPending ? '#FFF3E0' : '#F1F5F9') }
                       ]}>
                         <Text style={[
                           styles.statusText,
                           {
-                            color: isActive ? '#15803D' : (isPending ? '#D97706' : '#64748B'),
-                          }
+                            color: isActive ? '#15803D' : (isPending ? '#D97706' : '#64748B') }
                         ]}>
                           {isActive ? 'AKTIF' : (isPending ? 'PENDING' : 'TERSEDIA')}
                         </Text>
@@ -732,15 +724,13 @@ export default function ModulesScreen() {
                 borderWidth: 2,
                 borderColor: selectedCycle === 'monthly' ? BRAND : '#D1D5DB',
                 alignItems: 'center',
-                justifyContent: 'center',
-              }}>
+                justifyContent: 'center' }}>
                 {selectedCycle === 'monthly' && (
                   <View style={{
                     height: 10,
                     width: 10,
                     borderRadius: 5,
-                    backgroundColor: BRAND,
-                  }} />
+                    backgroundColor: BRAND }} />
                 )}
               </View>
 
@@ -771,15 +761,13 @@ export default function ModulesScreen() {
                 borderWidth: 2,
                 borderColor: selectedCycle === 'yearly' ? BRAND : '#D1D5DB',
                 alignItems: 'center',
-                justifyContent: 'center',
-              }}>
+                justifyContent: 'center' }}>
                 {selectedCycle === 'yearly' && (
                   <View style={{
                     height: 10,
                     width: 10,
                     borderRadius: 5,
-                    backgroundColor: BRAND,
-                  }} />
+                    backgroundColor: BRAND }} />
                 )}
               </View>
 
@@ -832,121 +820,91 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   brandName: {
     fontSize: 20,
     fontWeight: '900',
     color: '#2A1C15',
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   scroll: {
-    padding: 20,
-  },
+    padding: 20 },
   banner: {
     borderRadius: 16,
     padding: 24,
     marginBottom: 20,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   bannerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   bannerBadgeText: {
     color: '#FF7A45',
     fontWeight: '800',
     fontSize: 10,
-    letterSpacing: 1,
-  },
+    letterSpacing: 1 },
   bannerTitle: {
     color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '900',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   bannerDesc: {
     color: '#94A3B8',
     fontSize: 12,
-    lineHeight: 18,
-  },
+    lineHeight: 18 },
   moduleCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    padding: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 8,
-    elevation: 1,
-  },
+    padding: 16 },
   moduleHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   moduleTitleText: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   statusText: {
     fontSize: 9.5,
-    fontWeight: '900',
-  },
+    fontWeight: '900' },
   moduleDesc: {
     fontSize: 12,
     color: '#6B7280',
     lineHeight: 18,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   pricingBox: {
     backgroundColor: '#F8FAFC',
     padding: 12,
     borderRadius: 10,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
-  },
+    borderColor: '#F1F5F9' },
   pricingRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   pricingLabel: {
     fontSize: 11,
-    color: '#64748B',
-  },
+    color: '#64748B' },
   pricingValue: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#334155',
-  },
+    color: '#334155' },
   pricingCost: {
     fontSize: 11,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   actionBtnActive: {
     backgroundColor: '#10B981',
     height: 42,
@@ -954,8 +912,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnPending: {
     backgroundColor: '#FF9900',
     height: 42,
@@ -963,8 +920,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnInactive: {
     backgroundColor: BRAND,
     height: 42,
@@ -972,37 +928,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnDisabled: {
     backgroundColor: '#E2E8F0',
     height: 42,
     borderRadius: 10,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   actionBtnText: {
     color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 13,
-  },
+    fontSize: 13 },
   actionBtnTextDisabled: {
     color: '#94A3B8',
     fontWeight: '700',
-    fontSize: 13,
-  },
+    fontSize: 13 },
   backToModulesBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginBottom: 16,
-    paddingVertical: 8,
-  },
+    paddingVertical: 8 },
   backToModulesText: {
     fontSize: 12,
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   upcomingCard: {
     backgroundColor: '#FAF9F8',
     borderRadius: 12,
@@ -1010,15 +960,13 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
     borderStyle: 'dashed',
     padding: 16,
-    opacity: 0.85,
-  },
+    opacity: 0.85 },
   iconContainer: {
     width: 56,
     height: 56,
     borderRadius: 12,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   disclaimerBox: {
     padding: 10,
     backgroundColor: '#FFFBEB',
@@ -1027,60 +975,50 @@ const styles = StyleSheet.create({
     borderColor: '#FDE68A',
     flexDirection: 'row',
     gap: 6,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   disclaimerTitle: {
     fontSize: 11,
     fontWeight: '800',
     color: '#92400E',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   disclaimerText: {
     fontSize: 9.5,
     color: '#B45309',
-    lineHeight: 13,
-  },
+    lineHeight: 13 },
   statusBox: {
     backgroundColor: '#F8FAFC',
     borderRadius: 8,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
+    borderColor: '#E2E8F0' },
   connectionActive: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   connectionActiveText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#15803D',
-  },
+    color: '#15803D' },
   connectionInactive: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 6,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   connectionInactiveText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#B91C1C',
-  },
+    color: '#B91C1C' },
   connectionInactiveSub: {
     fontSize: 10,
     color: '#7F1D1D',
     lineHeight: 14,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   inputLabel: {
     fontSize: 11,
     fontWeight: '800',
     color: '#5C4A41',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   textInput: {
     height: 40,
     backgroundColor: '#FDFCFB',
@@ -1090,14 +1028,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 13,
     color: '#2A1C15',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   inputTip: {
     fontSize: 10,
     color: '#8A7A71',
     lineHeight: 13,
-    marginTop: 4,
-  },
+    marginTop: 4 },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1106,54 +1042,42 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    padding: 12,
-  },
+    padding: 12 },
   toggleTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   toggleSub: {
     fontSize: 10,
     color: '#A39081',
     fontWeight: '500',
-    lineHeight: 13,
-  },
+    lineHeight: 13 },
   toggleBtn: {
     width: 44,
     height: 26,
     borderRadius: 13,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   toggleCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#fff',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
+    backgroundColor: '#fff' },
   testBtn: {
     backgroundColor: '#047857',
     height: 38,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 4,
-  },
+    marginTop: 4 },
   testBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
   statsGrid: {
     flexDirection: 'row',
     gap: 8,
-    marginVertical: 4,
-  },
+    marginVertical: 4 },
   statCard: {
     flex: 1,
     backgroundColor: '#F8FAFC',
@@ -1163,20 +1087,17 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 60,
-  },
+    minHeight: 60 },
   statTitle: {
     fontSize: 10,
     color: '#64748B',
     fontWeight: '700',
     marginBottom: 4,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   statValue: {
     fontSize: 13,
     fontWeight: '900',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   qrContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
@@ -1185,21 +1106,18 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     padding: 16,
     alignItems: 'center',
-    marginTop: 8,
-  },
+    marginTop: 8 },
   qrTitle: {
     fontSize: 14,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   qrSubtitle: {
     fontSize: 11,
     color: '#64748B',
     textAlign: 'center',
     lineHeight: 15,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   qrImageWrapper: {
     width: 220,
     height: 220,
@@ -1209,17 +1127,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 8,
     alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
-  },
+    justifyContent: 'center' },
   qrImage: {
     width: 200,
-    height: 200,
-  },
+    height: 200 },
   qrLoadingBox: {
     width: 220,
     height: 220,
@@ -1229,15 +1140,13 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 12,
-  },
+    padding: 12 },
   qrLoadingText: {
     fontSize: 11,
     color: '#64748B',
     textAlign: 'center',
     marginTop: 8,
-    lineHeight: 14,
-  },
+    lineHeight: 14 },
   refreshBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1246,13 +1155,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
-    marginTop: 16,
-  },
+    marginTop: 16 },
   refreshBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
   logoutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1262,46 +1169,35 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     justifyContent: 'center',
-    marginTop: 8,
-  },
+    marginTop: 8 },
   logoutBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#fff',
-  },
+    color: '#fff' },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
-  },
+    padding: 20 },
   modalContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 20,
     width: '100%',
-    maxWidth: 360,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
-  },
+    maxWidth: 360 },
   modalTitleText: {
     fontSize: 16,
     fontWeight: '900',
     color: '#2A1C15',
     marginBottom: 12,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   modalDescText: {
     fontSize: 12,
     color: '#4B5563',
     lineHeight: 18,
     marginBottom: 20,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   cycleOption: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1311,44 +1207,36 @@ const styles = StyleSheet.create({
     borderColor: '#E5E7EB',
     backgroundColor: '#FFFFFF',
     marginBottom: 12,
-    gap: 12,
-  },
+    gap: 12 },
   cycleOptionActive: {
     borderColor: BRAND,
-    backgroundColor: '#FFFAF8',
-  },
+    backgroundColor: '#FFFAF8' },
   cycleDetails: {
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   cycleTitleText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#111827',
-  },
+    color: '#111827' },
   cycleSubText: {
     fontSize: 11,
     color: '#6B7280',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   cycleDiscountText: {
     fontSize: 10,
     color: '#10B981',
     fontWeight: '700',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   cyclePriceText: {
     fontSize: 13,
     fontWeight: '800',
-    color: BRAND,
-  },
+    color: BRAND },
   modalActions: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   modalBtnCancel: {
     flex: 1,
     height: 40,
@@ -1356,24 +1244,19 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#D1D5DB',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   modalBtnCancelText: {
     color: '#4B5563',
     fontWeight: '700',
-    fontSize: 13,
-  },
+    fontSize: 13 },
   modalBtnConfirm: {
     flex: 1,
     height: 40,
     borderRadius: 8,
     backgroundColor: BRAND,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   modalBtnConfirmText: {
     color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 13,
-  },
-});
+    fontSize: 13 } });

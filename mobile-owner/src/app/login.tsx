@@ -56,8 +56,7 @@ export default function LoginScreen() {
       await axios.post(`${apiUrl}/public/otp/send`, {
         identifier: forgotIdentifier,
         channel: forgotChannel,
-        purpose: 'reset_password',
-      });
+        purpose: 'reset_password' });
       setForgotStep(2);
     } catch (err: any) {
       setForgotError(err.response?.data?.message || 'Gagal mengirim kode OTP.');
@@ -73,8 +72,7 @@ export default function LoginScreen() {
       await axios.post(`${apiUrl}/public/otp/send`, {
         identifier: forgotIdentifier,
         channel: forgotChannel,
-        purpose: 'reset_password',
-      });
+        purpose: 'reset_password' });
     } catch (err: any) {
       setForgotError(err.response?.data?.message || 'Gagal mengirim ulang kode OTP.');
     } finally {
@@ -103,8 +101,7 @@ export default function LoginScreen() {
         channel: forgotChannel,
         code: forgotCode,
         password: forgotNewPassword,
-        password_confirmation: forgotConfirmPassword,
-      });
+        password_confirmation: forgotConfirmPassword });
       setForgotVisible(false);
       setForgotStep(1);
       setForgotIdentifier('');
@@ -150,8 +147,7 @@ export default function LoginScreen() {
       const response = await axios.post(`${apiUrl}/login`, {
         email,
         password,
-        device: 'mobile',
-      });
+        device: 'mobile' });
 
       const { token, user } = response.data;
       if (user) {
@@ -182,8 +178,7 @@ export default function LoginScreen() {
           name: 'Budi Santoso (Owner)',
           email: 'owner@toko.com',
           role: 'owner',
-          tenant_id: 1,
-        };
+          tenant_id: 1 };
         await login('demo_mock_jwt_token', mockUser);
       } else if (email === 'kasir@toko.com' && password === 'password') {
         const mockUser = {
@@ -192,8 +187,7 @@ export default function LoginScreen() {
           email: 'kasir@toko.com',
           role: 'kasir',
           tenant_id: 1,
-          branch_id: 1,
-        };
+          branch_id: 1 };
         await login('demo_mock_jwt_token', mockUser);
       } else {
         const errorData = e.response?.data;
@@ -412,8 +406,7 @@ export default function LoginScreen() {
                       borderRadius: 10,
                       padding: 10,
                       justifyContent: 'center',
-                      backgroundColor: forgotChannel === 'email' ? '#FFF5EB' : '#FFFFFF',
-                    }}
+                      backgroundColor: forgotChannel === 'email' ? '#FFF5EB' : '#FFFFFF' }}
                     onPress={() => setForgotChannel('email')}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: forgotChannel === 'email' ? '#f06209' : '#64748B' }}>Email</Text>
@@ -430,8 +423,7 @@ export default function LoginScreen() {
                       borderRadius: 10,
                       padding: 10,
                       justifyContent: 'center',
-                      backgroundColor: forgotChannel === 'whatsapp' ? '#FFF5EB' : '#FFFFFF',
-                    }}
+                      backgroundColor: forgotChannel === 'whatsapp' ? '#FFF5EB' : '#FFFFFF' }}
                     onPress={() => setForgotChannel('whatsapp')}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: forgotChannel === 'whatsapp' ? '#f06209' : '#64748B' }}>WhatsApp</Text>
@@ -594,33 +586,23 @@ const mobileModalStyles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
-  },
+    padding: 20 },
   modalContainer: {
     width: '100%',
     maxWidth: 340,
     backgroundColor: '#ffffff',
     borderRadius: 16,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 15,
-    elevation: 10,
-  },
+    padding: 20 },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
     color: '#f06209',
     marginBottom: 12,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   modalBody: {
     fontSize: 13,
     color: '#334155',
-    lineHeight: 20,
-  },
-});
+    lineHeight: 20 } });
 
 const styles = StyleSheet.create({
   container: {
@@ -630,8 +612,7 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 24,
-  },
+    padding: 24 },
   card: {
     backgroundColor: '#FFFFFF', // Laid flat on screen
   },
@@ -639,100 +620,76 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-    marginTop: 20,
-  },
+    marginTop: 20 },
   logo: {
     width: '100%',
     height: 160,
-    resizeMode: 'contain',
-  },
+    resizeMode: 'contain' },
   cardTitle: {
     fontSize: 22,
     fontWeight: '800',
     color: '#0F172A',
     textAlign: 'center',
     marginBottom: 8,
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   cardSubtitle: {
     fontSize: 13,
     color: '#64748B',
     textAlign: 'center',
     lineHeight: 18,
-    marginBottom: 28,
-  },
+    marginBottom: 28 },
   input: {
     marginBottom: 16,
     backgroundColor: '#FFFFFF',
     height: 48,
-    fontSize: 14,
-  },
+    fontSize: 14 },
   errorText: {
     marginBottom: 12,
     paddingHorizontal: 0,
     fontSize: 12,
-    color: '#EF4444',
-  },
+    color: '#EF4444' },
   forgotPasswordContainer: {
     alignSelf: 'flex-end',
     marginTop: -8,
-    marginBottom: 24,
-  },
+    marginBottom: 24 },
   forgotPasswordText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   submitButton: {
     backgroundColor: '#f06209',
-    borderRadius: 12,
-    shadowColor: '#f06209',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 3,
-  },
+    borderRadius: 12 },
   submitButtonContent: {
-    height: 54,
-  },
+    height: 54 },
   submitButtonLabel: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   divider: {
     height: 1,
     backgroundColor: '#F1F5F9',
-    marginVertical: 24,
-  },
+    marginVertical: 24 },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   footerText: {
     fontSize: 13,
     color: '#64748B',
-    fontWeight: '500',
-  },
+    fontWeight: '500' },
   footerLink: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   configToggle: {
-    marginTop: 20,
-  },
+    marginTop: 20 },
   configCard: {
     marginTop: 12,
     borderRadius: 16,
     borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   configHint: {
     fontSize: 11,
     color: '#64748B',
     lineHeight: 16,
-    marginTop: 6,
-  },
-});
+    marginTop: 6 } });

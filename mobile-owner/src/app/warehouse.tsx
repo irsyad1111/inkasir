@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -11,15 +11,14 @@ import {
   ActivityIndicator,
   TextInput,
   
-  StatusBar as RNStatusBar,
-} from 'react-native';
+  StatusBar as RNStatusBar } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Portal, Dialog, Divider, Button } from 'react-native-paper';
-import api from '../../services/api';
-import { useAuthStore } from '../../store/authStore';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -73,30 +72,26 @@ const PO_STATUS_COLOR: Record<string, string> = {
   ordered: '#2563EB',
   partial: '#D97706',
   received: '#10B981',
-  cancelled: '#EF4444',
-};
+  cancelled: '#EF4444' };
 
 const PO_STATUS_LABEL: Record<string, string> = {
   draft: 'Draft',
   ordered: 'Dipesan',
   partial: 'Parsial',
   received: 'Diterima',
-  cancelled: 'Dibatalkan',
-};
+  cancelled: 'Dibatalkan' };
 
 const OP_STATUS_COLOR: Record<string, string> = {
   draft: '#64748B',
   in_progress: '#2563EB',
   completed: '#10B981',
-  cancelled: '#EF4444',
-};
+  cancelled: '#EF4444' };
 
 const OP_STATUS_LABEL: Record<string, string> = {
   draft: 'DRAFT',
   in_progress: 'DALAM PROSES',
   completed: 'SELESAI',
-  cancelled: 'DIBATALKAN',
-};
+  cancelled: 'DIBATALKAN' };
 
 export default function WarehouseScreen() {
   const { user } = useAuthStore();
@@ -200,8 +195,7 @@ export default function WarehouseScreen() {
       } else if (datePickerTarget.startsWith('exp_')) {
         setPoReceiveExpInput((prev) => ({
           ...prev,
-          [datePickerTarget]: formatted,
-        }));
+          [datePickerTarget]: formatted }));
       }
     }
   };
@@ -235,8 +229,7 @@ export default function WarehouseScreen() {
     setPoLoading(true);
     try {
       const response = await api.get('/admin/purchase-orders', {
-        params: { status: status || undefined },
-      });
+        params: { status: status || undefined } });
       setPoOrders(response.data?.data || response.data || []);
     } catch (e: any) {
       console.log('Failed fetching purchase orders:', e);
@@ -259,11 +252,13 @@ export default function WarehouseScreen() {
     }
   };
 
-  useEffect(() => {
-    fetchOptions();
-    fetchPOOrders();
-    fetchOpnames();
-  }, []);
+  useFocusEffect(
+    React.useCallback(() => {
+      fetchOptions();
+      fetchPOOrders();
+      fetchOpnames();
+    }, [poFilterStatus])
+  );
 
   const onRefresh = async () => {
     if (activeTab === 'po') {
@@ -330,9 +325,7 @@ export default function WarehouseScreen() {
         variant_id: i.variant_id || null,
         quantity: parseInt(i.quantity, 10),
         unit_price: Number(i.unit_price),
-        discount: Number(i.discount),
-      })),
-    };
+        discount: Number(i.discount) })) };
 
     try {
       await api.post('/admin/purchase-orders', payload);
@@ -351,18 +344,11 @@ export default function WarehouseScreen() {
     }
   };
 
-  const handleViewPODetail = async (item: any) => {
-    setPoDetailLoading(true);
-    setPoDetailOpen(true);
-    setPoDetailData(item);
-    try {
-      const response = await api.get(`/admin/purchase-orders/${item.id}`);
-      setPoDetailData(response.data);
-    } catch (e: any) {
-      console.log('Failed fetching PO detail:', e);
-    } finally {
-      setPoDetailLoading(false);
-    }
+  const handleViewPODetail = (item: any) => {
+    router.push({
+      pathname: '/po-detail',
+      params: { id: item.id }
+    });
   };
 
   const openReceivePO = async (item: any) => {
@@ -404,8 +390,7 @@ export default function WarehouseScreen() {
       const itemsPayload = (poDetailData.items || []).map((item: any, idx: number) => ({
         id: item.id,
         received_qty: Number(poReceiveQtyInput[`qty_${idx}`]) || 0,
-        expired_at: poReceiveExpInput[`exp_${idx}`] || null,
-      }));
+        expired_at: poReceiveExpInput[`exp_${idx}`] || null }));
       await api.post(`/admin/purchase-orders/${poDetailData.id}/receive`, { items: itemsPayload });
       showAlert('Sukses', 'Barang berhasil diterima & stok diperbarui!');
       setPoReceiveOpen(false);
@@ -431,8 +416,7 @@ export default function WarehouseScreen() {
     const payload = {
       branch_id: opnameBranchId,
       opname_date: opnameDate,
-      notes: opnameNotes || null,
-    };
+      notes: opnameNotes || null };
 
     try {
       const { data } = await api.post('/admin/stock-opnames', payload);
@@ -450,28 +434,11 @@ export default function WarehouseScreen() {
     }
   };
 
-  const openOpnameSession = async (item: any) => {
-    setOpnameSessionLoading(true);
-    setOpnameSessionOpen(true);
-    setOpnameActiveSession(item);
-    const initialInputs: Record<string, string> = {};
-    (item.items || []).forEach((itm: any) => {
-      initialInputs[String(itm.id)] = itm.actual_quantity !== null ? cleanQty(itm.actual_quantity) : '';
+  const openOpnameSession = (item: any) => {
+    router.push({
+      pathname: '/opname-session',
+      params: { id: item.id }
     });
-    setOpnameActualInput(initialInputs);
-    try {
-      const response = await api.get(`/admin/stock-opnames/${item.id}`);
-      setOpnameActiveSession(response.data);
-      const inputs: Record<string, string> = {};
-      (response.data.items || []).forEach((itm: any) => {
-        inputs[String(itm.id)] = itm.actual_quantity !== null ? cleanQty(itm.actual_quantity) : '';
-      });
-      setOpnameActualInput(inputs);
-    } catch (e: any) {
-      console.log('Failed fetching active opname session detail:', e);
-    } finally {
-      setOpnameSessionLoading(false);
-    }
   };
 
   const handleUpdateActualInSession = (itemId: number, text: string) => {
@@ -485,8 +452,7 @@ export default function WarehouseScreen() {
         .filter(([_, val]) => val !== '')
         .map(([id, val]) => ({
           id: parseInt(id, 10),
-          actual_quantity: parseInt(val, 10),
-        }));
+          actual_quantity: parseInt(val, 10) }));
 
       await api.post(`/admin/stock-opnames/${opnameActiveSession.id}/items`, { items: itemsPayload });
       showAlert('Sukses', 'Progress opname berhasil disimpan.');
@@ -515,8 +481,7 @@ export default function WarehouseScreen() {
                 .filter(([_, val]) => val !== '')
                 .map(([id, val]) => ({
                   id: parseInt(id, 10),
-                  actual_quantity: parseInt(val, 10),
-                }));
+                  actual_quantity: parseInt(val, 10) }));
               await api.post(`/admin/stock-opnames/${opnameActiveSession.id}/items`, { items: itemsPayload });
               await api.post(`/admin/stock-opnames/${opnameActiveSession.id}/complete`);
               showAlert('Sukses', 'Opname selesai! Stok toko telah disesuaikan.');
@@ -527,8 +492,7 @@ export default function WarehouseScreen() {
             } finally {
               setOpnameSessionSaving(false);
             }
-          },
-        },
+          } },
       ]
     );
   };
@@ -548,7 +512,7 @@ export default function WarehouseScreen() {
         {((activeTab === 'po' && canCreatePO) || (activeTab === 'opname' && canCreateOpname)) && (
           <TouchableOpacity
             style={styles.plusBtn}
-            onPress={() => (activeTab === 'po' ? setPoCreateOpen(true) : setOpnameCreateOpen(true))}
+            onPress={() => (activeTab === 'po' ? router.push('/po-create') : setOpnameCreateOpen(true))}
             activeOpacity={0.8}
           >
             <MaterialCommunityIcons name="plus" size={24} color="#FFFFFF" />
@@ -779,8 +743,7 @@ export default function WarehouseScreen() {
                       style={[
                         styles.opnameActionBtn,
                         {
-                          backgroundColor: (item.status === 'in_progress' && (canEditOpname || canCompleteOpname)) ? BRAND : '#FAF5F1',
-                        },
+                          backgroundColor: (item.status === 'in_progress' && (canEditOpname || canCompleteOpname)) ? BRAND : '#FAF5F1' },
                       ]}
                       onPress={() => openOpnameSession(item)}
                       activeOpacity={0.8}
@@ -794,8 +757,7 @@ export default function WarehouseScreen() {
                         style={[
                           styles.opnameActionBtnText,
                           {
-                            color: (item.status === 'in_progress' && (canEditOpname || canCompleteOpname)) ? '#FFFFFF' : '#5C4A41',
-                          },
+                            color: (item.status === 'in_progress' && (canEditOpname || canCompleteOpname)) ? '#FFFFFF' : '#5C4A41' },
                         ]}
                       >
                         {(item.status === 'in_progress' && (canEditOpname || canCompleteOpname)) ? 'Lanjutkan Hitung Stok' : 'Lihat Rincian Opname'}
@@ -811,259 +773,9 @@ export default function WarehouseScreen() {
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* ──────────────────────────────────────────
-          MODAL: CREATE PO FORM
-          ────────────────────────────────────────── */}
-      <Portal>
-        <Dialog visible={poCreateOpen} onDismiss={() => setPoCreateOpen(false)} style={styles.dialog}>
-          <View style={{ paddingVertical: 10 }}>
-            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-              <Text style={styles.dialogTitle}>Buat Purchase Order Baru</Text>
-            </View>
+      {/* Dialog pembuatan PO baru kini dialihkan ke halaman terpisah src/app/po-create.tsx */}
 
-            <ScrollView style={{ paddingHorizontal: 20, maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-              <Text style={styles.inputLabel}>Outlet / Toko Penerima *</Text>
-              <View style={styles.pickerContainer}>
-                {branches.map((b) => (
-                  <TouchableOpacity
-                    key={b.id}
-                    style={[styles.pickerItem, poBranchId === b.id && styles.pickerItemActive]}
-                    onPress={() => setPoBranchId(b.id)}
-                  >
-                    <Text style={[styles.pickerItemText, poBranchId === b.id && styles.pickerItemTextActive]}>
-                      {b.name}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <Text style={styles.inputLabel}>Pemasok / Distributor</Text>
-              <TouchableOpacity
-                onPress={() => setSupplierSelectVisible(true)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  backgroundColor: '#FFF',
-                  borderWidth: 1.2,
-                  borderColor: '#F4EAE1',
-                  borderRadius: 10,
-                  paddingHorizontal: 14,
-                  paddingVertical: 12,
-                  marginBottom: 14,
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', color: poSupplierId === null ? '#A39081' : '#2A1C15' }}>
-                  {poSupplierId === null
-                    ? 'Pilih Pemasok...'
-                    : suppliers.find(s => s.id === poSupplierId)?.name || 'Pilih Pemasok...'}
-                </Text>
-                <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
-              </TouchableOpacity>
-
-              <Text style={styles.inputLabel}>Tgl Pesan</Text>
-              <TouchableOpacity
-                style={styles.dateSelectorBtn}
-                onPress={() => triggerDatePicker('po_order', poOrderDate)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.dateSelectorText}>{formatDayDateYear(poOrderDate)}</Text>
-                <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
-              </TouchableOpacity>
-
-              <Text style={styles.inputLabel}>Tgl Estimasi Tiba (Opsional)</Text>
-              <TouchableOpacity
-                style={styles.dateSelectorBtn}
-                onPress={() => triggerDatePicker('po_expected', poExpectedDate)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.dateSelectorText}>
-                  {poExpectedDate ? formatDayDateYear(poExpectedDate) : 'Pilih tanggal estimasi tiba...'}
-                </Text>
-                <MaterialCommunityIcons name="calendar" size={18} color="#f06209" />
-              </TouchableOpacity>
-
-              <Text style={styles.inputLabel}>Catatan</Text>
-              <TextInput
-                style={styles.textInput}
-                value={poNotes}
-                onChangeText={setPoNotes}
-                placeholder="Tulis instruksi tambahan..."
-                placeholderTextColor="#A39081"
-              />
-
-              <Divider style={{ marginVertical: 10 }} />
-              <Text style={[styles.dialogSectionTitle, { marginBottom: 6 }]}>Daftar Barang Dipesan</Text>
-
-              {poItems.map((item, idx) => (
-                <View key={idx} style={styles.poFormItemCard}>
-                  <Text style={styles.inputLabel}>Pilih Produk</Text>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setActivePoItemIdx(idx);
-                      setProductSelectVisible(true);
-                    }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      backgroundColor: '#FFF',
-                      borderWidth: 1.2,
-                      borderColor: '#F4EAE1',
-                      borderRadius: 10,
-                      paddingHorizontal: 14,
-                      paddingVertical: 12,
-                      marginBottom: 8,
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: item.product_id === null ? '#A39081' : '#2A1C15' }}>
-                      {item.product_id === null
-                        ? 'Pilih Produk Barang...'
-                        : products.find(p => p.id === item.product_id)?.name || 'Pilih Produk Barang...'}
-                    </Text>
-                    <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
-                  </TouchableOpacity>
-
-                  <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.inputLabel}>Qty</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={String(item.quantity)}
-                        onChangeText={(t) => updatePOItem(idx, 'quantity', t)}
-                        keyboardType="number-pad"
-                      />
-                    </View>
-                    <View style={{ flex: 1.5 }}>
-                      <Text style={styles.inputLabel}>Harga Satuan</Text>
-                      <TextInput
-                        style={styles.textInput}
-                        value={String(item.unit_price)}
-                        onChangeText={(t) => updatePOItem(idx, 'unit_price', t)}
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                  </View>
-
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontSize: 11, color: '#8A7A71', fontWeight: '600' }}>
-                      Subtotal: {formatCurrency((Number(item.unit_price) - Number(item.discount || 0)) * Number(item.quantity || 0))}
-                    </Text>
-                    {poItems.length > 1 && (
-                      <TouchableOpacity onPress={() => removePOItem(idx)}>
-                        <MaterialCommunityIcons name="trash-can-outline" size={18} color={BRAND} />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))}
-
-              <Button mode="outlined" style={{ marginVertical: 10 }} onPress={addPOItem} textColor={BRAND}>
-                + Tambah Item Barang
-              </Button>
-            </ScrollView>
-
-            <View style={{ paddingHorizontal: 20, paddingVertical: 10, alignItems: 'flex-end' }}>
-              <Text style={{ fontSize: 14, fontWeight: '900', color: '#2A1C15' }}>
-                Estimasi Total PO: {formatCurrency(calcPOTotal())}
-              </Text>
-            </View>
-
-            <View style={styles.btnRow}>
-              <Button mode="outlined" textColor="#5C4A41" onPress={() => setPoCreateOpen(false)} style={styles.cancelBtn}>
-                Batal
-              </Button>
-              <Button mode="contained" buttonColor={BRAND} onPress={handleCreatePO} disabled={poSaving} style={styles.saveBtn}>
-                {poSaving ? <ActivityIndicator size="small" color="#fff" /> : 'Buat PO'}
-              </Button>
-            </View>
-          </View>
-        </Dialog>
-      </Portal>
-
-      {/* ──────────────────────────────────────────
-          MODAL: VIEW PO DETAILS
-          ────────────────────────────────────────── */}
-      <Portal>
-        <Dialog visible={poDetailOpen} onDismiss={() => setPoDetailOpen(false)} style={styles.dialog}>
-          {poDetailData && (
-            <View style={{ paddingVertical: 10 }}>
-              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-                <Text style={styles.dialogTitle}>Detail Purchase Order</Text>
-                <Text style={{ textAlign: 'center', fontSize: 12, fontWeight: '700', color: BRAND, marginTop: 2 }}>
-                  {poDetailData.po_number}
-                </Text>
-              </View>
-
-              <ScrollView style={{ paddingHorizontal: 20, maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-                {poDetailLoading ? (
-                  <View style={styles.centerWrap}>
-                    <ActivityIndicator size="small" color={BRAND} />
-                    <Text style={styles.loadingText}>Memuat rincian PO...</Text>
-                  </View>
-                ) : (
-                  <View>
-                    <View style={styles.detailInfoBox}>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Outlet Penerima</Text>
-                        <Text style={styles.detailValue}>{poDetailData.branch?.name}</Text>
-                      </View>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Pemasok</Text>
-                        <Text style={styles.detailValue}>{poDetailData.supplier?.name || '-'}</Text>
-                      </View>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Tgl Pesan</Text>
-                        <Text style={styles.detailValue}>{formatDayDateYear(poDetailData.order_date)}</Text>
-                      </View>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Estimasi Tiba</Text>
-                        <Text style={styles.detailValue}>{formatDayDateYear(poDetailData.expected_date)}</Text>
-                      </View>
-                      <View style={styles.detailRow}>
-                        <Text style={styles.detailLabel}>Total Biaya</Text>
-                        <Text style={[styles.detailValue, { color: BRAND, fontWeight: '900' }]}>
-                          {formatCurrency(poDetailData.total)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Divider style={styles.dialogDivider} />
-                    <Text style={styles.dialogSectionTitle}>Daftar Barang yang Dipesan ({poDetailData.items?.length || 0})</Text>
-
-                    {poDetailData.items?.map((prod: any, idx: number) => (
-                      <View key={idx} style={styles.prodItemRow}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.prodName}>{prod.product_name}</Text>
-                          <Text style={styles.prodPrice}>
-                            Dipesan: {prod.quantity} Pcs • {formatCurrency(prod.unit_price)}/unit
-                          </Text>
-                        </View>
-                        <View style={[styles.stockBadge, { backgroundColor: prod.received_quantity >= prod.quantity ? '#ECFDF5' : '#FAF5F1' }]}>
-                          <Text style={[styles.stockBadgeText, { color: prod.received_quantity >= prod.quantity ? '#10B981' : '#D97706' }]}>
-                            Diterima: {prod.received_quantity || 0}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                )}
-              </ScrollView>
-
-              <View style={styles.btnRow}>
-                <Button textColor="#5C4A41" onPress={() => setPoDetailOpen(false)}>Tutup</Button>
-                {['ordered', 'partial', 'draft'].includes(poDetailData.status) && (
-                  <Button mode="contained" buttonColor={BRAND} onPress={() => openReceivePO(poDetailData)}>
-                    Terima Barang
-                  </Button>
-                )}
-              </View>
-            </View>
-          )}
-        </Dialog>
-      </Portal>
+      {/* Detail PO kini dialihkan ke halaman terpisah src/app/po-detail.tsx */}
 
       {/* ──────────────────────────────────────────
           MODAL: RECEIVE PO (CONFIIRM & BATCH FIFO)
@@ -1210,123 +922,7 @@ export default function WarehouseScreen() {
         </Dialog>
       </Portal>
 
-      {/* ──────────────────────────────────────────
-          MODAL: INTERACTIVE OPNAME COUNT SHEET
-          ────────────────────────────────────────── */}
-      <Portal>
-        <Dialog visible={opnameSessionOpen} onDismiss={() => setOpnameSessionOpen(false)} style={styles.dialog}>
-          {opnameActiveSession && (
-            <View style={{ paddingVertical: 10 }}>
-              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-                <Text style={styles.dialogTitle}>Lembar Hitung Stok Fisik</Text>
-                <Text style={{ textAlign: 'center', fontSize: 11, fontWeight: '700', color: BRAND }}>
-                  {opnameActiveSession.opname_number}
-                </Text>
-              </View>
-
-              <ScrollView style={{ paddingHorizontal: 20, maxHeight: 380 }} showsVerticalScrollIndicator={false}>
-                {opnameSessionLoading ? (
-                  <View style={styles.centerWrap}>
-                    <ActivityIndicator size="small" color={BRAND} />
-                    <Text style={styles.loadingText}>Memuat produk opname...</Text>
-                  </View>
-                ) : (
-                  <View>
-                    {/* Sesi info banner */}
-                    <View style={styles.sessionBanner}>
-                      <Text style={styles.sessionBannerTitle}>Toko: {opnameActiveSession.branch?.name}</Text>
-                      <Text style={styles.sessionBannerSub}>Tanggal Pencatatan: {formatDayDateYear(opnameActiveSession.opname_date)}</Text>
-                    </View>
-
-                    {opnameActiveSession.items?.map((item: any, idx: number) => {
-                      const actualText = opnameActualInput[String(item.id)] || '';
-                      const actualVal = actualText !== '' ? parseFloat(actualText) : null;
-                      const diff = actualVal !== null ? actualVal - parseFloat(item.system_quantity) : null;
-
-                      return (
-                        <View key={item.id} style={styles.opnameItemCard}>
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.prodName}>{item.product_name}</Text>
-                              <Text style={styles.prodPrice}>SKU: {item.product_sku || '-'}</Text>
-                            </View>
-
-                            {/* Discrepancy indicator badge */}
-                            {diff !== null && (
-                              <View
-                                style={[
-                                  styles.diffBadge,
-                                  {
-                                    backgroundColor:
-                                      diff === 0 ? '#ECFDF5' : diff > 0 ? '#EFF6FF' : '#FFF5EB',
-                                  },
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.diffBadgeText,
-                                    {
-                                      color:
-                                        diff === 0 ? '#10B981' : diff > 0 ? '#2563EB' : BRAND,
-                                    },
-                                  ]}
-                                >
-                                  {diff > 0 ? `+${cleanQty(diff)}` : cleanQty(diff)} Pcs
-                                </Text>
-                              </View>
-                            )}
-                          </View>
-
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                            <View style={styles.qtyBox}>
-                              <Text style={styles.poLabel}>Stok Sistem</Text>
-                              <Text style={styles.poValue}>{cleanQty(item.system_quantity)} Pcs</Text>
-                            </View>
-
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.inputLabel}>Fisik (Rak)</Text>
-                              <TextInput
-                                style={[styles.textInput, { marginBottom: 0 }]}
-                                value={actualText}
-                                onChangeText={(t) => handleUpdateActualInSession(item.id, t)}
-                                placeholder="Hitung..."
-                                placeholderTextColor="#A39081"
-                                keyboardType="number-pad"
-                                editable={opnameActiveSession.status === 'in_progress' && canEditOpname}
-                              />
-                            </View>
-                          </View>
-                        </View>
-                      );
-                    })}
-                  </View>
-                )}
-              </ScrollView>
-
-              <View style={styles.btnRow}>
-                <Button mode="outlined" textColor="#5C4A41" onPress={() => setOpnameSessionOpen(false)} style={styles.cancelBtn}>
-                  Tutup
-                </Button>
-
-                {opnameActiveSession.status === 'in_progress' && (
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {canEditOpname && (
-                      <Button mode="outlined" textColor={BRAND} onPress={handleSaveOpnameSession} disabled={opnameSessionSaving}>
-                        Simpan Progress
-                      </Button>
-                    )}
-                    {canCompleteOpname && (
-                      <Button mode="contained" buttonColor={BRAND} onPress={handleCompleteOpname} disabled={opnameSessionSaving}>
-                        Selesaikan
-                      </Button>
-                    )}
-                  </View>
-                )}
-              </View>
-            </View>
-          )}
-        </Dialog>
-      </Portal>
+      {/* Lembar hitung stok fisik opname kini dialihkan ke halaman terpisah src/app/opname-session.tsx */}
 
       {showDatePicker && (
         <DateTimePicker
@@ -1406,8 +1002,7 @@ export default function WarehouseScreen() {
                           alignItems: 'center',
                           paddingVertical: 12,
                           borderBottomWidth: 0.8,
-                          borderBottomColor: '#F1F5F9',
-                        }}
+                          borderBottomColor: '#F1F5F9' }}
                         onPress={() => {
                           setPoSupplierId(s.id);
                           setSupplierSelectVisible(false);
@@ -1499,8 +1094,7 @@ export default function WarehouseScreen() {
                           alignItems: 'center',
                           paddingVertical: 12,
                           borderBottomWidth: 0.8,
-                          borderBottomColor: '#F1F5F9',
-                        }}
+                          borderBottomColor: '#F1F5F9' }}
                         onPress={() => {
                           if (activePoItemIdx !== null) {
                             updatePOItem(activePoItemIdx, 'product_id', p.id);
@@ -1560,52 +1154,40 @@ const styles = StyleSheet.create({
           ? RNStatusBar.currentHeight + 4
           : 28,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   backBtn: {
     marginRight: 4,
     width: 32,
     height: 32,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   brandName: {
     fontSize: 20,
     fontWeight: '900',
     color: '#2A1C15',
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   plusBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: BRAND,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
 
   // SEGMENTED TAB CAPSULES
   tabsWrapper: {
@@ -1613,16 +1195,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   tabsContainer: {
     flexDirection: 'row',
     backgroundColor: '#FDF8F5',
     borderRadius: 10,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#F5EAE4',
-  },
+    borderColor: '#F5EAE4' },
   tabBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -1630,62 +1210,50 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB',
-  },
+    backgroundColor: '#FFF5EB' },
   tabLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   tabLabelActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 24,
-  },
+    paddingBottom: 24 },
 
   // FILTER BAR
   filterBar: {
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   filterTitle: {
     fontSize: 10,
     fontWeight: '900',
     color: '#8A7A71',
     letterSpacing: 0.5,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   filterScroll: {
-    gap: 8,
-  },
+    gap: 8 },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   filterChipActive: {
     backgroundColor: '#FFF5EB',
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   filterChipText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   filterChipTextActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // ITEMS AND CARD DESIGNS
   itemCard: {
@@ -1694,71 +1262,55 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-    overflow: 'hidden',
-  },
+    
+    overflow: 'hidden' },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-  },
+    padding: 16 },
   itemName: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   itemMeta: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   statusBadge: {
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   statusBadgeText: {
     fontSize: 8,
     fontWeight: '900',
-    letterSpacing: 0.4,
-  },
+    letterSpacing: 0.4 },
   cardDivider: {
     height: 1.2,
-    backgroundColor: '#F4EAE1',
-  },
+    backgroundColor: '#F4EAE1' },
   poMetricsContainer: {
     backgroundColor: '#FDF8F5',
-    padding: 14,
-  },
+    padding: 14 },
   poMetricRow: {
-    flexDirection: 'row',
-  },
+    flexDirection: 'row' },
   poLabel: {
     fontSize: 9,
     fontWeight: '900',
     color: '#8A7A71',
-    letterSpacing: 0.3,
-  },
+    letterSpacing: 0.3 },
   poValue: {
     fontSize: 12,
     fontWeight: '700',
     color: '#2A1C15',
-    marginTop: 1,
-  },
+    marginTop: 1 },
 
   // CARD ACTIONS
   cardActionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 12,
-    gap: 10,
-  },
+    gap: 10 },
   actionBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -1766,12 +1318,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnText: {
     fontSize: 11,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // OPNAME SPECIAL ELEMENTS
   opnameTipBox: {
@@ -1781,39 +1331,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FDE68A',
     padding: 12,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   opnameTipText: {
     flex: 1,
     fontSize: 11,
     color: '#B45309',
     fontWeight: '600',
-    lineHeight: 16,
-  },
+    lineHeight: 16 },
   opnameActionBtn: {
     flexDirection: 'row',
     height: 38,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   opnameActionBtnText: {
     fontSize: 12,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // STATE MANAGEMENT UI
   centerWrap: {
     paddingVertical: 60,
     alignItems: 'center',
-    gap: 12,
-  },
+    gap: 12 },
   loadingText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   emptyCard: {
     backgroundColor: '#ffffff',
     borderRadius: 10,
@@ -1821,38 +1365,28 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     padding: 36,
     alignItems: 'center',
-    gap: 8,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-  },
+    gap: 8 },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '900',
     color: '#2A1C15',
-    marginTop: 8,
-  },
+    marginTop: 8 },
   emptyText: {
     fontSize: 13,
     color: '#8A7A71',
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 18,
-  },
+    lineHeight: 18 },
 
   // DIALOG ELEMENTS
   dialog: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '82%',
-  },
+    maxHeight: '82%' },
   dialogSmall: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '65%',
-  },
+    maxHeight: '65%' },
   dateSelectorBtn: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -1863,27 +1397,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   dateSelectorText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '900',
     textAlign: 'center',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '900',
     color: '#5C4A41',
     marginBottom: 6,
     marginTop: 10,
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -1894,65 +1424,54 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#2A1C15',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   pickerContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   pickerItem: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 6,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   pickerItemActive: {
     backgroundColor: '#FFF5EB',
-    borderColor: BRAND,
-  },
+    borderColor: BRAND },
   pickerItemText: {
     fontSize: 11,
     color: '#8A7A71',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   pickerItemTextActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   poFormItemCard: {
     backgroundColor: '#FDF8F5',
     borderWidth: 1,
     borderColor: '#F4EAE1',
     borderRadius: 8,
     padding: 12,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   btnRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 8,
-    gap: 12,
-  },
+    gap: 12 },
   cancelBtn: {
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#E6D8CE',
-  },
+    borderColor: '#E6D8CE' },
   saveBtn: {
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
   dialogSectionTitle: {
     fontSize: 13,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
 
   // PO AND OPNAME DETAILS
   detailInfoBox: {
@@ -1961,56 +1480,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
-  },
+    paddingVertical: 8 },
   detailLabel: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   detailValue: {
     fontSize: 12,
     color: '#2A1C15',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   dialogDivider: {
     marginVertical: 14,
-    backgroundColor: '#F0E5DE',
-  },
+    backgroundColor: '#F0E5DE' },
   prodItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#FAF5F1',
-  },
+    borderBottomColor: '#FAF5F1' },
   prodName: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   prodPrice: {
     fontSize: 11,
     color: '#8A7A71',
     marginTop: 2,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   stockBadge: {
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
+    paddingVertical: 3 },
   stockBadgeText: {
     fontSize: 10,
-    fontWeight: '900',
-  },
+    fontWeight: '900' },
 
   // STOCK OPNAME INTERACTIVE COUNT SPECIFICS
   sessionBanner: {
@@ -2019,42 +1528,34 @@ const styles = StyleSheet.create({
     borderColor: '#F9E6DE',
     borderRadius: 8,
     padding: 12,
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   sessionBannerTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: BRAND,
-  },
+    color: BRAND },
   sessionBannerSub: {
     fontSize: 11,
     color: '#8A7A71',
     fontWeight: '600',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   opnameItemCard: {
     backgroundColor: '#ffffff',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#F4EAE1',
     padding: 12,
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   qtyBox: {
     flex: 1,
     backgroundColor: '#FDF8F5',
     borderRadius: 6,
     padding: 8,
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   diffBadge: {
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    alignSelf: 'flex-start',
-  },
+    alignSelf: 'flex-start' },
   diffBadgeText: {
     fontSize: 10,
-    fontWeight: '900',
-  },
-});
+    fontWeight: '900' } });

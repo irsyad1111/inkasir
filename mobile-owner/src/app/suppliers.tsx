@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -13,13 +13,12 @@ import {
   
   Modal,
   Linking,
-  StatusBar as RNStatusBar,
-} from 'react-native';
+  StatusBar as RNStatusBar } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Portal, Dialog, Divider, Button } from 'react-native-paper';
-import api from '../../services/api';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -54,8 +53,7 @@ export default function SuppliersScreen() {
     setLoading(true);
     try {
       const response = await api.get('/admin/suppliers', {
-        params: { search: searchVal },
-      });
+        params: { search: searchVal } });
       // Handle array payload directly or nested in pagination
       const data = response.data?.data ?? response.data ?? [];
       setSuppliers(Array.isArray(data) ? data : []);
@@ -72,8 +70,7 @@ export default function SuppliersScreen() {
           products: [
             { sku: 'KRP-TMP-01', name: 'Kripik Tempe Original', sell_price: 15000, track_stock: true, stocks: [{ quantity: 45 }] },
             { sku: 'KRP-TMP-02', name: 'Kripik Tempe Pedas', sell_price: 16000, track_stock: true, stocks: [{ quantity: 12 }] },
-          ],
-        },
+          ] },
         {
           id: 2,
           name: 'Roti Bakar Madu Barokah',
@@ -83,8 +80,7 @@ export default function SuppliersScreen() {
           address: 'Jl. Cihampelas No. 85, Bandung',
           products: [
             { sku: 'ROT-BKR-01', name: 'Roti Bakar Cokelat', sell_price: 20000, track_stock: true, stocks: [{ quantity: 5 }] },
-          ],
-        },
+          ] },
         {
           id: 3,
           name: 'CV Kopi Nusantara',
@@ -95,8 +91,7 @@ export default function SuppliersScreen() {
           products: [
             { sku: 'KOP-GAY-01', name: 'Arabica Gayo 250g', sell_price: 85000, track_stock: true, stocks: [{ quantity: 24 }] },
             { sku: 'KOP-WEN-02', name: 'Robusta Temanggung 250g', sell_price: 45000, track_stock: true, stocks: [{ quantity: 0 }] },
-          ],
-        },
+          ] },
       ]);
     } finally {
       setLoading(false);
@@ -145,8 +140,7 @@ export default function SuppliersScreen() {
       name: name.trim(),
       contact_name: contactName.trim() || null,
       phone: phone.trim() || null,
-      address: address.trim() || null,
-    };
+      address: address.trim() || null };
 
     try {
       if (editingItem) {
@@ -182,8 +176,7 @@ export default function SuppliersScreen() {
             } catch {
               showAlert('Error', 'Gagal menghapus data pemasok.');
             }
-          },
-        },
+          } },
       ]
     );
   };
@@ -566,58 +559,45 @@ const styles = StyleSheet.create({
           ? RNStatusBar.currentHeight + 4
           : 28,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   whiteHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   headerIconBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   backBtn: {
     marginRight: 4,
     width: 32,
     height: 32,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   brandName: {
     fontSize: 20,
     fontWeight: '900',
     color: '#2A1C15',
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   plusBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
     backgroundColor: BRAND,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
 
   scroll: {
     paddingHorizontal: 20,
     paddingTop: 20,
-    paddingBottom: 24,
-  },
+    paddingBottom: 24 },
 
   // PASTEL CREAM HERO SUMMARY CARD
   heroCard: {
@@ -629,38 +609,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#F9E6DE',
-  },
+    borderColor: '#F9E6DE' },
   heroLeft: {
     flex: 1,
-    marginRight: 12,
-  },
+    marginRight: 12 },
   heroLabel: {
     fontSize: 9,
     fontWeight: '900',
     color: '#5C4A41',
     letterSpacing: 0.8,
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   heroTitle: {
     fontSize: 18,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   heroSubtitle: {
     fontSize: 12,
     color: '#8A7A71',
     fontWeight: '600',
-    lineHeight: 16,
-  },
+    lineHeight: 16 },
   heroIconWrap: {
     width: 48,
     height: 48,
     borderRadius: 10,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
 
   // SEARCH BAR
   searchContainer: {
@@ -673,15 +647,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 48,
     gap: 8,
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   searchInput: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
     color: '#2A1C15',
-    height: '100%',
-  },
+    height: '100%' },
 
   // FLOATING MITRA CARDS
   itemCard: {
@@ -690,25 +662,18 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-    overflow: 'hidden',
-  },
+    
+    overflow: 'hidden' },
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
-  },
+    padding: 16 },
   cardHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    flex: 1,
-  },
+    flex: 1 },
   avatarPill: {
     width: 40,
     height: 40,
@@ -717,62 +682,51 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F4EAE1',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   itemName: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   itemMeta: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   debtBadge: {
     backgroundColor: '#FFF5EB',
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   debtBadgeText: {
     fontSize: 8,
     fontWeight: '900',
     color: BRAND,
-    letterSpacing: 0.3,
-  },
+    letterSpacing: 0.3 },
   cardFooterDivider: {
     height: 1.2,
-    backgroundColor: '#F4EAE1',
-  },
+    backgroundColor: '#F4EAE1' },
   metricsBox: {
     backgroundColor: '#FDF8F5',
-    padding: 14,
-  },
+    padding: 14 },
   metricRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   metricLabel: {
     fontSize: 9,
     fontWeight: '900',
     color: '#8A7A71',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   metricValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
 
   // CARD ACTIONS
   cardActionsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 12,
-    gap: 10,
-  },
+    gap: 10 },
   actionBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -780,24 +734,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   actionBtnText: {
     fontSize: 11,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // STATE LOADER / EMPTY WRAPS
   centerWrap: {
     paddingVertical: 60,
     alignItems: 'center',
-    gap: 12,
-  },
+    gap: 12 },
   loadingText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   emptyCard: {
     backgroundColor: '#ffffff',
     borderRadius: 10,
@@ -805,47 +755,36 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     padding: 36,
     alignItems: 'center',
-    gap: 8,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-  },
+    gap: 8 },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '900',
     color: '#2A1C15',
-    marginTop: 8,
-  },
+    marginTop: 8 },
   emptyText: {
     fontSize: 13,
     color: '#8A7A71',
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 18,
-  },
+    lineHeight: 18 },
 
   // DIALOG / SHEET POPUPS
   dialog: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '82%',
-  },
+    maxHeight: '82%' },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '900',
     textAlign: 'center',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '900',
     color: '#5C4A41',
     marginBottom: 6,
     marginTop: 10,
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -856,24 +795,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#2A1C15',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   btnRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 8,
-    gap: 12,
-  },
+    gap: 12 },
   cancelBtn: {
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#E6D8CE',
-  },
+    borderColor: '#E6D8CE' },
   saveBtn: {
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
 
   // DETAIL POPUP SPECS
   detailInfoBox: {
@@ -882,71 +817,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
-  },
+    paddingVertical: 8 },
   detailLabel: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   detailValue: {
     fontSize: 12,
     color: '#2A1C15',
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   dialogDivider: {
     marginVertical: 14,
-    backgroundColor: '#F0E5DE',
-  },
+    backgroundColor: '#F0E5DE' },
   dialogSectionTitle: {
     fontSize: 13,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 10,
-  },
+    marginBottom: 10 },
   emptyProductsBox: {
     paddingVertical: 20,
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   emptyProductsText: {
     fontSize: 11,
     color: '#8A7A71',
     fontWeight: '600',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   prodItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#FAF5F1',
-  },
+    borderBottomColor: '#FAF5F1' },
   prodName: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   prodPrice: {
     fontSize: 11,
     color: '#8A7A71',
     marginTop: 2,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   stockBadge: {
     borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
+    paddingVertical: 3 },
   stockBadgeText: {
     fontSize: 10,
-    fontWeight: '900',
-  },
-});
+    fontWeight: '900' } });

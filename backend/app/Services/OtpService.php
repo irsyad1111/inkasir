@@ -126,7 +126,7 @@ class OtpService
         }
 
         try {
-            Mail::to($email)->send(new OtpMail($code, $appName, (string) $this->expiryMinutes));
+            Mail::mailer('otp')->to($email)->send(new OtpMail($code, $appName, (string) $this->expiryMinutes));
             return ['success' => true, 'message' => "Kode OTP telah dikirim ke email {$email}."];
         } catch (\Exception $e) {
             Log::error('OTP Email failed: ' . $e->getMessage());

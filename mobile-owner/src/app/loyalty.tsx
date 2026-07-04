@@ -1,4 +1,4 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -11,13 +11,12 @@ import {
   ActivityIndicator,
   TextInput,
   
-  StatusBar as RNStatusBar,
-} from 'react-native';
+  StatusBar as RNStatusBar } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Portal, Dialog, Divider, Button, Switch } from 'react-native-paper';
-import api from '../../services/api';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -161,8 +160,7 @@ export default function LoyaltyScreen() {
         earn_point: parseFloat(earnPoint) || 0,
         min_transaction: parseFloat(parseThousands(minTransaction)) || 0,
         redeem_rate: parseFloat(parseThousands(redeemRate)) || 0,
-        max_redeem_percent: parseFloat(maxRedeemPercent) || 0,
-      };
+        max_redeem_percent: parseFloat(maxRedeemPercent) || 0 };
 
       await api.put('/admin/point-config', payload);
       showAlert('Sukses', 'Konfigurasi Poin berhasil disimpan');
@@ -205,8 +203,7 @@ export default function LoyaltyScreen() {
         color: tierColor,
         discount_rate: parseFloat(tierDiscountRate) || 0,
         min_spent: parseFloat(parseThousands(tierMinSpent)) || 0,
-        min_points: parseFloat(tierMinPoints) || 0,
-      };
+        min_points: parseFloat(tierMinPoints) || 0 };
 
       await api.post(`/admin/tiers/${tierId}`, payload);
       showAlert('Sukses', 'Tingkat Tier berhasil disimpan');
@@ -640,8 +637,7 @@ export default function LoyaltyScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   // PREMIUM WHITE HEADER
   whiteHeader: {
     height:
@@ -663,26 +659,19 @@ const styles = StyleSheet.create({
           : 28,
     borderBottomWidth: 1.2,
     borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 2,
-    zIndex: 10,
-  },
+    
+    zIndex: 10 },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   headerTitle: {
     fontSize: 16,
     fontWeight: '900',
     color: BRAND,
-    letterSpacing: 0.3,
-  },
+    letterSpacing: 0.3 },
 
   // SEGMENTED TAB CAPSULE STYLE
   tabsWrapper: {
@@ -690,16 +679,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-  },
+    borderBottomColor: '#F4EAE1' },
   segmentedContainer: {
     flexDirection: 'row',
     backgroundColor: '#FDF8F5',
     borderRadius: 10,
     padding: 4,
     borderWidth: 1,
-    borderColor: '#F5EAE4',
-  },
+    borderColor: '#F5EAE4' },
   tabBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -707,34 +694,28 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB',
-  },
+    backgroundColor: '#FFF5EB' },
   tabBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   tabBtnTextActive: {
     color: BRAND,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
 
   // LOADER VIEW
   centerWrap: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 40,
-  },
+    padding: 40 },
   loadingText: {
     fontSize: 13,
     color: '#8A7A71',
     fontWeight: '700',
-    marginTop: 12,
-  },
+    marginTop: 12 },
 
   // BANNER VIEW
   infoBanner: {
@@ -746,20 +727,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     alignItems: 'flex-start',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   infoTitle: {
     fontSize: 13,
     fontWeight: '800',
     color: '#1E40AF',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   infoDesc: {
     fontSize: 11,
     fontWeight: '500',
     color: '#1E3A8A',
-    lineHeight: 15,
-  },
+    lineHeight: 15 },
 
   // CARDS STYLING
   card: {
@@ -768,29 +746,20 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 16,
-    marginBottom: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-  },
+    marginBottom: 16 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   switchLabel: {
     fontSize: 13,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 2,
-  },
+    marginBottom: 2 },
   switchSub: {
     fontSize: 11,
     fontWeight: '500',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
 
   // INPUTS & LABELS
   sectionHeader: {
@@ -800,15 +769,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 10,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
+    textTransform: 'uppercase' },
   inputLabel: {
     fontSize: 11,
     fontWeight: '900',
     color: '#5C4A41',
     marginBottom: 6,
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   textInput: {
     height: 44,
     backgroundColor: '#FDFCFB',
@@ -819,8 +786,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#2A1C15',
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
 
   // PICKERS
   pickerContainer: {
@@ -828,29 +794,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7F4F0',
     borderRadius: 8,
     padding: 4,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   pickerItem: {
     flex: 1,
     height: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   pickerItemActive: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EFEAE4',
-  },
+    borderColor: '#EFEAE4' },
   pickerItemText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   pickerItemTextActive: {
     color: BRAND,
-    fontWeight: '900',
-  },
+    fontWeight: '900' },
 
   // SIMULATION CARD (ORANGE PREMIUM THEMED)
   simulationCard: {
@@ -859,48 +820,35 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderRadius: 16,
     padding: 16,
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   simulationTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   simRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   simLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#7C2D12',
-  },
+    color: '#7C2D12' },
   simValue: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#451A03',
-  },
+    color: '#451A03' },
   simLabelBold: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#7C2D12',
-  },
+    color: '#7C2D12' },
   simValueBold: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#16A34A',
-  },
+    color: '#16A34A' },
   saveSubmitBtn: {
     borderRadius: 12,
-    marginBottom: 30,
-    elevation: 3,
-    shadowColor: BRAND,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 15,
-  },
+    marginBottom: 30 },
 
   // TIERS TAB STYLES
   tierHeaderRow: {
@@ -908,13 +856,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
-    marginTop: 8,
-  },
+    marginTop: 8 },
   tierTitle: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   addTierBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -922,37 +868,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 32,
     borderRadius: 16,
-    gap: 4,
-  },
+    gap: 4 },
   addTierText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
+    color: '#FFFFFF' },
   tierCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     padding: 16,
-    marginBottom: 12,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.02,
-    shadowRadius: 20,
-    elevation: 1,
-  },
+    marginBottom: 12 },
   tierTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   tierNameText: {
     fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   editBtn: {
     width: 32,
     height: 32,
@@ -961,56 +897,47 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F4EAE1',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   tierMetricsGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     backgroundColor: '#FCFAF7',
     borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 8,
-  },
+    paddingHorizontal: 8 },
   tierMetricItem: {
     flex: 1,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   tierMetricLabel: {
     fontSize: 8,
     fontWeight: '900',
     color: '#8A7A71',
     marginBottom: 4,
-    letterSpacing: 0.5,
-  },
+    letterSpacing: 0.5 },
   tierMetricValue: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   diskonBadge: {
     backgroundColor: '#ECFDF5',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
-  },
+    borderRadius: 4 },
   diskonText: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#10B981',
-  },
+    color: '#10B981' },
 
   // DIALOG
   dialog: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '82%',
-  },
+    maxHeight: '82%' },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '900',
     textAlign: 'center',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   btnRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1019,17 +946,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1.2,
     borderTopColor: '#F4EAE1',
     marginTop: 10,
-    gap: 8,
-  },
+    gap: 8 },
   cancelBtn: {
     flex: 1,
     borderRadius: 8,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   saveBtn: {
     flex: 1,
-    borderRadius: 8,
-  },
+    borderRadius: 8 },
 
   // COLOR SELECTOR CHIPS
   colorChipsRow: {
@@ -1037,19 +961,16 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
     marginBottom: 14,
-    marginTop: 2,
-  },
+    marginTop: 2 },
   colorChip: {
     width: 32,
     height: 32,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
+    borderColor: 'transparent' },
   colorChipSelected: {
     borderColor: '#2A1C15',
-    transform: [{ scale: 1.1 }],
-  },
+    transform: [{ scale: 1.1 }] },
 
   // PREFIX CURRENCY INPUT LAYOUT
   inputWithPrefix: {
@@ -1061,8 +982,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 14,
-    overflow: 'hidden',
-  },
+    overflow: 'hidden' },
   prefixBadge: {
     backgroundColor: '#F3EFEA',
     height: '100%',
@@ -1070,19 +990,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRightWidth: 1.2,
-    borderRightColor: '#F4EAE1',
-  },
+    borderRightColor: '#F4EAE1' },
   prefixText: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#5C4A41',
-  },
+    color: '#5C4A41' },
   prefixInput: {
     flex: 1,
     height: '100%',
     paddingHorizontal: 12,
     fontSize: 13,
     fontWeight: '600',
-    color: '#2A1C15',
-  },
-});
+    color: '#2A1C15' } });

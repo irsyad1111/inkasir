@@ -13,8 +13,7 @@ import {
   Linking,
   Modal,
   TextInput as RNTextInput,
-  Switch,
-} from 'react-native';
+  Switch } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
@@ -89,7 +88,6 @@ const renderContentWithLinks = (text: string) => {
   });
 };
 
-
 const getPaymentLabel = (method: string) => {
   const labels: Record<string, string> = {
     cash: 'Tunai',
@@ -98,8 +96,7 @@ const getPaymentLabel = (method: string) => {
     ipaymu: 'Duitku / Online',
     qris: 'QRIS',
     debit: 'Debit',
-    transfer: 'Transfer',
-  };
+    transfer: 'Transfer' };
   return labels[method] || method;
 };
 
@@ -133,120 +130,105 @@ const menuItems = [
     bg: '#EEE8F5',
     color: '#673AB7',
     image: require('../../../assets/images/pos-kasir.png'),
-    onPress: () => router.push('/(pos)/register-check'),
-  },
+    onPress: () => router.push('/(pos)/register-check') },
   {
     icon: 'package-variant-closed',
     label: 'Produk',
     bg: '#EFF6FF',
     color: '#1E40AF',
     image: require('../../../assets/images/produk.png'),
-    onPress: () => router.push('/(tabs)/product-management'),
-  },
+    onPress: () => router.push('/product-management') },
   {
     icon: 'warehouse',
     label: 'Gudang & Opname',
     bg: '#ECFEFF',
     color: '#0891B2',
     image: require('../../../assets/images/gudang.png'),
-    onPress: () => router.push('/(tabs)/warehouse'),
-  },
+    onPress: () => router.push('/warehouse') },
   {
     icon: 'account-group',
     label: 'Karyawan',
     bg: '#F0FDF4',
     color: '#166534',
     image: require('../../../assets/images/karyawan.png'),
-    onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'employees' } }),
-  },
+    onPress: () => router.push({ pathname: '/employee-management', params: { view: 'employees' } }) },
   {
     icon: 'clock-outline',
     label: 'Absensi',
     bg: '#FEF3C7',
     color: '#D97706',
     image: require('../../../assets/images/absensi.png'),
-    onPress: () => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } }),
-  },
+    onPress: () => router.push({ pathname: '/employee-management', params: { view: 'attendance' } }) },
   {
     icon: 'card-account-details-outline',
     label: 'Member',
     bg: '#FEF2F2',
     color: '#991B1B',
     image: require('../../../assets/images/member.png'),
-    onPress: () => router.push('/(tabs)/crm'),
-  },
+    onPress: () => router.push('/crm') },
   {
     icon: 'star-circle-outline',
     label: 'Loyalty',
     bg: '#FFFBEB',
     color: '#92400E',
     image: require('../../../assets/images/loyalty.png'),
-    onPress: () => router.push('/(tabs)/loyalty'),
-  },
+    onPress: () => router.push('/loyalty') },
   {
     icon: 'phone-classic',
     label: 'PPOB',
     bg: '#ECFEFF',
     color: '#155E75',
     image: require('../../../assets/images/ppob.png'),
-    onPress: () => router.push('/(tabs)/ppob'),
-  },
+    onPress: () => router.push('/ppob') },
   {
     icon: 'brain',
     label: 'Analisis AI',
     bg: '#FAF5FF',
     color: '#6B21A8',
     image: require('../../../assets/images/ai-analyst.png'),
-    onPress: () => router.push('/(tabs)/ai-analyst'),
-  },
+    onPress: () => router.push('/ai-analyst') },
   {
     icon: 'chart-bar',
     label: 'Laporan',
     bg: '#FDF2F8',
     color: '#9D174D',
     image: require('../../../assets/images/laporan.png'),
-    onPress: () => router.push('/(tabs)/reports'),
-  },
+    onPress: () => router.push('/reports') },
   {
     icon: 'truck-delivery-outline',
     label: 'Supplier',
     bg: '#FFF1F2',
     color: '#9F1239',
     image: require('../../../assets/images/supplier.png'),
-    onPress: () => router.push('/(tabs)/suppliers'),
-  },
+    onPress: () => router.push('/suppliers') },
   {
     icon: 'cash-multiple',
     label: 'Kas/Rekonsiliasi',
     bg: '#FFF7ED',
     color: '#C2410C',
     image: require('../../../assets/images/kas.png'),
-    onPress: () => router.push('/(tabs)/cash-reconciliation'),
-  },
+    onPress: () => router.push('/cash-reconciliation') },
   {
     icon: 'palette-outline',
     label: 'Tampilan Kasir',
     bg: '#F5F3FF',
     color: '#7C3AED',
     image: require('../../../assets/images/tampilan-kasir.png'),
-    onPress: () => router.push('/(tabs)/cashier-customize'),
-  },
+    onPress: () => router.push('/cashier-customize') },
   {
     icon: 'storefront-outline',
     label: 'Pengaturan Toko',
     bg: '#FAF8F5',
     color: '#475569',
     image: require('../../../assets/images/pengaturan-toko.png'),
-    onPress: () => router.push('/(tabs)/store-settings'),
-  },
+    onPress: () => router.push('/store-settings') },
   {
     icon: 'apps',
     label: 'Modul',
     bg: '#FFF7ED',
     color: '#EA580C',
     image: require('../../../assets/images/modul.png'),
-    onPress: () => router.push('/(tabs)/modules' as any),
-  },
+    onPress: () => router.push('/modules' as any) },
 ];
 
 export default function DashboardScreen() {
@@ -293,8 +275,6 @@ export default function DashboardScreen() {
   const [attCameraActive, setAttCameraActive] = useState(false);
   const [attSubmitting, setAttSubmitting] = useState(false);
   const attCameraRef = React.useRef<any>(null);
-
-
 
   const navigation = useNavigation();
   const { setLowStockCount } = useInventoryStore();
@@ -343,16 +323,14 @@ export default function DashboardScreen() {
         setSummary(aggregatedData.summary || {
           total_revenue: 0,
           total_transactions: 0,
-          growth_percent: 0,
-        });
+          growth_percent: 0 });
         const list = aggregatedData.recent_transactions ?? [];
         setRecentTx(Array.isArray(list) ? list.slice(0, 3) : []);
       } else {
         setSummary({
           total_revenue: 0,
           total_transactions: 0,
-          growth_percent: 0,
-        });
+          growth_percent: 0 });
         setRecentTx([]);
 
         // Fallbacks for non-reporting cashier view
@@ -480,8 +458,7 @@ export default function DashboardScreen() {
       setSummary({
         total_revenue: 0,
         total_transactions: 0,
-        growth_percent: 0,
-      });
+        growth_percent: 0 });
       setRecentTx([]);
     }
 
@@ -499,7 +476,6 @@ export default function DashboardScreen() {
       setAttLoadingStatus(false);
     }
   };
-
 
   const handleClockIn = async () => {
     setAttSubmitting(true);
@@ -712,8 +688,7 @@ export default function DashboardScreen() {
           label: 'Selengkapnya',
           bg: '#FFF1F2',
           color: '#F43F5E',
-          onPress: () => setAllMenusOpen(true),
-        },
+          onPress: () => setAllMenusOpen(true) },
       ];
 
   return (
@@ -777,8 +752,7 @@ export default function DashboardScreen() {
                     style={{
                       flex: 1, paddingVertical: 7, borderRadius: 20, alignItems: 'center',
                       backgroundColor: dashPeriod === p.key ? BRAND : '#F5F5F5',
-                      borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent',
-                    }}
+                      borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent' }}
                   >
                     <Text style={{ fontSize: 11, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
                       {p.label}
@@ -834,8 +808,7 @@ export default function DashboardScreen() {
               borderWidth: 1.2,
               borderColor: '#F4EAE1',
               padding: 16,
-              marginBottom: 16,
-            }}>
+              marginBottom: 16 }}>
               <Text style={{ fontSize: 15, fontWeight: '900', color: BRAND }}>Dashboard Karyawan</Text>
               <Text style={{ fontSize: 12, color: '#8A7A71', marginTop: 4, fontWeight: '600', lineHeight: 18 }}>
                 Selamat datang, {user?.name || 'Karyawan'}. Berikut adalah ringkasan modul kerja Anda.
@@ -848,8 +821,7 @@ export default function DashboardScreen() {
               flexWrap: 'wrap',
               justifyContent: 'space-between',
               rowGap: 12,
-              marginBottom: 16,
-            }}>
+              marginBottom: 16 }}>
               {hasProductAccess && (
                 <>
                   <View style={styles.customStatCard}>
@@ -937,7 +909,7 @@ export default function DashboardScreen() {
 
         {/* Quick Attendance Card for Employee */}
         {user?.role === 'employee' && attStatus?.require_attendance && (
-          <View style={{ marginHorizontal: 20, marginTop: 16, backgroundColor: '#FFFFFF', borderRadius: 12, borderColor: '#F0E5DE', borderWidth: 1, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 1 }}>
+          <View style={{ marginHorizontal: 20, marginTop: 16, backgroundColor: '#FFFFFF', borderRadius: 12, borderColor: '#F0E5DE', borderWidth: 1, padding: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <MaterialCommunityIcons name="clock-outline" size={20} color={BRAND} />
@@ -1025,9 +997,9 @@ export default function DashboardScreen() {
           <>
             {/* ── REDESIGNED TRANSAKSI TERAKHIR ── */}
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>TRANSAKSI TERAKHIR</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/reports')}>
-                <Text style={styles.seeAll}>Lihat Semua</Text>
+              <Text style={styles.sectionTitle}>Transaksi Terakhir</Text>
+              <TouchableOpacity onPress={() => router.push('/reports')} style={styles.seeAllOutlineBtn}>
+                <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
               </TouchableOpacity>
             </View>
 
@@ -1040,7 +1012,7 @@ export default function DashboardScreen() {
                 <TouchableOpacity
                   key={item.id}
                   style={styles.mockupCard}
-                  onPress={() => setSelectedTx(item)}
+                  onPress={() => router.push({ pathname: '/transaction-detail', params: { id: item.id } })}
                   activeOpacity={0.8}
                 >
                   <View style={styles.mockupCardPressable}>
@@ -1091,7 +1063,7 @@ export default function DashboardScreen() {
               <View style={{ marginBottom: 20 }}>
                 <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <MaterialCommunityIcons name="alert" size={16} color="#EF4444" />
-                  <Text style={styles.sectionTitle}>PERINGATAN STOK KRITIS</Text>
+                  <Text style={styles.sectionTitle}>Peringatan Stok Kritis</Text>
                 </View>
                 {lowStocks.length === 0 ? (
                   <View style={styles.emptyCard}>
@@ -1118,9 +1090,9 @@ export default function DashboardScreen() {
               <View style={{ marginBottom: 20 }}>
                 <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <MaterialCommunityIcons name="package-variant" size={16} color={BRAND} />
-                  <Text style={styles.sectionTitle}>PURCHASE ORDERS TERBARU</Text>
-                  <TouchableOpacity onPress={() => router.push('/(tabs)/warehouse')}>
-                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  <Text style={styles.sectionTitle}>Purchase Orders Terbaru</Text>
+                  <TouchableOpacity onPress={() => router.push('/warehouse')} style={styles.seeAllOutlineBtn}>
+                    <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
                   </TouchableOpacity>
                 </View>
                 {poStats.recent.length === 0 ? (
@@ -1129,7 +1101,12 @@ export default function DashboardScreen() {
                   </View>
                 ) : (
                   poStats.recent.map((item: any, idx: number) => (
-                    <View key={idx} style={styles.detailListItem}>
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.detailListItem}
+                      activeOpacity={0.8}
+                      onPress={() => router.push({ pathname: '/po-detail', params: { id: item.id } })}
+                    >
                       <View style={{ flex: 1 }}>
                         <Text style={styles.listItemTitle}>{item.po_number}</Text>
                         <Text style={styles.listItemSubtitle}>{formatOnlyDate(item.created_at)}</Text>
@@ -1137,18 +1114,18 @@ export default function DashboardScreen() {
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={styles.listItemValue}>{formatCurrency(item.grand_total)}</Text>
                         <View style={{
-                          backgroundColor: item.status === 'completed' ? '#DCFCE7' : '#FEE2E2',
+                          backgroundColor: item.status === 'completed' || item.status === 'received' ? '#DCFCE7' : '#FEE2E2',
                           paddingHorizontal: 6,
                           paddingVertical: 2,
                           borderRadius: 4,
                           marginTop: 4
                         }}>
-                          <Text style={{ fontSize: 9, fontWeight: '700', color: item.status === 'completed' ? '#166534' : '#991B1B' }}>
+                          <Text style={{ fontSize: 9, fontWeight: '700', color: item.status === 'completed' || item.status === 'received' ? '#166534' : '#991B1B' }}>
                             {item.status.toUpperCase()}
                           </Text>
                         </View>
                       </View>
-                    </View>
+                    </TouchableOpacity>
                   ))
                 )}
               </View>
@@ -1158,9 +1135,9 @@ export default function DashboardScreen() {
               <View style={{ marginBottom: 20 }}>
                 <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <MaterialCommunityIcons name="calendar-clock" size={16} color={BRAND} />
-                  <Text style={styles.sectionTitle}>LOG ABSENSI KARYAWAN</Text>
-                  <TouchableOpacity onPress={() => router.push({ pathname: '/(tabs)/employee-management', params: { view: 'attendance' } })}>
-                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  <Text style={styles.sectionTitle}>Log Absensi Karyawan</Text>
+                  <TouchableOpacity onPress={() => router.push({ pathname: '/employee-management', params: { view: 'attendance' } })} style={styles.seeAllOutlineBtn}>
+                    <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
                   </TouchableOpacity>
                 </View>
                 {employeeStats.recent_attendances.length === 0 ? (
@@ -1198,9 +1175,9 @@ export default function DashboardScreen() {
               <View style={{ marginBottom: 20 }}>
                 <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <MaterialCommunityIcons name="account-multiple" size={16} color={BRAND} />
-                  <Text style={styles.sectionTitle}>MEMBER BARU</Text>
-                  <TouchableOpacity onPress={() => router.push('/(tabs)/crm')}>
-                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  <Text style={styles.sectionTitle}>Member Baru</Text>
+                  <TouchableOpacity onPress={() => router.push('/crm')} style={styles.seeAllOutlineBtn}>
+                    <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
                   </TouchableOpacity>
                 </View>
                 {crmStats.recent.length === 0 ? (
@@ -1228,9 +1205,9 @@ export default function DashboardScreen() {
               <View style={{ marginBottom: 20 }}>
                 <View style={[styles.sectionRow, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
                   <MaterialCommunityIcons name="cellphone-text" size={16} color={BRAND} />
-                  <Text style={styles.sectionTitle}>TRANSAKSI PPOB TERBARU</Text>
-                  <TouchableOpacity onPress={() => router.push('/(tabs)/ppob')}>
-                    <Text style={styles.seeAll}>Lihat Semua</Text>
+                  <Text style={styles.sectionTitle}>Transaksi PPOB Terbaru</Text>
+                  <TouchableOpacity onPress={() => router.push('/ppob')} style={styles.seeAllOutlineBtn}>
+                    <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
                   </TouchableOpacity>
                 </View>
                 {ppobStats.recent.length === 0 ? (
@@ -1269,14 +1246,18 @@ export default function DashboardScreen() {
         {blogs && blogs.length > 0 && (
           <View style={{ marginTop: 24 }}>
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>EDUKASI & BLOG BISNIS</Text>
-              <TouchableOpacity onPress={() => router.push('/blog')}>
-                <Text style={styles.seeAll}>Lihat Semua</Text>
+              <Text style={styles.sectionTitle}>Edukasi & Blog Bisnis</Text>
+              <TouchableOpacity onPress={() => router.push('/blog')} style={styles.seeAllOutlineBtn}>
+                <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.blogGridContainer}>
-              {blogs.slice(0, 4).map((item: any) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingRight: 16 }}
+            >
+              {blogs.slice(0, 5).map((item: any) => (
                 <TouchableOpacity
                   key={item.id}
                   style={styles.blogGridCard}
@@ -1297,16 +1278,13 @@ export default function DashboardScreen() {
                     <Text style={styles.blogGridTitle} numberOfLines={2}>
                       {item.title}
                     </Text>
-                    <Text style={styles.blogGridSnippet} numberOfLines={1}>
+                    <Text style={styles.blogGridSnippet} numberOfLines={2}>
                       {item.content ? item.content.replace(/<[^>]*>/g, '') : ''}
-                    </Text>
-                    <Text style={styles.blogGridDate}>
-                      {formatOnlyDate(item.created_at)}
                     </Text>
                   </View>
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
           </View>
         )}
 
@@ -1315,150 +1293,6 @@ export default function DashboardScreen() {
 
       {/* Transaction Details Modal/Dialog */}
       <Portal>
-        <Dialog visible={!!selectedTx} onDismiss={() => setSelectedTx(null)} style={styles.dialog}>
-          {selectedTx && (
-            <View style={{ padding: 10 }}>
-              <View style={styles.receiptPaper}>
-                {/* Paper header */}
-                <View style={styles.receiptHeader}>
-                  <Text style={styles.receiptStoreName}>
-                    {user?.tenant?.name || 'INKASIR STORE'}
-                  </Text>
-                  <Text style={styles.receiptStoreBranch}>
-                    {selectedTx.branch?.name || 'Cabang Utama'}
-                  </Text>
-                  <Text style={styles.receiptTitle}>
-                    *** NOTA PENJUALAN ***
-                  </Text>
-                </View>
-
-                <View style={styles.receiptDashDivider} />
-
-                {/* Receipt general info */}
-                <ScrollView style={{ maxHeight: 280 }} showsVerticalScrollIndicator={false}>
-                  <View style={styles.receiptInfoRow}>
-                    <Text style={styles.receiptInfoText}>NO. NOTA :</Text>
-                    <Text style={styles.receiptInfoValue}>{selectedTx.transaction_code}</Text>
-                  </View>
-                  <View style={styles.receiptInfoRow}>
-                    <Text style={styles.receiptInfoText}>TANGGAL  :</Text>
-                    <Text style={styles.receiptInfoValue}>{formatDate(selectedTx.created_at)}</Text>
-                  </View>
-                  <View style={styles.receiptInfoRow}>
-                    <Text style={styles.receiptInfoText}>KASIR    :</Text>
-                    <Text style={styles.receiptInfoValue}>{selectedTx.cashier?.name || 'Kasir Toko'}</Text>
-                  </View>
-                  {selectedTx.member && (
-                    <View style={styles.receiptInfoRow}>
-                      <Text style={styles.receiptInfoText}>MEMBER   :</Text>
-                      <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
-                        {selectedTx.member.name}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={styles.receiptDashDivider} />
-
-                  {/* List of items */}
-                  <Text style={styles.receiptSectionTitle}>DAFTAR BELANJA:</Text>
-                  {selectedTx.items?.map((prod: any, idx: number) => (
-                    <View key={idx} style={styles.receiptItemRow}>
-                      <View style={styles.receiptItemMain}>
-                        <Text style={styles.receiptItemName} numberOfLines={2}>
-                          {prod.product_name || prod.product?.name}
-                        </Text>
-                        <Text style={styles.receiptItemTotal}>
-                          {formatCurrency((prod.unit_price || prod.price) * parseFloat(prod.quantity))}
-                        </Text>
-                      </View>
-                      <Text style={styles.receiptItemDetails}>
-                        {parseFloat(prod.quantity)} {prod.product?.unit?.name || 'pcs'} x {formatCurrency(prod.unit_price || prod.price)}
-                      </Text>
-                    </View>
-                  ))}
-
-                  <View style={styles.receiptDashDivider} />
-
-                  {/* Pricing Breakdown */}
-                  <View style={styles.receiptTotalRow}>
-                    <Text style={styles.receiptTotalLabel}>TOTAL BELANJA</Text>
-                    <Text style={styles.receiptTotalValue}>
-                      {formatCurrency(selectedTx.total)}
-                    </Text>
-                  </View>
-
-                  {Number(selectedTx.tax_amount || 0) > 0 && (
-                    <View style={styles.receiptTotalRow}>
-                      <Text style={[styles.receiptInfoText, { color: '#D97706' }]}>PAJAK / PPN</Text>
-                      <Text style={[styles.receiptInfoValue, { color: '#D97706' }]}>
-                        +{formatCurrency(selectedTx.tax_amount)}
-                      </Text>
-                    </View>
-                  )}
-
-                  {Number(selectedTx.point_value || 0) > 0 && (
-                    <View style={styles.receiptTotalRow}>
-                      <Text style={styles.receiptRedeemedLabel}>POTONGAN POIN</Text>
-                      <Text style={styles.receiptRedeemedValue}>
-                        -{formatCurrency(selectedTx.point_value)}
-                      </Text>
-                    </View>
-                  )}
-
-                  {Number(selectedTx.point_earned || 0) > 0 && (
-                    <View style={styles.receiptTotalRow}>
-                      <Text style={styles.receiptEarnedLabel}>POIN DIPEROLEH</Text>
-                      <Text style={styles.receiptEarnedValue}>
-                        +{Number(selectedTx.point_earned)} Pts
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={styles.receiptTotalRow}>
-                    <Text style={[styles.receiptInfoText, { color: '#10B981' }]}>ESTIMASI LABA</Text>
-                    <Text style={[styles.receiptInfoValue, { color: '#10B981' }]}>
-                      {formatCurrency(selectedTx.profit || (selectedTx.total * 0.45))}
-                    </Text>
-                  </View>
-
-                  <View style={styles.receiptTotalRow}>
-                    <Text style={styles.receiptInfoText}>METODE BAYAR</Text>
-                    <Text style={styles.receiptInfoValue}>
-                      {getPaymentLabel(selectedTx.payments?.[0]?.method || selectedTx.payment_method || 'cash')}
-                    </Text>
-                  </View>
-                </ScrollView>
-
-                <View style={styles.receiptDashDivider} />
-
-                {/* Footer and Simulated Barcode */}
-                <View style={styles.receiptFooter}>
-                  <Text style={styles.receiptFooterText}>* TERIMA KASIH ATAS KUNJUNGAN ANDA *</Text>
-                  <Text style={styles.receiptFooterSubtext}>InKasir - Solusi Kasir Terbaik</Text>
-                  
-                  <View style={styles.receiptBarcodeWrap}>
-                    <MaterialCommunityIcons name="barcode" size={40} color="#2A1C15" />
-                    <Text style={styles.receiptBarcodeText}>
-                      {selectedTx.transaction_code}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 10 }}>
-                <Button
-                  mode="contained"
-                  buttonColor={BRAND}
-                  textColor="#FFFFFF"
-                  style={{ borderRadius: 10, width: '100%' }}
-                  onPress={() => setSelectedTx(null)}
-                >
-                  Tutup Nota
-                </Button>
-              </View>
-            </View>
-          )}
-        </Dialog>
 
         {/* ── PROMOTIONAL POPUP MODAL ── */}
         <Modal
@@ -1536,13 +1370,7 @@ export default function DashboardScreen() {
             backgroundColor: '#FFFFFF',
             borderRadius: 24,
             padding: 28,
-            alignItems: 'center',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 10 },
-            shadowOpacity: 0.15,
-            shadowRadius: 20,
-            elevation: 10
-          }}>
+            alignItems: 'center' }}>
             <View style={{
               width: 72,
               height: 72,
@@ -1715,7 +1543,7 @@ export default function DashboardScreen() {
         }}
       >
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ width: '100%', maxWidth: 450, backgroundColor: '#fff', borderRadius: 16, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 }}>
+          <View style={{ width: '100%', maxWidth: 450, backgroundColor: '#fff', borderRadius: 16, padding: 20 }}>
             
             {/* Header Modal */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -1944,20 +1772,17 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: 20,
     paddingBottom: 24,
-    paddingTop: 18,
-  },
+    paddingTop: 18 },
   loadWrap: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: BG,
-  },
+    backgroundColor: BG },
   loadText: {
     marginTop: 12,
     color: '#8A7A71',
     fontSize: 14,
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
 
   // REDESIGNED WHITE HEADER
   whiteHeader: {
@@ -1968,31 +1793,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.01,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    borderBottomColor: '#F4EAE1' },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
+    gap: 8 },
   brandName: {
     fontSize: 22,
     fontWeight: '900',
     color: BRAND,
-    letterSpacing: -0.5,
-  },
+    letterSpacing: -0.5 },
   bellBtn: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
-  },
+    borderRadius: 20 },
   badgeWrap: {
     position: 'absolute',
     right: -4,
@@ -2005,61 +1821,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-  },
+    borderColor: '#FFFFFF' },
   badgeText: {
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '900',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
 
   // REDESIGNED HERO SALES CARD
   heroCard: {
     backgroundColor: '#f06209',
     borderRadius: 10,
     padding: 22,
-    marginBottom: 24,
-    shadowColor: '#f06209',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    elevation: 2,
-  },
+    marginBottom: 24 },
   heroLabel: {
     color: 'rgba(255,255,255,0.75)',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   heroAmount: {
     color: '#ffffff',
     fontSize: 32,
     fontWeight: '900',
     letterSpacing: -0.5,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   dividerLine: {
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   heroTxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
+    gap: 6 },
   heroTxText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   heroBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2067,13 +1869,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    gap: 4,
-  },
+    gap: 4 },
   heroBadgeText: {
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '900',
-  },
+    fontWeight: '900' },
 
   // SECTION TILES
   sectionTitle: {
@@ -2081,18 +1881,26 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#5C4A41',
     letterSpacing: 0.3,
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   sectionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 14 },
+  seeAllOutlineBtn: {
+    borderWidth: 1.2,
+    borderColor: BRAND,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent'
   },
-  seeAll: {
-    fontSize: 13,
+  seeAllOutlineText: {
+    fontSize: 11,
     fontWeight: '800',
-    color: BRAND,
+    color: BRAND
   },
 
   // REDESIGNED QUICK ACTIONS — 4-column grid
@@ -2101,13 +1909,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: 10,
-    marginBottom: 26,
-  },
+    marginBottom: 26 },
   menuItemContainer: {
     width: '23%',
     alignItems: 'center',
-    marginBottom: 14,
-  },
+    marginBottom: 14 },
   actionCard: {
     width: 56,
     height: 56,
@@ -2117,20 +1923,14 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-    marginBottom: 8,
-  },
+    
+    marginBottom: 8 },
   actionIconWrap: {
     width: 40,
     height: 40,
     borderRadius: 20,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   menuBadgeWrap: {
     position: 'absolute',
     top: -4,
@@ -2144,22 +1944,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
-    zIndex: 10,
-  },
+    zIndex: 10 },
   menuBadgeText: {
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '900',
-    lineHeight: 12,
-  },
+    lineHeight: 12 },
   actionLabel: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '500',
     color: '#2A1C15',
     textAlign: 'center',
     lineHeight: 14,
-    minHeight: 28,
-  },
+    minHeight: 28 },
 
   // MOCKUP TRANSACTION CARD (MATCHES REPORTS.TSX)
   mockupCard: {
@@ -2168,24 +1965,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     marginBottom: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    overflow: 'hidden' },
   mockupCardPressable: {
     flexDirection: 'row',
     padding: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   mockupCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    flex: 1,
-  },
+    flex: 1 },
   iconCircle: {
     width: 44,
     height: 44,
@@ -2194,139 +1983,113 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   mockupDetails: {
     marginLeft: 12,
-    flex: 1,
-  },
+    flex: 1 },
   mockupName: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   mockupSku: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   mockupCardRight: {
     alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   mockupPrice: {
     fontSize: 13,
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   mockupStatusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
-  },
+    borderRadius: 6 },
   mockupStatusText: {
-    fontWeight: '800',
-  },
+    fontWeight: '800' },
   cardFooterDivider: {
     height: 1,
-    backgroundColor: '#FAF5F1',
-  },
+    backgroundColor: '#FAF5F1' },
   cardFooterRow: {
     flexDirection: 'row',
     backgroundColor: '#FAF5F1',
     paddingVertical: 8,
     paddingHorizontal: 14,
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   footerBadge: {
     flexDirection: 'row',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   footerBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
 
   // DIALOG STYLES
   dialog: {
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
-    maxHeight: '80%',
-  },
+    maxHeight: '80%' },
   dialogTitle: {
     fontSize: 16,
     fontWeight: '800',
     textAlign: 'center',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   dialogScroll: {
-    marginVertical: 4,
-  },
+    marginVertical: 4 },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
-  },
+    paddingVertical: 6 },
   detailLabel: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   detailValue: {
     fontSize: 12,
     color: '#2A1C15',
-    fontWeight: '700',
-  },
+    fontWeight: '700' },
   dialogDivider: {
     marginVertical: 12,
-    backgroundColor: '#F0E5DE',
-  },
+    backgroundColor: '#F0E5DE' },
   dialogSectionTitle: {
     fontSize: 13,
     fontWeight: '800',
     color: '#2A1C15',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   prodItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#FAF5F1',
-  },
+    borderBottomColor: '#FAF5F1' },
   prodName: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   prodPrice: {
     fontSize: 11,
     color: '#8A7A71',
     marginTop: 2,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   prodTotal: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   emptyCard: {
     borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: '#F4EAE1',
     paddingVertical: 20,
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   emptyText: {
     color: '#8A7A71',
     fontSize: 13,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
 
   // REDESIGNED TIPS CARD WITH LATTE ART IMAGE
   tipCard: {
@@ -2338,30 +2101,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    marginTop: 12,
-  },
+    marginTop: 12 },
   tipLeft: {
-    flex: 1,
-  },
+    flex: 1 },
   tipTitle: {
     fontSize: 13,
     fontWeight: '900',
     color: '#2A1C15',
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   tipBody: {
     fontSize: 12,
     color: '#8A7A71',
     lineHeight: 18,
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   tipImage: {
     width: 68,
     height: 68,
     borderRadius: 34,
     borderWidth: 1.5,
-    borderColor: '#F4EAE1',
-  },
+    borderColor: '#F4EAE1' },
   floatingPosBtn: {
     position: 'absolute',
     bottom: 24,
@@ -2372,46 +2130,32 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
+    
     borderWidth: 1.5,
     borderColor: '#F1ECE8',
-    zIndex: 99,
-  },
+    zIndex: 99 },
   receiptPaper: {
     backgroundColor: '#FFFDF6', // Warm receipt paper color
     borderWidth: 1.5,
     borderColor: '#E6E4DA',
     borderRadius: 12,
-    padding: 16,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
-  },
+    padding: 16 },
   receiptHeader: {
     alignItems: 'center',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   receiptStoreName: {
     fontSize: 16,
     fontWeight: '900',
     color: '#2A1C15',
     fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   receiptStoreBranch: {
     fontSize: 11,
     color: '#8A7A71',
     fontWeight: '600',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     marginTop: 2,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   receiptTitle: {
     fontSize: 12,
     fontWeight: '800',
@@ -2419,140 +2163,116 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
     marginTop: 4,
     textAlign: 'center',
-    letterSpacing: 1,
-  },
+    letterSpacing: 1 },
   receiptDashDivider: {
     borderStyle: 'dashed',
     borderWidth: 1,
     borderColor: '#D4D2C9',
     marginVertical: 10,
-    borderRadius: 1,
-  },
+    borderRadius: 1 },
   receiptInfoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 4,
-  },
+    marginBottom: 4 },
   receiptInfoText: {
     fontSize: 11,
     color: '#5C4A41',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' },
   receiptInfoValue: {
     fontSize: 11,
     fontWeight: '700',
     color: '#2A1C15',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptSectionTitle: {
     fontSize: 11,
     fontWeight: '900',
     color: '#2A1C15',
     fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   receiptItemRow: {
-    marginBottom: 8,
-  },
+    marginBottom: 8 },
   receiptItemMain: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   receiptItemName: {
     fontSize: 12,
     fontWeight: '700',
     color: '#2A1C15',
     fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-    flex: 1,
-  },
+    flex: 1 },
   receiptItemTotal: {
     fontSize: 12,
     fontWeight: '700',
     color: '#2A1C15',
     fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-    marginLeft: 8,
-  },
+    marginLeft: 8 },
   receiptItemDetails: {
     fontSize: 11,
     color: '#8A7A71',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    marginTop: 1,
-  },
+    marginTop: 1 },
   receiptTotalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 4,
-  },
+    paddingVertical: 4 },
   receiptTotalLabel: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptTotalValue: {
     fontSize: 14,
     fontWeight: '900',
     color: '#2A1C15',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptEarnedLabel: {
     fontSize: 11,
     fontWeight: '700',
     color: '#10B981',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptEarnedValue: {
     fontSize: 11,
     fontWeight: '700',
     color: '#10B981',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptRedeemedLabel: {
     fontSize: 11,
     fontWeight: '700',
     color: '#EF4444',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptRedeemedValue: {
     fontSize: 11,
     fontWeight: '700',
     color: '#EF4444',
-    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace',
-  },
+    fontFamily: Platform.OS === 'ios' ? 'Courier-Bold' : 'monospace' },
   receiptFooter: {
     alignItems: 'center',
     marginTop: 12,
-    gap: 4,
-  },
+    gap: 4 },
   receiptFooterText: {
     fontSize: 10,
     fontWeight: '700',
     color: '#8A7A71',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   receiptFooterSubtext: {
     fontSize: 9,
     color: '#A78B7A',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   receiptBarcodeWrap: {
     alignItems: 'center',
-    marginTop: 8,
-  },
+    marginTop: 8 },
   receiptBarcodeText: {
     fontSize: 9,
     color: '#8A7A71',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     marginTop: 2,
-    letterSpacing: 2,
-  },
+    letterSpacing: 2 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(42, 28, 21, 0.4)',
-    justifyContent: 'flex-end',
-  },
+    justifyContent: 'flex-end' },
   bottomSheetContainer: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
@@ -2560,52 +2280,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: Platform.OS === 'ios' ? 38 : 24,
-    width: '100%',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 20,
-    elevation: 24,
-  },
+    width: '100%' },
   bottomSheetHandle: {
     width: 40,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#FAF5F1',
     alignSelf: 'center',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   bottomSheetHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-  },
+    marginBottom: 12 },
   bottomSheetTitle: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   bottomSheetCloseBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
     backgroundColor: '#FAF5F1',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
 
   bottomSheetGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-  },
+    justifyContent: 'flex-start' },
   bottomSheetMenuItemContainer: {
     width: '22%',
     marginHorizontal: '1.5%',
     alignItems: 'center',
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   bottomSheetActionCard: {
     width: 56,
     height: 56,
@@ -2615,34 +2323,26 @@ const styles = StyleSheet.create({
     borderColor: '#F4EAE1',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
-    marginBottom: 8,
-  },
+    
+    marginBottom: 8 },
   popupOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.65)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
-  },
+    padding: 24 },
   popupContent: {
     width: '100%',
     maxWidth: 340,
     backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
-  },
+    position: 'relative' },
   popupImage: {
     width: '100%',
     height: 420,
     borderRadius: 16,
-    backgroundColor: 'transparent',
-  },
+    backgroundColor: 'transparent' },
   popupCloseButton: {
     marginTop: 16,
     width: 44,
@@ -2652,8 +2352,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   customStatCard: {
     width: '48%',
     backgroundColor: '#ffffff',
@@ -2663,31 +2362,22 @@ const styles = StyleSheet.create({
     padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    shadowColor: '#2A1C15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.02,
-    shadowRadius: 10,
-    elevation: 1,
-  },
+    gap: 10 },
   customStatIconWrap: {
     width: 38,
     height: 38,
     borderRadius: 19,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
+    alignItems: 'center' },
   customStatLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#8A7A71',
-  },
+    color: '#8A7A71' },
   customStatVal: {
     fontSize: 15,
     fontWeight: '900',
     color: '#2A1C15',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   detailListItem: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
@@ -2697,87 +2387,61 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
+    marginBottom: 8 },
   listItemTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   listItemSubtitle: {
     fontSize: 11,
     fontWeight: '600',
     color: '#8A7A71',
-    marginTop: 2,
-  },
+    marginTop: 2 },
   listItemValue: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#2A1C15',
-  },
+    color: '#2A1C15' },
   blogGridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
+    justifyContent: 'space-between' },
   blogGridCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    marginBottom: 16,
-    overflow: 'hidden',
-    borderWidth: 1.2,
-    borderColor: '#F4EAE1',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#2A1C15',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.04,
-        shadowRadius: 6,
-      },
-      android: {
-        elevation: 1,
-      },
-    }),
-  },
+    width: 170,
+    backgroundColor: 'transparent',
+    marginRight: 16,
+    marginBottom: 16 },
   blogGridImage: {
     width: '100%',
     height: 100,
-    resizeMode: 'cover',
-  },
+    borderRadius: 12,
+    resizeMode: 'cover' },
   blogGridImagePlaceholder: {
     width: '100%',
     height: 100,
-    backgroundColor: '#FAF8F5',
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   blogGridContent: {
-    padding: 10,
-  },
+    paddingVertical: 8,
+    paddingHorizontal: 2 },
   blogGridTitle: {
     fontSize: 12,
     fontWeight: '800',
     color: '#2A1C15',
     marginBottom: 4,
-    lineHeight: 16,
-  },
+    lineHeight: 16 },
   blogGridSnippet: {
     fontSize: 10,
     color: '#8A7A71',
     lineHeight: 14,
-    marginBottom: 6,
-  },
+    marginBottom: 6 },
   blogGridDate: {
     fontSize: 9,
     color: '#A39288',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   modalHeader: {
     height: 56,
     flexDirection: 'row',
@@ -2786,55 +2450,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#F2EBE5',
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   closeBtn: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 20,
-    backgroundColor: '#FDFCFB',
-  },
+    backgroundColor: '#FDFCFB' },
   modalHeaderTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: '#2A1C15',
     flex: 1,
-    textAlign: 'center',
-  },
+    textAlign: 'center' },
   modalScroll: {
     flexGrow: 1,
-    backgroundColor: '#FFFFFF',
-  },
+    backgroundColor: '#FFFFFF' },
   modalImage: {
     width: '100%',
     height: 220,
-    resizeMode: 'cover',
-  },
+    resizeMode: 'cover' },
   modalImagePlaceholder: {
     width: '100%',
     height: 220,
     backgroundColor: '#FAF8F5',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
+    justifyContent: 'center' },
   modalBody: {
-    padding: 20,
-  },
+    padding: 20 },
   modalTitle: {
     fontSize: 22,
     fontWeight: '900',
     color: '#2A1C15',
     lineHeight: 28,
-    marginBottom: 16,
-  },
+    marginBottom: 16 },
   modalMetaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
-  },
+    marginBottom: 20 },
   authorBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2842,22 +2497,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    gap: 4,
-  },
+    gap: 4 },
   authorBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#f06209',
-  },
+    color: '#f06209' },
   modalDate: {
     fontSize: 12,
     color: '#8A7A71',
-    fontWeight: '600',
-  },
+    fontWeight: '600' },
   modalContent: {
     fontSize: 15,
     color: '#473A33',
     lineHeight: 24,
-    fontWeight: '500',
-  },
-});
+    fontWeight: '500' } });

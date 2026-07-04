@@ -1,14 +1,13 @@
-import { showAlert } from '../../utils/showAlert';
+import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, ScrollView, TouchableOpacity, StyleSheet,
-  RefreshControl, Platform, StatusBar as RNStatusBar, 
-} from 'react-native';
+  RefreshControl, Platform, StatusBar as RNStatusBar } from 'react-native';
 import { Text, ActivityIndicator, Divider } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import api from '../../services/api';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -27,13 +26,11 @@ const formatDate = (s: string) => {
 
 const METHOD_LABELS: Record<string, string> = {
   cash: 'Tunai', card: 'Kartu', qris: 'QRIS',
-  transfer: 'Transfer', member_point: 'Poin Member', voucher: 'Voucher', ppob: 'PPOB',
-};
+  transfer: 'Transfer', member_point: 'Poin Member', voucher: 'Voucher', ppob: 'PPOB' };
 
 const METHOD_COLORS: Record<string, string> = {
   cash: '#22c55e', card: '#3b82f6', qris: '#8b5cf6',
-  transfer: '#06b6d4', member_point: '#f59e0b', voucher: '#ec4899', ppob: '#64748b',
-};
+  transfer: '#06b6d4', member_point: '#f59e0b', voucher: '#ec4899', ppob: '#64748b' };
 
 export default function CashReconciliationScreen() {
   const [sessions, setSessions]       = useState<any[]>([]);
@@ -317,8 +314,7 @@ export default function CashReconciliationScreen() {
                                 <CashRow label="Uang Fisik Aktual" value={sessDetail.summary.actual_cash} color="#4f46e5" bold />
                                 <View style={[s.diffBox, {
                                   backgroundColor: diff === 0 ? '#F0FDF4' : diff > 0 ? '#EFF6FF' : '#FEF2F2',
-                                  borderColor: diff === 0 ? '#86EFAC' : diff > 0 ? '#93C5FD' : '#FCA5A5',
-                                }]}>
+                                  borderColor: diff === 0 ? '#86EFAC' : diff > 0 ? '#93C5FD' : '#FCA5A5' }]}>
                                   <Text style={s.diffLabel}>Selisih Akhir</Text>
                                   <Text style={[s.diffValue, { color: diff === 0 ? '#22c55e' : diff > 0 ? '#3b82f6' : '#ef4444' }]}>
                                     {diff === 0 ? 'BALANCE' : (diff > 0 ? 'Lebih' : 'Kurang') + ' ' + formatRp(Math.abs(diff))}
@@ -426,7 +422,7 @@ const s = StyleSheet.create({
   emptyText:    { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
 
   // Branch card
-  branchCard:   { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#F4EAE1', padding: 14, marginBottom: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.03, shadowRadius: 6, elevation: 1 },
+  branchCard:   { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#F4EAE1', padding: 14, marginBottom: 14 },
   branchHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   branchIconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FEF0ED', justifyContent: 'center', alignItems: 'center' },
   branchName:   { fontSize: 14, fontWeight: '800', color: '#2A1C15' },
@@ -447,7 +443,7 @@ const s = StyleSheet.create({
   badgeText:   { fontSize: 10, fontWeight: '800' },
 
   // Session card
-  sessCard:    { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#F4EAE1', marginBottom: 12, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.02, shadowRadius: 4, elevation: 1 },
+  sessCard:    { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: '#F4EAE1', marginBottom: 12, overflow: 'hidden' },
   sessRow:     { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   sessIconWrap: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
   sessName:    { fontSize: 13, fontWeight: '800', color: '#2A1C15' },
@@ -473,5 +469,4 @@ const s = StyleSheet.create({
   methodCount: { fontSize: 11, color: '#94A3B8', fontWeight: '600' },
   methodAmount: { fontSize: 12, fontWeight: '800' },
   notesBox:    { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: '#F8FAFC', borderRadius: 10, padding: 10, marginTop: 12 },
-  notesText:   { fontSize: 11, color: '#64748b', fontWeight: '600', flex: 1 },
-});
+  notesText:   { fontSize: 11, color: '#64748b', fontWeight: '600', flex: 1 } });
