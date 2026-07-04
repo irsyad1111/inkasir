@@ -344,7 +344,7 @@ export default function ModulesScreen() {
             }} 
             style={{ marginRight: 6 }}
           >
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
+            <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
           </TouchableOpacity>
           <Text style={styles.brandName}>
             {showSettings ? 'Kelola Modul' : 'Modul Tambahan'}
@@ -1055,7 +1055,7 @@ export default function ModulesScreen() {
               }}
               activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
+              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
             </TouchableOpacity>
             <Text style={{
               fontSize: 20,
