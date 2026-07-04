@@ -286,7 +286,7 @@ class PosService
             }
             $sku = $product->sku ?: $product->barcode;
             $currentStock = $after;
-            $appUrl = env('FRONTEND_URL', config('app.url', 'http://localhost'));
+            $appUrl = config('app.frontend_url', config('app.url', 'http://localhost'));
             $loginUrl = rtrim($appUrl, '/') . '/login';
 
             // 1. KIRIM WHATSAPP NOTIFIKASI VIA INWHATSAPP (IMMEDIATELY)
