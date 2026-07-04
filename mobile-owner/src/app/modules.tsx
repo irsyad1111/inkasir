@@ -852,40 +852,47 @@ export default function ModulesScreen() {
             {loadingChannels ? (
               <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 10 }} />
             ) : (
-              <View style={{ marginBottom: 12 }}>
-                <ScrollView 
-                  horizontal 
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8, paddingBottom: 6 }}
-                >
-                  {paymentChannels.map((ch: any) => {
-                    const isSelected = selectedChannel === ch.code;
-                    return (
-                      <TouchableOpacity
-                        key={ch.code}
-                        onPress={() => setSelectedChannel(ch.code)}
-                        style={{
-                          paddingVertical: 8,
-                          paddingHorizontal: 12,
-                          borderRadius: 8,
-                          borderWidth: 1.5,
-                          borderColor: isSelected ? BRAND : '#E5E7EB',
-                          backgroundColor: isSelected ? '#FFFAF8' : '#FFFFFF',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Text style={{
-                          fontSize: 11,
-                          fontWeight: '800',
-                          color: isSelected ? BRAND : '#475569'
-                        }}>
-                          {ch.name.replace(' Virtual Account', ' VA').replace(' (Duitku)', '')}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+              <View style={{ maxHeight: 180, marginBottom: 12 }}>
+                <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', paddingRight: 4 }}>
+                    {paymentChannels.map((ch: any) => {
+                      const isSelected = selectedChannel === ch.code;
+                      const imageUrl = ch.image || ch.icon_url || `https://images.duitku.com/ggw/${ch.code}.png`;
+                      return (
+                        <TouchableOpacity
+                          key={ch.code}
+                          onPress={() => setSelectedChannel(ch.code)}
+                          style={{
+                            width: '48%',
+                            paddingVertical: 10,
+                            paddingHorizontal: 8,
+                            borderRadius: 8,
+                            borderWidth: 1.5,
+                            borderColor: isSelected ? BRAND : '#E5E7EB',
+                            backgroundColor: isSelected ? '#FFFAF8' : '#FFFFFF',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: 4
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Image
+                            source={{ uri: imageUrl }}
+                            style={{ width: 60, height: 20, marginBottom: 6 }}
+                            resizeMode="contain"
+                          />
+                          <Text style={{
+                            fontSize: 10,
+                            fontWeight: '700',
+                            color: isSelected ? BRAND : '#475569',
+                            textAlign: 'center'
+                          }}>
+                            {ch.name.replace(' Virtual Account', ' VA').replace(' (Duitku)', '')}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
                 </ScrollView>
               </View>
             )}
