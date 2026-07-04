@@ -693,24 +693,11 @@ export default function ModulesScreen() {
                         <MaterialCommunityIcons name="cog-outline" size={18} color="#FFFFFF" />
                         <Text style={styles.actionBtnText}>Kelola Modul</Text>
                       </TouchableOpacity>
-                    ) : isPending && (module.qr_string || module.va_number || module.checkout_url) ? (
+                    ) : isPending && module.checkout_url ? (
                       <TouchableOpacity 
                         style={styles.actionBtnPending} 
                         onPress={() => {
-                          if (module.qr_string || module.va_number) {
-                            setPaymentQrData({
-                              qr_string: module.qr_string,
-                              va_number: module.va_number,
-                              payment_method: module.payment_method,
-                              amount: module.amount,
-                              merchant_ref: module.merchant_ref,
-                              module_name: module.name,
-                              checkout_url: module.checkout_url
-                            });
-                            setShowPaymentQrModal(true);
-                          } else {
-                            WebBrowser.openBrowserAsync(module.checkout_url);
-                          }
+                          WebBrowser.openBrowserAsync(module.checkout_url);
                         }}
                       >
                         <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" />
