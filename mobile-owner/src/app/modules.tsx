@@ -1060,7 +1060,7 @@ export default function ModulesScreen() {
             <Text style={{
               fontSize: 20,
               fontWeight: '900',
-              color: '#2A1C15',
+              color: BRAND,
               letterSpacing: -0.5,
               marginLeft: 8
             }}>
@@ -1110,7 +1110,7 @@ const styles = StyleSheet.create({
   brandName: {
     fontSize: 20,
     fontWeight: '900',
-    color: '#2A1C15',
+    color: BRAND,
     letterSpacing: -0.5 },
   scroll: {
     padding: 20 },
