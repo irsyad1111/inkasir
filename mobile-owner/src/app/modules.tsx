@@ -1031,26 +1031,19 @@ export default function ModulesScreen() {
       >
         <View style={{ flex: 1, backgroundColor: '#FFF' }}>
           {/* Header */}
-          <View style={{
-            height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
-            backgroundColor: '#FFFFFF',
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 20,
-            paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
-            borderBottomWidth: 1.2,
-            borderBottomColor: '#F4EAE1'
-          }}>
-            <TouchableOpacity
-              onPress={() => {
-                setShowWebPaymentModal(false);
-                loadData();
-              }}
-              style={{ padding: 8, marginRight: 8 }}
-            >
-              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
-            </TouchableOpacity>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#2A1C15' }}>Pembayaran Modul</Text>
+          <View style={styles.whiteHeader}>
+            <View style={styles.headerLeft}>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowWebPaymentModal(false);
+                  loadData();
+                }}
+                style={{ padding: 4 }}
+              >
+                <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+              </TouchableOpacity>
+              <Text style={styles.brandName}>Pembayaran Modul</Text>
+            </View>
           </View>
 
           {/* WebView */}
