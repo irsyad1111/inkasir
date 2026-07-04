@@ -867,7 +867,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND,
     paddingHorizontal: 12,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 8,
     gap: 4 },
   addTierText: {
     fontSize: 11,
