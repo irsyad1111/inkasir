@@ -233,6 +233,41 @@ const menuItems = [
     onPress: () => router.push('/modules' as any) },
 ];
 
+// ── SkeletonBox Component (shimmer) ────────────────────────────────────────
+function SkeletonBox({ width, height, borderRadius = 8, style }: {
+  width: number | string;
+  height: number;
+  borderRadius?: number;
+  style?: any;
+}) {
+  const shimmer = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmer, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 0, duration: 900, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [shimmer]);
+
+  const opacity = shimmer.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] });
+
+  return (
+    <Animated.View
+      style={[{
+        width,
+        height,
+        borderRadius,
+        backgroundColor: '#E5E7EB',
+        opacity,
+      }, style]}
+    />
+  );
+}
+
 // ── FlipHeroCard Component ──────────────────────────────────────────────────
 interface FlipHeroCardProps {
   totalRevenue: number;
@@ -445,6 +480,7 @@ export default function DashboardScreen() {
 
   // ─── Dashboard Filter States ───
   const [dashPeriod, setDashPeriod] = useState<'today' | 'week' | 'month'>('today');
+  const [filterLoading, setFilterLoading] = useState(false);
   const [dashBranches, setDashBranches] = useState<any[]>([]);
   const [selectedDashBranch, setSelectedDashBranch] = useState<string>('all');
   const [branchDropOpen, setBranchDropOpen] = useState(false);
@@ -474,6 +510,7 @@ export default function DashboardScreen() {
   const hasPpobAccess = userPerms.includes('ppob_view');
 
   const load = async () => {
+    setFilterLoading(true);
     try {
       const today = new Date();
       let startDate = today.toISOString().split('T')[0];
@@ -651,6 +688,7 @@ export default function DashboardScreen() {
     }
 
     setLoading(false);
+    setFilterLoading(false);
   };
 
   const fetchTodayAttendanceStatus = async () => {
@@ -911,12 +949,24 @@ export default function DashboardScreen() {
         {hasReportView ? (
           <>
             {/* ── FLIP HERO CARD: Penjualan (depan) / Laba Bersih (belakang) ── */}
-            <FlipHeroCard
-              totalRevenue={summary?.total_revenue ?? 0}
-              totalProfit={summary?.total_profit ?? (summary?.total_revenue ?? 0) * 0.35}
-              totalTransactions={summary?.total_transactions ?? 0}
-              growthPercent={summary?.growth_percent ?? 0}
-            />
+            {filterLoading ? (
+              <View style={{ height: 148, marginHorizontal: 0, marginBottom: 8, marginTop: 4, backgroundColor: '#E5E7EB', borderRadius: 0, padding: 20, justifyContent: 'space-between' }}>
+                <SkeletonBox width="55%" height={11} borderRadius={6} />
+                <SkeletonBox width="75%" height={32} borderRadius={8} style={{ marginTop: 8 }} />
+                <View style={{ height: 1, backgroundColor: 'rgba(0,0,0,0.07)', marginVertical: 12 }} />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <SkeletonBox width="40%" height={14} borderRadius={6} />
+                  <SkeletonBox width={70} height={24} borderRadius={12} />
+                </View>
+              </View>
+            ) : (
+              <FlipHeroCard
+                totalRevenue={summary?.total_revenue ?? 0}
+                totalProfit={summary?.total_profit ?? (summary?.total_revenue ?? 0) * 0.35}
+                totalTransactions={summary?.total_transactions ?? 0}
+                growthPercent={summary?.growth_percent ?? 0}
+              />
+            )}
 
 
             {/* ── FILTER CABANG & PERIODE ── */}
@@ -1187,7 +1237,23 @@ export default function DashboardScreen() {
               </TouchableOpacity>
             </View>
 
-            {recentTx.length === 0 ? (
+            {filterLoading ? (
+              /* Skeleton 3 baris transaksi */
+              <View style={{ gap: 10 }}>
+                {[0, 1, 2].map(i => (
+                  <View key={i} style={{ backgroundColor: '#F9FAFB', borderRadius: 12, padding: 16, gap: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <SkeletonBox width={40} height={40} borderRadius={20} />
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <SkeletonBox width="60%" height={12} borderRadius={6} />
+                        <SkeletonBox width="40%" height={10} borderRadius={6} />
+                      </View>
+                      <SkeletonBox width={80} height={16} borderRadius={6} />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : recentTx.length === 0 ? (
               <View style={styles.emptyCard}>
                 <Text style={styles.emptyText}>Belum ada transaksi hari ini.</Text>
               </View>
