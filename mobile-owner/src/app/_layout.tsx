@@ -5,7 +5,7 @@ import { useFonts } from 'expo-font';
 import { Text as RNText } from 'react-native';
 import { useAuthStore } from '../store/authStore';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity, Alert } from 'react-native';
+import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity, Alert, Animated } from 'react-native';
 import api from '../services/api';
 import Constants from 'expo-constants';
 import CustomAlert from '../components/CustomAlert';
@@ -191,6 +191,89 @@ try {
   console.warn('Failed to monkey patch RNText render:', err);
 }
 
+// ── Custom Cashier Laser Scanner Loader ─────────────────────────────────────
+function CashierLoader() {
+  const scanAnim = React.useRef(new Animated.Value(0)).current;
+  const pulseAnim = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    // Laser scan line loop
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
+        Animated.timing(scanAnim, { toValue: 0, duration: 1200, useNativeDriver: true }),
+      ])
+    ).start();
+
+    // Pulse loading text loop
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 800, useNativeDriver: true }),
+      ])
+    ).start();
+  }, [scanAnim, pulseAnim]);
+
+  // Translate scan line between top (-10px) and bottom (42px) inside the 80px container
+  const translateY = scanAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-12, 44],
+  });
+
+  const textOpacity = pulseAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.45, 1],
+  });
+
+  return (
+    <View style={{ alignItems: 'center', marginTop: 32 }}>
+      {/* Scanner Icon Container */}
+      <View style={{
+        width: 80,
+        height: 80,
+        borderRadius: 22,
+        backgroundColor: 'rgba(255, 255, 255, 0.16)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        position: 'relative',
+        overflow: 'hidden',
+        borderWidth: 1.5,
+        borderColor: 'rgba(255, 255, 255, 0.28)',
+        marginBottom: 20
+      }}>
+        {/* Cashier Register Icon */}
+        <MaterialCommunityIcons name="cash-register" size={40} color="#FFFFFF" />
+
+        {/* Laser Scanning Line */}
+        <Animated.View style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          height: 3,
+          backgroundColor: '#34D399', // Bright emerald green scan line
+          shadowColor: '#34D399',
+          shadowOpacity: 0.9,
+          shadowRadius: 5,
+          shadowOffset: { width: 0, height: 0 },
+          transform: [{ translateY }],
+        }} />
+      </View>
+
+      {/* Pulsing loading subtitle */}
+      <Animated.Text style={{
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '900',
+        letterSpacing: 2,
+        opacity: textOpacity,
+        textAlign: 'center'
+      }}>
+        MENYIAPKAN KASIR PINTAR...
+      </Animated.Text>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     'uicons-solid-rounded': require('../../assets/fonts/uicons-solid-rounded.ttf'),
@@ -335,7 +418,7 @@ export default function RootLayout() {
             source={require('../../assets/images/logo.png')}
             style={styles.splashLogo}
           />
-          <ActivityIndicator size="large" color="#FFFFFF" style={styles.splashLoader} />
+          <CashierLoader />
         </View>
         <View style={styles.splashFooter}>
           <Text style={styles.splashTagline}>KASIR PINTAR UNTUK BISNIS ANDA</Text>
