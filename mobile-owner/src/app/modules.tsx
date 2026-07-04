@@ -21,6 +21,8 @@ import api from '../services/api';
 import { showAlert } from '../utils/showAlert';
 import { useAuthStore } from '../store/authStore';
 
+import * as WebBrowser from 'expo-web-browser';
+
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
@@ -245,7 +247,7 @@ export default function ModulesScreen() {
             {
               text: 'OK',
               onPress: () => {
-                Linking.openURL(data.checkout_url);
+                WebBrowser.openBrowserAsync(data.checkout_url);
               }
             }
           ]
@@ -707,7 +709,7 @@ export default function ModulesScreen() {
                             });
                             setShowPaymentQrModal(true);
                           } else {
-                            Linking.openURL(module.checkout_url);
+                            WebBrowser.openBrowserAsync(module.checkout_url);
                           }
                         }}
                       >
