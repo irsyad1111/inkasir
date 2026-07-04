@@ -394,8 +394,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center' },
   splashLogo: {
-    width: 320,
-    height: 110,
+    width: 960,
+    height: 330,
+    maxWidth: '95%',
     resizeMode: 'contain',
     marginBottom: 24,
     tintColor: '#FFFFFF', // White Logo Overlay
