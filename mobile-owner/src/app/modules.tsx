@@ -830,6 +830,8 @@ export default function ModulesScreen() {
                 )}
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
       </Modal>
 
       {/* ── PAYMENT QRIS CODE MODAL ── */}
