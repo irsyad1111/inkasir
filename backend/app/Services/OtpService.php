@@ -94,8 +94,8 @@ class OtpService
      */
     private function sendEmail(string $email, string $code, string $appName): array
     {
-        $host = config('mail.mailers.smtp.host', env('MAIL_HOST', 'mailpit'));
-        $port = config('mail.mailers.smtp.port', env('MAIL_PORT', 1025));
+        $host = config('mail.mailers.otp.host', config('mail.mailers.smtp.host', env('MAIL_HOST', 'mailpit')));
+        $port = config('mail.mailers.otp.port', config('mail.mailers.smtp.port', env('MAIL_PORT', 1025)));
         $connectionReachable = false;
 
         if ($host && $port) {
