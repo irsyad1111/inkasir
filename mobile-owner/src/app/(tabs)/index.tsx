@@ -290,7 +290,7 @@ function FlipHeroCard({ totalRevenue, totalProfit, totalTransactions, growthPerc
   const PROFIT_LIGHT = 'rgba(255,255,255,0.18)';
 
   return (
-    <Animated.View style={{ height: 185, marginHorizontal: 0, marginBottom: 8, marginTop: 4 }}>
+    <Animated.View style={{ height: 148, marginHorizontal: 0, marginBottom: 8, marginTop: 4 }}>
 
       {/* ─── FRONT FACE: Total Penjualan (oranye) ─── */}
       <Animated.View
