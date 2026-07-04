@@ -639,11 +639,11 @@ export default function WarehouseScreen() {
                     <View style={[styles.poMetricRow, { marginTop: 8 }]}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.poLabel}>Tgl Pesan</Text>
-                        <Text style={styles.poValue}>{item.order_date}</Text>
+                        <Text style={styles.poValue}>{formatDayDateYear(item.order_date)}</Text>
                       </View>
                       <View style={{ flex: 1, paddingLeft: 10 }}>
                         <Text style={styles.poLabel}>Estimasi Tiba</Text>
-                        <Text style={styles.poValue}>{item.expected_date || '-'}</Text>
+                        <Text style={styles.poValue}>{item.expected_date ? formatDayDateYear(item.expected_date) : '-'}</Text>
                       </View>
                     </View>
                   </View>
