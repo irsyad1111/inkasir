@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import api from '../services/api';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
@@ -205,6 +206,7 @@ export default function EmployeeManagementScreen() {
   const [position, setPosition] = useState('');
   const [department, setDepartment] = useState('');
   const [joinDate, setJoinDate] = useState(() => new Date().toISOString().substring(0, 10));
+  const [showJoinDatePicker, setShowJoinDatePicker] = useState(false);
   const [employmentType, setEmploymentType] = useState<'permanent' | 'contract' | 'parttime' | 'internship'>('permanent');
   const [branchId, setBranchId] = useState<number | null>(null);
   const [isActive, setIsActive] = useState(true);
@@ -1276,13 +1278,34 @@ export default function EmployeeManagementScreen() {
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={[styles.fieldBlock, { flex: 1.2 }]}>
               <Text style={styles.fieldLabel}>Tanggal Mulai Masuk</Text>
-              <RNTextInput
-                style={styles.fieldInput}
-                value={joinDate}
-                onChangeText={setJoinDate}
-                placeholder="YYYY-MM-DD"
-                placeholderTextColor="#CBD5E1"
-              />
+              <TouchableOpacity onPress={() => setShowJoinDatePicker(true)} activeOpacity={0.8}>
+                <View pointerEvents="none">
+                  <RNTextInput
+                    style={styles.fieldInput}
+                    value={joinDate}
+                    placeholder="Pilih tanggal..."
+                    placeholderTextColor="#CBD5E1"
+                    editable={false}
+                  />
+                </View>
+              </TouchableOpacity>
+
+              {showJoinDatePicker && (
+                <DateTimePicker
+                  value={joinDate ? new Date(joinDate) : new Date()}
+                  mode="date"
+                  display="default"
+                  onChange={(event, selectedDate) => {
+                    setShowJoinDatePicker(false);
+                    if (selectedDate) {
+                      const yyyy = selectedDate.getFullYear();
+                      const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+                      const dd = String(selectedDate.getDate()).padStart(2, '0');
+                      setJoinDate(`${yyyy}-${mm}-${dd}`);
+                    }
+                  }}
+                />
+              )}
             </View>
             <View style={[styles.fieldBlock, { flex: 1 }]}>
               <Text style={styles.fieldLabel}>Cabang/Outlet</Text>
