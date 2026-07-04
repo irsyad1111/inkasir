@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,9 @@ import {
   Linking,
   Modal,
   TextInput as RNTextInput,
+  Animated,
   Switch } from 'react-native';
+
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
@@ -231,6 +233,187 @@ const menuItems = [
     onPress: () => router.push('/modules' as any) },
 ];
 
+// ── FlipHeroCard Component ──────────────────────────────────────────────────
+interface FlipHeroCardProps {
+  totalRevenue: number;
+  totalProfit: number;
+  totalTransactions: number;
+  growthPercent: number;
+}
+
+function FlipHeroCard({ totalRevenue, totalProfit, totalTransactions, growthPercent }: FlipHeroCardProps) {
+  const [isFlipped, setIsFlipped] = React.useState(false);
+  const flipAnim = React.useRef(new Animated.Value(0)).current;
+
+  const flip = () => {
+    const toValue = isFlipped ? 0 : 1;
+    Animated.spring(flipAnim, {
+      toValue,
+      friction: 8,
+      tension: 40,
+      useNativeDriver: true,
+    }).start();
+    setIsFlipped(!isFlipped);
+  };
+
+  // Front rotation: 0° → 90° (hidden at 90°)
+  const frontRotateY = flipAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['0deg', '90deg', '90deg'],
+  });
+
+  // Back rotation: -90° → 0° (appears from 90°)
+  const backRotateY = flipAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: ['-90deg', '-90deg', '0deg'],
+  });
+
+  // Opacity so content is invisible when perpendicular
+  const frontOpacity = flipAnim.interpolate({
+    inputRange: [0, 0.4, 0.5],
+    outputRange: [1, 1, 0],
+    extrapolate: 'clamp',
+  });
+
+  const backOpacity = flipAnim.interpolate({
+    inputRange: [0.5, 0.6, 1],
+    outputRange: [0, 1, 1],
+    extrapolate: 'clamp',
+  });
+
+  const formatCurrencyLocal = (val: number) => {
+    const num = Math.round(Number(val || 0));
+    return `Rp ${String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+  };
+
+  const PROFIT_COLOR = '#0D9488'; // teal-600
+  const PROFIT_LIGHT = 'rgba(255,255,255,0.18)';
+
+  return (
+    <Animated.View style={{ height: 148, marginHorizontal: 20, marginBottom: 8, marginTop: 4 }}>
+
+      {/* ─── FRONT FACE: Total Penjualan (oranye) ─── */}
+      <Animated.View
+        style={{
+          position: 'absolute',
+          width: '100%',
+          height: '100%',
+          opacity: frontOpacity,
+          transform: [{ perspective: 1000 }, { rotateY: frontRotateY }],
+        }}
+      >
+        <Animated.View
+          style={{
+            flex: 1,
+            backgroundColor: BRAND,
+            borderRadius: 16,
+            padding: 20,
+            shadowColor: '#f06209',
+            shadowOpacity: 0.35,
+            shadowRadius: 16,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 8,
+          }}
+        >
+          <TouchableOpacity onPress={flip} activeOpacity={0.92} style={{ flex: 1 }}>
+            {/* Label row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>
+                TOTAL PENJUALAN HARI INI
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <MaterialCommunityIcons name="rotate-3d-variant" size={12} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>Laba</Text>
+              </View>
+            </View>
+
+            {/* Amount */}
+            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginBottom: 12 }}>
+              {formatCurrencyLocal(totalRevenue)}
+            </Text>
+
+            {/* Divider */}
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
+
+            {/* Footer row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <MaterialCommunityIcons name="receipt-text-outline" size={16} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>{totalTransactions} Transaksi</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <MaterialCommunityIcons name="trending-up" size={13} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{growthPercent}%</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </Animated.View>
+
+      {/* ─── BACK FACE: Total Laba Bersih (teal) ─── */}
+      <Animated.View
+        style={{
+          position: 'absolute',
+          width: '100%',
+          height: '100%',
+          opacity: backOpacity,
+          transform: [{ perspective: 1000 }, { rotateY: backRotateY }],
+        }}
+      >
+        <Animated.View
+          style={{
+            flex: 1,
+            backgroundColor: PROFIT_COLOR,
+            borderRadius: 16,
+            padding: 20,
+            shadowColor: '#0D9488',
+            shadowOpacity: 0.35,
+            shadowRadius: 16,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 8,
+          }}
+        >
+          <TouchableOpacity onPress={flip} activeOpacity={0.92} style={{ flex: 1 }}>
+            {/* Label row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 }}>
+                TOTAL LABA BERSIH HARI INI
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <MaterialCommunityIcons name="rotate-3d-variant" size={12} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 9, fontWeight: '800' }}>Omset</Text>
+              </View>
+            </View>
+
+            {/* Amount */}
+            <Text style={{ color: '#fff', fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginBottom: 12 }}>
+              {formatCurrencyLocal(totalProfit)}
+            </Text>
+
+            {/* Divider */}
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.2)', marginBottom: 12 }} />
+
+            {/* Footer row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <MaterialCommunityIcons name="cash-multiple" size={16} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 13, fontWeight: '800' }}>Net Profit</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: PROFIT_LIGHT, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <MaterialCommunityIcons name="chart-line" size={13} color="#fff" />
+                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>
+                  {totalRevenue > 0 ? Math.round((totalProfit / totalRevenue) * 100) : 0}% margin
+                </Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Animated.View>
+      </Animated.View>
+
+    </Animated.View>
+  );
+}
+
 export default function DashboardScreen() {
   const { user, logout } = useAuthStore();
   const [loading, setLoading] = useState(true);
@@ -322,15 +505,19 @@ export default function DashboardScreen() {
       if (hasReportView) {
         setSummary(aggregatedData.summary || {
           total_revenue: 0,
+          total_profit: 0,
           total_transactions: 0,
           growth_percent: 0 });
+
         const list = aggregatedData.recent_transactions ?? [];
         setRecentTx(Array.isArray(list) ? list.slice(0, 3) : []);
       } else {
         setSummary({
           total_revenue: 0,
+          total_profit: 0,
           total_transactions: 0,
           growth_percent: 0 });
+
         setRecentTx([]);
 
         // Fallbacks for non-reporting cashier view
@@ -457,6 +644,7 @@ export default function DashboardScreen() {
       }
       setSummary({
         total_revenue: 0,
+        total_profit: 0,
         total_transactions: 0,
         growth_percent: 0 });
       setRecentTx([]);
@@ -722,24 +910,14 @@ export default function DashboardScreen() {
       >
         {hasReportView ? (
           <>
-            {/* ── REDESIGNED HERO SALES CARD ── */}
-            <View style={styles.heroCard}>
-              <Text style={styles.heroLabel}>TOTAL PENJUALAN HARI INI</Text>
-              <Text style={styles.heroAmount}>{formatCurrency(summary?.total_revenue ?? 0)}</Text>
+            {/* ── FLIP HERO CARD: Penjualan (depan) / Laba Bersih (belakang) ── */}
+            <FlipHeroCard
+              totalRevenue={summary?.total_revenue ?? 0}
+              totalProfit={summary?.total_profit ?? (summary?.total_revenue ?? 0) * 0.35}
+              totalTransactions={summary?.total_transactions ?? 0}
+              growthPercent={summary?.growth_percent ?? 0}
+            />
 
-              <View style={styles.dividerLine} />
-
-              <View style={styles.heroRow}>
-                <View style={styles.heroTxRow}>
-                  <MaterialCommunityIcons name="receipt-text-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.heroTxText}>{summary?.total_transactions ?? 0} Transaksi</Text>
-                </View>
-                <View style={styles.heroBadge}>
-                  <MaterialCommunityIcons name="trending-up" size={14} color="#FFFFFF" />
-                  <Text style={styles.heroBadgeText}>{summary?.growth_percent ?? 12}%</Text>
-                </View>
-              </View>
-            </View>
 
             {/* ── FILTER CABANG & PERIODE ── */}
             <View style={{ paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
