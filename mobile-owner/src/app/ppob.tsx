@@ -13,11 +13,14 @@ import {
   RefreshControl,
   Linking,
   StatusBar as RNStatusBar,
-  Image } from 'react-native';
+  Image,
+  Modal } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Portal, Dialog, Button, Divider } from 'react-native-paper';
 import api from '../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
@@ -98,6 +101,10 @@ export default function PpobScreen() {
   const [mutations, setMutations] = useState<any[]>([]);
   const [loadingMutations, setLoadingMutations] = useState(false);
 
+  // Web Payment Modal states
+  const [showWebPaymentModal, setShowWebPaymentModal] = useState(false);
+  const [paymentUrlToLoad, setPaymentUrlToLoad] = useState('');
+
   const fetchPpobBalance = async () => {
     try {
       const { data } = await api.get('/pos/ppob/balance');
@@ -172,20 +179,8 @@ export default function PpobScreen() {
 
       if (paymentMethod === 'duitku') {
         if (data && data.payment_url) {
-          showAlert(
-            'Lanjutkan Pembayaran',
-            'Silakan selesaikan pembayaran Anda melalui tautan payment gateway.',
-            [
-              {
-                text: 'Bayar Sekarang',
-                onPress: () => {
-                  Linking.openURL(data.payment_url);
-                } },
-              {
-                text: 'Batal',
-                style: 'cancel' },
-            ]
-          );
+          setPaymentUrlToLoad(data.payment_url);
+          setShowWebPaymentModal(true);
         } else {
           showAlert('Gagal', 'Link pembayaran Duitku tidak berhasil dibuat.');
         }
@@ -922,6 +917,73 @@ export default function PpobScreen() {
           </Dialog.Actions>
         </Dialog>
       </Portal>
+
+      {/* ── WEB PAYMENT MODAL ── */}
+      <Modal
+        visible={showWebPaymentModal}
+        animationType="slide"
+        onRequestClose={() => {
+          setShowWebPaymentModal(false);
+          fetchPpobBalance();
+        }}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
+          {/* Header */}
+          <View style={{
+            height: 56,
+            backgroundColor: '#FFFFFF',
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            borderBottomWidth: 1.2,
+            borderBottomColor: '#F4EAE1'
+          }}>
+            <TouchableOpacity
+              onPress={() => {
+                setShowWebPaymentModal(false);
+                fetchPpobBalance();
+              }}
+              style={{
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 20
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+            </TouchableOpacity>
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '800',
+              color: '#2A1C15',
+              marginLeft: 8
+            }}>
+              Top Up Saldo PPOB
+            </Text>
+          </View>
+
+          {/* WebView */}
+          <WebView
+            source={{ uri: paymentUrlToLoad }}
+            style={{ flex: 1 }}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <ActivityIndicator
+                color={BRAND}
+                size="large"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: [{ translateX: -20 }, { translateY: -20 }]
+                }}
+              />
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
