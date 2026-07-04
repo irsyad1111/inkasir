@@ -145,7 +145,7 @@ export default function POCreateScreen() {
     if (key === 'product_id') {
       updated[idx].variant_id = null;
       const prod = products.find((p) => p.id === val);
-      updated[idx].unit_price = prod?.base_price || 0;
+      updated[idx].unit_price = Math.round(Number(prod?.base_price || 0));
     }
     setPoItems(updated);
   };
@@ -364,8 +364,8 @@ export default function POCreateScreen() {
                       <Text style={styles.inputLabel}>Harga Satuan</Text>
                       <TextInput
                         style={styles.textInputStyle}
-                        value={String(item.unit_price)}
-                        onChangeText={(t) => updatePOItem(idx, 'unit_price', t)}
+                        value={item.unit_price === 0 ? '' : String(Math.round(Number(item.unit_price)))}
+                        onChangeText={(t) => updatePOItem(idx, 'unit_price', t.replace(/[^0-9]/g, ''))}
                         keyboardType="decimal-pad"
                       />
                     </View>

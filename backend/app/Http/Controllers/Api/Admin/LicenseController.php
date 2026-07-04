@@ -160,13 +160,16 @@ class LicenseController extends Controller
             ? round(($daysRemaining / $totalDays) * $currentPlanPrice)
             : 0;
 
-        // Ambil semua paket aktif yang sort_order-nya lebih tinggi (upgrade saja)
+        // Ambil semua paket aktif selain paket aktif saat ini
+        $currentPlanId = $current?->plan_id;
         $allPlans = SubscriptionPlan::where('is_active', true)
-            ->where('sort_order', '>', $currentSortOrder)
+            ->when($currentPlanId, function ($query) use ($currentPlanId) {
+                return $query->where('id', '!=', $currentPlanId);
+            })
             ->orderBy('sort_order', 'asc')
             ->get();
 
-        $options = $allPlans->map(function ($plan) use ($remainingValue, $daysRemaining) {
+        $options = $allPlans->map(function ($plan) use ($remainingValue, $daysRemaining, $currentSortOrder) {
             $prorateMonthly = max(0, round($plan->price_monthly - $remainingValue));
             $prorateYearly  = max(0, round($plan->price_yearly  - $remainingValue));
 
@@ -179,6 +182,7 @@ class LicenseController extends Controller
                 'price_yearly'    => (float) $plan->price_yearly,
                 'prorate_monthly' => $prorateMonthly,
                 'prorate_yearly'  => $prorateYearly,
+                'type'            => ($currentSortOrder === -1 || $plan->sort_order > $currentSortOrder) ? 'upgrade' : 'downgrade',
                 'credit_applied'  => (float) $remainingValue,
                 'max_branches'    => $plan->max_branches,
                 'max_users'       => $plan->max_users,
@@ -293,7 +297,11 @@ class LicenseController extends Controller
             'payment_ref'    => $merchantRef,
         ]);
 
-        // Jika finalAmount = 0 (gratis upgrade), langsung aktifkan tanpa Duitku
+        $currentSortOrder = $current?->plan?->sort_order ?? -1;
+        $isUpgrade = ($currentSortOrder === -1 || $newPlan->sort_order > $currentSortOrder);
+        $actionWord = $isUpgrade ? 'Upgrade' : 'Downgrade';
+
+        // Jika finalAmount = 0 (gratis upgrade/downgrade), langsung aktifkan tanpa Duitku
         if ($finalAmount == 0) {
             if ($current) {
                 $current->update(['status' => 'cancelled']);
@@ -309,7 +317,7 @@ class LicenseController extends Controller
             }
 
             return response()->json([
-                'message'   => 'Upgrade paket berhasil! Paket baru sudah aktif.',
+                'message'   => "{$actionWord} paket berhasil! Paket baru sudah aktif.",
                 'free'      => true,
                 'plan_name' => $newPlan->name,
             ]);
@@ -326,7 +334,7 @@ class LicenseController extends Controller
             $duitkuRes = $duitku->createInvoice([
                 'merchantOrderId' => $merchantRef,
                 'paymentAmount'   => (int) $finalAmount,
-                'productDetails'  => "Upgrade ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
+                'productDetails'  => "{$actionWord} ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
                 'email'           => $tenant->email,
                 'phoneNumber'     => $tenant->phone ?? '',
                 'paymentMethod'   => $data['payment_method'] ?? '',

@@ -10,6 +10,7 @@ import {
   CalendarOutlined, StarFilled, InfoCircleOutlined,
 } from '@ant-design/icons';
 import axios from 'axios';
+import { useAuthStore } from '../../store/authStore';
 
 const { Title, Text, Paragraph } = Typography;
 const fmt = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -62,6 +63,33 @@ export default function LicensePage() {
       setLoading(false);
     }
   }, []);
+
+  // ── Check Payment Status & Logout ────────────────────────────────
+  const checkStatus = async () => {
+    try {
+      const { data } = await axios.get('/admin/license');
+      if (data?.subscription?.status === 'active') {
+        message.success('Pembayaran terverifikasi!');
+        Modal.success({
+          title: 'Pembayaran Sukses!',
+          content: 'Pembayaran upgrade/downgrade Anda telah diverifikasi. Sesi Anda akan otomatis ditutup dalam 3 detik untuk memperbarui fitur baru Anda.',
+          okText: 'Masuk Ulang',
+          onOk: async () => {
+            await useAuthStore.getState().logout();
+            window.location.href = '/login';
+          }
+        });
+        setTimeout(async () => {
+          await useAuthStore.getState().logout();
+          window.location.href = '/login';
+        }, 3000);
+      } else {
+        message.info('Pembayaran belum diterima. Silakan selesaikan pembayaran Anda di tab pembayaran.');
+      }
+    } catch {
+      message.error('Gagal mengecek status pembayaran.');
+    }
+  };
 
   // ── Fetch upgrade options ───────────────────────────────────────
   const fetchUpgradeOptions = useCallback(async () => {
@@ -183,8 +211,19 @@ export default function LicensePage() {
 
       if (data.free) {
         message.success(data.message);
-        fetchLicense();
-        fetchUpgradeOptions();
+        Modal.success({
+          title: 'Perubahan Paket Berhasil',
+          content: 'Paket baru Anda sudah aktif. Anda akan otomatis keluar dalam 3 detik untuk memperbarui hak akses fitur baru Anda.',
+          okText: 'Logout Sekarang',
+          onOk: async () => {
+            await useAuthStore.getState().logout();
+            window.location.href = '/login';
+          }
+        });
+        setTimeout(async () => {
+          await useAuthStore.getState().logout();
+          window.location.href = '/login';
+        }, 3000);
         return;
       }
 
@@ -193,7 +232,7 @@ export default function LicensePage() {
           title: 'Lanjutkan ke Halaman Pembayaran',
           content: (
             <div>
-              <p>Anda akan diarahkan ke halaman pembayaran Duitku untuk menyelesaikan upgrade ke <strong>{selectedPlan.name}</strong>.</p>
+              <p>Anda akan diarahkan ke halaman pembayaran Duitku untuk menyelesaikan {selectedPlan.type === 'downgrade' ? 'downgrade' : 'upgrade'} ke <strong>{selectedPlan.name}</strong>.</p>
               <p>Total yang harus dibayar: <strong style={{ color: '#FF4F18' }}>{fmt(finalAmt)}</strong></p>
             </div>
           ),
@@ -260,14 +299,23 @@ export default function LicensePage() {
               <p style={{ margin: 0 }}>
                 Pembayaran untuk paket <strong>{plan?.name}</strong> sebesar <strong>{fmt(subscription.final_amount)}</strong> belum diselesaikan.
               </p>
-              <Button
-                type="primary"
-                icon={<CreditCardOutlined />}
-                onClick={() => window.open(subscription.checkout_url, '_blank')}
-                style={{ backgroundColor: '#FF4F18', borderColor: '#FF4F18', marginTop: 12, height: 38, borderRadius: 8, fontWeight: 700 }}
-              >
-                Bayar Sekarang
-              </Button>
+              <Space style={{ marginTop: 12 }}>
+                <Button
+                  type="primary"
+                  icon={<CreditCardOutlined />}
+                  onClick={() => window.open(subscription.checkout_url, '_blank')}
+                  style={{ backgroundColor: '#FF4F18', borderColor: '#FF4F18', height: 38, borderRadius: 8, fontWeight: 700 }}
+                >
+                  Bayar Sekarang
+                </Button>
+                <Button
+                  icon={<ClockCircleOutlined />}
+                  onClick={checkStatus}
+                  style={{ height: 38, borderRadius: 8, fontWeight: 700 }}
+                >
+                  Cek Status Pembayaran
+                </Button>
+              </Space>
             </div>
           }
           style={{ marginBottom: 24, borderRadius: 12 }}
@@ -386,18 +434,32 @@ export default function LicensePage() {
                       {limitLabel(plan.max_products, 'Produk')}
                     </Text>
                   </div>
-                  {plan.has_ppob && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>PPOB / Tagihan</Text>
-                      <Tag color="green" style={{ margin: 0 }}>Aktif</Tag>
-                    </div>
-                  )}
-                  {plan.has_multi_branch && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>Multi Cabang</Text>
-                      <Tag color="blue" style={{ margin: 0 }}>Aktif</Tag>
-                    </div>
-                  )}
+                  <Divider style={{ margin: '8px 0', borderColor: 'rgba(255,255,255,0.1)' }} />
+                  {[
+                    { key: 'has_ppob', label: 'PPOB & Tagihan' },
+                    { key: 'has_member', label: 'Manajemen Member & Poin' },
+                    { key: 'has_employee', label: 'Manajemen Karyawan' },
+                    { key: 'has_attendance', label: 'Absensi Kehadiran' },
+                    { key: 'has_multi_branch', label: 'Multi Cabang' },
+                    { key: 'has_custom_layout', label: 'Kustomisasi Struk' },
+                    { key: 'has_wa_notification', label: 'Notifikasi WhatsApp' },
+                    { key: 'has_fnb_features', label: 'Fitur F&B (Meja & Menu)' },
+                    { key: 'has_ai_analyst', label: 'AI Analyst' },
+                  ].map((feat) => {
+                    const isActive = !!plan[feat.key];
+                    return (
+                      <div key={feat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={{ color: isActive ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.4)', fontSize: 13 }}>
+                          {feat.label}
+                        </Text>
+                        {isActive ? (
+                          <Tag color="green" style={{ margin: 0 }}>Aktif</Tag>
+                        ) : (
+                          <Tag color="default" style={{ margin: 0, color: 'rgba(255,255,255,0.4)', borderColor: 'rgba(255,255,255,0.1)', background: 'transparent' }}>Tidak</Tag>
+                        )}
+                      </div>
+                    );
+                  })}
                 </Space>
               </div>
             </Col>
@@ -411,10 +473,10 @@ export default function LicensePage() {
           <div>
             <Title level={4} style={{ margin: 0 }}>
               <ArrowUpOutlined style={{ color: '#FF4F18', marginRight: 8 }} />
-              Upgrade Paket
+              Upgrade / Downgrade Paket
             </Title>
             <Text type="secondary" style={{ fontSize: 13 }}>
-              Sisa nilai paket lama dikredit otomatis (prorate)
+              Sisa nilai paket lama dikreditkan secara otomatis (prorate)
             </Text>
           </div>
 
@@ -577,7 +639,9 @@ export default function LicensePage() {
                   >
                     {plan && opt.slug === plan.slug
                       ? (subscription?.is_expired ? `Aktifkan Kembali ${opt.name}` : `Perpanjang ${opt.name}`)
-                      : (has_subscription ? `Upgrade ke ${opt.name}` : `Aktifkan ${opt.name}`)}
+                      : (has_subscription
+                          ? (opt.type === 'downgrade' ? `Downgrade ke ${opt.name}` : `Upgrade ke ${opt.name}`)
+                          : `Aktifkan ${opt.name}`)}
                   </Button>
                 </Card>
               </Col>
@@ -620,7 +684,7 @@ export default function LicensePage() {
             style={{ marginBottom: 20, borderRadius: 10 }}
             message={
               <div>
-                <strong>Upgrade ke {selectedPlan.name}</strong>
+                <strong>{selectedPlan.type === 'downgrade' ? 'Downgrade' : 'Upgrade'} ke {selectedPlan.name}</strong>
                 <div style={{ marginTop: 4 }}>
                   Total prorate:{' '}
                   <strong style={{ color: '#FF4F18', fontSize: 16 }}>
