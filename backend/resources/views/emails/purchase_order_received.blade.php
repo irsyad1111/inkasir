@@ -344,7 +344,7 @@
                 </div>
             </div>
 
-            <a href="{{ config('app.url') }}" class="btn {{ $fullyReceived ? 'btn-green' : 'btn-yellow' }}">
+            <a href="{{ env('FRONTEND_URL', config('app.url')) }}" class="btn {{ $fullyReceived ? 'btn-green' : 'btn-yellow' }}">
                 Lihat Detail di Dashboard POS
             </a>
         </div>

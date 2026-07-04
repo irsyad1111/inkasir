@@ -258,7 +258,7 @@
                 </div>
             </div>
 
-            <a href="{{ config('app.url') }}" class="btn">Lihat Detail di Dashboard POS</a>
+            <a href="{{ env('FRONTEND_URL', config('app.url')) }}" class="btn">Lihat Detail di Dashboard POS</a>
         </div>
 
         <div class="footer">

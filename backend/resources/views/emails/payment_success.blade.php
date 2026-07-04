@@ -64,7 +64,7 @@
             <p>Silakan masuk ke panel admin utama atau aplikasi mobile untuk mulai menikmati seluruh fitur langganan premium Anda.</p>
 
             <div class="button-container">
-                <a href="{{ config('app.url') }}" target="_blank" class="btn-action">Masuk ke Dashboard Admin</a>
+                <a href="{{ env('FRONTEND_URL', config('app.url')) }}" target="_blank" class="btn-action">Masuk ke Dashboard Admin</a>
             </div>
         </div>
         <div class="footer">
