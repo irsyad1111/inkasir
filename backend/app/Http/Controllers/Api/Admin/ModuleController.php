@@ -67,6 +67,16 @@ class ModuleController extends Controller
                         ?? $inwhatsappModule->payment_data['raw_result']['qrcode']
                         ?? null)
                     : null,
+                'va_number' => ($inwhatsappModule && $inwhatsappModule->status === 'pending') 
+                    ? ($inwhatsappModule->payment_data['raw_result']['vaNumber']
+                        ?? $inwhatsappModule->payment_data['raw_result']['vanumber']
+                        ?? null)
+                    : null,
+                'payment_method' => ($inwhatsappModule && $inwhatsappModule->status === 'pending') 
+                    ? ($inwhatsappModule->payment_data['raw_result']['paymentMethod']
+                        ?? $inwhatsappModule->payment_data['paymentMethod']
+                        ?? null)
+                    : null,
                 'amount' => $inwhatsappModule ? $inwhatsappModule->amount : null,
                 'merchant_ref' => $inwhatsappModule ? $inwhatsappModule->payment_ref : null,
             ],
@@ -86,6 +96,16 @@ class ModuleController extends Controller
                         ?? $inabsenModule->payment_data['raw_result']['qrstring']
                         ?? $inabsenModule->payment_data['raw_result']['qrCode']
                         ?? $inabsenModule->payment_data['raw_result']['qrcode']
+                        ?? null)
+                    : null,
+                'va_number' => ($inabsenModule && $inabsenModule->status === 'pending') 
+                    ? ($inabsenModule->payment_data['raw_result']['vaNumber']
+                        ?? $inabsenModule->payment_data['raw_result']['vanumber']
+                        ?? null)
+                    : null,
+                'payment_method' => ($inabsenModule && $inabsenModule->status === 'pending') 
+                    ? ($inabsenModule->payment_data['raw_result']['paymentMethod']
+                        ?? $inabsenModule->payment_data['paymentMethod']
                         ?? null)
                     : null,
                 'amount' => $inabsenModule ? $inabsenModule->amount : null,
@@ -214,6 +234,12 @@ class ModuleController extends Controller
                 'free' => false,
                 'checkout_url' => $duitkuRes['url'] ?? null,
                 'qr_string' => $qrString,
+                'va_number' => $duitkuRes['raw_result']['vaNumber']
+                    ?? $duitkuRes['raw_result']['vanumber']
+                    ?? null,
+                'payment_method' => $duitkuRes['raw_result']['paymentMethod']
+                    ?? $request->input('payment_method')
+                    ?? null,
                 'amount' => (int) $amount,
                 'merchant_ref' => $merchantRef,
                 'module' => [

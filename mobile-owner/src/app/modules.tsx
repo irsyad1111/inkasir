@@ -52,9 +52,13 @@ export default function ModulesScreen() {
   const [activating, setActivating] = useState(false);
   const [selectedModule, setSelectedModule] = useState<any>(null);
   
-  // Payment QRIS modal states
+  // Payment QRIS / VA modal states
   const [showPaymentQrModal, setShowPaymentQrModal] = useState(false);
-  const [paymentQrData, setPaymentQrData] = useState<any>(null); // { qr_string, amount, merchant_ref, module_name }
+  const [paymentQrData, setPaymentQrData] = useState<any>(null); // { qr_string, va_number, payment_method, amount, merchant_ref, module_name }
+
+  const [paymentChannels, setPaymentChannels] = useState<any[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<string>('NQ'); // Default to QRIS 'NQ'
+  const [loadingChannels, setLoadingChannels] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -104,8 +108,36 @@ export default function ModulesScreen() {
     }
   };
 
+  const loadPaymentChannels = async () => {
+    setLoadingChannels(true);
+    try {
+      const { data } = await api.get('/admin/license/payment-channels');
+      const channels = data?.data || [];
+      setPaymentChannels(channels);
+      if (channels.length > 0) {
+        const qris = channels.find((c: any) => c.code === 'NQ');
+        setSelectedChannel(qris ? 'NQ' : channels[0].code);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat channel pembayaran:', err);
+      setPaymentChannels([
+        { code: 'NQ', name: 'QRIS (Otomatis)', fee: 0 },
+        { code: 'BC', name: 'BCA Virtual Account', fee: 0 },
+        { code: 'BR', name: 'BRI Virtual Account', fee: 0 },
+        { code: 'M2', name: 'Mandiri Virtual Account', fee: 0 },
+        { code: 'BT', name: 'Permata Virtual Account', fee: 0 },
+        { code: 'B1', name: 'CIMB Niaga Virtual Account', fee: 0 },
+        { code: 'IR', name: 'Indomaret', fee: 0 },
+      ]);
+      setSelectedChannel('NQ');
+    } finally {
+      setLoadingChannels(false);
+    }
+  };
+
   useEffect(() => {
     loadData();
+    loadPaymentChannels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -185,16 +217,19 @@ export default function ModulesScreen() {
     setActivating(true);
     try {
       const response = await api.post(`/admin/modules/${selectedModule.key}/activate`, {
-        billing_cycle: selectedCycle
+        billing_cycle: selectedCycle,
+        payment_method: selectedChannel
       });
       const data = response.data;
       setIsActivateModalOpen(false);
       if (data.free) {
         showAlert('Sukses', data.message || `Modul ${selectedModule.name} berhasil diaktifkan!`);
         loadData();
-      } else if (data.qr_string) {
+      } else if (data.qr_string || data.va_number) {
         setPaymentQrData({
           qr_string: data.qr_string,
+          va_number: data.va_number,
+          payment_method: data.payment_method,
           amount: data.amount,
           merchant_ref: data.merchant_ref,
           module_name: selectedModule.name,
@@ -656,13 +691,15 @@ export default function ModulesScreen() {
                         <MaterialCommunityIcons name="cog-outline" size={18} color="#FFFFFF" />
                         <Text style={styles.actionBtnText}>Kelola Modul</Text>
                       </TouchableOpacity>
-                    ) : isPending && (module.qr_string || module.checkout_url) ? (
+                    ) : isPending && (module.qr_string || module.va_number || module.checkout_url) ? (
                       <TouchableOpacity 
                         style={styles.actionBtnPending} 
                         onPress={() => {
-                          if (module.qr_string) {
+                          if (module.qr_string || module.va_number) {
                             setPaymentQrData({
                               qr_string: module.qr_string,
+                              va_number: module.va_number,
+                              payment_method: module.payment_method,
                               amount: module.amount,
                               merchant_ref: module.merchant_ref,
                               module_name: module.name,
@@ -809,6 +846,50 @@ export default function ModulesScreen() {
               </View>
             </TouchableOpacity>
 
+            <Text style={{ marginTop: 16, marginBottom: 8, fontSize: 12, fontWeight: '800', color: '#2A1C15' }}>
+              Metode Pembayaran
+            </Text>
+            {loadingChannels ? (
+              <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 10 }} />
+            ) : (
+              <View style={{ marginBottom: 12 }}>
+                <ScrollView 
+                  horizontal 
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8, paddingBottom: 6 }}
+                >
+                  {paymentChannels.map((ch: any) => {
+                    const isSelected = selectedChannel === ch.code;
+                    return (
+                      <TouchableOpacity
+                        key={ch.code}
+                        onPress={() => setSelectedChannel(ch.code)}
+                        style={{
+                          paddingVertical: 8,
+                          paddingHorizontal: 12,
+                          borderRadius: 8,
+                          borderWidth: 1.5,
+                          borderColor: isSelected ? BRAND : '#E5E7EB',
+                          backgroundColor: isSelected ? '#FFFAF8' : '#FFFFFF',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={{
+                          fontSize: 11,
+                          fontWeight: '800',
+                          color: isSelected ? BRAND : '#475569'
+                        }}>
+                          {ch.name.replace(' Virtual Account', ' VA').replace(' (Duitku)', '')}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+
             <View style={styles.modalActions}>
               <TouchableOpacity 
                 style={styles.modalBtnCancel} 
@@ -834,7 +915,7 @@ export default function ModulesScreen() {
         </View>
       </Modal>
 
-      {/* ── PAYMENT QRIS CODE MODAL ── */}
+      {/* ── PAYMENT QRIS / VA CODE MODAL ── */}
       <Modal
         visible={showPaymentQrModal}
         transparent
@@ -843,10 +924,12 @@ export default function ModulesScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContainer, { maxWidth: 340, paddingVertical: 20 }]}>
-            <Text style={[styles.modalTitleText, { textAlign: 'center' }]}>Pembayaran QRIS</Text>
+            <Text style={[styles.modalTitleText, { textAlign: 'center' }]}>
+              {paymentQrData?.qr_string ? 'Pembayaran QRIS' : 'Pembayaran Virtual Account'}
+            </Text>
             
             {paymentQrData && (
-              <View style={{ alignItems: 'center', marginTop: 10 }}>
+              <View style={{ alignItems: 'center', marginTop: 10, width: '100%' }}>
                 <Text style={{ fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 4 }}>
                   Modul: {paymentQrData.module_name}
                 </Text>
@@ -854,29 +937,70 @@ export default function ModulesScreen() {
                   Ref: {paymentQrData.merchant_ref}
                 </Text>
 
-                {/* QR Code image from api.qrserver.com */}
-                <View style={{
-                  padding: 10,
-                  backgroundColor: '#FFF',
-                  borderRadius: 16,
-                  borderWidth: 1.2,
-                  borderColor: '#E2E8F0',
-                  marginBottom: 16
-                }}>
-                  <Image
-                    style={{ width: 200, height: 200 }}
-                    source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentQrData.qr_string)}&format=png&ecc=M` }}
-                    resizeMode="contain"
-                  />
-                </View>
+                {paymentQrData.qr_string ? (
+                  // ── QRIS Render ──
+                  <>
+                    <View style={{
+                      padding: 10,
+                      backgroundColor: '#FFF',
+                      borderRadius: 16,
+                      borderWidth: 1.2,
+                      borderColor: '#E2E8F0',
+                      marginBottom: 16
+                    }}>
+                      <Image
+                        style={{ width: 200, height: 200 }}
+                        source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentQrData.qr_string)}&format=png&ecc=M` }}
+                        resizeMode="contain"
+                      />
+                    </View>
+                    <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center', paddingHorizontal: 10, marginBottom: 16 }}>
+                      Pindai QRIS di atas menggunakan mobile banking atau e-wallet Anda untuk menyelesaikan pembayaran.
+                    </Text>
+                  </>
+                ) : (
+                  // ── VA Render ──
+                  <View style={{
+                    width: '100%',
+                    padding: 16,
+                    backgroundColor: '#F8FAF6',
+                    borderRadius: 12,
+                    borderWidth: 1.2,
+                    borderColor: '#E2E8F0',
+                    marginBottom: 16,
+                    alignItems: 'center'
+                  }}>
+                    <Text style={{ fontSize: 11, color: '#64748B', fontWeight: '800', letterSpacing: 0.5 }}>
+                      METODE: {(() => {
+                        switch (paymentQrData.payment_method?.toUpperCase()) {
+                          case 'BC': return 'BCA Virtual Account';
+                          case 'BR': return 'BRI Virtual Account';
+                          case 'M2': return 'Mandiri Virtual Account';
+                          case 'BT': return 'Permata Virtual Account';
+                          case 'B1': return 'CIMB Niaga Virtual Account';
+                          case 'IR': return 'Indomaret';
+                          default: return paymentQrData.payment_method || 'Virtual Account';
+                        }
+                      })()}
+                    </Text>
+
+                    <Text style={{ fontSize: 12, color: '#475569', marginTop: 12, fontWeight: '500' }}>
+                      Nomor Virtual Account / Kode Bayar:
+                    </Text>
+
+                    <Text style={{ fontSize: 22, color: '#0F172A', fontWeight: '900', letterSpacing: 1, marginVertical: 8 }}>
+                      {paymentQrData.va_number}
+                    </Text>
+
+                    <Text style={{ fontSize: 10, color: '#94A3B8', textAlign: 'center' }}>
+                      Gunakan nomor di atas untuk melakukan pembayaran melalui ATM atau Mobile Banking Anda.
+                    </Text>
+                  </View>
+                )}
 
                 <Text style={{ fontSize: 12, color: '#475569', fontWeight: '500' }}>Total Tagihan</Text>
                 <Text style={{ fontSize: 20, color: BRAND, fontWeight: '900', marginTop: 2, marginBottom: 16 }}>
                   Rp {paymentQrData.amount.toLocaleString('id-ID')}
-                </Text>
-
-                <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center', paddingHorizontal: 10, marginBottom: 16 }}>
-                  Pindai QRIS di atas menggunakan mobile banking atau e-wallet Anda untuk menyelesaikan pembayaran.
                 </Text>
               </View>
             )}
