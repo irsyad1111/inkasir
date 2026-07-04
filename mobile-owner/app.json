@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "InKasir",
-    "slug": "inkasir",
+    "slug": "mobile-owner",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
@@ -78,6 +78,7 @@
       "eas": {
         "projectId": "774eea10-cb3d-45ea-9f1f-48115508712d"
       }
-    }
+    },
+    "owner": "itsyad404"
   }
 }
