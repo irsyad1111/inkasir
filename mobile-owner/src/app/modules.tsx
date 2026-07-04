@@ -1055,12 +1055,13 @@ export default function ModulesScreen() {
               }}
               activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+              <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
             </TouchableOpacity>
             <Text style={{
-              fontSize: 18,
-              fontWeight: '800',
+              fontSize: 20,
+              fontWeight: '900',
               color: '#2A1C15',
+              letterSpacing: -0.5,
               marginLeft: 8
             }}>
               Pembayaran Modul
