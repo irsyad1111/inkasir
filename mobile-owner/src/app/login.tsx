@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image, Linking } from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Modal, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native';
 import { TextInput, Button, Text, Card, HelperText, useTheme } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../store/authStore';
 import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 import api, { DEFAULT_API_URL } from '../services/api';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -33,6 +35,10 @@ export default function LoginScreen() {
   const [planName, setPlanName] = useState('');
   const [planPrice, setPlanPrice] = useState(0);
   const [billingCycle, setBillingCycle] = useState('monthly');
+  
+  // Web Payment Modal states
+  const [showWebPaymentModal, setShowWebPaymentModal] = useState(false);
+  const [paymentUrlToLoad, setPaymentUrlToLoad] = useState('');
 
   // Forgot Password States
   const [forgotVisible, setForgotVisible] = useState(false);
@@ -544,7 +550,8 @@ export default function LoginScreen() {
                 mode="contained"
                 onPress={() => {
                   setInactiveSubVisible(false);
-                  Linking.openURL(checkoutUrl);
+                  setPaymentUrlToLoad(checkoutUrl);
+                  setShowWebPaymentModal(true);
                 }}
                 style={styles.submitButton}
                 labelStyle={styles.submitButtonLabel}
@@ -574,6 +581,71 @@ export default function LoginScreen() {
             </Button>
           </View>
         </View>
+      </Modal>
+
+      {/* ── WEB PAYMENT MODAL ── */}
+      <Modal
+        visible={showWebPaymentModal}
+        animationType="slide"
+        onRequestClose={() => {
+          setShowWebPaymentModal(false);
+        }}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
+          {/* Header */}
+          <View style={{
+            height: 56,
+            backgroundColor: '#FFFFFF',
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            borderBottomWidth: 1.2,
+            borderBottomColor: '#F4EAE1'
+          }}>
+            <TouchableOpacity
+              onPress={() => {
+                setShowWebPaymentModal(false);
+              }}
+              style={{
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 20
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color="#f06209" />
+            </TouchableOpacity>
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '800',
+              color: '#2A1C15',
+              marginLeft: 8
+            }}>
+              Pembayaran Langganan
+            </Text>
+          </View>
+
+          {/* WebView */}
+          <WebView
+            source={{ uri: paymentUrlToLoad }}
+            style={{ flex: 1 }}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <ActivityIndicator
+                color="#f06209"
+                size="large"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: [{ translateX: -20 }, { translateY: -20 }]
+                }}
+              />
+            )}
+          />
+        </SafeAreaView>
       </Modal>
     </KeyboardAvoidingView>
     </SafeAreaView>
