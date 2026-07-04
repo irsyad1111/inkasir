@@ -711,8 +711,6 @@ export default function EmployeeManagementScreen() {
                 );
               })}
             </View>
-
-            </View>
           </View>
  
           <ScrollView
@@ -811,8 +809,6 @@ export default function EmployeeManagementScreen() {
                   <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
                 </TouchableOpacity>
               )}
-            </View>
-
             </View>
           </View>
  
