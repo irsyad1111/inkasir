@@ -711,8 +711,26 @@ export default function EmployeeManagementScreen() {
                 );
               })}
             </View>
-          </View>
 
+            <TouchableOpacity
+              onPress={handleAddPress}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: BRAND,
+                borderRadius: 10,
+                paddingVertical: 11,
+                marginTop: 12
+              }}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="plus" size={18} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Tambah Karyawan Baru</Text>
+            </TouchableOpacity>
+          </View>
+ 
           <ScrollView
             contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}
@@ -783,10 +801,6 @@ export default function EmployeeManagementScreen() {
             )}
             <View style={{ height: 100 }} />
           </ScrollView>
-
-          <TouchableOpacity style={styles.fab} onPress={handleAddPress} activeOpacity={0.85}>
-            <MaterialCommunityIcons name="plus" size={28} color="#fff" />
-          </TouchableOpacity>
         </View>
       )}
 
@@ -809,8 +823,26 @@ export default function EmployeeManagementScreen() {
                 </TouchableOpacity>
               )}
             </View>
-          </View>
 
+            <TouchableOpacity
+              onPress={() => openPosModal(null)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                backgroundColor: BRAND,
+                borderRadius: 10,
+                paddingVertical: 11,
+                marginTop: 12
+              }}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons name="plus" size={18} color="#fff" />
+              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Tambah Jabatan Baru</Text>
+            </TouchableOpacity>
+          </View>
+ 
           <ScrollView
             contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}
@@ -825,7 +857,7 @@ export default function EmployeeManagementScreen() {
               <View style={styles.emptyCard}>
                 <MaterialCommunityIcons name="briefcase-outline" size={48} color="#f06209" style={{ opacity: 0.8 }} />
                 <Text style={styles.emptyTitle}>Belum Ada Jabatan</Text>
-                <Text style={styles.emptySubtitle}>Tekan tombol + untuk menambahkan jabatan baru.</Text>
+                <Text style={styles.emptySubtitle}>Tekan tombol di atas untuk menambahkan jabatan baru.</Text>
               </View>
             ) : (
               jobPositions
@@ -861,10 +893,6 @@ export default function EmployeeManagementScreen() {
             )}
             <View style={{ height: 100 }} />
           </ScrollView>
-
-          <TouchableOpacity style={styles.fab} onPress={() => openPosModal(null)} activeOpacity={0.85}>
-            <MaterialCommunityIcons name="plus" size={28} color="#fff" />
-          </TouchableOpacity>
         </View>
       )}
 
