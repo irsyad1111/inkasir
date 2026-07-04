@@ -60,6 +60,15 @@ class ModuleController extends Controller
                 'status' => $inwhatsappModule ? $inwhatsappModule->status : 'inactive',
                 'payment_status' => $inwhatsappModule ? $inwhatsappModule->payment_status : 'unpaid',
                 'checkout_url' => ($inwhatsappModule && $inwhatsappModule->status === 'pending') ? ($inwhatsappModule->payment_data['url'] ?? null) : null,
+                'qr_string' => ($inwhatsappModule && $inwhatsappModule->status === 'pending') 
+                    ? ($inwhatsappModule->payment_data['raw_result']['qrString']
+                        ?? $inwhatsappModule->payment_data['raw_result']['qrstring']
+                        ?? $inwhatsappModule->payment_data['raw_result']['qrCode']
+                        ?? $inwhatsappModule->payment_data['raw_result']['qrcode']
+                        ?? null)
+                    : null,
+                'amount' => $inwhatsappModule ? $inwhatsappModule->amount : null,
+                'merchant_ref' => $inwhatsappModule ? $inwhatsappModule->payment_ref : null,
             ],
             [
                 'key' => 'inabsen',
@@ -72,6 +81,15 @@ class ModuleController extends Controller
                 'status' => $inabsenModule ? $inabsenModule->status : 'inactive',
                 'payment_status' => $inabsenModule ? $inabsenModule->payment_status : 'unpaid',
                 'checkout_url' => ($inabsenModule && $inabsenModule->status === 'pending') ? ($inabsenModule->payment_data['url'] ?? null) : null,
+                'qr_string' => ($inabsenModule && $inabsenModule->status === 'pending') 
+                    ? ($inabsenModule->payment_data['raw_result']['qrString']
+                        ?? $inabsenModule->payment_data['raw_result']['qrstring']
+                        ?? $inabsenModule->payment_data['raw_result']['qrCode']
+                        ?? $inabsenModule->payment_data['raw_result']['qrcode']
+                        ?? null)
+                    : null,
+                'amount' => $inabsenModule ? $inabsenModule->amount : null,
+                'merchant_ref' => $inabsenModule ? $inabsenModule->payment_ref : null,
             ]
         ];
 
@@ -185,10 +203,18 @@ class ModuleController extends Controller
 
             $module->update(['payment_data' => $duitkuRes]);
 
+            $qrString = $duitkuRes['raw_result']['qrString']
+                ?? $duitkuRes['raw_result']['qrstring']
+                ?? $duitkuRes['raw_result']['qrCode']
+                ?? $duitkuRes['raw_result']['qrcode']
+                ?? null;
+
             return response()->json([
                 'message' => 'Invoice pembayaran berhasil dibuat.',
                 'free' => false,
                 'checkout_url' => $duitkuRes['url'] ?? null,
+                'qr_string' => $qrString,
+                'amount' => (int) $amount,
                 'merchant_ref' => $merchantRef,
                 'module' => [
                     'key' => $module->module_key,

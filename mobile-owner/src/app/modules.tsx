@@ -51,6 +51,10 @@ export default function ModulesScreen() {
   const [selectedCycle, setSelectedCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [activating, setActivating] = useState(false);
   const [selectedModule, setSelectedModule] = useState<any>(null);
+  
+  // Payment QRIS modal states
+  const [showPaymentQrModal, setShowPaymentQrModal] = useState(false);
+  const [paymentQrData, setPaymentQrData] = useState<any>(null); // { qr_string, amount, merchant_ref, module_name }
 
   const loadData = async () => {
     setLoading(true);
@@ -187,6 +191,16 @@ export default function ModulesScreen() {
       setIsActivateModalOpen(false);
       if (data.free) {
         showAlert('Sukses', data.message || `Modul ${selectedModule.name} berhasil diaktifkan!`);
+        loadData();
+      } else if (data.qr_string) {
+        setPaymentQrData({
+          qr_string: data.qr_string,
+          amount: data.amount,
+          merchant_ref: data.merchant_ref,
+          module_name: selectedModule.name,
+          checkout_url: data.checkout_url
+        });
+        setShowPaymentQrModal(true);
         loadData();
       } else if (data.checkout_url) {
         showAlert(
@@ -642,10 +656,23 @@ export default function ModulesScreen() {
                         <MaterialCommunityIcons name="cog-outline" size={18} color="#FFFFFF" />
                         <Text style={styles.actionBtnText}>Kelola Modul</Text>
                       </TouchableOpacity>
-                    ) : isPending && module.checkout_url ? (
+                    ) : isPending && (module.qr_string || module.checkout_url) ? (
                       <TouchableOpacity 
                         style={styles.actionBtnPending} 
-                        onPress={() => Linking.openURL(module.checkout_url)}
+                        onPress={() => {
+                          if (module.qr_string) {
+                            setPaymentQrData({
+                              qr_string: module.qr_string,
+                              amount: module.amount,
+                              merchant_ref: module.merchant_ref,
+                              module_name: module.name,
+                              checkout_url: module.checkout_url
+                            });
+                            setShowPaymentQrModal(true);
+                          } else {
+                            Linking.openURL(module.checkout_url);
+                          }
+                        }}
                       >
                         <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" />
                         <Text style={styles.actionBtnText}>Bayar Sekarang</Text>
@@ -801,6 +828,74 @@ export default function ModulesScreen() {
                 ) : (
                   <Text style={styles.modalBtnConfirmText}>Konfirmasi & Bayar</Text>
                 )}
+              </TouchableOpacity>
+            </View>
+      </Modal>
+
+      {/* ── PAYMENT QRIS CODE MODAL ── */}
+      <Modal
+        visible={showPaymentQrModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPaymentQrModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContainer, { maxWidth: 340, paddingVertical: 20 }]}>
+            <Text style={[styles.modalTitleText, { textAlign: 'center' }]}>Pembayaran QRIS</Text>
+            
+            {paymentQrData && (
+              <View style={{ alignItems: 'center', marginTop: 10 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#64748B', marginBottom: 4 }}>
+                  Modul: {paymentQrData.module_name}
+                </Text>
+                <Text style={{ fontSize: 11, color: '#94A3B8', marginBottom: 12 }}>
+                  Ref: {paymentQrData.merchant_ref}
+                </Text>
+
+                {/* QR Code image from api.qrserver.com */}
+                <View style={{
+                  padding: 10,
+                  backgroundColor: '#FFF',
+                  borderRadius: 16,
+                  borderWidth: 1.2,
+                  borderColor: '#E2E8F0',
+                  marginBottom: 16
+                }}>
+                  <Image
+                    style={{ width: 200, height: 200 }}
+                    source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentQrData.qr_string)}&format=png&ecc=M` }}
+                    resizeMode="contain"
+                  />
+                </View>
+
+                <Text style={{ fontSize: 12, color: '#475569', fontWeight: '500' }}>Total Tagihan</Text>
+                <Text style={{ fontSize: 20, color: BRAND, fontWeight: '900', marginTop: 2, marginBottom: 16 }}>
+                  Rp {paymentQrData.amount.toLocaleString('id-ID')}
+                </Text>
+
+                <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center', paddingHorizontal: 10, marginBottom: 16 }}>
+                  Pindai QRIS di atas menggunakan mobile banking atau e-wallet Anda untuk menyelesaikan pembayaran.
+                </Text>
+              </View>
+            )}
+
+            <View style={[styles.modalActions, { flexDirection: 'column', gap: 10, marginTop: 10 }]}>
+              <TouchableOpacity 
+                style={[styles.modalBtnConfirm, { width: '100%', height: 44, justifyContent: 'center', alignItems: 'center' }]} 
+                onPress={() => {
+                  setShowPaymentQrModal(false);
+                  loadData(); // This will refresh list and check status!
+                  showAlert('Sukses', 'Status pembayaran sedang diperbarui.');
+                }}
+              >
+                <Text style={styles.modalBtnConfirmText}>Saya Sudah Bayar</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={[styles.modalBtnCancel, { width: '100%', height: 44, justifyContent: 'center', alignItems: 'center' }]} 
+                onPress={() => setShowPaymentQrModal(false)}
+              >
+                <Text style={styles.modalBtnCancelText}>Tutup</Text>
               </TouchableOpacity>
             </View>
           </View>
