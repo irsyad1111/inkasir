@@ -18,6 +18,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import api from '../services/api';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { showAlert } from '../utils/showAlert';
 import { useAuthStore } from '../store/authStore';
 
@@ -1029,21 +1030,41 @@ export default function ModulesScreen() {
           loadData();
         }}
       >
-        <View style={{ flex: 1, backgroundColor: '#FFF' }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFF' }}>
           {/* Header */}
-          <View style={styles.whiteHeader}>
-            <View style={styles.headerLeft}>
-              <TouchableOpacity
-                onPress={() => {
-                  setShowWebPaymentModal(false);
-                  loadData();
-                }}
-                style={{ padding: 4 }}
-              >
-                <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
-              </TouchableOpacity>
-              <Text style={styles.brandName}>Pembayaran Modul</Text>
-            </View>
+          <View style={{
+            height: 56,
+            backgroundColor: '#FFFFFF',
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            borderBottomWidth: 1.2,
+            borderBottomColor: '#F4EAE1'
+          }}>
+            <TouchableOpacity
+              onPress={() => {
+                setShowWebPaymentModal(false);
+                loadData();
+              }}
+              style={{
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 20
+              }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+            </TouchableOpacity>
+            <Text style={{
+              fontSize: 18,
+              fontWeight: '800',
+              color: '#2A1C15',
+              marginLeft: 8
+            }}>
+              Pembayaran Modul
+            </Text>
           </View>
 
           {/* WebView */}
@@ -1064,7 +1085,7 @@ export default function ModulesScreen() {
               />
             )}
           />
-        </View>
+        </SafeAreaView>
       </Modal>
     </View>
   );
