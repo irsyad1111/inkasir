@@ -1329,28 +1329,6 @@ export default function DashboardScreen() {
 
       </Portal>
 
-      {/* ── FLOATING POS KASIR BUTTON ── */}
-      {(() => {
-        const roleName = user?.role?.toLowerCase() || '';
-        const isSuperOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin' || (user as any)?.roles?.[0] === 'super_admin';
-        const hasPosAccess = isSuperOrAdmin || user?.permissions?.includes('pos_access');
-        
-        if (!hasPosAccess) return null;
-
-        return (
-          <TouchableOpacity
-            style={styles.floatingPosBtn}
-            onPress={() => router.push('/(pos)/register-check')}
-            activeOpacity={0.85}
-          >
-            <RNImage
-              source={require('../../../assets/images/pos-kasir.png')}
-              style={{ width: 36, height: 36 }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-        );
-      })()}
 
       {/* ── PERSISTENT SUBSCRIPTION LOCK MODAL ── */}
       <Modal
@@ -2120,20 +2098,7 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     borderWidth: 1.5,
     borderColor: '#F4EAE1' },
-  floatingPosBtn: {
-    position: 'absolute',
-    bottom: 24,
-    right: 20,
-    backgroundColor: '#FFFFFF',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: 'center',
-    alignItems: 'center',
-    
-    borderWidth: 1.5,
-    borderColor: '#F1ECE8',
-    zIndex: 99 },
+
   receiptPaper: {
     backgroundColor: '#FFFDF6', // Warm receipt paper color
     borderWidth: 1.5,
