@@ -2581,46 +2581,81 @@ export default function CashierScreen() {
         <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* ── HEADER KASIR ── */}
-      <View style={[styles.header, overrideStyles.header]}>
-        <View style={styles.headerLeft}>
+      <View style={[
+        styles.header, 
+        overrideStyles.header, 
+        !isTablet && { height: 52, paddingHorizontal: 12 }
+      ]}>
+        <View style={[styles.headerLeft, !isTablet && { gap: 8, flexShrink: 1 }]}>
           {!user?.branch_id && (
-            <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={{ marginRight: 12, padding: 4 }} activeOpacity={0.7}>
-              <MaterialCommunityIcons name="arrow-left" size={26} color={themePrimary} />
+            <TouchableOpacity 
+              onPress={() => router.replace('/(tabs)')} 
+              style={{ marginRight: !isTablet ? 4 : 8, padding: 4 }} 
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={!isTablet ? 20 : 26} color={themePrimary} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={() => setCloseModalVisible(true)} style={[styles.backBtn, isDark && { backgroundColor: '#3a2b2b' }]} activeOpacity={0.7}>
-            <MaterialCommunityIcons name="power" size={24} color="#EF4444" />
+          <TouchableOpacity 
+            onPress={() => setCloseModalVisible(true)} 
+            style={[
+              styles.backBtn, 
+              isDark && { backgroundColor: '#3a2b2b' },
+              !isTablet && { width: 34, height: 34, borderRadius: 8 }
+            ]} 
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="power" size={!isTablet ? 18 : 24} color="#EF4444" />
           </TouchableOpacity>
-          <View>
-            <Text style={[styles.branchTitle, overrideStyles.branchTitle]}>{register?.branch?.name || 'Kasir Outlet'}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {showCashierName && <Text style={[styles.cashierName, overrideStyles.cashierName]}>Operator: {user?.name || 'Kasir'}</Text>}
+          <View style={{ flexShrink: 1 }}>
+            <Text 
+              style={[
+                styles.branchTitle, 
+                overrideStyles.branchTitle, 
+                !isTablet && { fontSize: 13, lineHeight: 16 }
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {register?.branch?.name || 'Kasir Outlet'}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 1 }}>
+              {showCashierName && isTablet && (
+                <Text style={[styles.cashierName, overrideStyles.cashierName]}>
+                  Operator: {user?.name || 'Kasir'}
+                </Text>
+              )}
               <View style={{
                 width: 6,
                 height: 6,
                 borderRadius: 3,
                 backgroundColor: isOffline ? '#F59E0B' : '#10B981',
-                marginLeft: showCashierName ? 8 : 0,
+                marginLeft: (showCashierName && isTablet) ? 8 : 0,
                 marginRight: 4
               }} />
-              <Text style={{ fontSize: 10, fontWeight: '700', color: isOffline ? '#F59E0B' : '#10B981' }}>
+              <Text style={{ fontSize: 9, fontWeight: '700', color: isOffline ? '#F59E0B' : '#10B981' }}>
                 {isOffline ? 'Offline' : 'Online'}
               </Text>
             </View>
           </View>
         </View>
 
-        <View style={styles.headerRight}>
+        <View style={[styles.headerRight, !isTablet && { gap: 6 }]}>
           {user?.role === 'employee' && attStatus?.require_attendance && (
             <TouchableOpacity
               onPress={() => {
                 setAttendanceModalVisible(true);
                 fetchTodayAttendanceStatus();
               }}
-              style={[styles.clearBtn, overrideStyles.clearBtn, { marginRight: 12, borderColor: BRAND, borderWidth: 1 }]}
+              style={[
+                styles.clearBtn, 
+                overrideStyles.clearBtn, 
+                { borderColor: BRAND, borderWidth: 1 },
+                !isTablet && { width: 34, height: 34, borderRadius: 8 }
+              ]}
               activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="clock-outline" size={24} color={BRAND} />
+              <MaterialCommunityIcons name="clock-outline" size={!isTablet ? 18 : 24} color={BRAND} />
             </TouchableOpacity>
           )}
           <TouchableOpacity
@@ -2628,26 +2663,43 @@ export default function CashierScreen() {
               setLookupModalVisible(true);
               fetchLookupProducts('');
             }}
-            style={[styles.clearBtn, overrideStyles.clearBtn, { marginRight: 12 }]}
+            style={[
+              styles.clearBtn, 
+              overrideStyles.clearBtn,
+              !isTablet && { width: 34, height: 34, borderRadius: 8 }
+            ]}
             activeOpacity={0.7}
           >
-            <MaterialCommunityIcons name="tag-text-outline" size={24} color={textColor} />
+            <MaterialCommunityIcons name="tag-text-outline" size={!isTablet ? 18 : 24} color={textColor} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => {
               setHistoryModalVisible(true);
               fetchOrders();
             }}
-            style={[styles.clearBtn, overrideStyles.clearBtn, { marginRight: 12 }]}
+            style={[
+              styles.clearBtn, 
+              overrideStyles.clearBtn,
+              !isTablet && { width: 34, height: 34, borderRadius: 8 }
+            ]}
             activeOpacity={0.7}
           >
-            <MaterialCommunityIcons name="history" size={24} color={textColor} />
+            <MaterialCommunityIcons name="history" size={!isTablet ? 18 : 24} color={textColor} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={clearCart} style={[styles.clearBtn, overrideStyles.clearBtn]} activeOpacity={0.7}>
-            <MaterialCommunityIcons name="trash-can-outline" size={22} color={isDark ? subText : '#A39081'} />
+          <TouchableOpacity 
+            onPress={clearCart} 
+            style={[
+              styles.clearBtn, 
+              overrideStyles.clearBtn,
+              !isTablet && { width: 34, height: 34, borderRadius: 8 }
+            ]} 
+            activeOpacity={0.7}
+          >
+            <MaterialCommunityIcons name="trash-can-outline" size={!isTablet ? 18 : 22} color={isDark ? subText : '#A39081'} />
           </TouchableOpacity>
         </View>
       </View>
+
 
       {offlineQueue.length > 0 && (
         <TouchableOpacity
