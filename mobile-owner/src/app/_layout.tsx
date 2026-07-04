@@ -231,7 +231,7 @@ export default function RootLayout() {
       await loadPersistedAuth();
       setTimeout(() => {
         setIsSplashActive(false);
-      }, 1000);
+      }, 2000);
     };
     init();
   }, []);
