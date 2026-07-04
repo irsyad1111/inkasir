@@ -64,6 +64,9 @@ class DuitkuService
         $email           = $data['email'] ?? 'customer@pos.local';
         $phoneNumber     = $data['phoneNumber'] ?? '08123456789';
         $paymentMethod   = $data['paymentMethod'] ?? '';
+        if (empty($paymentMethod)) {
+            $paymentMethod = 'NQ'; // Default to QRIS (Duitku) to prevent 400 paymentmethod is mandatory
+        }
         $callbackUrl     = $data['callbackUrl'];
         $returnUrl       = $data['returnUrl'];
         $expiryPeriod    = $data['expiryPeriod'] ?? 1440; // Default 24 hours
