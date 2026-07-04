@@ -920,19 +920,25 @@ export default function DashboardScreen() {
 
 
             {/* ── FILTER CABANG & PERIODE ── */}
-            <View style={{ paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
+            <View style={{ paddingHorizontal: 0, paddingVertical: 10, gap: 10 }}>
               {/* Period pills */}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {([{ key: 'today', label: 'Hari Ini' }, { key: 'week', label: '7 Hari' }, { key: 'month', label: '30 Hari' }] as const).map(p => (
+              <View style={{ flexDirection: 'row', gap: 0 }}>
+                {([{ key: 'today', label: 'Hari Ini' }, { key: 'week', label: '7 Hari' }, { key: 'month', label: '30 Hari' }] as const).map((p, idx) => (
                   <TouchableOpacity
                     key={p.key}
                     onPress={() => { setDashPeriod(p.key); }}
                     style={{
-                      flex: 1, paddingVertical: 7, borderRadius: 20, alignItems: 'center',
+                      flex: 1, paddingVertical: 10, alignItems: 'center',
                       backgroundColor: dashPeriod === p.key ? BRAND : '#F5F5F5',
-                      borderWidth: 1.2, borderColor: dashPeriod === p.key ? BRAND : 'transparent' }}
+                      borderTopLeftRadius: idx === 0 ? 0 : 0,
+                      borderBottomLeftRadius: idx === 0 ? 0 : 0,
+                      borderTopRightRadius: idx === 2 ? 0 : 0,
+                      borderBottomRightRadius: idx === 2 ? 0 : 0,
+                      borderRightWidth: idx < 2 ? 0.8 : 0,
+                      borderRightColor: 'rgba(255,255,255,0.3)',
+                    }}
                   >
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: dashPeriod === p.key ? '#fff' : '#6B7280' }}>
                       {p.label}
                     </Text>
                   </TouchableOpacity>
