@@ -22,6 +22,7 @@ import { showAlert } from '../utils/showAlert';
 import { useAuthStore } from '../store/authStore';
 
 import * as WebBrowser from 'expo-web-browser';
+import { WebView } from 'react-native-webview';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -61,6 +62,10 @@ export default function ModulesScreen() {
   const [paymentChannels, setPaymentChannels] = useState<any[]>([]);
   const [selectedChannel, setSelectedChannel] = useState<string>('NQ'); // Default to QRIS 'NQ'
   const [loadingChannels, setLoadingChannels] = useState(false);
+
+  // Web Payment Modal states
+  const [showWebPaymentModal, setShowWebPaymentModal] = useState(false);
+  const [paymentUrlToLoad, setPaymentUrlToLoad] = useState('');
 
   const loadData = async () => {
     setLoading(true);
@@ -240,18 +245,8 @@ export default function ModulesScreen() {
         setShowPaymentQrModal(true);
         loadData();
       } else if (data.checkout_url) {
-        showAlert(
-          'Pembayaran',
-          'Invoice berhasil dibuat. Klik OK untuk menuju halaman pembayaran.',
-          [
-            {
-              text: 'OK',
-              onPress: () => {
-                WebBrowser.openBrowserAsync(data.checkout_url);
-              }
-            }
-          ]
-        );
+        setPaymentUrlToLoad(data.checkout_url);
+        setShowWebPaymentModal(true);
         loadData();
       } else {
         showAlert('Sukses', data.message || `Modul ${selectedModule.name} berhasil didaftarkan.`);
@@ -697,7 +692,8 @@ export default function ModulesScreen() {
                       <TouchableOpacity 
                         style={styles.actionBtnPending} 
                         onPress={() => {
-                          WebBrowser.openBrowserAsync(module.checkout_url);
+                          setPaymentUrlToLoad(module.checkout_url);
+                          setShowWebPaymentModal(true);
                         }}
                       >
                         <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" />
@@ -1021,6 +1017,60 @@ export default function ModulesScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        </View>
+      </Modal>
+
+      {/* ── WEB PAYMENT MODAL ── */}
+      <Modal
+        visible={showWebPaymentModal}
+        animationType="slide"
+        onRequestClose={() => {
+          setShowWebPaymentModal(false);
+          loadData();
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: '#FFF' }}>
+          {/* Header */}
+          <View style={{
+            height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+            backgroundColor: '#FFFFFF',
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 20,
+            paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
+            borderBottomWidth: 1.2,
+            borderBottomColor: '#F4EAE1'
+          }}>
+            <TouchableOpacity
+              onPress={() => {
+                setShowWebPaymentModal(false);
+                loadData();
+              }}
+              style={{ padding: 8, marginRight: 8 }}
+            >
+              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+            </TouchableOpacity>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: '#2A1C15' }}>Pembayaran Modul</Text>
+          </View>
+
+          {/* WebView */}
+          <WebView
+            source={{ uri: paymentUrlToLoad }}
+            style={{ flex: 1 }}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <ActivityIndicator
+                color={BRAND}
+                size="large"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  transform: [{ translateX: -20 }, { translateY: -20 }]
+                }}
+              />
+            )}
+          />
         </View>
       </Modal>
     </View>
