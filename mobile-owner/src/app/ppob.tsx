@@ -357,9 +357,7 @@ export default function PpobScreen() {
             <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Katalog Produk PPOB</Text>
-          <TouchableOpacity style={styles.refreshBtn} onPress={fetchProducts} activeOpacity={0.7}>
-            <MaterialCommunityIcons name="sync" size={20} color={BRAND} />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
       </View>
 
