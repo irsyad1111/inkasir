@@ -712,23 +712,7 @@ export default function EmployeeManagementScreen() {
               })}
             </View>
 
-            <TouchableOpacity
-              onPress={handleAddPress}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                backgroundColor: BRAND,
-                borderRadius: 10,
-                paddingVertical: 11,
-                marginTop: 12
-              }}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="plus" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Tambah Karyawan Baru</Text>
-            </TouchableOpacity>
+            </View>
           </View>
  
           <ScrollView
@@ -801,6 +785,11 @@ export default function EmployeeManagementScreen() {
             )}
             <View style={{ height: 100 }} />
           </ScrollView>
+
+          <TouchableOpacity style={styles.fab} onPress={handleAddPress} activeOpacity={0.85}>
+            <MaterialCommunityIcons name="plus" size={18} color="#fff" style={{ marginRight: 4 }} />
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>Tambah Karyawan</Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -824,23 +813,7 @@ export default function EmployeeManagementScreen() {
               )}
             </View>
 
-            <TouchableOpacity
-              onPress={() => openPosModal(null)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                backgroundColor: BRAND,
-                borderRadius: 10,
-                paddingVertical: 11,
-                marginTop: 12
-              }}
-              activeOpacity={0.8}
-            >
-              <MaterialCommunityIcons name="plus" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Tambah Jabatan Baru</Text>
-            </TouchableOpacity>
+            </View>
           </View>
  
           <ScrollView
@@ -893,6 +866,11 @@ export default function EmployeeManagementScreen() {
             )}
             <View style={{ height: 100 }} />
           </ScrollView>
+
+          <TouchableOpacity style={styles.fab} onPress={() => openPosModal(null)} activeOpacity={0.85}>
+            <MaterialCommunityIcons name="plus" size={18} color="#fff" style={{ marginRight: 4 }} />
+            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>Tambah Jabatan</Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -2070,12 +2048,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
     bottom: 28,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    paddingHorizontal: 16,
+    height: 48,
+    borderRadius: 12,
     backgroundColor: '#f06209',
+    flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center' },
+    alignItems: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65 },
   // Form Styling
   fieldBlock: {
     marginBottom: 14 },
