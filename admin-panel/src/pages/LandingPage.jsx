@@ -806,13 +806,7 @@ export default function LandingPage() {
       <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, background: 'rgba(252, 250, 247, 0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', padding: '12px 0' }}>
         <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {appLogo ? (
-              <img src={appLogo} alt="logo" style={{ height: 56, objectFit: 'contain' }} />
-            ) : (
-              <div style={{ width: 46, height: 46, borderRadius: '12px', background: 'linear-gradient(135deg, #FF4F18, #FF8058)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(255, 79, 24, 0.25)' }}>
-                <IconLogoMark />
-              </div>
-            )}
+            <img src={appLogo || "/logo.png"} alt="logo" style={{ height: 56, objectFit: 'contain' }} />
           </div>
           <div className="nav-links-container">
             <a href="#fitur" className="nav-link">Fitur</a>
