@@ -10,6 +10,7 @@ export default function SuperAdminPoster() {
   const [form] = Form.useForm();
   
   const [template, setTemplate] = useState('dark');
+  const [posterSize, setPosterSize] = useState('1:1');
   const [heading, setHeading] = useState('WAKTUNYA KASIR MANUAL GO DIGITAL!');
   const [subheading, setSubheading] = useState('Kelola penjualan, stok produk, absensi karyawan, hingga struk WhatsApp otomatis.');
   const [badgeText, setBadgeText] = useState('DISKON 50%');
@@ -38,59 +39,67 @@ export default function SuperAdminPoster() {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     
-    // Set canvas dimensions to 1080x1080 (Square Instagram Post)
-    canvas.width = 1080;
-    canvas.height = 1080;
+    // Set canvas dimensions dynamically based on selected ratio
+    let width = 1080;
+    let height = 1080;
+    if (posterSize === '4:5') {
+      height = 1350;
+    } else if (posterSize === '9:16') {
+      height = 1920;
+    }
+    
+    canvas.width = width;
+    canvas.height = height;
 
     // 1. Draw Background Template
     if (template === 'dark') {
       // Dark Charcoal Gradient
-      const grad = ctx.createLinearGradient(0, 0, 0, 1080);
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
       grad.addColorStop(0, '#0F172A');
       grad.addColorStop(1, '#1E293B');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, width, height);
 
       // Glowing abstract light orbs
       const glow = ctx.createRadialGradient(900, 200, 50, 900, 200, 400);
       glow.addColorStop(0, 'rgba(255, 79, 24, 0.15)');
       glow.addColorStop(1, 'rgba(255, 79, 24, 0)');
       ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, width, height);
 
-      const glow2 = ctx.createRadialGradient(200, 900, 50, 200, 900, 350);
+      const glow2 = ctx.createRadialGradient(200, height - 200, 50, 200, height - 200, 350);
       glow2.addColorStop(0, 'rgba(79, 70, 229, 0.12)');
       glow2.addColorStop(1, 'rgba(79, 70, 229, 0)');
       ctx.fillStyle = glow2;
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, width, height);
     } else if (template === 'orange') {
       // Vibrant InKasir Orange Gradient
-      const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+      const grad = ctx.createLinearGradient(0, 0, width, height);
       grad.addColorStop(0, '#FF4F18');
       grad.addColorStop(1, '#B91C1C');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, width, height);
 
       // White overlay circles for pattern
       ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
       ctx.beginPath();
-      ctx.arc(1080, 0, 500, 0, Math.PI * 2);
+      ctx.arc(width, 0, 500, 0, Math.PI * 2);
       ctx.fill();
     } else {
       // Clean Minimalist Light
       ctx.fillStyle = '#FAF9F6';
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, width, height);
 
       // Subtle grid patterns or accents
       ctx.fillStyle = 'rgba(255, 79, 24, 0.02)';
-      ctx.fillRect(0, 0, 1080, 160);
+      ctx.fillRect(0, 0, width, 160);
       
       ctx.strokeStyle = 'rgba(255, 79, 24, 0.05)';
       ctx.lineWidth = 1;
-      for (let i = 0; i < 1080; i += 40) {
+      for (let i = 0; i < width; i += 40) {
         ctx.beginPath();
         ctx.moveTo(i, 0);
-        ctx.lineTo(i, 1080);
+        ctx.lineTo(i, height);
         ctx.stroke();
       }
     }
@@ -199,15 +208,48 @@ export default function SuperAdminPoster() {
 
     // 6. Draw Mockups (Right Side/Center overlapping layout)
     try {
+      // Define layout positions based on poster ratio size
+      let tx, ty, tw, th;
+      let mx, my, mw, mh;
+
+      if (posterSize === '9:16') {
+        // Vertical layout - center large mockups below checklist
+        tx = 180;
+        ty = featY + 120;
+        tw = 720;
+        th = 405;
+
+        mx = 700;
+        my = ty + 100;
+        mw = 220;
+        mh = 391;
+      } else if (posterSize === '4:5') {
+        // Slightly taller layout - right aligned but pushed lower
+        tx = mockupType === 'both' ? 520 : 340;
+        ty = subY + 140;
+        tw = 480;
+        th = 270;
+
+        mx = mockupType === 'both' ? 840 : 420;
+        my = subY + 200;
+        mw = 180;
+        mh = 320;
+      } else {
+        // Square layout - right aligned
+        tx = mockupType === 'both' ? 520 : 340;
+        ty = subY + 60;
+        tw = 480;
+        th = 270;
+
+        mx = mockupType === 'both' ? 840 : 420;
+        my = subY + 110;
+        mw = 180;
+        mh = 320;
+      }
+
       if (mockupType === 'tablet' || mockupType === 'both') {
         const tabletImg = await loadImage('/images/mockup-tablet.png');
         
-        // Tablet bounds
-        const tx = mockupType === 'both' ? 520 : 340;
-        const ty = subY + 60;
-        const tw = 480;
-        const th = 270;
-
         // Draw shadow
         ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
         ctx.shadowBlur = 40;
@@ -235,12 +277,6 @@ export default function SuperAdminPoster() {
 
       if (mockupType === 'mobile' || mockupType === 'both') {
         const mobileImg = await loadImage('/images/mockup-mobile.png');
-
-        // Mobile bounds
-        const mx = mockupType === 'both' ? 840 : 420;
-        const my = subY + 110;
-        const mw = 180;
-        const mh = 320;
 
         // Draw shadow
         ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
@@ -283,19 +319,19 @@ export default function SuperAdminPoster() {
     // 7. Draw Bottom CTA Banner
     ctx.fillStyle = template === 'orange' ? '#FFF' : '#FF4F18';
     ctx.beginPath();
-    ctx.roundRect(80, 920, 920, 80, 16);
+    ctx.roundRect(80, height - 160, 920, 80, 16);
     ctx.fill();
 
     ctx.fillStyle = template === 'orange' ? '#FF4F18' : '#FFF';
     ctx.font = 'bold 26px Arial, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(ctaText, 540, 968);
+    ctx.fillText(ctaText, 540, height - 112);
     ctx.textAlign = 'left'; // reset
   };
 
   useEffect(() => {
     drawPoster();
-  }, [template, heading, subheading, badgeText, ctaText, mockupType, features]);
+  }, [template, heading, subheading, badgeText, ctaText, mockupType, features, posterSize]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
@@ -333,6 +369,7 @@ export default function SuperAdminPoster() {
               layout="vertical"
               initialValues={{
                 template,
+                posterSize,
                 heading,
                 subheading,
                 badgeText,
@@ -341,6 +378,7 @@ export default function SuperAdminPoster() {
               }}
               onValuesChange={(changed, all) => {
                 if (changed.template !== undefined) setTemplate(changed.template);
+                if (changed.posterSize !== undefined) setPosterSize(changed.posterSize);
                 if (changed.heading !== undefined) setHeading(changed.heading.toUpperCase());
                 if (changed.subheading !== undefined) setSubheading(changed.subheading);
                 if (changed.badgeText !== undefined) setBadgeText(changed.badgeText.toUpperCase());
@@ -348,6 +386,14 @@ export default function SuperAdminPoster() {
                 if (changed.mockupType !== undefined) setMockupType(changed.mockupType);
               }}
             >
+              <Form.Item name="posterSize" label="Ukuran & Rasio Poster Iklan">
+                <Select size="large">
+                  <Select.Option value="1:1">Instagram/Facebook Feed (1:1 - 1080 x 1080 px)</Select.Option>
+                  <Select.Option value="4:5">Facebook/Instagram Vertical Feed (4:5 - 1080 x 1350 px)</Select.Option>
+                  <Select.Option value="9:16">Reels, TikTok, & Stories Vertical (9:16 - 1080 x 1920 px)</Select.Option>
+                </Select>
+              </Form.Item>
+
               <Form.Item name="template" label="Template Warna Background">
                 <Select size="large">
                   <Select.Option value="dark">Sleek Dark Mode (Charcoal & Orange Glow)</Select.Option>
@@ -409,6 +455,7 @@ export default function SuperAdminPoster() {
                   onClick={() => {
                     form.resetFields();
                     setTemplate('dark');
+                    setPosterSize('1:1');
                     setHeading('WAKTUNYA KASIR MANUAL GO DIGITAL!');
                     setSubheading('Kelola penjualan, stok produk, absensi karyawan, hingga struk WhatsApp otomatis.');
                     setBadgeText('DISKON 50%');
