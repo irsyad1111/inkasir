@@ -806,57 +806,60 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Right Column (Tablet Mockup) */}
+          {/* Right Column (Mockup Showcase) */}
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-            <div className="floating-mockup" style={{ width: '100%', maxWidth: 480, background: '#FFF', borderRadius: 24, padding: 10, boxShadow: '0 30px 70px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', position: 'relative' }}>
-              {/* Screen Content Mockup */}
-              <div style={{ background: '#FAF9F6', borderRadius: 16, overflow: 'hidden', border: '1px solid #F1F5F9', aspectRatio: '1.4' }}>
-                {/* Header of mock app */}
-                <div style={{ height: 40, background: '#FFF', borderBottom: '1px solid #E2E8F0', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
-                  </div>
-                  <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>inkasir.com</div>
-                  <div style={{ width: 24 }} />
+            {/* Background glowing blob */}
+            <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.08)', filter: 'blur(60px)', zIndex: 0 }}></div>
+
+            <div style={{ position: 'relative', width: '100%', maxWidth: 550, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
+              {/* Tablet Showcase */}
+              <div style={{ width: '90%', background: '#FFF', borderRadius: 16, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.9)', overflow: 'hidden', alignSelf: 'flex-start' }}>
+                <div style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
+                  <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, marginLeft: 8 }}>inkasir.com/super-admin/laporan</div>
                 </div>
-                {/* Body of mock dashboard */}
-                <div style={{ padding: 16 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <div style={{ width: 50, height: 12, background: '#E2E8F0', borderRadius: 3 }} />
-                    <div style={{ width: 80, height: 12, background: '#FF4F18', borderRadius: 3, opacity: 0.15 }} />
-                  </div>
-                  {/* Mock Charts */}
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', height: 100, padding: '0 6px', borderBottom: '2px solid #E2E8F0', marginBottom: 12 }}>
-                    {[35, 50, 45, 75, 60, 90, 80].map((h, i) => (
-                      <div key={i} style={{ flex: 1, height: `${h}%`, background: 'linear-gradient(to top, #FF4F18, #FF8058)', borderRadius: '3px 3px 0 0', opacity: i === 5 ? 1 : 0.8 }} />
-                    ))}
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <div style={{ width: 60, height: 10, background: '#E2E8F0', borderRadius: 2 }} />
-                    <div style={{ width: 40, height: 10, background: '#E2E8F0', borderRadius: 2 }} />
-                  </div>
+                <img 
+                  src="/images/mockup-tablet.png" 
+                  alt="Dashboard InKasir Tablet" 
+                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '0 0 12px 12px' }}
+                />
+              </div>
+
+              {/* Mobile Showcase (Floating & Overlapping) */}
+              <div 
+                className="floating-mockup"
+                style={{ 
+                  position: 'absolute', 
+                  bottom: '-30px', 
+                  right: '0', 
+                  width: '42%', 
+                  background: '#1E293B', 
+                  borderRadius: 24, 
+                  padding: '5px', 
+                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
+                  border: '4px solid #0F172A',
+                  overflow: 'hidden'
+                }}
+              >
+                {/* Speaker/Camera notch */}
+                <div style={{ height: 10, background: '#0F172A', borderRadius: '10px 10px 0 0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <div style={{ width: 30, height: 3, background: '#1E293B', borderRadius: 2 }} />
                 </div>
+                <img 
+                  src="/images/mockup-mobile.png" 
+                  alt="InKasir Mobile POS" 
+                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 18 }}
+                />
               </div>
 
               {/* Floating Badge 1: Total Sales */}
-              <div className="floating-badge-1" style={{ position: 'absolute', top: '15%', left: '-8%', background: '#FFFFFF', borderRadius: 16, padding: '12px 16px', boxShadow: '0 15px 35px rgba(0, 0, 0, 0.06)', border: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: 10, color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <IconTrendUp size={10} color="#10B981" /> Total Sales
+              <div className="floating-badge-1" style={{ position: 'absolute', top: '10%', left: '-5%', background: '#FFFFFF', borderRadius: 16, padding: '10px 14px', boxShadow: '0 10px 25px rgba(0, 0, 0, 0.05)', border: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', flexDirection: 'column', gap: 2, zIndex: 2 }}>
+                <span style={{ fontSize: 9, color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <IconTrendUp size={9} color="#10B981" /> Total Sales
                 </span>
-                <span style={{ fontSize: 16, color: '#FF4F18', fontWeight: 800 }}>Rp 45.2M</span>
-              </div>
-
-              {/* Floating Badge 2: Stok Menipis */}
-              <div className="floating-badge-2" style={{ position: 'absolute', bottom: '15%', right: '-8%', background: '#FFFFFF', borderRadius: 16, padding: '12px 16px', boxShadow: '0 15px 35px rgba(0, 0, 0, 0.06)', border: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(239, 68, 68, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <IconAlertTriangle size={14} color="#EF4444" />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'left' }}>
-                  <span style={{ fontSize: 10, color: '#64748B', fontWeight: 600 }}>Stok Menipis</span>
-                  <span style={{ fontSize: 12, color: '#0F172A', fontWeight: 700 }}>12 barang...</span>
-                </div>
+                <span style={{ fontSize: 14, color: '#FF4F18', fontWeight: 800 }}>Rp 207.105</span>
               </div>
             </div>
           </div>
