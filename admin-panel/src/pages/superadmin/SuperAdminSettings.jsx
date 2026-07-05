@@ -31,7 +31,7 @@ export default function SuperAdminSettings() {
   const [iframeKey, setIframeKey] = useState(Date.now());
   const [testingWhatsapp, setTestingWhatsapp] = useState(false);
   const [testWhatsappPhone, setTestWhatsappPhone] = useState('');
-  const [testWhatsappMode, setTestWhatsappMode] = useState('text');
+  const [testWhatsappMode, setTestWhatsappMode] = useState('template');
   const [testWhatsappResult, setTestWhatsappResult] = useState(null);
 
   // Fetch system settings
@@ -1220,7 +1220,7 @@ export default function SuperAdminSettings() {
                                         {testWhatsappMode === 'template' ? (
                                           <span>💡 Metode ini mengirim template <b>hello_world</b> bawaan Meta. Sangat direkomendasikan untuk uji coba pertama karena pesan langsung masuk tanpa syarat jendela chat 24 jam.</span>
                                         ) : (
-                                          <span>⚠️ Pengiriman teks bebas ke nomor tujuan hanya akan masuk jika nomor tersebut <b>sudah pernah mengirimkan chat/pesan</b> ke nomor sandbox Anda dalam 24 jam terakhir.</span>
+                                          <span>⚠️ Pengiriman teks bebas ke nomor tujuan hanya akan masuk jika nomor tersebut <b>sudah pernah mengirimkan chat/pesan</b> ke nomor sandbox Anda dalam 24 jam terakhir. Jika belum, Meta akan memblokirnya dengan error <b>131047 (Re-engagement message)</b>.</span>
                                         )}
                                       </div>
                                     </Form.Item>
