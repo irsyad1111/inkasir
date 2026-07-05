@@ -30,6 +30,7 @@ import {
   AppstoreOutlined,
   MobileOutlined,
   MessageOutlined,
+  FileImageOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
