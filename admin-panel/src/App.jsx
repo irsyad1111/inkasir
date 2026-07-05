@@ -52,6 +52,7 @@ import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
 import SuperAdminModules from './pages/superadmin/SuperAdminModules';
 import SuperAdminMobileApp from './pages/superadmin/SuperAdminMobileApp';
 import SuperAdminWhatsappSettings from './pages/superadmin/SuperAdminWhatsappSettings';
+import SuperAdminPoster from './pages/superadmin/SuperAdminPoster';
 import MarketingMaterial from './pages/superadmin/MarketingMaterial';
 import SalesManagement from './pages/superadmin/SalesManagement';
 import ApprovalManagement from './pages/superadmin/ApprovalManagement';
@@ -218,6 +219,7 @@ function App() {
             <Route path="app-review" element={<AppReview />} />
             <Route path="feature-guide" element={<FeatureGuide />} />
             <Route path="marketing-material" element={<MarketingMaterial />} />
+            <Route path="poster" element={<SuperAdminPoster />} />
             <Route path="notifications" element={<NotificationManagement />} />
             <Route path="blast-email" element={<BlastEmail />} />
             <Route path="blogs" element={<BlogManagement />} />

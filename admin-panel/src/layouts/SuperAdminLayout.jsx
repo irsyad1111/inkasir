@@ -173,6 +173,7 @@ export default function SuperAdminLayout() {
       { key: '/superadmin/app-review',        icon: <CheckSquareOutlined />, label: 'Review Aplikasi' },
       { key: '/superadmin/feature-guide',     icon: <BookOutlined />,        label: 'Panduan Fitur' },
       { key: '/superadmin/marketing-material',icon: <RocketOutlined />,      label: 'Bahan Marketing' },
+      { key: '/superadmin/poster',            icon: <FileImageOutlined />,    label: 'Pembuat Poster Promo' },
       { key: '/superadmin/git-guide',         icon: <GithubOutlined />,      label: 'Panduan Git & Update' },
     ]},
 
