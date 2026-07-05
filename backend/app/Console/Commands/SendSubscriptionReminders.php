@@ -48,44 +48,41 @@ class SendSubscriptionReminders extends Command
 
                 // 1. Send WhatsApp Notification
                 if (!empty($tenant->phone)) {
-                    $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-                    $inwhatsappApiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-                    
-                    if (!empty($inwhatsappUrl)) {
-                        $phone = preg_replace('/[^0-9]/', '', $tenant->phone);
-                        if (str_starts_with($phone, '0')) {
-                            $phone = '62' . substr($phone, 1);
-                        } elseif (str_starts_with($phone, '8')) {
-                            $phone = '62' . $phone;
+                    $phone = preg_replace('/[^0-9]/', '', $tenant->phone);
+                    if (str_starts_with($phone, '0')) {
+                        $phone = '62' . substr($phone, 1);
+                    } elseif (str_starts_with($phone, '8')) {
+                        $phone = '62' . $phone;
+                    }
+
+                    $waTemplate = SystemSetting::getVal('wa_template_subscription_reminder');
+                    $waMessage = SystemSetting::parseTemplate($waTemplate, [
+                        'app_name' => $appName,
+                        'owner_name' => $ownerName,
+                        'store_name' => $tenant->name,
+                        'plan_name' => $planName,
+                        'days_remaining' => (string) $days,
+                        'expiry_date' => $endDateStr,
+                        'app_url' => $appUrl,
+                    ]);
+
+                    try {
+                        $whatsappService = app(\App\Services\WhatsappService::class);
+                        $sent = $whatsappService->sendMessage(
+                            $phone,
+                            $waMessage,
+                            'text',
+                            null,
+                            'superadmin'
+                        );
+
+                        if ($sent) {
+                            $this->info("WhatsApp reminder sent via WhatsappService to {$phone} for {$tenant->name}.");
+                        } else {
+                            Log::warning("WhatsappService reminder WA failed for {$tenant->name}.");
                         }
-
-                        $waTemplate = SystemSetting::getVal('wa_template_subscription_reminder');
-                        $waMessage = SystemSetting::parseTemplate($waTemplate, [
-                            'app_name' => $appName,
-                            'owner_name' => $ownerName,
-                            'store_name' => $tenant->name,
-                            'plan_name' => $planName,
-                            'days_remaining' => (string) $days,
-                            'expiry_date' => $endDateStr,
-                            'app_url' => $appUrl,
-                        ]);
-
-                        try {
-                            $response = Http::withHeaders([
-                                'Authorization' => $inwhatsappApiKey,
-                            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                                'number'  => $phone,
-                                'message' => $waMessage,
-                            ]);
-
-                            if ($response->successful()) {
-                                $this->info("WhatsApp reminder sent via InWhatsApp to {$phone} for {$tenant->name}.");
-                            } else {
-                                Log::warning("InWhatsApp reminder WA failed for {$tenant->name}: " . $response->body());
-                            }
-                        } catch (\Exception $e) {
-                            Log::error("InWhatsApp reminder exception for {$tenant->name}: " . $e->getMessage());
-                        }
+                    } catch (\Exception $e) {
+                        Log::error("WhatsappService reminder exception for {$tenant->name}: " . $e->getMessage());
                     }
                 }
 

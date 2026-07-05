@@ -24,6 +24,10 @@ class SystemSettingsController extends Controller
             'duitku_sandbox'                 => env('DUITKU_SANDBOX', '1'),
             'inwhatsapp_url'                 => env('INWHATSAPP_URL', 'http://localhost:5001'),
             'inwhatsapp_api_key'             => env('INWHATSAPP_API_KEY', 'inwhatsapp_secret'),
+            'whatsapp_gateway'               => 'inwhatsapp', // inwhatsapp or meta
+            'meta_whatsapp_token'            => env('META_WHATSAPP_TOKEN', ''),
+            'meta_whatsapp_phone_number_id'  => env('META_WHATSAPP_PHONE_NUMBER_ID', ''),
+            'meta_whatsapp_waba_id'          => env('META_WHATSAPP_WABA_ID', ''),
             'inwhatsapp_price_monthly'       => '35000',
             'inwhatsapp_price_yearly'        => '350000',
             'inabsen_price_monthly'          => '20000',
@@ -108,7 +112,10 @@ class SystemSettingsController extends Controller
      */
     public function update(Request $request)
     {
-        $data = $request->validate([
+        \Illuminate\Support\Facades\Log::info('SystemSettingsController update request payload: ', $request->all());
+
+        try {
+            $data = $request->validate([
             'app_name'                       => 'required|string|max:100',
             'app_version'                    => 'nullable|string|max:50',
             'superadmin_email'               => 'nullable|email|max:100',
@@ -131,6 +138,10 @@ class SystemSettingsController extends Controller
             'home_popup_enabled'             => 'nullable|string|in:0,1',
             'inwhatsapp_url'                 => 'nullable|string|max:255',
             'inwhatsapp_api_key'             => 'nullable|string|max:255',
+            'whatsapp_gateway'               => 'required|string|in:inwhatsapp,meta',
+            'meta_whatsapp_token'            => 'nullable|string',
+            'meta_whatsapp_phone_number_id'  => 'nullable|string|max:100',
+            'meta_whatsapp_waba_id'          => 'nullable|string|max:100',
             'inwhatsapp_price_monthly'       => 'nullable|numeric|min:0',
             'inwhatsapp_price_yearly'        => 'nullable|numeric|min:0',
             'inabsen_price_monthly'          => 'nullable|numeric|min:0',
@@ -172,8 +183,11 @@ class SystemSettingsController extends Controller
             'mobile_playstore_url'                 => 'nullable|url|max:500',
 
             // Global PPOB switch
-            'ppob_enabled'                         => 'nullable|string|in:0,1',
-        ]);
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());
+            throw $e;
+        }
 
         foreach ($data as $key => $val) {
             SystemSetting::setVal($key, $val);
@@ -338,6 +352,9 @@ class SystemSettingsController extends Controller
             'inmarketplace_url'      => SystemSetting::getVal('inmarketplace_url') ?? env('INMARKETPLACE_URL', 'http://localhost:5002'),
             'tutorial_inwhatsapp_url'=> SystemSetting::getVal('tutorial_inwhatsapp_url') ?? 'http://localhost:5001/qr',
             'tutorial_duitku_url'    => SystemSetting::getVal('tutorial_duitku_url') ?? 'https://www.duitku.com',
+            'whatsapp_gateway'       => SystemSetting::getVal('whatsapp_gateway') ?? 'inwhatsapp',
+            'meta_whatsapp_phone_number_id' => SystemSetting::getVal('meta_whatsapp_phone_number_id') ?? '',
+            'meta_whatsapp_waba_id'  => SystemSetting::getVal('meta_whatsapp_waba_id') ?? '',
             
             // Support contacts
             'support_whatsapp'       => SystemSetting::getVal('support_whatsapp') ?? '6281234567890',
@@ -360,6 +377,16 @@ class SystemSettingsController extends Controller
 
     public function checkInwhatsappStatus()
     {
+        if (SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
+            return response()->json([
+                'status' => 'connected',
+                'server_active' => true,
+                'queue_length' => 0,
+                'qr_available' => false,
+                'message' => 'Terhubung dengan Meta API Resmi.'
+            ]);
+        }
+
         $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
         
         try {
@@ -395,6 +422,10 @@ class SystemSettingsController extends Controller
 
     public function logoutInwhatsapp()
     {
+        if (SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
+            return response()->json(['message' => 'Berhasil memutuskan sesi WhatsApp Meta API.']);
+        }
+
         $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
         $inwhatsappApiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
 
@@ -408,6 +439,55 @@ class SystemSettingsController extends Controller
             return response()->json(['message' => 'Gagal logout sesi WhatsApp Sistem: ' . $response->body()], 422);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function testWhatsapp(Request $request)
+    {
+        $request->validate([
+            'phone' => 'required|string|max:50',
+            'message' => 'nullable|string',
+        ]);
+
+        $phone = $request->phone;
+        // Normalize phone number
+        $phone = preg_replace('/[^0-9]/', '', $phone);
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        } elseif (str_starts_with($phone, '8')) {
+            $phone = '62' . $phone;
+        }
+
+        $message = $request->message ?: "Halo! Ini adalah pesan uji coba dari sistem WhatsApp Gateway POS-NEW-2026. Jika Anda menerima pesan ini, konfigurasi WhatsApp Anda telah bekerja dengan benar! ✅";
+
+        try {
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            
+            // Send test message
+            $sent = $whatsappService->sendMessage(
+                $phone,
+                $message,
+                'text',
+                null,
+                'superadmin'
+            );
+
+            if ($sent) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Pesan uji coba berhasil dikirim ke nomor ' . $phone,
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengirim pesan uji coba. Periksa log server / kredensial gateway.',
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
+            ], 500);
         }
     }
 }

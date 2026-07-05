@@ -289,12 +289,9 @@ class PosService
             $appUrl = config('app.frontend_url', config('app.url', 'http://localhost'));
             $loginUrl = rtrim($appUrl, '/') . '/login';
 
-            // 1. KIRIM WHATSAPP NOTIFIKASI VIA INWHATSAPP (IMMEDIATELY)
+            // 1. KIRIM WHATSAPP NOTIFIKASI VIA GATEWAY
             if (!empty($tenant->phone)) {
                 try {
-                    $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-                    $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-                    
                     $waMessage = "⚠️ *[PERINGATAN STOK MENIPIS]* ⚠️\n\n"
                         . "Halo Kak *{$tenantName}*,\n"
                         . "Stok produk berikut di outlet *{$branchName}* sudah menipis dan berada di bawah batas minimal:\n\n"
@@ -306,17 +303,14 @@ class PosService
                         . "Masuk Dashboard POS: {$loginUrl}\n\n"
                         . "Terima kasih!";
 
-                    if (!empty($inwhatsappUrl)) {
-                        \Illuminate\Support\Facades\Http::withHeaders([
-                            'Authorization' => $inwhatsappApiKey,
-                        ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                            'number'    => $tenant->phone,
-                            'message'   => $waMessage,
-                            'sessionId' => 'superadmin',
-                        ]);
-                    } else {
-                        \Illuminate\Support\Facades\Log::info("InWhatsApp URL empty. Skipping low stock WhatsApp alert for tenant [{$tenantName}]");
-                    }
+                    $whatsappService = app(\App\Services\WhatsappService::class);
+                    $whatsappService->sendMessage(
+                        $tenant->phone,
+                        $waMessage,
+                        'text',
+                        null,
+                        'superadmin'
+                    );
                 } catch (\Exception $e) {
                     \Illuminate\Support\Facades\Log::error("Failed to send low stock WhatsApp: " . $e->getMessage());
                 }
@@ -839,20 +833,18 @@ class PosService
                     . "Terima kasih telah berbelanja di outlet kami!";
 
                 if ($tenant->hasModule('inwhatsapp')) {
-                    $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-                    $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
                     $customDelay = $settings['blast_delay'] ?? 5;
-
-                    \Illuminate\Support\Facades\Http::withHeaders([
-                        'Authorization' => $inwhatsappApiKey,
-                    ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                        'number'    => $member->phone,
-                        'message'   => $waMessage,
-                        'delay'     => $customDelay,
-                        'sessionId' => 'tenant_' . $tenant->id,
-                    ]);
+                    $whatsappService = app(\App\Services\WhatsappService::class);
+                    $whatsappService->sendMessage(
+                        $member->phone,
+                        $waMessage,
+                        'text',
+                        null,
+                        'tenant_' . $tenant->id,
+                        $customDelay
+                    );
                 } else {
-                    \Illuminate\Support\Facades\Log::info("InWhatsApp module is inactive. Skipping WhatsApp receipt for tenant [{$tenant->name}]");
+                    \Illuminate\Support\Facades\Log::info("WhatsApp module is inactive. Skipping WhatsApp receipt for tenant [{$tenant->name}]");
                 }
             } catch (\Exception $e) {
                 \Illuminate\Support\Facades\Log::error("Failed to auto send WA receipt: " . $e->getMessage());

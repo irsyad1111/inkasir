@@ -494,21 +494,13 @@ class SubscriptionController extends Controller
     }
 
     /**
-     * Send payment success notification via WhatsApp using InWhatsApp.
+     * Send payment success notification via WhatsApp using WhatsappService.
      */
     private function sendPaymentSuccessWhatsApp($subscription): void
     {
         try {
             $tenant = $subscription->tenant;
             if (!$tenant) return;
-
-            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-
-            if (empty($inwhatsappUrl)) {
-                \Log::info("InWhatsApp Gateway URL empty. Skipping success notification for Tenant [{$tenant->name}]");
-                return;
-            }
 
             $owner = $tenant->users()->first();
             $ownerName = $owner ? $owner->name : $tenant->name;
@@ -535,39 +527,33 @@ class SubscriptionController extends Controller
                 'app_url' => $appUrl,
             ]);
 
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'  => $phone,
-                'message' => $message,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $phone,
+                $message,
+                'text',
+                null,
+                'superadmin'
+            );
 
-            if ($response->successful()) {
-                \Log::info("Payment success WA notification sent via InWhatsApp to {$phone}");
+            if ($sent) {
+                \Log::info("Payment success WA notification sent via WhatsappService to {$phone}");
             } else {
-                \Log::warning('InWhatsApp payment success WA failed: ' . $response->body());
+                \Log::warning('WhatsappService payment success WA failed.');
             }
         } catch (\Exception $e) {
-            \Log::error('InWhatsApp payment success notification exception: ' . $e->getMessage());
+            \Log::error('WhatsappService payment success notification exception: ' . $e->getMessage());
         }
     }
 
     /**
-     * Send module activation success notification via WhatsApp using InWhatsApp.
+     * Send module activation success notification via WhatsApp using WhatsappService.
      */
     private function sendModuleSuccessWhatsApp($tenantModule): void
     {
         try {
             $tenant = $tenantModule->tenant;
             if (!$tenant) return;
-
-            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-
-            if (empty($inwhatsappUrl)) {
-                \Log::info("InWhatsApp Gateway URL empty. Skipping module activation notification for Tenant [{$tenant->name}]");
-                return;
-            }
 
             // Normalisasi nomor telepon
             $phone = $tenant->phone;
@@ -584,20 +570,22 @@ class SubscriptionController extends Controller
 
             $message = "✅ *Aktivasi Modul Berhasil!*\n\nHalo Kak,\nTerima kasih! Pembayaran untuk modul berikut telah dikonfirmasi dan disetujui:\n• Toko/Outlet: *{$tenant->name}*\n• Modul Aktif: *{$moduleName}*\n• Siklus Layanan: *{$billingCycle}*\n• Status Modul: *AKTIF* 🟢\n\nSilakan masuk ke panel admin Anda untuk mulai menggunakan fitur tambahan ini.\n\nSalam hangat,\nTim {$appName}";
 
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'  => $phone,
-                'message' => $message,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $phone,
+                $message,
+                'text',
+                null,
+                'superadmin'
+            );
 
-            if ($response->successful()) {
-                \Log::info("Module activation success WA notification sent via InWhatsApp to {$phone}");
+            if ($sent) {
+                \Log::info("Module activation success WA notification sent via WhatsappService to {$phone}");
             } else {
-                \Log::warning('InWhatsApp module success WA failed: ' . $response->body());
+                \Log::warning('WhatsappService module success WA failed.');
             }
         } catch (\Exception $e) {
-            \Log::error('InWhatsApp module success notification exception: ' . $e->getMessage());
+            \Log::error('WhatsappService module success notification exception: ' . $e->getMessage());
         }
     }
 

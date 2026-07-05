@@ -361,19 +361,8 @@ class RegistrationController extends Controller
         return $phone;
     }
 
-    /**
-     * Send billing notification via InWhatsApp.
-     */
     private function sendBillingWhatsApp(string $phone, array $data): void
     {
-        $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-        $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-
-        if (empty($inwhatsappUrl)) {
-            Log::info("InWhatsApp Gateway URL empty. Logged billing notification for [{$phone}]: " . json_encode($data));
-            return;
-        }
-
         $normalizedPhone = $this->normalizePhone($phone);
         $appName = \App\Models\SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
 
@@ -401,20 +390,22 @@ class RegistrationController extends Controller
         }
 
         try {
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'  => $normalizedPhone,
-                'message' => $message,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $normalizedPhone,
+                $message,
+                'text',
+                null,
+                'superadmin'
+            );
 
-            if ($response->successful()) {
-                Log::info("Billing WA sent via InWhatsApp to {$normalizedPhone}");
+            if ($sent) {
+                Log::info("Billing WA sent via WhatsappService to {$normalizedPhone}");
             } else {
-                Log::warning('InWhatsApp billing WA failed: ' . $response->body());
+                Log::warning('WhatsappService billing WA failed.');
             }
         } catch (\Exception $e) {
-            Log::error('InWhatsApp billing exception: ' . $e->getMessage());
+            Log::error('WhatsappService billing exception: ' . $e->getMessage());
         }
     }
 

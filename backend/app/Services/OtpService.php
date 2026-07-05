@@ -141,26 +141,8 @@ class OtpService
         }
     }
 
-    /**
-     * Send OTP via WhatsApp using InWhatsApp API.
-     * InWhatsApp is a self-hosted WhatsApp gateway.
-     * Configured via System Settings in Superadmin Dashboard.
-     */
     private function sendWhatsApp(string $phone, string $code, string $appName): array
     {
-        $inwhatsappUrl = SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-        $inwhatsappApiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-
-        if (empty($inwhatsappUrl)) {
-            // Fallback: log OTP if no gateway configured (dev mode)
-            Log::info("WA OTP [{$phone}]: {$code}");
-            return [
-                'success' => true,
-                'message' => "Kode OTP telah dikirim ke WhatsApp {$phone}.",
-                '_dev'    => config('app.debug') ? "DEV MODE — OTP: {$code}" : null,
-            ];
-        }
-
         $normalizedPhone = $this->normalizePhone($phone);
         
         $template = SystemSetting::getVal('wa_template_otp', "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._");
@@ -171,22 +153,23 @@ class OtpService
         ]);
 
         try {
-            $response = Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'  => $normalizedPhone,
-                'message' => $message,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $normalizedPhone,
+                $message,
+                'text',
+                null,
+                'superadmin'
+            );
 
-            if ($response->successful()) {
+            if ($sent) {
                 return ['success' => true, 'message' => "Kode OTP telah dikirim ke WhatsApp {$phone}."];
             }
 
-            Log::warning('InWhatsApp OTP failed: ' . $response->body());
-            return ['success' => false, 'message' => 'Gagal mengirim OTP via WhatsApp. Periksa konfigurasi gateway InWhatsApp.'];
+            return ['success' => false, 'message' => 'Gagal mengirim OTP via WhatsApp. Periksa konfigurasi gateway WhatsApp.'];
         } catch (\Exception $e) {
-            Log::error('InWhatsApp OTP exception: ' . $e->getMessage());
-            return ['success' => false, 'message' => 'Gagal menghubungi layanan WhatsApp (InWhatsApp).'];
+            Log::error('WhatsappService OTP exception: ' . $e->getMessage());
+            return ['success' => false, 'message' => 'Gagal menghubungi layanan WhatsApp.'];
         }
     }
 

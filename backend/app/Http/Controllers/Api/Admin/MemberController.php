@@ -374,22 +374,16 @@ class MemberController extends Controller
             . "Jangan bagikan kode ini kepada siapapun.";
 
         if ($tenant && $tenant->hasModule('inwhatsapp')) {
-            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
             $customDelay = $settings['blast_delay'] ?? 5;
-
-            try {
-                Http::withHeaders([
-                    'Authorization' => $inwhatsappApiKey,
-                ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                    'number'    => $phone,
-                    'message'   => $waMessage,
-                    'delay'     => $customDelay,
-                    'sessionId' => 'tenant_' . $tenant->id,
-                ]);
-            } catch (\Exception $e) {
-                Log::error('Gagal kirim OTP WhatsApp via InWhatsApp: ' . $e->getMessage());
-            }
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $whatsappService->sendMessage(
+                $phone,
+                $waMessage,
+                'text',
+                null,
+                'tenant_' . $tenant->id,
+                $customDelay
+            );
         } else {
             // WhatsApp not configured for tenant
             Log::warning('InWhatsApp belum diaktifkan — OTP tidak terkirim via WhatsApp', [
@@ -476,28 +470,27 @@ class MemberController extends Controller
             return response()->json(['message' => 'Nomor WhatsApp member tidak valid atau kosong.'], 422);
         }
 
-        $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-        $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
         $settings = $tenant->settings ?? [];
         $customDelay = $settings['blast_delay'] ?? 5;
 
         try {
-            $response = Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'    => $member->phone,
-                'message'   => $request->message,
-                'delay'     => $customDelay,
-                'sessionId' => 'tenant_' . $tenant->id,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $member->phone,
+                $request->message,
+                'text',
+                null,
+                'tenant_' . $tenant->id,
+                $customDelay
+            );
 
-            if ($response->successful()) {
-                return response()->json(['message' => 'Pesan WhatsApp berhasil ditambahkan ke antrean InWhatsApp untuk ' . $member->name]);
+            if ($sent) {
+                return response()->json(['message' => 'Pesan WhatsApp berhasil dikirim/ditambahkan ke antrean untuk ' . $member->name]);
             } else {
-                return response()->json(['message' => 'Gagal mengirim WhatsApp via InWhatsApp: ' . $response->body()], 422);
+                return response()->json(['message' => 'Gagal mengirim WhatsApp via Gateway.'], 422);
             }
         } catch (\Exception $e) {
-            return response()->json(['message' => 'Error: Gagal menghubungi layanan InWhatsApp. ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Error: Gagal menghubungi layanan WhatsApp. ' . $e->getMessage()], 500);
         }
     }
 
@@ -522,6 +515,17 @@ class MemberController extends Controller
                 'status' => 'disconnected',
                 'is_inwhatsapp_active' => false,
                 'message' => 'Modul WhatsApp belum diaktifkan.'
+            ]);
+        }
+
+        if (\App\Models\SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
+            return response()->json([
+                'status' => 'connected',
+                'is_inwhatsapp_active' => true,
+                'server_active' => true,
+                'queue_length' => 0,
+                'qr_available' => false,
+                'message' => 'Terhubung dengan Meta API Resmi.'
             ]);
         }
 
@@ -601,22 +605,16 @@ class MemberController extends Controller
             . "Jangan bagikan kode ini kepada siapapun.";
 
         if ($tenant && $tenant->hasModule('inwhatsapp')) {
-            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
             $customDelay = $settings['blast_delay'] ?? 5;
-
-            try {
-                \Illuminate\Support\Facades\Http::withHeaders([
-                    'Authorization' => $inwhatsappApiKey,
-                ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                    'number'    => $phone,
-                    'message'   => $waMessage,
-                    'delay'     => $customDelay,
-                    'sessionId' => 'tenant_' . $tenant->id,
-                ]);
-            } catch (\Exception $e) {
-                \Log::error('Gagal kirim OTP registrasi member via InWhatsApp: ' . $e->getMessage());
-            }
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $whatsappService->sendMessage(
+                $phone,
+                $waMessage,
+                'text',
+                null,
+                'tenant_' . $tenant->id,
+                $customDelay
+            );
         } else {
             \Log::warning('Konfigurasi WA (InWhatsApp) tidak aktif. OTP registrasi dicetak di log: ' . $otpCode);
         }

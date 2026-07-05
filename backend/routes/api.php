@@ -58,6 +58,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('system-settings/logo', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadLogo']);
         Route::post('system-settings/popup-image', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadPopupImage']);
         Route::post('system-settings/test-duitku', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testDuitku']);
+        Route::post('system-settings/test-whatsapp', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testWhatsapp']);
 
         // Blogs Management
         Route::post('blogs/upload-image', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'uploadImage']);

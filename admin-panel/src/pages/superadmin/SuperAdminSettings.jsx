@@ -25,9 +25,13 @@ export default function SuperAdminSettings() {
 
   // WhatsApp Gateway connection states
   const [inwhatsappUrl, setInwhatsappUrl] = useState('https://inwhatsapp.inkasir.com');
+  const [whatsappGateway, setWhatsappGateway] = useState('inwhatsapp');
   const [checkingConnection, setCheckingConnection] = useState(false);
   const [connectionInfo, setConnectionInfo] = useState(null);
   const [iframeKey, setIframeKey] = useState(Date.now());
+  const [testingWhatsapp, setTestingWhatsapp] = useState(false);
+  const [testWhatsappPhone, setTestWhatsappPhone] = useState('');
+  const [testWhatsappResult, setTestWhatsappResult] = useState(null);
 
   // Fetch system settings
   const fetchSettings = async () => {
@@ -47,6 +51,9 @@ export default function SuperAdminSettings() {
       setContactUsVal(data.contact_us_content || '');
       if (data.inwhatsapp_url) {
         setInwhatsappUrl(data.inwhatsapp_url);
+      }
+      if (data.whatsapp_gateway) {
+        setWhatsappGateway(data.whatsapp_gateway);
       }
     } catch (error) {
       console.error(error);
@@ -138,6 +145,30 @@ export default function SuperAdminSettings() {
     }
   };
 
+  const handleTestWhatsapp = async () => {
+    if (!testWhatsappPhone) {
+      message.warning('Masukkan nomor WhatsApp tujuan terlebih dahulu!');
+      return;
+    }
+    setTestingWhatsapp(true);
+    setTestWhatsappResult(null);
+    try {
+      const { data } = await axios.post('/super-admin/system-settings/test-whatsapp', {
+        phone: testWhatsappPhone
+      });
+      setTestWhatsappResult({ success: true, message: data.message });
+      message.success('Pesan uji coba berhasil dikirim!');
+    } catch (err) {
+      setTestWhatsappResult({
+        success: false,
+        message: err.response?.data?.message || 'Gagal mengirim pesan WhatsApp uji coba.'
+      });
+      message.error('Gagal mengirim pesan uji coba.');
+    } finally {
+      setTestingWhatsapp(false);
+    }
+  };
+
   // Logo upload handling
   const handleLogoUpload = async (options) => {
     const { file, onSuccess, onError } = options;
@@ -215,6 +246,10 @@ export default function SuperAdminSettings() {
           form={form}
           layout="vertical"
           onFinish={handleSave}
+          onFinishFailed={(errorInfo) => {
+            console.error('Validate Failed:', errorInfo);
+            message.error('Ada input Form yang tidak valid/kosong! Silakan periksa kembali.');
+          }}
           initialValues={{
             currency_symbol: 'Rp',
           }}
@@ -223,6 +258,7 @@ export default function SuperAdminSettings() {
             if (changed.privacy_policy_content !== undefined) setPrivacyVal(changed.privacy_policy_content);
             if (changed.about_us_content !== undefined) setAboutUsVal(changed.about_us_content);
             if (changed.contact_us_content !== undefined) setContactUsVal(changed.contact_us_content);
+            if (changed.whatsapp_gateway !== undefined) setWhatsappGateway(changed.whatsapp_gateway);
           }}
         >
           <Tabs
@@ -519,7 +555,7 @@ export default function SuperAdminSettings() {
                         <Form.Item
                           name="duitku_merchant_code"
                           label="Duitku Merchant Code"
-                          rules={[{ required: true, message: 'Duitku Merchant Code wajib diisi!' }]}
+                          rules={[{ required: false }]}
                         >
                           <Input placeholder="Contoh: D12345" size="large" />
                         </Form.Item>
@@ -541,7 +577,7 @@ export default function SuperAdminSettings() {
                         <Form.Item
                           name="duitku_api_key"
                           label="Duitku API Key"
-                          rules={[{ required: true, message: 'Duitku API Key wajib diisi!' }]}
+                          rules={[{ required: false }]}
                         >
                           <Input.Password placeholder="Duitku API Key / Merchant Key" size="large" />
                         </Form.Item>
@@ -550,7 +586,7 @@ export default function SuperAdminSettings() {
                         <Form.Item
                           name="duitku_sandbox"
                           label="Mode Sandbox"
-                          rules={[{ required: true }]}
+                          rules={[{ required: false }]}
                         >
                           <Select size="large">
                             <Select.Option value="1">Sandbox (Testing)</Select.Option>
@@ -962,138 +998,249 @@ export default function SuperAdminSettings() {
                           label: 'Pesan WhatsApp',
                           children: (
                             <div style={{ padding: '16px 0' }}>
-                              <Card title="Pengaturan InWhatsApp Gateway (Sistem)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
-                                <Paragraph type="secondary" style={{ marginBottom: 16 }}>
-                                  InWhatsApp Gateway digunakan oleh sistem (Super Admin) untuk mengirimkan pesan WhatsApp ke pemilik toko (billing, aktivasi paket, pengingat, dll).
-                                </Paragraph>
-                                <Row gutter={16}>
-                                  <Col xs={24} md={12}>
-                                    <Form.Item
-                                      name="inwhatsapp_url"
-                                      label="URL Server Gateway InWhatsApp"
-                                      rules={[
-                                        { required: true, message: 'URL Server Gateway wajib diisi!' },
-                                        { type: 'url', message: 'Format URL tidak valid!' }
-                                      ]}
-                                    >
-                                      <Input placeholder="Contoh: https://inwhatsapp.inkasir.com" size="large" />
-                                    </Form.Item>
-                                  </Col>
-                                  <Col xs={24} md={12}>
-                                    <Form.Item
-                                      name="inwhatsapp_api_key"
-                                      label="API Key / Secret Token InWhatsApp"
-                                      rules={[{ required: true, message: 'API Key wajib diisi!' }]}
-                                    >
-                                      <Input.Password placeholder="Masukkan API Key / token rahasia..." size="large" />
-                                    </Form.Item>
-                                  </Col>
-                                </Row>
-                              </Card>
-
-                              <Card title="Koneksi WhatsApp Sistem (QR Scan)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
-                                <Paragraph type="secondary" style={{ marginBottom: 16 }}>
-                                  Pindai QR code di bawah ini menggunakan aplikasi WhatsApp di ponsel admin/sistem untuk mengaktifkan fitur pengiriman pesan WhatsApp otomatis dari platform (Sesi: <code>superadmin</code>).
-                                </Paragraph>
-                                <Row gutter={24} align="middle">
-                                  <Col xs={24} md={12}>
-                                    {checkingConnection ? (
-                                      <div style={{ textAlign: 'center', padding: '24px 0' }}>
-                                        <LoadingOutlined style={{ fontSize: 24 }} spin />
-                                        <div style={{ marginTop: 8 }}>Memeriksa status koneksi...</div>
-                                      </div>
-                                    ) : connectionInfo?.status === 'connected' ? (
-                                      <div style={{ textAlign: 'center', padding: '24px' }}>
-                                        <CheckCircleOutlined style={{ fontSize: '48px', color: '#10B981', marginBottom: '16px' }} />
-                                        <h4 style={{ margin: 0, fontWeight: '700' }}>WhatsApp Sistem Terhubung</h4>
-                                        <p style={{ color: '#6B7280', fontSize: '13px', marginTop: '8px' }}>
-                                          Ponsel Admin/Sistem telah ditautkan dan siap mengirimkan notifikasi.
-                                        </p>
-                                        <Button 
-                                          danger 
-                                          type="primary" 
-                                          icon={<PoweroffOutlined />} 
-                                          onClick={handleLogoutSession}
-                                          style={{ marginTop: 12 }}
-                                        >
-                                          Putuskan Sesi WhatsApp
-                                        </Button>
-                                      </div>
-                                    ) : (
-                                      <div style={{ textAlign: 'center', padding: '16px' }}>
-                                        <div 
-                                          style={{ 
-                                            width: '260px', 
-                                            height: '260px', 
-                                            border: '2px dashed #E5E7EB', 
-                                            borderRadius: '8px', 
-                                            overflow: 'hidden',
-                                            position: 'relative',
-                                            background: '#F9FAFB',
-                                            margin: '0 auto 16px auto'
-                                          }}
-                                        >
-                                          {connectionInfo?.server_active === false ? (
-                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '10px', textAlign: 'center' }}>
-                                              <WarningOutlined style={{ fontSize: '32px', color: '#EF4444', marginBottom: '8px' }} />
-                                              <h5 style={{ margin: 0, fontWeight: '700', color: '#EF4444' }}>Server InWhatsApp Offline</h5>
-                                              <p style={{ color: '#6B7280', fontSize: '11px', marginTop: '4px', lineHeight: '14px' }}>
-                                                Gagal terhubung ke service InWhatsApp di port 5001. Silakan jalankan service terlebih dahulu.
-                                              </p>
-                                            </div>
-                                          ) : (
-                                            <iframe 
-                                              key={iframeKey}
-                                              src={`${inwhatsappUrl}/qr?embed=true&sessionId=superadmin&t=${iframeKey}`} 
-                                              style={{ 
-                                                width: '100%', 
-                                                height: '100%', 
-                                                border: 'none', 
-                                                overflow: 'hidden'
-                                              }} 
-                                              scrolling="no"
-                                              title="QR Code Scanner Sistem"
-                                            />
-                                          )}
-                                        </div>
-                                        <Button 
-                                          type="primary" 
-                                          icon={<SyncOutlined />} 
-                                          onClick={checkInWhatsAppStatus}
-                                          style={{ borderRadius: '6px' }}
-                                        >
-                                          Perbarui Koneksi
-                                        </Button>
-                                      </div>
-                                    )}
-                                  </Col>
-                                  <Col xs={24} md={12}>
-                                    <div style={{ background: '#FAF6F0', padding: 20, borderRadius: 8, border: '1px solid #F4EAE1' }}>
-                                      <h4 style={{ margin: '0 0 10px 0', fontWeight: '700', color: '#8F5E36' }}>💡 Panduan Tautan WhatsApp:</h4>
-                                      <ol style={{ paddingLeft: 16, margin: 0, fontSize: 13, lineHeight: '22px', color: '#5C3E21' }}>
-                                        <li>Pastikan Server InWhatsApp Anda berjalan di port 5001.</li>
-                                        <li>Buka aplikasi WhatsApp di ponsel Admin / Utama Anda.</li>
-                                        <li>Ketuk menu <strong>Opsi Lainnya</strong> (titik tiga) or <strong>Pengaturan</strong> lalu pilih <strong>Perangkat Tertaut</strong>.</li>
-                                        <li>Ketuk <strong>Tautkan Perangkat</strong>.</li>
-                                        <li>Arahkan kamera ponsel Anda ke QR Code di sebelah kiri untuk memindai.</li>
-                                        <li>Setelah terhubung, status di sebelah kiri akan berubah menjadi <strong>Terhubung</strong>.</li>
-                                      </ol>
-                                    </div>
-                                  </Col>
-                                </Row>
-                              </Card>
-
-                              <Card title="Pengaturan & Tutorial InWhatsApp (Toko/Outlet)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
-                                <Paragraph type="secondary" style={{ marginBottom: 16 }}>
-                                  InWhatsApp digunakan oleh masing-masing pemilik toko (tenant) jika mereka mengaktifkan modul WhatsApp toko mereka.
-                                </Paragraph>
+                              <Card style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                                 <Form.Item
-                                  name="tutorial_inwhatsapp_url"
-                                  label="Link Tutorial InWhatsApp"
-                                  rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
+                                  name="whatsapp_gateway"
+                                  label="WhatsApp Gateway yang Aktif"
+                                  tooltip="Pilih jenis WhatsApp gateway yang digunakan sistem untuk mengirimkan pesan billing/OTP/tagihan."
+                                  rules={[{ required: true, message: 'Pilihan gateway wajib diisi!' }]}
                                 >
-                                  <Input placeholder="Contoh: https://inwhatsapp.inkasir.com/docs/" size="large" />
+                                  <Select size="large">
+                                    <Select.Option value="inwhatsapp">InWhatsApp (Non-Official / Web-Based QR Scan)</Select.Option>
+                                    <Select.Option value="meta">WhatsApp Cloud API (Resmi Meta / Token-Based)</Select.Option>
+                                  </Select>
                                 </Form.Item>
+                              </Card>
+
+                              {whatsappGateway === 'inwhatsapp' ? (
+                                <>
+                                  <Card title="Pengaturan InWhatsApp Gateway (Sistem)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                    <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                                      InWhatsApp Gateway digunakan oleh sistem (Super Admin) untuk mengirimkan pesan WhatsApp ke pemilik toko (billing, aktivasi paket, pengingat, dll).
+                                    </Paragraph>
+                                    <Row gutter={16}>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          name="inwhatsapp_url"
+                                          label="URL Server Gateway InWhatsApp"
+                                          rules={[
+                                            { required: true, message: 'URL Server Gateway wajib diisi!' },
+                                            { type: 'url', message: 'Format URL tidak valid!' }
+                                          ]}
+                                        >
+                                          <Input placeholder="Contoh: https://inwhatsapp.inkasir.com" size="large" />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          name="inwhatsapp_api_key"
+                                          label="API Key / Secret Token InWhatsApp"
+                                          rules={[{ required: true, message: 'API Key wajib diisi!' }]}
+                                        >
+                                          <Input.Password placeholder="Masukkan API Key / token rahasia..." size="large" />
+                                        </Form.Item>
+                                      </Col>
+                                    </Row>
+                                  </Card>
+
+                                  <Card title="Koneksi WhatsApp Sistem (QR Scan)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                    <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                                      Pindai QR code di bawah ini menggunakan aplikasi WhatsApp di ponsel admin/sistem untuk mengaktifkan fitur pengiriman pesan WhatsApp otomatis dari platform (Sesi: <code>superadmin</code>).
+                                    </Paragraph>
+                                    <Row gutter={24} align="middle">
+                                      <Col xs={24} md={12}>
+                                        {checkingConnection ? (
+                                          <div style={{ textAlign: 'center', padding: '24px 0' }}>
+                                            <LoadingOutlined style={{ fontSize: 24 }} spin />
+                                            <div style={{ marginTop: 8 }}>Memeriksa status koneksi...</div>
+                                          </div>
+                                        ) : connectionInfo?.status === 'connected' ? (
+                                          <div style={{ textAlign: 'center', padding: '24px' }}>
+                                            <CheckCircleOutlined style={{ fontSize: '48px', color: '#10B981', marginBottom: '16px' }} />
+                                            <h4 style={{ margin: 0, fontWeight: '700' }}>WhatsApp Sistem Terhubung</h4>
+                                            <p style={{ color: '#6B7280', fontSize: '13px', marginTop: '8px' }}>
+                                              Ponsel Admin/Sistem telah ditautkan dan siap mengirimkan notifikasi.
+                                            </p>
+                                            <Button 
+                                              danger 
+                                              type="primary" 
+                                              icon={<PoweroffOutlined />} 
+                                              onClick={handleLogoutSession}
+                                              style={{ marginTop: 12 }}
+                                            >
+                                              Putuskan Sesi WhatsApp
+                                            </Button>
+                                          </div>
+                                        ) : (
+                                          <div style={{ textAlign: 'center', padding: '16px' }}>
+                                            <div 
+                                              style={{ 
+                                                width: '260px', 
+                                                height: '260px', 
+                                                border: '2px dashed #E5E7EB', 
+                                                borderRadius: '8px', 
+                                                overflow: 'hidden',
+                                                position: 'relative',
+                                                background: '#F9FAFB',
+                                                margin: '0 auto 16px auto'
+                                              }}
+                                            >
+                                              {connectionInfo?.server_active === false ? (
+                                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '10px', textAlign: 'center' }}>
+                                                  <WarningOutlined style={{ fontSize: '32px', color: '#EF4444', marginBottom: '8px' }} />
+                                                  <h5 style={{ margin: 0, fontWeight: '700', color: '#EF4444' }}>Server InWhatsApp Offline</h5>
+                                                  <p style={{ color: '#6B7280', fontSize: '11px', marginTop: '4px', lineHeight: '14px' }}>
+                                                    Gagal terhubung ke service InWhatsApp di port 5001. Silakan jalankan service terlebih dahulu.
+                                                  </p>
+                                                </div>
+                                              ) : (
+                                                <iframe 
+                                                  key={iframeKey}
+                                                  src={`${inwhatsappUrl}/qr?embed=true&sessionId=superadmin&t=${iframeKey}`} 
+                                                  style={{ 
+                                                    width: '100%', 
+                                                    height: '100%', 
+                                                    border: 'none', 
+                                                    overflow: 'hidden'
+                                                  }} 
+                                                  scrolling="no"
+                                                  title="QR Code Scanner Sistem"
+                                                />
+                                              )}
+                                            </div>
+                                            <Button 
+                                              type="primary" 
+                                              icon={<SyncOutlined />} 
+                                              onClick={checkInWhatsAppStatus}
+                                              style={{ borderRadius: '6px' }}
+                                            >
+                                              Perbarui Koneksi
+                                            </Button>
+                                          </div>
+                                        )}
+                                      </Col>
+                                      <Col xs={24} md={12}>
+                                        <div style={{ background: '#FAF6F0', padding: 20, borderRadius: 8, border: '1px solid #F4EAE1' }}>
+                                          <h4 style={{ margin: '0 0 10px 0', fontWeight: '700', color: '#8F5E36' }}>💡 Panduan Tautan WhatsApp:</h4>
+                                          <ol style={{ paddingLeft: 16, margin: 0, fontSize: 13, lineHeight: '22px', color: '#5C3E21' }}>
+                                            <li>Pastikan Server InWhatsApp Anda berjalan di port 5001.</li>
+                                            <li>Buka aplikasi WhatsApp di ponsel Admin / Utama Anda.</li>
+                                            <li>Ketuk menu <strong>Opsi Lainnya</strong> (titik tiga) or <strong>Pengaturan</strong> lalu pilih <strong>Perangkat Tertaut</strong>.</li>
+                                            <li>Ketuk <strong>Tautkan Perangkat</strong>.</li>
+                                            <li>Arahkan kamera ponsel Anda ke QR Code di sebelah kiri untuk memindai.</li>
+                                            <li>Setelah terhubung, status di sebelah kiri akan berubah menjadi <strong>Terhubung</strong>.</li>
+                                          </ol>
+                                        </div>
+                                      </Col>
+                                    </Row>
+                                  </Card>
+
+                                  <Card title="Pengaturan & Tutorial InWhatsApp (Toko/Outlet)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                    <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                                      InWhatsApp digunakan oleh masing-masing pemilik toko (tenant) jika mereka mengaktifkan modul WhatsApp toko mereka.
+                                    </Paragraph>
+                                    <Form.Item
+                                      name="tutorial_inwhatsapp_url"
+                                      label="Link Tutorial InWhatsApp"
+                                      rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
+                                    >
+                                      <Input placeholder="Contoh: https://inwhatsapp.inkasir.com/docs/" size="large" />
+                                    </Form.Item>
+                                  </Card>
+                                </>
+                              ) : (
+                                <>
+                                  <Card title="Pengaturan WhatsApp Cloud API (Resmi Meta)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                    <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                                      Gunakan layanan resmi Meta WhatsApp Business Platform untuk mengirimkan pesan WhatsApp otomatis. Anda harus mendaftarkan aplikasi di Meta for Developers dan mendapatkan credentials di bawah ini.
+                                    </Paragraph>
+                                    <Row gutter={16}>
+                                      <Col span={24}>
+                                        <Form.Item
+                                          name="meta_whatsapp_token"
+                                          label="Meta Permanent Access Token (System User Token)"
+                                          rules={[{ required: true, message: 'Meta Access Token wajib diisi!' }]}
+                                        >
+                                          <Input.Password placeholder="EAAG..." size="large" />
+                                        </Form.Item>
+                                      </Col>
+                                    </Row>
+                                    <Row gutter={16}>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          name="meta_whatsapp_phone_number_id"
+                                          label="Phone Number ID"
+                                          rules={[{ required: true, message: 'Phone Number ID wajib diisi!' }]}
+                                        >
+                                          <Input placeholder="Contoh: 103948576829103" size="large" />
+                                        </Form.Item>
+                                      </Col>
+                                      <Col xs={24} md={12}>
+                                        <Form.Item
+                                          name="meta_whatsapp_waba_id"
+                                          label="WhatsApp Business Account (WABA) ID"
+                                        >
+                                          <Input placeholder="Contoh: 284930283726192" size="large" />
+                                        </Form.Item>
+                                      </Col>
+                                    </Row>
+                                  </Card>
+
+                                  <Card title="Status WhatsApp Cloud API" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                    <div style={{ textAlign: 'center', padding: '24px' }}>
+                                      <CheckCircleOutlined style={{ fontSize: '48px', color: '#10B981', marginBottom: '16px' }} />
+                                      <h4 style={{ margin: 0, fontWeight: '700' }}>WhatsApp Cloud API Aktif</h4>
+                                      <p style={{ color: '#6B7280', fontSize: '13px', marginTop: '8px' }}>
+                                        Platform disetel menggunakan API Resmi Meta. Tidak diperlukan pemindaian QR code untuk sistem.
+                                      </p>
+                                    </div>
+                                  </Card>
+                                </>
+                              )}
+
+                              <Card title="⚡ Uji Coba Kirim Pesan WhatsApp (Sistem)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                                <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                                  Masukkan nomor tujuan untuk menguji pengiriman pesan WhatsApp menggunakan gateway yang aktif saat ini. Simpan pengaturan terlebih dahulu sebelum melakukan pengujian agar kredensial terbaru dapat digunakan.
+                                </Paragraph>
+                                <Row gutter={16} align="bottom">
+                                  <Col xs={24} md={16}>
+                                    <Form.Item
+                                      label="Nomor WhatsApp Tujuan (Contoh: 6281234567890)"
+                                      required
+                                      style={{ marginBottom: 0 }}
+                                    >
+                                      <Input
+                                        placeholder="Masukkan nomor handphone dengan kode negara (misal: 628...)"
+                                        size="large"
+                                        value={testWhatsappPhone}
+                                        onChange={(e) => setTestWhatsappPhone(e.target.value)}
+                                      />
+                                    </Form.Item>
+                                  </Col>
+                                  <Col xs={24} md={8}>
+                                    <Button
+                                      type="primary"
+                                      onClick={handleTestWhatsapp}
+                                      loading={testingWhatsapp}
+                                      size="large"
+                                      style={{ width: '100%', borderRadius: 8, fontWeight: 700 }}
+                                    >
+                                      Kirim Pesan Uji Coba
+                                    </Button>
+                                  </Col>
+                                </Row>
+
+                                {testWhatsappResult && (
+                                  <div style={{
+                                    marginTop: 16, padding: '10px 16px', borderRadius: 8,
+                                    background: testWhatsappResult.success ? '#f6ffed' : '#fff2f0',
+                                    border: `1px solid ${testWhatsappResult.success ? '#b7eb8f' : '#ffa39e'}`,
+                                    color: testWhatsappResult.success ? '#389e0d' : '#cf1322',
+                                    fontSize: 13, fontWeight: 600,
+                                  }}>
+                                    {testWhatsappResult.success ? '✅ ' : '❌ '}{testWhatsappResult.message}
+                                  </div>
+                                )}
                               </Card>
 
                               <Card title="Pesan OTP WhatsApp" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>

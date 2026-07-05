@@ -543,23 +543,20 @@ class PosTransactionController extends Controller
                 $footerText = $settings['receipt_footer'] ?? 'Terima kasih telah berbelanja di outlet kami!';
                 $waMessage .= $footerText;
 
-                // Call InWhatsApp to send text message
-                $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-                $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
+                $whatsappService = app(\App\Services\WhatsappService::class);
+                $sent = $whatsappService->sendMessage(
+                    $phone,
+                    $waMessage,
+                    'text',
+                    null,
+                    'tenant_' . $tenant->id,
+                    $settings['blast_delay'] ?? 5
+                );
 
-                $response = \Illuminate\Support\Facades\Http::withHeaders([
-                    'Authorization' => $inwhatsappApiKey,
-                ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                    'number'    => $phone,
-                    'message'   => $waMessage,
-                    'delay'     => $settings['blast_delay'] ?? 5,
-                    'sessionId' => 'tenant_' . $tenant->id,
-                ]);
-
-                if ($response->successful()) {
-                    return response()->json(['message' => 'Struk berupa teks berhasil ditambahkan ke antrean InWhatsApp untuk ' . $phone]);
+                if ($sent) {
+                    return response()->json(['message' => 'Struk berupa teks berhasil ditambahkan ke antrean WhatsApp untuk ' . $phone]);
                 } else {
-                    return response()->json(['message' => 'Gagal mengirim teks via InWhatsApp: ' . $response->body()], 422);
+                    return response()->json(['message' => 'Gagal mengirim teks via WhatsApp.'], 422);
                 }
             }
 
@@ -825,29 +822,26 @@ class PosTransactionController extends Controller
                 $imageUrl = rtrim(config('app.url', 'http://localhost'), '/') . '/' . ltrim($imageUrl, '/');
             }
 
-            // Call InWhatsApp to send image
-            $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
-            $inwhatsappApiKey = \App\Models\SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
-
+            // Call WhatsApp Service to send image
             $caption = "Terima kasih telah berbelanja di *{$storeName}* 😊\n\n"
                 . "Nota pembelian Anda kami lampirkan pada gambar di atas.\n\n"
                 . "Jika ada pertanyaan terkait pesanan atau produk yang dibeli, silakan hubungi kami.\n\n"
                 . "Semoga puas dengan pelayanan kami 🙏";
 
-            $response = \Illuminate\Support\Facades\Http::withHeaders([
-                'Authorization' => $inwhatsappApiKey,
-            ])->post(rtrim($inwhatsappUrl, '/') . '/api/send', [
-                'number'    => $phone,
-                'url'       => $imageUrl,
-                'message'   => $caption,
-                'delay'     => $settings['blast_delay'] ?? 5,
-                'sessionId' => 'tenant_' . $tenant->id,
-            ]);
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $sent = $whatsappService->sendMessage(
+                $phone,
+                $caption,
+                'image',
+                $imageUrl,
+                'tenant_' . $tenant->id,
+                $settings['blast_delay'] ?? 5
+            );
 
-            if ($response->successful()) {
-                return response()->json(['message' => 'Struk berupa gambar PNG berhasil ditambahkan ke antrean InWhatsApp untuk ' . $phone]);
+            if ($sent) {
+                return response()->json(['message' => 'Struk berupa gambar PNG berhasil dikirim/ditambahkan ke antrean WhatsApp untuk ' . $phone]);
             } else {
-                return response()->json(['message' => 'Gagal mengirim gambar via InWhatsApp: ' . $response->body()], 422);
+                return response()->json(['message' => 'Gagal mengirim gambar via WhatsApp.'], 422);
             }
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
