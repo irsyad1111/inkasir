@@ -166,6 +166,71 @@
         </div>
     </header>
 
+    <!-- Mockup Showcase Section -->
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 md:-mt-8 mb-28">
+        <!-- Background decorative light glow -->
+        <div class="absolute -inset-1 rounded-3xl bg-gradient-to-r from-indigo-500 to-purple-600 opacity-20 blur-2xl -z-10"></div>
+        <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-indigo-500/20 blur-[100px] -z-10"></div>
+
+        <div class="relative glass-card p-4 md:p-6 rounded-3xl overflow-hidden border border-gray-800/80 shadow-2xl">
+            <!-- Overlapping Layout: Tablet underneath, mobile floating in front -->
+            <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Tablet Mockup (Left/Center) -->
+                <div class="lg:col-span-8 relative">
+                    <div class="rounded-2xl overflow-hidden border border-gray-700/50 shadow-2xl bg-gray-900">
+                        <!-- Browser Header Control Mockup -->
+                        <div class="bg-gray-800/80 px-4 py-3 border-b border-gray-900 flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded-full bg-red-500/80"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-yellow-500/80"></span>
+                            <span class="w-3.5 h-3.5 rounded-full bg-green-500/80"></span>
+                            <span class="ml-4 text-[11px] text-gray-500 font-mono tracking-wider">app.inkasir.com/super-admin/laporan</span>
+                        </div>
+                        <img src="{{ asset('images/mockup-tablet.png') }}" alt="InKasir Tablet/Dashboard View" class="w-full object-cover aspect-video select-none pointer-events-none">
+                    </div>
+                </div>
+
+                <!-- Mobile Mockup (Right) -->
+                <div class="lg:col-span-4 flex justify-center lg:justify-end relative">
+                    <!-- Elegant Phone Frame wrapper -->
+                    <div class="relative w-[280px] sm:w-[300px] border-[6px] border-gray-800 rounded-[38px] shadow-2xl bg-gray-950 overflow-hidden transform lg:rotate-2 hover:rotate-0 transition-transform duration-500 shadow-indigo-500/10">
+                        <!-- Speaker & Camera notch -->
+                        <div class="absolute top-0 inset-x-0 h-4 bg-gray-800 flex justify-center items-center z-20">
+                            <span class="w-16 h-1 rounded-full bg-gray-900"></span>
+                        </div>
+                        <!-- Screen mockup -->
+                        <div class="pt-3 rounded-[32px] overflow-hidden">
+                            <img src="{{ asset('images/mockup-mobile.png') }}" alt="InKasir Mobile POS View" class="w-full object-cover select-none pointer-events-none">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Features highlights floating below the mockups inside the showcase -->
+            <div class="mt-8 pt-8 border-t border-gray-800/60 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div class="p-4 rounded-xl hover:bg-gray-900/40 transition">
+                    <span class="block text-2xl mb-1">📱</span>
+                    <span class="text-xs font-bold text-gray-300 block">Responsive Web & Mobile</span>
+                    <span class="text-[11px] text-gray-500">Tampilan mobile friendly untuk HP & Tablet</span>
+                </div>
+                <div class="p-4 rounded-xl hover:bg-gray-900/40 transition">
+                    <span class="block text-2xl mb-1">📊</span>
+                    <span class="text-xs font-bold text-gray-300 block">Laporan Real-Time</span>
+                    <span class="text-[11px] text-gray-500">Omset, laba, stok, dan PPOB terupdate</span>
+                </div>
+                <div class="p-4 rounded-xl hover:bg-gray-900/40 transition">
+                    <span class="block text-2xl mb-1">⚡</span>
+                    <span class="text-xs font-bold text-gray-300 block">POS Transaksi Instan</span>
+                    <span class="text-[11px] text-gray-500">Sederhana, cepat, dan mudah dipahami</span>
+                </div>
+                <div class="p-4 rounded-xl hover:bg-gray-900/40 transition">
+                    <span class="block text-2xl mb-1">⚙️</span>
+                    <span class="text-xs font-bold text-gray-300 block">Pengaturan Pusat</span>
+                    <span class="text-[11px] text-gray-500">Semua cabang terhubung otomatis</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Core Features Grid Section -->
     <section id="fitur" class="py-20 bg-gray-950/40 border-y border-gray-900 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
