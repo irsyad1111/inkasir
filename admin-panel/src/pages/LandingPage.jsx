@@ -366,8 +366,77 @@ const getFeaturesList = (appName) => [
   }
 ];
 
+const sectors = {
+  fnb: {
+    name: 'F&B (Kuliner)',
+    title: 'Solusi Cerdas untuk Restoran, Kafe, dan Waralaba Kuliner',
+    tagline: 'Kelola meja, pantau resep bahan baku, terima pembayaran instan, dan hubungkan pesanan dapur secara otomatis.',
+    bullets: [
+      'Manajemen Meja & Dine-In Terintegrasi',
+      'Pencatatan Resep & Pengurangan Bahan Baku Otomatis',
+      'Kirim Struk Nota via WhatsApp ke Pelanggan',
+      'Dukung Cetak Tiket Pesanan ke Dapur & Bar'
+    ],
+    pills: ['Dapur Otomatis', 'Kartu Resep', 'Manajemen Meja', 'Struk WA'],
+    mockupText: 'Kasir Utama - Kafe Coffee Bean'
+  },
+  retail: {
+    name: 'Toko Retail',
+    title: 'Tingkatkan Penjualan Butik, Minimarket & Toko Kelontong',
+    tagline: 'Percepat checkout dengan barcode scanner, sinkronisasi stok tiktok, dan kelola ribuan SKU produk tanpa lemot.',
+    bullets: [
+      'Scan Barcode Cepat di Meja Kasir',
+      'Sinkronisasi Stok dengan Tiktok Shop & Marketplace',
+      'Sistem Membership Poin Loyalitas Pelanggan',
+      'Notifikasi Peringatan Stok Menipis Otomatis'
+    ],
+    pills: ['Barcode Scanner', 'Kupon Poin', 'Multi-SKU', 'Stok Limit'],
+    mockupText: 'Inventory Pusat - Cabang Kelapa Gading'
+  },
+  service: {
+    name: 'Jasa & Servis',
+    title: 'Kelola Antrian Laundry, Bengkel, dan Jasa Servis Lainnya',
+    tagline: 'Lacak status cucian/servisan, kirim pengingat otomatis via WhatsApp, dan kelola performa komisi teknisi/karyawan.',
+    bullets: [
+      'Lacak Status Pesanan (Antrian, Proses, Selesai)',
+      'Notifikasi WhatsApp Otomatis saat Servis Selesai',
+      'Pencatatan Berat (Kg) & Satuan untuk Laundry',
+      'Kalkulasi Komisi Teknisi / Staf per Transaksi'
+    ],
+    pills: ['Lacak Status', 'WA Pengingat', 'Komisi Teknisi', 'Multi-Unit'],
+    mockupText: 'Layanan Antrian Bengkel / Laundry'
+  },
+  beauty: {
+    name: 'Salon & Klinik',
+    title: 'Solusi Booking Barbershop, Salon, dan Estetika Kecantikan',
+    tagline: 'Atur jadwal reservasi pelanggan, kurangi antrean manual, dan maksimalkan komisi untuk para stylist atau terapis.',
+    bullets: [
+      'Sistem Reservasi & Booking Tanggal/Jam Pelanggan',
+      'Pembagian Komisi Stylist / Terapis Cepat & Akurat',
+      'Katalog Paket Treatment & Jasa Custom',
+      'Program Loyalitas Tiering Member (Silver/Gold)'
+    ],
+    pills: ['Booking Jadwal', 'Komisi Stylist', 'Paket Treatment', 'Silver/Gold Tier'],
+    mockupText: 'Registrasi Booking - Barbershop Premium'
+  },
+  franchise: {
+    name: 'Waralaba & Cabang',
+    title: 'Kontrol Penuh Rantai Outlet Bisnis Multi-Cabang Anda',
+    tagline: 'Konsolidasikan laporan penjualan semua cabang secara real-time, transfer stok antar gudang, dan kelola hak akses manajer.',
+    bullets: [
+      'Konsolidasi Laporan Penjualan Multi-Outlet Real-time',
+      'Transfer Stok & Mutasi Barang antar Gudang Cabang',
+      'Manajemen Akun Staf dengan Hak Akses Berbeda',
+      'Supplier Management & Pembelian PO Terpusat'
+    ],
+    pills: ['Multi-Cabang', 'Transfer Stok', 'Hak Akses Staf', 'Laporan Pusat'],
+    mockupText: 'Konsolidasi Omset Pusat - InKasir Enterprise'
+  }
+};
+
 export default function LandingPage() {
   const [appName, setAppName] = useState('InKasir');
+  const [activeSector, setActiveSector] = useState('fnb');
   const [appLogo, setAppLogo] = useState(null);
   const [plans, setPlans] = useState([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -916,6 +985,123 @@ export default function LandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── PILIH SOLUSI USAHA SECTION ─── */}
+      <section style={{ padding: '100px 0', background: '#FCFAF7', borderBottom: '1px solid #E2E8F0' }}>
+        <div className="container">
+          <div style={{ textAlign: 'center', marginBottom: 50 }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: '#FF4F18', background: 'rgba(255, 79, 24, 0.06)', padding: '6px 16px', borderRadius: 100, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              SATU APLIKASI, SEMUA BISNIS
+            </span>
+            <h2 style={{ fontSize: 'clamp(28px, 3.5vw, 38px)', fontWeight: 950, color: '#0F172A', marginTop: 16, marginBottom: 16, letterSpacing: '-0.02em' }}>
+              Pilih Solusi Terbaik Sesuai Jenis Usaha Anda
+            </h2>
+            <p style={{ color: '#64748B', fontSize: 16, maxWidth: 600, margin: '0 auto', lineHeight: 1.6 }}>
+              {appName} dirancang fleksibel dengan alur kerja spesifik yang dapat disesuaikan dengan kebutuhan unik masing-masing industri.
+            </p>
+          </div>
+
+          {/* Tab buttons */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 48 }}>
+            {Object.keys(sectors).map((key) => {
+              const isActive = activeSector === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setActiveSector(key)}
+                  style={{
+                    padding: '12px 24px',
+                    borderRadius: '100px',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                    transition: 'all 0.25s ease',
+                    border: 'none',
+                    background: isActive ? '#FF4F18' : 'rgba(15, 23, 42, 0.04)',
+                    color: isActive ? '#FFF' : '#475569',
+                    boxShadow: isActive ? '0 4px 14px rgba(255, 79, 24, 0.25)' : 'none'
+                  }}
+                >
+                  {sectors[key].name}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sector Content Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 64, alignItems: 'center' }}>
+            {/* Left Content */}
+            <div>
+              <h3 style={{ fontSize: 'clamp(24px, 3vw, 32px)', fontWeight: 900, color: '#0F172A', marginBottom: 18, lineHeight: 1.2, letterSpacing: '-0.02em' }}>
+                {sectors[activeSector].title}
+              </h3>
+              <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 32 }}>
+                {sectors[activeSector].tagline}
+              </p>
+
+              {/* Bullet points */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 40 }}>
+                {sectors[activeSector].bullets.map((bullet, idx) => (
+                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{ width: 24, height: 24, borderRadius: '50%', background: 'rgba(255, 79, 24, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FF4F18" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    </div>
+                    <span style={{ fontSize: 14.5, fontWeight: 600, color: '#334155', textAlign: 'left' }}>{bullet}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ textAlign: 'left' }}>
+                <Link to="/daftar">
+                  <button className="btn-primary" style={{ padding: '16px 36px', fontSize: 15 }}>
+                    Coba Solusi {sectors[activeSector].name} <IconArrowRight size={16} color="#fff" />
+                  </button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Interactive Mockup */}
+            <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
+              {/* Decorative glows */}
+              <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.08)', filter: 'blur(60px)', zIndex: 0 }}></div>
+
+              <div style={{ position: 'relative', width: '100%', maxWidth: 460, background: '#FFF', borderRadius: 20, padding: 8, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.06)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', zIndex: 1 }}>
+                {/* Browser top-bar */}
+                <div style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
+                  <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 600, marginLeft: 10 }}>inkasir.com/dashboard</div>
+                </div>
+                
+                {/* Screen content using active sector's mockups/details */}
+                <div style={{ position: 'relative', display: 'block', overflow: 'hidden' }}>
+                  <img 
+                    src="/images/mockup-tablet.png" 
+                    alt="InKasir Tablet View"
+                    style={{ width: '100%', height: 'auto', display: 'block', opacity: 0.95 }}
+                  />
+                  {/* Glass overlay with pill tags representing features */}
+                  <div style={{ position: 'absolute', bottom: 16, left: 16, right: 16, background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(10px)', borderRadius: 14, padding: 14, border: '1px solid rgba(255, 255, 255, 0.1)', color: '#FFF', textAlign: 'left' }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: '#FF8058', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+                      {sectors[activeSector].mockupText}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                      {sectors[activeSector].pills.map((pill, pIdx) => (
+                        <span key={pIdx} style={{ fontSize: 11, background: 'rgba(255, 255, 255, 0.15)', color: '#FFF', padding: '4px 10px', borderRadius: 100, fontWeight: 600 }}>
+                          ✨ {pill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
