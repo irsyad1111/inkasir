@@ -935,19 +935,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── TRUSTED BY ROW ─── */}
-      <section style={{ padding: '40px 0', borderTop: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0', background: '#FCFAF7' }}>
-        <div className="container" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.15em', marginBottom: 24 }}>Trusted by industry leaders</p>
-          <div className="brand-container">
-            <span className="brand-item"><IconCoffee size={16} color="#475569" /> Kopi Tuku</span>
-            <span className="brand-item"><IconWashingMachine size={16} color="#475569" /> Melati Laundry</span>
-            <span className="brand-item"><IconShirt size={16} color="#475569" /> Brodo</span>
-            <span className="brand-item"><IconScissors size={16} color="#475569" /> Haircuts</span>
-          </div>
-        </div>
-      </section>
-
       {/* ─── FITUR UNGGULAN SECTION ─── */}
       <section id="fitur" style={{ padding: '100px 0', background: '#FFFFFF' }}>
         <div className="container">
