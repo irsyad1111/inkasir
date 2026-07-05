@@ -49,6 +49,9 @@ import PlanManagement from './pages/superadmin/PlanManagement';
 import CouponManagement from './pages/superadmin/CouponManagement';
 import PpobManagement from './pages/superadmin/PpobManagement';
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
+import SuperAdminModules from './pages/superadmin/SuperAdminModules';
+import SuperAdminMobileApp from './pages/superadmin/SuperAdminMobileApp';
+import SuperAdminWhatsappSettings from './pages/superadmin/SuperAdminWhatsappSettings';
 import MarketingMaterial from './pages/superadmin/MarketingMaterial';
 import SalesManagement from './pages/superadmin/SalesManagement';
 import ApprovalManagement from './pages/superadmin/ApprovalManagement';
@@ -219,6 +222,9 @@ function App() {
             <Route path="blast-email" element={<BlastEmail />} />
             <Route path="blogs" element={<BlogManagement />} />
             <Route path="git-guide" element={<GitGuide />} />
+            <Route path="modules" element={<SuperAdminModules />} />
+            <Route path="mobile-app" element={<SuperAdminMobileApp />} />
+            <Route path="whatsapp-settings" element={<SuperAdminWhatsappSettings />} />
             <Route path="settings" element={<SuperAdminSettings />} />
             <Route path="diagnostics" element={<DiagnosticLogs />} />
             <Route path="profile" element={<Profile />} />

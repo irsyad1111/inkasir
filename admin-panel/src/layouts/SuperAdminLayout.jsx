@@ -27,6 +27,9 @@ import {
   ThunderboltOutlined,
   LineChartOutlined,
   ToolOutlined,
+  AppstoreOutlined,
+  MobileOutlined,
+  MessageOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -127,6 +130,7 @@ export default function SuperAdminLayout() {
       { key: '/superadmin/coupons', icon: <PercentageOutlined />, label: 'Kupon Diskon' },
       { key: '/superadmin/ppob',    icon: <GlobalOutlined />,     label: 'Master PPOB' },
       { key: '/superadmin/sales',   icon: <UserOutlined />,       label: 'Kemitraan Sales' },
+      { key: '/superadmin/modules', icon: <AppstoreOutlined />,   label: 'Modul Add-on' },
       {
         key: '/superadmin/approvals',
         icon: (
@@ -157,9 +161,11 @@ export default function SuperAdminLayout() {
 
     // ─── Konten & Komunikasi ─────────────────────────────
     { type: 'group', label: 'Konten & Komunikasi', children: [
-      { key: '/superadmin/notifications', icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
-      { key: '/superadmin/blast-email',   icon: <MailOutlined />,         label: 'Blast Email' },
-      { key: '/superadmin/blogs',         icon: <FileTextOutlined />,     label: 'Manajemen Blog' },
+      { key: '/superadmin/notifications',     icon: <NotificationOutlined />, label: 'Kirim Notifikasi' },
+      { key: '/superadmin/blast-email',       icon: <MailOutlined />,         label: 'Blast Email' },
+      { key: '/superadmin/blogs',             icon: <FileTextOutlined />,     label: 'Manajemen Blog' },
+      { key: '/superadmin/mobile-app',        icon: <MobileOutlined />,       label: 'Konten Mobile App' },
+      { key: '/superadmin/whatsapp-settings', icon: <MessageOutlined />,      label: 'WhatsApp & Notifikasi' },
     ]},
 
     // ─── Internal Tools ──────────────────────────────────
