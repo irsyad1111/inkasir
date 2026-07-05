@@ -14,6 +14,7 @@ export default function SuperAdminPoster() {
   const [heading, setHeading] = useState('WAKTUNYA KASIR MANUAL GO DIGITAL!');
   const [subheading, setSubheading] = useState('Kelola penjualan, stok produk, absensi karyawan, hingga struk WhatsApp otomatis.');
   const [badgeText, setBadgeText] = useState('DISKON 50%');
+  const [promoPrice, setPromoPrice] = useState('Hanya Rp 50 ribu /bulan');
   const [ctaText, setCtaText] = useState('Daftar di inkasir.com • Coba Gratis 14 Hari');
   const [mockupType, setMockupType] = useState('both');
   const [features, setFeatures] = useState([
@@ -85,6 +86,59 @@ export default function SuperAdminPoster() {
       ctx.beginPath();
       ctx.arc(width, 0, 500, 0, Math.PI * 2);
       ctx.fill();
+    } else if (template === 'yellowGreen') {
+      // 1. Yellow background top
+      ctx.fillStyle = '#FDE047'; // Bright Yellow
+      ctx.fillRect(0, 0, width, height);
+
+      // 2. Green curvy wave bottom
+      ctx.fillStyle = '#16A34A'; // Fresh Green
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.35);
+      ctx.bezierCurveTo(width * 0.3, height * 0.28, width * 0.7, height * 0.42, width, height * 0.36);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Curved wave outline / secondary accent wave
+      ctx.fillStyle = '#15803D'; 
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.36);
+      ctx.bezierCurveTo(width * 0.3, height * 0.30, width * 0.7, height * 0.44, width, height * 0.38);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#16A34A'; // Fill main wave on top of secondary
+      ctx.beginPath();
+      ctx.moveTo(0, height * 0.37);
+      ctx.bezierCurveTo(width * 0.3, height * 0.31, width * 0.7, height * 0.45, width, height * 0.39);
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+    } else if (template === 'rzfGreen') {
+      // Forest Green
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#15803D');
+      grad.addColorStop(1, '#14532D');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Top light glow
+      const glow = ctx.createRadialGradient(width / 2, 0, 100, width / 2, 0, 800);
+      glow.addColorStop(0, 'rgba(250, 204, 21, 0.15)');
+      glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+
+      // Accent patterns
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 400, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       // Clean Minimalist Light
       ctx.fillStyle = '#FAF9F6';
@@ -105,37 +159,76 @@ export default function SuperAdminPoster() {
     }
 
     // 2. Draw Top Branding Header
-    ctx.fillStyle = template === 'light' ? '#FF4F18' : '#FFF';
-    ctx.beginPath();
-    ctx.roundRect(80, 60, 50, 50, 12);
-    ctx.fill();
-    
-    ctx.fillStyle = template === 'light' ? '#FFF' : '#FF4F18';
-    ctx.font = 'extrabold 30px Arial Black, sans-serif';
-    ctx.fillText('S', 93, 97);
+    if (template === 'rzfGreen') {
+      // RZF Style Header
+      ctx.fillStyle = '#EAB308'; // Yellow badge
+      ctx.beginPath();
+      ctx.roundRect(80, 60, 110, 36, 8);
+      ctx.fill();
+      ctx.fillStyle = '#1E293B';
+      ctx.font = 'bold 15px Arial, sans-serif';
+      ctx.fillText('SERI #2', 108, 83);
 
-    ctx.fillStyle = template === 'light' ? '#0F172A' : '#FFF';
-    ctx.font = 'bold 32px Arial, sans-serif';
-    ctx.fillText('In', 145, 95);
-    ctx.fillStyle = '#FF4F18';
-    ctx.fillText('Kasir', 178, 95);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      ctx.font = 'bold 18px Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('#TokoDigitalNaikLevel', width - 80, 83);
+      ctx.textAlign = 'left'; // reset
+    } else if (template === 'yellowGreen') {
+      // Yellow-Green header logo
+      ctx.fillStyle = '#16A34A';
+      ctx.beginPath();
+      ctx.roundRect(80, 60, 50, 50, 12);
+      ctx.fill();
+      
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'extrabold 30px Arial Black, sans-serif';
+      ctx.fillText('S', 93, 97);
+
+      ctx.fillStyle = '#DC2626'; // Red text for logo on Yellow background
+      ctx.font = 'extrabold 32px Arial, sans-serif';
+      ctx.fillText('In', 145, 95);
+      ctx.fillStyle = '#16A34A';
+      ctx.fillText('Kasir', 178, 95);
+    } else {
+      ctx.fillStyle = template === 'light' ? '#FF4F18' : '#FFF';
+      ctx.beginPath();
+      ctx.roundRect(80, 60, 50, 50, 12);
+      ctx.fill();
+      
+      ctx.fillStyle = template === 'light' ? '#FFF' : '#FF4F18';
+      ctx.font = 'extrabold 30px Arial Black, sans-serif';
+      ctx.fillText('S', 93, 97);
+
+      ctx.fillStyle = template === 'light' ? '#0F172A' : '#FFF';
+      ctx.font = 'bold 32px Arial, sans-serif';
+      ctx.fillText('In', 145, 95);
+      ctx.fillStyle = '#FF4F18';
+      ctx.fillText('Kasir', 178, 95);
+    }
 
     // 3. Draw Promo Badge Tag
-    if (badgeText) {
+    if (badgeText && template !== 'rzfGreen') {
       ctx.fillStyle = '#FF4F18';
       ctx.beginPath();
-      ctx.roundRect(850, 60, 150, 42, 21);
+      ctx.roundRect(width - 230, 60, 150, 42, 21);
       ctx.fill();
       
       ctx.fillStyle = '#FFF';
       ctx.font = 'bold 16px Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(badgeText, 925, 87);
+      ctx.fillText(badgeText, width - 155, 87);
       ctx.textAlign = 'left'; // reset
     }
 
     // 4. Draw Headline / Text Elements
-    ctx.fillStyle = template === 'light' ? '#0F172A' : '#FFF';
+    if (template === 'yellowGreen') {
+      ctx.fillStyle = '#DC2626'; // Red text
+    } else if (template === 'rzfGreen') {
+      ctx.fillStyle = '#FFFFFF';
+    } else {
+      ctx.fillStyle = template === 'light' ? '#0F172A' : '#FFF';
+    }
     ctx.font = 'extrabold 46px Arial, sans-serif';
     
     // Multi-line Heading wrapper
@@ -149,6 +242,13 @@ export default function SuperAdminPoster() {
       let testLine = line + words[n] + ' ';
       let metrics = ctx.measureText(testLine);
       if (metrics.width > maxWidth && n > 0) {
+        if (template === 'yellowGreen') {
+          // Thick white stroke for outline
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 10;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(line, 80, y);
+        }
         ctx.fillText(line, 80, y);
         line = words[n] + ' ';
         y += lineHeight;
@@ -156,10 +256,22 @@ export default function SuperAdminPoster() {
         line = testLine;
       }
     }
+    if (template === 'yellowGreen') {
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 10;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(line, 80, y);
+    }
     ctx.fillText(line, 80, y);
 
     // Subheading Text
-    ctx.fillStyle = template === 'light' ? '#475569' : 'rgba(255, 255, 255, 0.7)';
+    if (template === 'yellowGreen') {
+      ctx.fillStyle = '#475569'; // Slate for subhead on Yellow
+    } else if (template === 'rzfGreen') {
+      ctx.fillStyle = '#FEF08A'; // Light yellow for highlight subhead
+    } else {
+      ctx.fillStyle = template === 'light' ? '#475569' : 'rgba(255, 255, 255, 0.7)';
+    }
     ctx.font = 'normal 22px Arial, sans-serif';
     
     const subWords = subheading.split(' ');
@@ -180,17 +292,28 @@ export default function SuperAdminPoster() {
 
     // 5. Draw Features Checklist (Left Side)
     let featY = subY + 70;
-    ctx.fillStyle = template === 'light' ? '#0F172A' : '#FFF';
     
     features.forEach((feat) => {
-      // Draw orange circle icon
-      ctx.fillStyle = '#FF4F18';
+      // Draw circle icon
+      if (template === 'yellowGreen') {
+        ctx.fillStyle = '#FDE047'; // Yellow circle
+      } else if (template === 'rzfGreen') {
+        ctx.fillStyle = '#EAB308'; // RZF Yellow circle
+      } else {
+        ctx.fillStyle = '#FF4F18'; // Orange circle
+      }
       ctx.beginPath();
       ctx.arc(95, featY - 8, 12, 0, Math.PI * 2);
       ctx.fill();
 
       // Checkmark tick
-      ctx.strokeStyle = '#FFF';
+      if (template === 'yellowGreen') {
+        ctx.strokeStyle = '#16A34A'; // Green check
+      } else if (template === 'rzfGreen') {
+        ctx.strokeStyle = '#15803D'; // Dark Green check
+      } else {
+        ctx.strokeStyle = '#FFF'; // White check
+      }
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(90, featY - 9);
@@ -199,7 +322,11 @@ export default function SuperAdminPoster() {
       ctx.stroke();
 
       // Text
-      ctx.fillStyle = template === 'light' ? '#1E293B' : '#FFF';
+      if (template === 'yellowGreen' || template === 'rzfGreen') {
+        ctx.fillStyle = '#FFF'; // White text on green background
+      } else {
+        ctx.fillStyle = template === 'light' ? '#1E293B' : '#FFF';
+      }
       ctx.font = 'bold 20px Arial, sans-serif';
       ctx.fillText(feat, 124, featY);
       
@@ -310,6 +437,57 @@ export default function SuperAdminPoster() {
       ctx.fillText('[Mockup Screen InKasir]', 600, subY + 200);
     }
 
+    // Draw Floating Blue/RZF Promo Price Pill overlapping the phone screen
+    if (promoPrice && (mockupType === 'mobile' || mockupType === 'both')) {
+      const bx = mx - 60;
+      const by = my + mh / 2 - 30;
+      const bw = 320;
+      const bh = 76;
+
+      // Draw shadow
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+      ctx.shadowBlur = 15;
+      ctx.shadowOffsetX = 4;
+      ctx.shadowOffsetY = 8;
+
+      // Pill blue/yellow gradient background
+      const pillGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+      if (template === 'rzfGreen') {
+        pillGrad.addColorStop(0, '#EAB308'); // RZF Gold Pill
+        pillGrad.addColorStop(1, '#FACC15');
+      } else if (template === 'yellowGreen') {
+        pillGrad.addColorStop(0, '#0253A7'); // Darker Blue Pill for contrast
+        pillGrad.addColorStop(1, '#0284C7');
+      } else {
+        pillGrad.addColorStop(0, '#0284C7'); // InKasir Blue Pill
+        pillGrad.addColorStop(1, '#0EA5E9');
+      }
+      ctx.fillStyle = pillGrad;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 38);
+      ctx.fill();
+
+      // Reset shadow
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+
+      // White/Dark outline border
+      ctx.strokeStyle = template === 'rzfGreen' ? '#1E293B' : '#FFFFFF';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 38);
+      ctx.stroke();
+
+      // Draw price text
+      ctx.fillStyle = template === 'rzfGreen' ? '#1E293B' : '#FFFFFF';
+      ctx.font = 'bold 24px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(promoPrice, bx + bw / 2, by + 46);
+      ctx.textAlign = 'left'; // reset
+    }
+
     // Reset shadow
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
@@ -331,7 +509,7 @@ export default function SuperAdminPoster() {
 
   useEffect(() => {
     drawPoster();
-  }, [template, heading, subheading, badgeText, ctaText, mockupType, features, posterSize]);
+  }, [template, heading, subheading, badgeText, promoPrice, ctaText, mockupType, features, posterSize]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
@@ -373,6 +551,7 @@ export default function SuperAdminPoster() {
                 heading,
                 subheading,
                 badgeText,
+                promoPrice,
                 ctaText,
                 mockupType,
               }}
@@ -382,6 +561,7 @@ export default function SuperAdminPoster() {
                 if (changed.heading !== undefined) setHeading(changed.heading.toUpperCase());
                 if (changed.subheading !== undefined) setSubheading(changed.subheading);
                 if (changed.badgeText !== undefined) setBadgeText(changed.badgeText.toUpperCase());
+                if (changed.promoPrice !== undefined) setPromoPrice(changed.promoPrice);
                 if (changed.ctaText !== undefined) setCtaText(changed.ctaText);
                 if (changed.mockupType !== undefined) setMockupType(changed.mockupType);
               }}
@@ -399,6 +579,8 @@ export default function SuperAdminPoster() {
                   <Select.Option value="dark">Sleek Dark Mode (Charcoal & Orange Glow)</Select.Option>
                   <Select.Option value="orange">Vibrant Orange Gradient (Brand Identity)</Select.Option>
                   <Select.Option value="light">Minimalist Light (Clean White Grid)</Select.Option>
+                  <Select.Option value="yellowGreen">Yellow-Green Split (Aplikasi Style)</Select.Option>
+                  <Select.Option value="rzfGreen">Forest Green (RZF Professional Style)</Select.Option>
                 </Select>
               </Form.Item>
 
@@ -408,6 +590,10 @@ export default function SuperAdminPoster() {
 
               <Form.Item name="subheading" label="Subtext / Deskripsi Singkat">
                 <Input.TextArea rows={3} placeholder="Masukkan deskripsi..." size="large" />
+              </Form.Item>
+
+              <Form.Item name="promoPrice" label="Harga / Teks Promo Mengambang (Pill Bubble)">
+                <Input placeholder="Hanya Rp 50 ribu /bulan" size="large" />
               </Form.Item>
 
               <Row gutter={16}>
@@ -456,6 +642,7 @@ export default function SuperAdminPoster() {
                     form.resetFields();
                     setTemplate('dark');
                     setPosterSize('1:1');
+                    setPromoPrice('Hanya Rp 50 ribu /bulan');
                     setHeading('WAKTUNYA KASIR MANUAL GO DIGITAL!');
                     setSubheading('Kelola penjualan, stok produk, absensi karyawan, hingga struk WhatsApp otomatis.');
                     setBadgeText('DISKON 50%');
