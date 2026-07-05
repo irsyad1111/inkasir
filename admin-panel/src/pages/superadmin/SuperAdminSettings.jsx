@@ -1024,7 +1024,7 @@ export default function SuperAdminSettings() {
                                           name="inwhatsapp_url"
                                           label="URL Server Gateway InWhatsApp"
                                           rules={[
-                                            { required: true, message: 'URL Server Gateway wajib diisi!' },
+                                            { required: whatsappGateway === 'inwhatsapp', message: 'URL Server Gateway wajib diisi!' },
                                             { type: 'url', message: 'Format URL tidak valid!' }
                                           ]}
                                         >
@@ -1035,7 +1035,7 @@ export default function SuperAdminSettings() {
                                         <Form.Item
                                           name="inwhatsapp_api_key"
                                           label="API Key / Secret Token InWhatsApp"
-                                          rules={[{ required: true, message: 'API Key wajib diisi!' }]}
+                                          rules={[{ required: whatsappGateway === 'inwhatsapp', message: 'API Key wajib diisi!' }]}
                                         >
                                           <Input.Password placeholder="Masukkan API Key / token rahasia..." size="large" />
                                         </Form.Item>
@@ -1159,7 +1159,7 @@ export default function SuperAdminSettings() {
                                         <Form.Item
                                           name="meta_whatsapp_token"
                                           label="Meta Permanent Access Token (System User Token)"
-                                          rules={[{ required: true, message: 'Meta Access Token wajib diisi!' }]}
+                                          rules={[{ required: whatsappGateway === 'meta', message: 'Meta Access Token wajib diisi!' }]}
                                         >
                                           <Input.Password placeholder="EAAG..." size="large" />
                                         </Form.Item>
@@ -1170,7 +1170,7 @@ export default function SuperAdminSettings() {
                                         <Form.Item
                                           name="meta_whatsapp_phone_number_id"
                                           label="Phone Number ID"
-                                          rules={[{ required: true, message: 'Phone Number ID wajib diisi!' }]}
+                                          rules={[{ required: whatsappGateway === 'meta', message: 'Phone Number ID wajib diisi!' }]}
                                         >
                                           <Input placeholder="Contoh: 103948576829103" size="large" />
                                         </Form.Item>

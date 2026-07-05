@@ -183,7 +183,8 @@ class SystemSettingsController extends Controller
             'mobile_playstore_url'                 => 'nullable|url|max:500',
 
             // Global PPOB switch
-            ]);
+            'ppob_enabled'                         => 'nullable|string|in:0,1',
+        ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());
             throw $e;
