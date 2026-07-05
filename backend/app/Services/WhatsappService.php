@@ -8,6 +8,16 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsappService
 {
+    private ?string $lastError = null;
+
+    /**
+     * Get the last gateway response error message.
+     */
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
     /**
      * Send a WhatsApp message (text or image) using the configured gateway.
      *
@@ -27,6 +37,8 @@ class WhatsappService
         ?string $sessionId = null,
         int $delay = 5
     ): bool {
+        $this->lastError = null;
+
         // Sanitize phone number (remove non-digits, ensure starts with country code e.g. 62)
         $to = preg_replace('/\D/', '', $to);
         if (str_starts_with($to, '0')) {
@@ -39,6 +51,7 @@ class WhatsappService
         }
 
         if (empty($to)) {
+            $this->lastError = 'Nomor telepon tujuan kosong setelah sanitasi.';
             Log::warning('WhatsappService: Recipient phone number is empty after sanitization.');
             return false;
         }
@@ -67,6 +80,7 @@ class WhatsappService
         $apiKey = SystemSetting::getVal('inwhatsapp_api_key') ?? env('INWHATSAPP_API_KEY', 'inwhatsapp_secret');
 
         if (empty($url)) {
+            $this->lastError = 'URL server InWhatsApp belum dikonfigurasi.';
             Log::warning('WhatsappService (InWhatsApp): Service URL is not configured.');
             return false;
         }
@@ -91,9 +105,12 @@ class WhatsappService
                 return true;
             }
 
-            Log::error('WhatsappService (InWhatsApp) failed: ' . $response->body());
+            $resBody = $response->body();
+            Log::error('WhatsappService (InWhatsApp) failed: ' . $resBody);
+            $this->lastError = 'Server InWhatsApp merespon error: ' . $resBody;
             return false;
         } catch (\Exception $e) {
+            $this->lastError = 'InWhatsApp connection exception: ' . $e->getMessage();
             Log::error('WhatsappService (InWhatsApp) exception: ' . $e->getMessage());
             return false;
         }
@@ -112,6 +129,7 @@ class WhatsappService
         $phoneNumberId = SystemSetting::getVal('meta_whatsapp_phone_number_id') ?? env('META_WHATSAPP_PHONE_NUMBER_ID', '');
 
         if (empty($token) || empty($phoneNumberId)) {
+            $this->lastError = 'Kredensial Meta WhatsApp belum lengkap (Access Token atau Phone Number ID kosong).';
             Log::warning('WhatsappService (Meta): Credentials are not fully configured (token or phone number ID is missing).');
             return false;
         }
@@ -150,9 +168,18 @@ class WhatsappService
                 return true;
             }
 
-            Log::error('WhatsappService (Meta) failed: ' . $response->body());
+            $resBody = $response->body();
+            Log::error('WhatsappService (Meta) failed: ' . $resBody);
+            
+            $resData = $response->json();
+            if (isset($resData['error']['code']) && $resData['error']['code'] == 131030) {
+                $this->lastError = 'Nomor HP tujuan belum terdaftar di whitelist Sandbox Meta Anda. Silakan buka Meta for Developers -> API Setup -> bagian "To" -> pilih "Manage phone number list" dan tambahkan nomor ini agar bisa menerima pesan uji coba dari akun sandbox.';
+            } else {
+                $this->lastError = $resData['error']['message'] ?? 'Meta API error: ' . $resBody;
+            }
             return false;
         } catch (\Exception $e) {
+            $this->lastError = 'Meta API exception: ' . $e->getMessage();
             Log::error('WhatsappService (Meta) exception: ' . $e->getMessage());
             return false;
         }

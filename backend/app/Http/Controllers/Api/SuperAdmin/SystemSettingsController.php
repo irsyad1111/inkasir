@@ -480,9 +480,10 @@ class SystemSettingsController extends Controller
                 ]);
             }
 
+            $lastError = $whatsappService->getLastError() ?: 'Periksa log server / kredensial gateway.';
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengirim pesan uji coba. Periksa log server / kredensial gateway.',
+                'message' => 'Gagal mengirim pesan uji coba: ' . $lastError,
             ], 422);
         } catch (\Exception $e) {
             return response()->json([
