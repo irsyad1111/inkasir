@@ -147,6 +147,19 @@ class WhatsappService
                     'caption' => $message,
                 ],
             ];
+        } elseif ($type === 'template') {
+            $payload = [
+                'messaging_product' => 'whatsapp',
+                'recipient_type' => 'individual',
+                'to' => $to,
+                'type' => 'template',
+                'template' => [
+                    'name' => $message, // Nama template
+                    'language' => [
+                        'code' => $mediaUrl ?: 'en_US' // Kode bahasa
+                    ]
+                ]
+            ];
         } else {
             $payload = [
                 'messaging_product' => 'whatsapp',

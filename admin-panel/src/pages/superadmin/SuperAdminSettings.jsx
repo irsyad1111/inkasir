@@ -31,6 +31,7 @@ export default function SuperAdminSettings() {
   const [iframeKey, setIframeKey] = useState(Date.now());
   const [testingWhatsapp, setTestingWhatsapp] = useState(false);
   const [testWhatsappPhone, setTestWhatsappPhone] = useState('');
+  const [testWhatsappMode, setTestWhatsappMode] = useState('text');
   const [testWhatsappResult, setTestWhatsappResult] = useState(null);
 
   // Fetch system settings
@@ -154,7 +155,8 @@ export default function SuperAdminSettings() {
     setTestWhatsappResult(null);
     try {
       const { data } = await axios.post('/super-admin/system-settings/test-whatsapp', {
-        phone: testWhatsappPhone
+        phone: testWhatsappPhone,
+        mode: testWhatsappMode
       });
       setTestWhatsappResult({ success: true, message: data.message });
       message.success('Pesan uji coba berhasil dikirim!');
@@ -1202,6 +1204,28 @@ export default function SuperAdminSettings() {
                                 <Paragraph type="secondary" style={{ marginBottom: 16 }}>
                                   Masukkan nomor tujuan untuk menguji pengiriman pesan WhatsApp menggunakan gateway yang aktif saat ini. Simpan pengaturan terlebih dahulu sebelum melakukan pengujian agar kredensial terbaru dapat digunakan.
                                 </Paragraph>
+
+                                {whatsappGateway === 'meta' && (
+                                  <div style={{ marginBottom: 16 }}>
+                                    <Form.Item label="Metode Pengujian (Akun Sandbox Meta)" required>
+                                      <Select
+                                        size="large"
+                                        value={testWhatsappMode}
+                                        onChange={(val) => setTestWhatsappMode(val)}
+                                      >
+                                        <Select.Option value="template">Template Resmi Meta ("hello_world") - Pasti Masuk ⚡</Select.Option>
+                                        <Select.Option value="text">Pesan Teks Bebas - Membutuhkan Chat Masuk 24 Jam Pertama 💬</Select.Option>
+                                      </Select>
+                                      <div style={{ marginTop: 6, fontSize: 12, color: '#8c8c8c' }}>
+                                        {testWhatsappMode === 'template' ? (
+                                          <span>💡 Metode ini mengirim template <b>hello_world</b> bawaan Meta. Sangat direkomendasikan untuk uji coba pertama karena pesan langsung masuk tanpa syarat jendela chat 24 jam.</span>
+                                        ) : (
+                                          <span>⚠️ Pengiriman teks bebas ke nomor tujuan hanya akan masuk jika nomor tersebut <b>sudah pernah mengirimkan chat/pesan</b> ke nomor sandbox Anda dalam 24 jam terakhir.</span>
+                                        )}
+                                      </div>
+                                    </Form.Item>
+                                  </div>
+                                )}
                                 <Row gutter={16} align="bottom">
                                   <Col xs={24} md={16}>
                                     <Form.Item

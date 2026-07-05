@@ -448,6 +448,7 @@ class SystemSettingsController extends Controller
         $request->validate([
             'phone' => 'required|string|max:50',
             'message' => 'nullable|string',
+            'mode' => 'nullable|string|in:text,template',
         ]);
 
         $phone = $request->phone;
@@ -459,24 +460,39 @@ class SystemSettingsController extends Controller
             $phone = '62' . $phone;
         }
 
-        $message = $request->message ?: "Halo! Ini adalah pesan uji coba dari sistem WhatsApp Gateway POS-NEW-2026. Jika Anda menerima pesan ini, konfigurasi WhatsApp Anda telah bekerja dengan benar! ✅";
+        $mode = $request->input('mode', 'text');
+        $gateway = SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp');
 
         try {
             $whatsappService = app(\App\Services\WhatsappService::class);
             
-            // Send test message
-            $sent = $whatsappService->sendMessage(
-                $phone,
-                $message,
-                'text',
-                null,
-                'superadmin'
-            );
+            if ($gateway === 'meta' && $mode === 'template') {
+                // Meta sandbox template test
+                $sent = $whatsappService->sendMessage(
+                    $phone,
+                    'hello_world', // default Meta template name
+                    'template',
+                    'en_US', // language code
+                    'superadmin'
+                );
+                $msgText = 'Template "hello_world"';
+            } else {
+                // Free text test
+                $message = $request->message ?: "Halo! Ini adalah pesan uji coba dari sistem WhatsApp Gateway POS-NEW-2026. Jika Anda menerima pesan ini, konfigurasi WhatsApp Anda telah bekerja dengan benar! ✅";
+                $sent = $whatsappService->sendMessage(
+                    $phone,
+                    $message,
+                    'text',
+                    null,
+                    'superadmin'
+                );
+                $msgText = 'Pesan teks bebas';
+            }
 
             if ($sent) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Pesan uji coba berhasil dikirim ke nomor ' . $phone,
+                    'message' => "{$msgText} berhasil dikirim ke nomor {$phone}",
                 ]);
             }
 
