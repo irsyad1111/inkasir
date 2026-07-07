@@ -9,7 +9,8 @@ import {
   TextInput,
   Image,
   Platform,
-  Modal
+  Modal,
+  Linking
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -332,25 +333,35 @@ export default function QrisActivationScreen() {
             ) : (
               withdrawals.map((w: any) => (
                 <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontWeight: '700', fontSize: 13, color: '#2A1C15' }}>
-                      Rp {Number(w.amount).toLocaleString('id-ID')}
-                    </Text>
-                    {w.status === 'approved' && (
-                      <View style={{ backgroundColor: '#e6ffed', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                        <Text style={{ color: '#237804', fontSize: 10, fontWeight: '700' }}>SELESAI</Text>
-                      </View>
-                    )}
-                    {w.status === 'rejected' && (
-                      <View style={{ backgroundColor: '#ffeef0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                        <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
-                      </View>
-                    )}
-                    {w.status === 'pending' && (
-                      <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                        <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>
-                      </View>
-                    )}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <View>
+                      <Text style={{ fontSize: 11, color: '#8C7A6B' }}>
+                        Nominal Kotor: <Text style={{ fontWeight: '700', color: '#2A1C15' }}>Rp {Number(w.amount).toLocaleString('id-ID')}</Text>
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#ef4444' }}>
+                        Biaya Admin: -Rp {Number(w.admin_fee || 0).toLocaleString('id-ID')}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: '#16a34a', fontWeight: 'bold' }}>
+                        Uang Bersih: Rp {Number(w.net_amount || w.amount).toLocaleString('id-ID')}
+                      </Text>
+                    </View>
+                    <View>
+                      {w.status === 'approved' && (
+                        <View style={{ backgroundColor: '#e6ffed', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                          <Text style={{ color: '#237804', fontSize: 10, fontWeight: '700' }}>SELESAI</Text>
+                        </View>
+                      )}
+                      {w.status === 'rejected' && (
+                        <View style={{ backgroundColor: '#ffeef0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                          <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
+                        </View>
+                      )}
+                      {w.status === 'pending' && (
+                        <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                          <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>
+                        </View>
+                      )}
+                    </View>
                   </View>
                   <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 4 }}>
                     {new Date(w.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -364,9 +375,33 @@ export default function QrisActivationScreen() {
                     </Text>
                   )}
                   {w.payment_receipt && (
-                    <Text style={{ fontSize: 11, color: '#10b981', marginTop: 2 }}>
-                      Ref Transfer: {w.payment_receipt}
-                    </Text>
+                    <View style={{ marginTop: 4 }}>
+                      {(() => {
+                        const isFile = w.payment_receipt.includes('qris_withdrawals/') ||
+                          w.payment_receipt.toLowerCase().endsWith('.jpg') ||
+                          w.payment_receipt.toLowerCase().endsWith('.jpeg') ||
+                          w.payment_receipt.toLowerCase().endsWith('.png');
+
+                        if (isFile) {
+                          const baseUrl = api.defaults.baseURL || '';
+                          const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : '';
+                          const fullUrl = w.payment_receipt.startsWith('http') ? w.payment_receipt : `${apiOrigin}/storage/${w.payment_receipt}`;
+                          return (
+                            <TouchableOpacity onPress={() => Linking.openURL(fullUrl)}>
+                              <Text style={{ fontSize: 11, color: '#0284c7', fontWeight: '700', textDecorationLine: 'underline' }}>
+                                Lihat Bukti Transfer
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        } else {
+                          return (
+                            <Text style={{ fontSize: 11, color: '#10b981' }}>
+                              Ref Transfer: {w.payment_receipt}
+                            </Text>
+                          );
+                        }
+                      })()}
+                    </View>
                   )}
                 </View>
               ))

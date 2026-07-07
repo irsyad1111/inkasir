@@ -12,6 +12,8 @@ class TenantQrisWithdrawal extends Model
     protected $fillable = [
         'tenant_id',
         'amount',
+        'admin_fee',
+        'net_amount',
         'bank_name',
         'bank_account_number',
         'bank_account_name',
@@ -23,6 +25,8 @@ class TenantQrisWithdrawal extends Model
 
     protected $casts = [
         'amount' => 'float',
+        'admin_fee' => 'float',
+        'net_amount' => 'float',
         'paid_at' => 'datetime',
     ];
 

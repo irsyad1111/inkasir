@@ -33,10 +33,16 @@ class SuperAdminQrisWithdrawalController extends Controller
             return response()->json(['message' => 'Permohonan penarikan ini sudah diproses.'], 400);
         }
 
+        $receipt = $request->payment_receipt;
+        if ($request->hasFile('payment_receipt_file')) {
+            $path = $request->file('payment_receipt_file')->store('qris_withdrawals', 'public');
+            $receipt = $path;
+        }
+
         $withdrawal->update([
             'status' => 'approved',
             'paid_at' => now(),
-            'payment_receipt' => $request->payment_receipt ?? 'Transfer Manual #' . $withdrawal->id,
+            'payment_receipt' => $receipt ?? 'Transfer Manual #' . $withdrawal->id,
         ]);
 
         $this->dispatchWithdrawalNotifications($withdrawal, 'approved');
@@ -146,19 +152,32 @@ class SuperAdminQrisWithdrawalController extends Controller
         $appName = \App\Models\SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
         $formattedAmount = "Rp " . number_format($withdrawal->amount, 0, ',', '.');
 
+        $adminFee = (float) ($withdrawal->admin_fee ?: 0);
+        $netAmount = (float) ($withdrawal->net_amount ?: $withdrawal->amount);
+        $formattedFee = "Rp " . number_format($adminFee, 0, ',', '.');
+        $formattedNet = "Rp " . number_format($netAmount, 0, ',', '.');
+
         // Prepare message templates
         if ($status === 'approved') {
             $title = "💸 Pencairan Saldo QRIS Sukses!";
-            $body = "Dana penarikan saldo QRIS toko {$tenant->name} sebesar {$formattedAmount} telah berhasil ditransfer ke rekening bank Anda.";
+            $body = "Dana penarikan saldo QRIS toko {$tenant->name} sebesar {$formattedAmount} (Bersih: {$formattedNet}) telah berhasil ditransfer.";
             
+            $receiptVal = $withdrawal->payment_receipt;
+            $receiptUrl = $receiptVal;
+            if (!empty($receiptVal) && (str_contains($receiptVal, 'qris_withdrawals/') || str_ends_with(strtolower($receiptVal), '.jpg') || str_ends_with(strtolower($receiptVal), '.png') || str_ends_with(strtolower($receiptVal), '.jpeg'))) {
+                $receiptUrl = asset('storage/' . $receiptVal);
+            }
+
             $waMsg = "*PENCAIRAN SALDO QRIS BERHASIL!* 💸\n\n" .
                      "Halo pengelola toko *{$tenant->name}*,\n" .
                      "Pengajuan penarikan dana hasil pembayaran QRIS terpusat Anda telah *DISETUJUI*.\n\n" .
-                     "• Nominal: *{$formattedAmount}*\n" .
+                     "• Nominal Penarikan Kotor: *{$formattedAmount}*\n" .
+                     "• Biaya Admin: *{$formattedFee}*\n" .
+                     "• Uang Bersih Diterima: *{$formattedNet}*\n" .
                      "• Bank Tujuan: *{$withdrawal->bank_name}*\n" .
                      "• No. Rekening: *{$withdrawal->bank_account_number}*\n" .
                      "• Atas Nama: *{$withdrawal->bank_account_name}*\n" .
-                     "• Bukti Bayar/Keterangan: *{$withdrawal->payment_receipt}*\n\n" .
+                     "• Bukti Bayar/Transfer: " . ($receiptUrl ? "*{$receiptUrl}*" : "-") . "\n\n" .
                      "Dana telah ditransfer ke rekening bank terdaftar Anda. Harap periksa saldo rekening secara berkala.\n\n" .
                      "Terima kasih,\n" .
                      "*Tim {$appName}*";
@@ -168,9 +187,11 @@ class SuperAdminQrisWithdrawalController extends Controller
                 \Illuminate\Support\Facades\Mail::to($tenant->email)->send(new \App\Mail\QrisWithdrawalApprovedMail(
                     $tenant->name,
                     $withdrawal->amount,
+                    $adminFee,
+                    $netAmount,
                     $withdrawal->bank_name,
                     $withdrawal->bank_account_number,
-                    $withdrawal->payment_receipt ?? '',
+                    $receiptUrl ?? $withdrawal->payment_receipt ?? '',
                     $appName
                 ));
             } catch (\Exception $e) {
@@ -186,7 +207,7 @@ class SuperAdminQrisWithdrawalController extends Controller
                      "Pengajuan penarikan dana hasil pembayaran QRIS terpusat Anda sebesar *{$formattedAmount}* dinyatakan *DITOLAK*.\n\n" .
                      "• Alasan Penolakan: \n" .
                      "_\" {$withdrawal->rejection_reason} \"_\n\n" .
-                     "Dana nominal penarikan tersebut telah *DIKEMBALIKAN* secara utuh ke saldo QRIS Toko Anda. Harap perbaiki info rekening tujuan dan ajukan kembali.\n\n" .
+                     "Dana nominal penarikan tersebut (termasuk biaya admin) telah *DIKEMBALIKAN* secara utuh ke saldo QRIS Toko Anda. Harap perbaiki info rekening tujuan dan ajukan kembali.\n\n" .
                      "Terima kasih,\n" .
                      "*Tim {$appName}*";
 

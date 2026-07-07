@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions, Select, Alert, Collapse, Timeline } from 'antd';
-import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined, BookOutlined, QuestionCircleOutlined, WarningOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions, Select, Alert, Collapse, Timeline, Upload } from 'antd';
+import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined, BookOutlined, QuestionCircleOutlined, WarningOutlined, UploadOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 export default function SuperAdminQrisVerification() {
@@ -128,8 +128,18 @@ export default function SuperAdminQrisVerification() {
     if (!selectedWithdrawal) return;
     setActionLoading(true);
     try {
-      await axios.post(`/super-admin/qris-withdrawals/${selectedWithdrawal.id}/approve`, {
-        payment_receipt: values.payment_receipt
+      const formData = new FormData();
+      if (values.payment_receipt) {
+        formData.append('payment_receipt', values.payment_receipt);
+      }
+      if (values.payment_receipt_file && values.payment_receipt_file[0]) {
+        formData.append('payment_receipt_file', values.payment_receipt_file[0].originFileObj);
+      }
+
+      await axios.post(`/super-admin/qris-withdrawals/${selectedWithdrawal.id}/approve`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
       message.success('Penarikan dana QRIS disetujui & berhasil dicairkan.');
       setIsPayModalOpen(false);
@@ -208,9 +218,14 @@ export default function SuperAdminQrisVerification() {
     },
     {
       title: 'Nominal',
-      dataIndex: 'amount',
-      key: 'amount',
-      render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`
+      key: 'amount_breakdown',
+      render: (_, record) => (
+        <div>
+          <div style={{ fontSize: 13 }}>Kotor: <strong>Rp {Number(record.amount).toLocaleString('id-ID')}</strong></div>
+          <div style={{ fontSize: 11, color: '#ff4d4f' }}>Admin: -Rp {Number(record.admin_fee || 0).toLocaleString('id-ID')}</div>
+          <div style={{ fontSize: 13, color: '#52c41a', fontWeight: 'bold' }}>Bersih: Rp {Number(record.net_amount || record.amount).toLocaleString('id-ID')}</div>
+        </div>
+      )
     },
     {
       title: 'Tujuan Transfer',
@@ -238,11 +253,31 @@ export default function SuperAdminQrisVerification() {
         let text = 'PENDING';
         if (status === 'approved') { color = 'green'; text = 'SELESAI'; }
         if (status === 'rejected') { color = 'red'; text = 'DITOLAK'; }
+
+        const isFile = record.payment_receipt && (
+          record.payment_receipt.includes('qris_withdrawals/') ||
+          record.payment_receipt.toLowerCase().endsWith('.jpg') ||
+          record.payment_receipt.toLowerCase().endsWith('.jpeg') ||
+          record.payment_receipt.toLowerCase().endsWith('.png')
+        );
+
+        let receiptNode = null;
+        if (record.payment_receipt) {
+          if (isFile) {
+            const baseUrl = axios.defaults.baseURL || window.location.origin;
+            const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : window.location.origin;
+            const fullUrl = record.payment_receipt.startsWith('http') ? record.payment_receipt : `${apiOrigin}/storage/${record.payment_receipt}`;
+            receiptNode = <a href={fullUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600, textDecoration: 'underline', color: '#1890ff' }}>Lihat Bukti Transfer</a>;
+          } else {
+            receiptNode = <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>;
+          }
+        }
+
         return (
           <Space direction="vertical" size={2}>
             <Tag color={color}>{text}</Tag>
             {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
-            {record.payment_receipt && <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>}
+            {receiptNode}
           </Space>
         );
       }
@@ -775,7 +810,9 @@ export default function SuperAdminQrisVerification() {
           {selectedWithdrawal && (
             <Descriptions column={1} size="small" bordered style={{ marginBottom: 16 }}>
               <Descriptions.Item label="Nama Toko">{selectedWithdrawal.tenant?.name}</Descriptions.Item>
-              <Descriptions.Item label="Nominal Tarik"><strong>Rp {Number(selectedWithdrawal.amount).toLocaleString('id-ID')}</strong></Descriptions.Item>
+              <Descriptions.Item label="Nominal Tarik Kotor"><strong>Rp {Number(selectedWithdrawal.amount).toLocaleString('id-ID')}</strong></Descriptions.Item>
+              <Descriptions.Item label="Biaya Admin"><span style={{ color: '#ef4444' }}>Rp {Number(selectedWithdrawal.admin_fee || 0).toLocaleString('id-ID')}</span></Descriptions.Item>
+              <Descriptions.Item label="Uang Bersih Diterima"><strong style={{ color: '#52c41a' }}>Rp {Number(selectedWithdrawal.net_amount || selectedWithdrawal.amount).toLocaleString('id-ID')}</strong></Descriptions.Item>
               <Descriptions.Item label="Bank">{selectedWithdrawal.bank_name}</Descriptions.Item>
               <Descriptions.Item label="No. Rekening">{selectedWithdrawal.bank_account_number}</Descriptions.Item>
               <Descriptions.Item label="Nama Pemilik">{selectedWithdrawal.bank_account_name}</Descriptions.Item>
@@ -785,9 +822,23 @@ export default function SuperAdminQrisVerification() {
           <Form.Item
             name="payment_receipt"
             label="Keterangan / Nomor Referensi Transfer"
-            rules={[{ required: true, message: 'Harap masukkan keterangan/bukti transfer!' }]}
+            rules={[{ required: false }]}
           >
             <Input placeholder="Contoh: Ref BCA 123456 atau Lunas Transfer" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Form.Item
+            name="payment_receipt_file"
+            label="Upload Foto Bukti Transfer (Opsional)"
+            valuePropName="fileList"
+            getValueFromEvent={(e) => {
+              if (Array.isArray(e)) return e;
+              return e && e.fileList;
+            }}
+          >
+            <Upload beforeUpload={() => false} maxCount={1} listType="picture">
+              <Button icon={<UploadOutlined />} style={{ borderRadius: 8 }}>Pilih File</Button>
+            </Upload>
           </Form.Item>
 
           <Form.Item style={{ textAlign: 'right', marginBottom: 0 }}>

@@ -263,9 +263,14 @@ export default function QrisActivationPage() {
                 },
                 {
                   title: 'Nominal',
-                  dataIndex: 'amount',
-                  key: 'amount',
-                  render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`
+                  key: 'amount_breakdown',
+                  render: (_, record) => (
+                    <div>
+                      <div style={{ fontSize: 12 }}>Kotor: <strong>Rp {Number(record.amount).toLocaleString('id-ID')}</strong></div>
+                      <div style={{ fontSize: 11, color: '#ff4d4f' }}>Admin: -Rp {Number(record.admin_fee || 0).toLocaleString('id-ID')}</div>
+                      <div style={{ fontSize: 12, color: '#52c41a', fontWeight: 'bold' }}>Bersih: Rp {Number(record.net_amount || record.amount).toLocaleString('id-ID')}</div>
+                    </div>
+                  )
                 },
                 {
                   title: 'Tujuan Transfer',
@@ -287,11 +292,31 @@ export default function QrisActivationPage() {
                     let label = 'PENDING';
                     if (status === 'approved') { color = 'green'; label = 'SELESAI'; }
                     if (status === 'rejected') { color = 'red'; label = 'DITOLAK'; }
+
+                    const isFile = record.payment_receipt && (
+                      record.payment_receipt.includes('qris_withdrawals/') ||
+                      record.payment_receipt.toLowerCase().endsWith('.jpg') ||
+                      record.payment_receipt.toLowerCase().endsWith('.jpeg') ||
+                      record.payment_receipt.toLowerCase().endsWith('.png')
+                    );
+
+                    let receiptNode = null;
+                    if (record.payment_receipt) {
+                      if (isFile) {
+                        const baseUrl = axios.defaults.baseURL || window.location.origin;
+                        const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : window.location.origin;
+                        const fullUrl = record.payment_receipt.startsWith('http') ? record.payment_receipt : `${apiOrigin}/storage/${record.payment_receipt}`;
+                        receiptNode = <a href={fullUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600, textDecoration: 'underline', color: '#1890ff' }}>Lihat Bukti Transfer</a>;
+                      } else {
+                        receiptNode = <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>;
+                      }
+                    }
+
                     return (
                       <Space direction="vertical" size={2}>
                         <Tag color={color}>{label}</Tag>
                         {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
-                        {record.payment_receipt && <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>}
+                        {receiptNode}
                       </Space>
                     );
                   }

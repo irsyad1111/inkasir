@@ -68,6 +68,8 @@ class TenantQrisWithdrawalController extends Controller
         ]);
 
         $amount = (float) $request->amount;
+        $fee = (float) \App\Models\SystemSetting::getVal('qris_withdrawal_fee', 5000);
+        $netAmount = max(0, $amount - $fee);
 
         if ($tenant->qris_balance < $amount) {
             return response()->json(['message' => 'Saldo QRIS tidak mencukupi untuk penarikan ini.'], 400);
@@ -82,7 +84,7 @@ class TenantQrisWithdrawalController extends Controller
             return response()->json(['message' => 'Anda masih memiliki permohonan penarikan yang sedang diproses.'], 400);
         }
 
-        $withdrawal = DB::transaction(function () use ($tenant, $amount) {
+        $withdrawal = DB::transaction(function () use ($tenant, $amount, $fee, $netAmount) {
             // Debit saldo
             $tenant->decrement('qris_balance', $amount);
 
@@ -90,6 +92,8 @@ class TenantQrisWithdrawalController extends Controller
             return TenantQrisWithdrawal::create([
                 'tenant_id' => $tenant->id,
                 'amount' => $amount,
+                'admin_fee' => $fee,
+                'net_amount' => $netAmount,
                 'bank_name' => $tenant->withdraw_bank_name,
                 'bank_account_number' => $tenant->withdraw_bank_account_number,
                 'bank_account_name' => $tenant->withdraw_bank_account_name,
