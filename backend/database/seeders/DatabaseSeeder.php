@@ -375,5 +375,7 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
         }
+
+        $this->call(SystemSettingSeeder::class);
     }
 }
