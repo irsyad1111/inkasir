@@ -62,6 +62,64 @@ class RegistrationController extends Controller
     }
 
     /**
+     * GET /api/public/payment-channels
+     */
+    public function paymentChannels()
+    {
+        $channels = [];
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_duitku_enabled', '1') === '1') {
+            $channels[] = [
+                'code'  => 'duitku',
+                'name'  => 'Duitku Gateway (Otomatis)',
+                'image' => 'https://www.duitku.com/wp-content/uploads/2019/08/logo-duitku-1.png'
+            ];
+        }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_midtrans_enabled', '0') === '1') {
+            $channels[] = [
+                'code'  => 'midtrans',
+                'name'  => 'Midtrans Gateway (Otomatis)',
+                'image' => 'https://docs.midtrans.com/asset/image/logo-midtrans.png'
+            ];
+        }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_tripay_enabled', '0') === '1') {
+            $tripay = app(\App\Services\TripayService::class);
+            $tripayChannels = $tripay->getPaymentChannels();
+
+            if (!empty($tripayChannels)) {
+                foreach ($tripayChannels as $ch) {
+                    if ($ch['active'] ?? false) {
+                        $channels[] = [
+                            'code'  => 'tripay_' . $ch['code'],
+                            'name'  => 'Tripay - ' . $ch['name'],
+                            'image' => $ch['icon_url'] ?? 'https://tripay.co.id/assets/images/logo.png',
+                            'group' => $ch['group'] ?? 'Tripay',
+                        ];
+                    }
+                }
+            } else {
+                $channels[] = [
+                    'code'  => 'tripay',
+                    'name'  => 'Tripay Gateway (Otomatis)',
+                    'image' => 'https://tripay.co.id/assets/images/logo.png'
+                ];
+            }
+        }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_manual_enabled', '1') === '1') {
+            $channels[] = [
+                'code'  => 'manual',
+                'name'  => 'Transfer Bank Manual',
+                'image' => null
+            ];
+        }
+
+        return response()->json($channels);
+    }
+
+    /**
      * POST /api/public/register
      * Pendaftaran mandiri owner toko baru (requires OTP verified).
      * - Paket gratis (price=0): langsung aktif, return success
@@ -953,6 +1011,125 @@ class RegistrationController extends Controller
                 'message' => 'Gagal mengambil data produk: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    /**
+     * POST /api/public/payment/regenerate
+     */
+    public function regenerateInvoice(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'payment_method' => 'required|string',
+        ]);
+
+        $user = \App\Models\User::where('email', $request->email)->first();
+        if (!$user || !$user->tenant_id) {
+            return response()->json(['message' => 'User tidak ditemukan.'], 404);
+        }
+
+        $tenant = $user->tenant;
+        $sub = \App\Models\TenantSubscription::where('tenant_id', $tenant->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+
+        if (!$sub) {
+            return response()->json(['message' => 'Tidak ada tagihan tertunda untuk toko Anda.'], 400);
+        }
+
+        $plan = $sub->plan;
+        $planName = $plan ? $plan->name : 'Premium';
+        $finalPrice = (float)$sub->final_amount;
+        $billingCycle = $sub->billing_cycle;
+
+        $newPaymentRef = 'REG-' . $tenant->id . '-' . time();
+        $gateway = \App\Models\SystemSetting::resolveActiveGateway($request->payment_method);
+        $checkoutUrl = null;
+
+        try {
+            if ($gateway === 'midtrans') {
+                $midtrans = app(\App\Services\MidtransService::class);
+                $midtransRes = $midtrans->createInvoice([
+                    'merchantOrderId' => $newPaymentRef,
+                    'paymentAmount'   => (int)$finalPrice,
+                    'productDetails'  => "Langganan {$planName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                ]);
+
+                $sub->update([
+                    'payment_ref'  => $newPaymentRef,
+                    'payment_data' => $midtransRes,
+                    'payment_channel' => 'midtrans',
+                ]);
+                $checkoutUrl = $midtransRes['url'] ?? null;
+            } elseif ($gateway === 'tripay') {
+                $tripay = app(\App\Services\TripayService::class);
+                $tripayMethod = 'QRIS';
+                if (str_starts_with($request->payment_method, 'tripay_')) {
+                    $tripayMethod = substr($request->payment_method, 7);
+                }
+                $tripayRes = $tripay->createInvoice([
+                    'merchantOrderId' => $newPaymentRef,
+                    'paymentAmount'   => (int)$finalPrice,
+                    'productDetails'  => "Langganan {$planName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                    'paymentMethod'   => $tripayMethod,
+                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                    'returnUrl'       => url("/payment/subscription/return?device=web"),
+                ]);
+
+                $sub->update([
+                    'payment_ref'  => $newPaymentRef,
+                    'payment_data' => $tripayRes,
+                    'payment_channel' => 'tripay_' . $tripayMethod,
+                ]);
+                $checkoutUrl = $tripayRes['url'] ?? null;
+            } elseif ($gateway === 'duitku') {
+                $duitku = app(\App\Services\DuitkuService::class);
+                $settings = [
+                    'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                    'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                    'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                ];
+                $duitkuRes = $duitku->createInvoice([
+                    'merchantOrderId' => $newPaymentRef,
+                    'paymentAmount'   => (int)$finalPrice,
+                    'productDetails'  => "Langganan {$planName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'paymentMethod'   => '',
+                    'callbackUrl'     => url('/api/payment/duitku/callback'),
+                    'returnUrl'       => url("/payment/subscription/return?device=web"),
+                ], $settings);
+
+                $sub->update([
+                    'payment_ref'  => $newPaymentRef,
+                    'payment_data' => $duitkuRes,
+                    'payment_channel' => 'duitku',
+                ]);
+                $checkoutUrl = $duitkuRes['url'] ?? null;
+            } else {
+                // Manual Payment
+                $sub->update([
+                    'payment_ref'  => $newPaymentRef,
+                    'payment_data' => ['manual' => true],
+                    'payment_channel' => 'manual',
+                ]);
+                $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$newPaymentRef}";
+            }
+        } catch (\Exception $err) {
+            \Log::error('Regenerate custom gateway invoice failed: ' . $err->getMessage());
+            return response()->json(['message' => 'Gagal membuat invoice: ' . $err->getMessage()], 500);
+        }
+
+        return response()->json([
+            'checkout_url' => $checkoutUrl,
+        ]);
     }
 }
 

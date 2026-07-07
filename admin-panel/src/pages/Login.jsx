@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Button, message, Typography, Modal, Radio } from 'antd';
+import { Form, Input, Button, message, Typography, Modal, Radio, Spin } from 'antd';
 import { UserOutlined, LockOutlined, InfoCircleOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore, getDefaultRoute } from '../store/authStore';
@@ -30,6 +30,14 @@ export default function Login() {
   const [forgotChannel, setForgotChannel] = useState('email');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotForm] = Form.useForm();
+
+  // Payment Modal States for Unpaid Tenant Subscription
+  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
+  const [paymentChannels, setPaymentChannels] = useState([]);
+  const [loadingChannels, setLoadingChannels] = useState(false);
+  const [selectedChannel, setSelectedChannel] = useState(null);
+  const [regeneratingPayment, setRegeneratingPayment] = useState(false);
+  const [pendingSubData, setPendingSubData] = useState(null);
 
   const handleSendForgotOtp = async () => {
     try {
@@ -123,33 +131,25 @@ export default function Login() {
       navigate(getDefaultRoute(loggedUser));
     } else {
       if (res.code === 'SUBSCRIPTION_INACTIVE') {
-        Modal.confirm({
-          title: '⚠️ Langganan Toko Belum Aktif',
-          content: (
-            <div style={{ marginTop: 8 }}>
-              <p>Selesaikan pembayaran untuk mengaktifkan paket langganan <strong>{res.plan_name}</strong> ({res.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'}).</p>
-              <p style={{ fontSize: 20, color: '#FF750F', fontWeight: '800', margin: '12px 0' }}>
-                Rp {Number(res.plan_price).toLocaleString('id-ID')}
-              </p>
-              {!res.checkout_url && (
-                <p style={{ color: '#ff4d4f', fontSize: 13, marginTop: 12 }}>
-                  Sistem pembayaran otomatis sedang dalam pemeliharaan. Silakan hubungi Administrator untuk aktivasi manual.
-                </p>
-              )}
-            </div>
-          ),
-          okText: res.checkout_url ? 'Bayar Sekarang' : 'Hubungi Admin via WhatsApp',
-          cancelText: 'Batal',
-          okButtonProps: { style: { background: res.checkout_url ? 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)' : '#25D366', border: 'none', borderRadius: 8 } },
-          cancelButtonProps: { style: { borderRadius: 8 } },
-          onOk() {
-            if (res.checkout_url) {
-              window.location.href = res.checkout_url;
-            } else {
-              window.open(`https://wa.me/6285706396393?text=Halo%20Admin,%20langganan%20toko%20saya%20belum%20aktif.%20Paket:%20${encodeURIComponent(res.plan_name)}%20(${res.billing_cycle}).%20Mohon%20info%20rekening%20pembayaran%20atau%20aktivasi%20manual.`, '_blank');
-            }
-          }
+        setPendingSubData({
+          ...res,
+          email: values.email
         });
+        setPaymentModalVisible(true);
+        setLoadingChannels(true);
+        axios.get('/public/payment-channels')
+          .then(r => {
+            setPaymentChannels(r.data);
+            if (r.data.length > 0) {
+              setSelectedChannel(r.data[0].code);
+            }
+          })
+          .catch(err => {
+            messageApi.error('Gagal memuat metode pembayaran.');
+          })
+          .finally(() => {
+            setLoadingChannels(false);
+          });
       } else {
         messageApi.error(res.message);
       }
@@ -488,6 +488,136 @@ export default function Login() {
             </>
           )}
         </Form>
+      </Modal>
+
+      {/* ── PAYMENT GATEWAY SELECTOR MODAL ── */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 18, fontWeight: 700, paddingBottom: 12, borderBottom: '1px solid #f1f5f9' }}>
+            <span>⚠️ Langganan Toko Belum Aktif</span>
+          </div>
+        }
+        open={paymentModalVisible}
+        onCancel={() => setPaymentModalVisible(false)}
+        footer={null}
+        width={500}
+        destroyOnClose
+        centered
+        styles={{ body: { padding: '20px 24px 24px 24px' } }}
+      >
+        {pendingSubData && (
+          <div>
+            <p style={{ color: '#475569', fontSize: 14, marginBottom: 16 }}>
+              Selesaikan pembayaran untuk mengaktifkan paket langganan <strong>{pendingSubData.plan_name}</strong> ({pendingSubData.billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'}).
+            </p>
+            
+            <div style={{ background: '#fff7f0', padding: '16px', borderRadius: 12, border: '1px solid #ffe7d3', marginBottom: 20, textAlign: 'center' }}>
+              <div style={{ fontSize: 12, color: '#8f4f1d', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600 }}>Total Tagihan</div>
+              <div style={{ fontSize: 32, color: '#FF750F', fontWeight: '800', marginTop: 4 }}>
+                Rp {Number(pendingSubData.plan_price).toLocaleString('id-ID')}
+              </div>
+            </div>
+
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1e293b', fontSize: 14 }}>
+              Pilih Metode Pembayaran:
+            </div>
+
+            {loadingChannels ? (
+              <div style={{ textAlign: 'center', padding: '36px 0' }}>
+                <Spin tip="Memuat metode pembayaran..." size="large" />
+              </div>
+            ) : (
+              <Radio.Group
+                value={selectedChannel}
+                onChange={e => setSelectedChannel(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 280, overflowY: 'auto', padding: '2px', marginBottom: 24 }}>
+                  {paymentChannels.length === 0 ? (
+                    <div style={{ padding: '16px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#64748b', textAlign: 'center' }}>
+                      Tidak ada metode pembayaran otomatis yang aktif saat ini.
+                    </div>
+                  ) : (
+                    paymentChannels.map(ch => (
+                      <Radio.Button
+                        key={ch.code}
+                        value={ch.code}
+                        style={{
+                          height: 'auto',
+                          padding: '14px 16px',
+                          borderRadius: 10,
+                          border: selectedChannel === ch.code ? '2.5px solid #FF750F' : '1px solid #e2e8f0',
+                          background: selectedChannel === ch.code ? '#fffaf5' : '#fff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          boxShadow: 'none',
+                          transition: 'all 0.15s ease',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          marginBottom: 4
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+                          <div style={{ width: 60, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            {ch.image ? (
+                              <img src={ch.image} alt={ch.name} style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }} />
+                            ) : (
+                              <span style={{ fontSize: 18 }}>🏦</span>
+                            )}
+                          </div>
+                          <span style={{ fontWeight: 600, color: selectedChannel === ch.code ? '#1e293b' : '#475569', fontSize: 14 }}>
+                            {ch.name}
+                          </span>
+                        </div>
+                      </Radio.Button>
+                    ))
+                  )}
+                </div>
+              </Radio.Group>
+            )}
+
+            <Button
+              type="primary"
+              size="large"
+              block
+              loading={regeneratingPayment}
+              onClick={async () => {
+                if (!selectedChannel) {
+                  message.error('Harap pilih metode pembayaran!');
+                  return;
+                }
+                setRegeneratingPayment(true);
+                try {
+                  const payRes = await axios.post('/public/payment/regenerate', {
+                    email: pendingSubData.email,
+                    payment_method: selectedChannel
+                  });
+                  if (payRes.data?.checkout_url) {
+                    window.location.href = payRes.data.checkout_url;
+                  } else {
+                    message.error('Gagal mendapatkan link pembayaran.');
+                  }
+                } catch (err) {
+                  message.error(err.response?.data?.message || 'Gagal memproses pembayaran.');
+                } finally {
+                  setRegeneratingPayment(false);
+                }
+              }}
+              style={{
+                height: 50,
+                borderRadius: 10,
+                background: 'linear-gradient(135deg, #FF750F 0%, #FF2B0F 100%)',
+                border: 'none',
+                fontWeight: 700,
+                fontSize: 16,
+                boxShadow: '0 4px 12px rgba(255, 117, 15, 0.3)'
+              }}
+            >
+              Bayar Sekarang
+            </Button>
+          </div>
+        )}
       </Modal>
     </div>
   );

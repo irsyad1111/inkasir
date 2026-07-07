@@ -28,6 +28,8 @@ Route::post('internal/sync-settings', [\App\Http\Controllers\Api\Admin\StoreSett
 // ═══ Public Landing / Registration Routes ═══
 Route::prefix('public')->group(function () {
     Route::get('plans', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'plans']);
+    Route::get('payment-channels', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'paymentChannels']);
+    Route::post('payment/regenerate', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'regenerateInvoice']);
     Route::post('register', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'register']);
     Route::get('coupons/check', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'checkCoupon']);
     Route::get('check-tenant/{slug}', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'checkTenant']);
