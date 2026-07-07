@@ -196,6 +196,7 @@ export default function AdminLayout() {
       children: [
         { key: '/admin/settings',         label: 'Pengaturan Toko' },
         { key: '/admin/settings/license', icon: <SafetyCertificateOutlined />, label: '🔐 Lisensi & Paket' },
+        { key: '/admin/settings/qris',    icon: <WalletOutlined />, label: '⚡ Aktivasi QRIS InKasir' },
       ],
     },
   ];

@@ -60,6 +60,13 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
     Route::middleware('role:super_admin')->prefix('super-admin')->group(function () {
         Route::get('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'index']);
         Route::put('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'update']);
+
+        // QRIS Verification
+        Route::prefix('qris-verification')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'index']);
+            Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'approve']);
+            Route::post('{id}/reject', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'reject']);
+        });
         Route::post('system-settings/logo', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadLogo']);
         Route::post('system-settings/popup-image', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadPopupImage']);
         Route::post('system-settings/test-duitku', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testDuitku']);
@@ -168,6 +175,10 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
     // TENANT ADMIN ROUTES
     // ═══════════════════════════════════════════
     Route::middleware(['ensure.tenant.active', 'check.admin.access'])->prefix('admin')->group(function () {
+        // QRIS Activation Request
+        Route::get('qris/status', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'getStatus']);
+        Route::post('qris/request', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'submitRequest']);
+
         // Master Data
         Route::get('branches/all', [\App\Http\Controllers\Api\Admin\BranchController::class, 'listAll']);
         Route::get('branches/{branch}/products', [\App\Http\Controllers\Api\Admin\BranchController::class, 'products']);

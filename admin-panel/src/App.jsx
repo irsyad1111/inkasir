@@ -35,6 +35,7 @@ import StoreSettings from './pages/settings/StoreSettings';
 import LicensePage from './pages/settings/LicensePage';
 import ModuleSettings from './pages/settings/ModuleSettings';
 import ModulesList from './pages/settings/ModulesList';
+import QrisActivationPage from './pages/settings/QrisActivationPage';
 import TransactionList from './pages/transactions/TransactionList';
 import TransactionReport from './pages/reports/TransactionReport';
 import OfflineSyncReport from './pages/reports/OfflineSyncReport';
@@ -52,6 +53,7 @@ import CouponManagement from './pages/superadmin/CouponManagement';
 import PpobManagement from './pages/superadmin/PpobManagement';
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
 import SuperAdminModules from './pages/superadmin/SuperAdminModules';
+import SuperAdminQrisVerification from './pages/superadmin/SuperAdminQrisVerification';
 import SuperAdminMobileApp from './pages/superadmin/SuperAdminMobileApp';
 import SuperAdminWhatsappSettings from './pages/superadmin/SuperAdminWhatsappSettings';
 import SuperAdminPoster from './pages/superadmin/SuperAdminPoster';
@@ -193,6 +195,7 @@ function App() {
             <Route path="settings" element={<PermissionRoute ownerOnly><StoreSettings /></PermissionRoute>} />
             <Route path="settings/license" element={<PermissionRoute ownerOnly><LicensePage /></PermissionRoute>} />
             <Route path="settings/modules" element={<PermissionRoute ownerOnly><ModuleSettings /></PermissionRoute>} />
+            <Route path="settings/qris" element={<PermissionRoute ownerOnly><QrisActivationPage /></PermissionRoute>} />
             <Route path="modules" element={<PermissionRoute ownerOnly><ModulesList /></PermissionRoute>} />
             <Route path="transactions" element={<PermissionRoute permission="report_view"><TransactionList /></PermissionRoute>} />
             <Route path="reports/transactions" element={<PermissionRoute permission="report_view"><TransactionReport /></PermissionRoute>} />
@@ -232,6 +235,7 @@ function App() {
             <Route path="mobile-app" element={<SuperAdminMobileApp />} />
             <Route path="whatsapp-settings" element={<SuperAdminWhatsappSettings />} />
             <Route path="settings" element={<SuperAdminSettings />} />
+            <Route path="qris-verification" element={<SuperAdminQrisVerification />} />
             <Route path="diagnostics" element={<DiagnosticLogs />} />
             <Route path="profile" element={<Profile />} />
           </Route>

@@ -40,6 +40,7 @@ export default function PlanManagement() {
         has_wa_notification: !!plan.has_wa_notification,
         has_fnb_features: !!plan.has_fnb_features,
         has_ai_analyst: !!plan.has_ai_analyst,
+        has_shared_qris: !!plan.has_shared_qris,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -61,6 +62,7 @@ export default function PlanManagement() {
         has_wa_notification: false,
         has_fnb_features: false,
         has_ai_analyst: false,
+        has_shared_qris: false,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -147,6 +149,7 @@ export default function PlanManagement() {
           {record.has_custom_layout && <Tag color="magenta">Custom Kasir</Tag>}
           {record.has_fnb_features && <Tag color="volcano">FnB Resto</Tag>}
           {record.has_ai_analyst && <Tag color="geekblue">AI Analyst</Tag>}
+          {record.has_shared_qris && <Tag color="green">QRIS Terpusat</Tag>}
         </Space>
       ),
     },
@@ -302,6 +305,11 @@ export default function PlanManagement() {
             <Row gutter={16} style={{ marginTop: 8 }}>
               <Col span={6}>
                 <Form.Item name="has_ai_analyst" label="InKasir AI Analyst" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_shared_qris" label="Fitur QRIS Terpusat" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>

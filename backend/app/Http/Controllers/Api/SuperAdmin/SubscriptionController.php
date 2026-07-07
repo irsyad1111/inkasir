@@ -47,6 +47,7 @@ class SubscriptionController extends Controller
             'has_wa_notification' => 'boolean',
             'has_fnb_features'  => 'boolean',
             'has_ai_analyst'    => 'boolean',
+            'has_shared_qris'   => 'boolean',
             'features'          => 'nullable|array',
             'is_active'         => 'boolean',
             'sort_order'        => 'integer',
@@ -77,6 +78,7 @@ class SubscriptionController extends Controller
             'has_wa_notification' => 'boolean',
             'has_fnb_features'  => 'boolean',
             'has_ai_analyst'    => 'boolean',
+            'has_shared_qris'   => 'boolean',
             'features'         => 'nullable|array',
             'is_active'        => 'boolean',
             'sort_order'       => 'integer',
@@ -461,19 +463,24 @@ class SubscriptionController extends Controller
         }
 
         $tenant = $transaction->tenant;
-        if (!$tenant) {
-            return response()->json(['message' => 'Tenant not found'], 404);
-        }
-
-        $settings = $tenant->settings ?? [];
-        $creds = $this->duitku->getCredentials($settings);
+        $paymentRecord = $transaction->payments()->first();
+        $isShared = $paymentRecord && isset($paymentRecord->payment_data['is_shared']) && $paymentRecord->payment_data['is_shared'];
 
         $signatureValid = false;
         if (config('app.debug') && isset($data['signature']) && $data['signature'] === 'SIMULATE') {
             $signatureValid = true;
         } else {
-            if (!empty($creds['api_key'])) {
-                $signatureValid = $this->duitku->validateCallbackSignature($data, $creds['api_key']);
+            if ($isShared) {
+                $superApiKey = \App\Models\SystemSetting::getVal('duitku_api_key');
+                if (!empty($superApiKey)) {
+                    $signatureValid = $this->duitku->validateCallbackSignature($data, $superApiKey);
+                }
+            } else {
+                $settings = $tenant->settings ?? [];
+                $creds = $this->duitku->getCredentials($settings);
+                if (!empty($creds['api_key'])) {
+                    $signatureValid = $this->duitku->validateCallbackSignature($data, $creds['api_key']);
+                }
             }
         }
 
@@ -486,6 +493,10 @@ class SubscriptionController extends Controller
             $transaction->update(['status' => 'completed']);
             $posService = app(\App\Services\PosService::class);
             $posService->postCompletedPayment($transaction);
+
+            if ($isShared && $tenant) {
+                $tenant->increment('qris_balance', $transaction->grand_total);
+            }
         } else {
             $transaction->update(['status' => 'failed']);
         }
@@ -1048,6 +1059,34 @@ class SubscriptionController extends Controller
                     ]);
                 }
             }
+            return response()->json(['success' => true]);
+        }
+
+        // Case 4: POS Cashier checkout (using Super Admin's Tripay Key for qris_shared)
+        $transaction = \App\Models\Transaction::where('transaction_code', $merchantRef)
+            ->orWhere('payment_data->temp_ref', $merchantRef)
+            ->first();
+
+        if ($transaction) {
+            if ($transaction->status === 'completed') {
+                return response()->json(['success' => true]);
+            }
+
+            if ($isSuccess) {
+                $transaction->update(['status' => 'completed']);
+                $posService = app(\App\Services\PosService::class);
+                $posService->postCompletedPayment($transaction);
+
+                // Increment tenant's QRIS balance since it used shared QRIS
+                $paymentRecord = $transaction->payments()->first();
+                $isShared = $paymentRecord && isset($paymentRecord->payment_data['is_shared']) && $paymentRecord->payment_data['is_shared'];
+                if ($isShared && $transaction->tenant) {
+                    $transaction->tenant->increment('qris_balance', $transaction->grand_total);
+                }
+            } elseif ($isFailed) {
+                $transaction->update(['status' => 'failed']);
+            }
+
             return response()->json(['success' => true]);
         }
 

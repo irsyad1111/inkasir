@@ -123,6 +123,7 @@ export default function SuperAdminLayout() {
       { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
       { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
       { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Global' },
+      { key: '/superadmin/qris-verification', icon: <CheckSquareOutlined />, label: 'Verifikasi QRIS' },
     ]},
 
     // ─── Bisnis & Monetisasi ─────────────────────────────

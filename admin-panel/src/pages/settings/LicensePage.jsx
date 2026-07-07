@@ -445,6 +445,7 @@ export default function LicensePage() {
                     { key: 'has_wa_notification', label: 'Notifikasi WhatsApp' },
                     { key: 'has_fnb_features', label: 'Fitur F&B (Meja & Menu)' },
                     { key: 'has_ai_analyst', label: 'AI Analyst' },
+                    { key: 'has_shared_qris', label: 'Fitur QRIS Terpusat' },
                   ].map((feat) => {
                     const isActive = !!plan[feat.key];
                     return (

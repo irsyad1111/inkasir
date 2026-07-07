@@ -179,20 +179,38 @@ class PosTransactionController extends Controller
         }
 
         try {
-            // ─── Duitku: buat link pembayaran online ───
-            if (in_array($data['payments'][0]['method'] ?? '', ['duitku', 'qris_duitku', 'ipaymu', 'qris_ipaymu'])) {
+            // ─── Duitku / QRIS Terpusat: buat link pembayaran online ───
+            $isSharedQris = (($data['payments'][0]['method'] ?? '') === 'qris_shared');
+
+            if (in_array($data['payments'][0]['method'] ?? '', ['duitku', 'qris_duitku', 'ipaymu', 'qris_ipaymu']) || $isSharedQris) {
                 if (!$tenant) {
                     return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
                 }
-                $settings = $tenant->settings ?? [];
 
-                // Validasi setting Duitku milik Tenant
-                $creds = $this->duitku->getCredentials($settings);
-                if (empty($creds['merchant_code']) || empty($creds['api_key'])) {
-                    return response()->json(['message' => 'Metode pembayaran Duitku belum dikonfigurasi di Pengaturan Toko.'], 422);
+                if ($isSharedQris) {
+                    // Check plan has_shared_qris
+                    $activeSub = $tenant->activeSubscription()->with('plan')->first();
+                    $featuresSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
+                    if (!$featuresSharedQris) {
+                        return response()->json(['message' => 'Paket lisensi Anda tidak mendukung fitur QRIS Terpusat.'], 403);
+                    }
+                    if ($tenant->qris_status !== 'approved') {
+                        return response()->json(['message' => 'Aktivasi QRIS Terpusat belum disetujui oleh Super Admin.'], 403);
+                    }
+
+                    // Use Super Admin credentials & active gateway
+                    $gateway = \App\Models\SystemSetting::resolveActiveGateway();
+                } else {
+                    $settings = $tenant->settings ?? [];
+                    // Validasi setting Duitku milik Tenant
+                    $creds = $this->duitku->getCredentials($settings);
+                    if (empty($creds['merchant_code']) || empty($creds['api_key'])) {
+                        return response()->json(['message' => 'Metode pembayaran Duitku belum dikonfigurasi di Pengaturan Toko.'], 422);
+                    }
+                    $gateway = 'duitku';
                 }
 
-                // STEP 1: Panggil Duitku dulu untuk mendapatkan payment link
+                // STEP 1: Panggil gateway untuk mendapatkan payment link / QRIS
                 $tempCode = 'TMP-' . uniqid();
                 $buyerName  = 'Pelanggan';
                 $buyerEmail = 'customer@pos.local';
@@ -214,65 +232,116 @@ class PosTransactionController extends Controller
 
                 $appUrl = rtrim(config('app.url', 'http://localhost'), '/');
 
-                $duitkuPayload = [
-                    'merchantOrderId' => $tempCode,
-                    'paymentAmount'   => (int) round($grandTotal),
-                    'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
-                    'email'           => $buyerEmail,
-                    'phoneNumber'     => $buyerPhone,
-                    'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
-                    'callbackUrl'     => $appUrl . '/api/payment/duitku/callback',
-                    'returnUrl'       => $appUrl . '/pos/payment-return',
-                ];
+                $checkoutUrl = null;
+                $reference = null;
+                $qrString = null;
+                $rawResult = null;
 
-                $selectedMethod = $data['payments'][0]['method'] ?? '';
-                if (in_array($selectedMethod, ['qris_duitku', 'qris_ipaymu'])) {
-                    $duitkuPayload['paymentMethod'] = 'SP'; // SP is QRIS
+                if ($gateway === 'midtrans') {
+                    $midtrans = app(\App\Services\MidtransService::class);
+                    $midtransRes = $midtrans->createInvoice([
+                        'merchantOrderId' => $tempCode,
+                        'paymentAmount'   => (int) round($grandTotal),
+                        'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
+                        'email'           => $buyerEmail,
+                        'phoneNumber'     => $buyerPhone,
+                        'customerName'    => $buyerName,
+                    ]);
+                    $checkoutUrl = $midtransRes['url'] ?? null;
+                    $reference = $midtransRes['token'] ?? null;
+                    $rawResult = $midtransRes;
+                } elseif ($gateway === 'tripay') {
+                    $tripay = app(\App\Services\TripayService::class);
+                    $tripayRes = $tripay->createInvoice([
+                        'merchantOrderId' => $tempCode,
+                        'paymentAmount'   => (int) round($grandTotal),
+                        'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
+                        'email'           => $buyerEmail,
+                        'phoneNumber'     => $buyerPhone,
+                        'customerName'    => $buyerName,
+                        'paymentMethod'   => 'QRIS', // QRIS channel
+                        'callbackUrl'     => url('/api/payment/tripay/callback'),
+                        'returnUrl'       => $appUrl . '/pos/payment-return',
+                    ]);
+                    $checkoutUrl = $tripayRes['url'] ?? null;
+                    $reference = $tripayRes['reference'] ?? null;
+                    $rawResult = $tripayRes['raw_result'] ?? null;
+                    $qrString = $rawResult['qr_url'] ?? $rawResult['qr_data'] ?? null;
+                } else {
+                    // Duitku
+                    if ($isSharedQris) {
+                        $duitkuSettings = [
+                            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                        ];
+                    } else {
+                        $duitkuSettings = $settings;
+                    }
+
+                    $duitkuPayload = [
+                        'merchantOrderId' => $tempCode,
+                        'paymentAmount'   => (int) round($grandTotal),
+                        'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
+                        'email'           => $buyerEmail,
+                        'phoneNumber'     => $buyerPhone,
+                        'paymentMethod'   => $isSharedQris ? 'SP' : '', // SP is QRIS
+                        'callbackUrl'     => $appUrl . '/api/payment/duitku/callback',
+                        'returnUrl'       => $appUrl . '/pos/payment-return',
+                    ];
+
+                    $selectedMethod = $data['payments'][0]['method'] ?? '';
+                    if (in_array($selectedMethod, ['qris_duitku', 'qris_ipaymu'])) {
+                        $duitkuPayload['paymentMethod'] = 'SP'; // SP is QRIS
+                    }
+
+                    $duitkuResult = $this->duitku->createInvoice($duitkuPayload, $duitkuSettings);
+                    $checkoutUrl = $duitkuResult['url'] ?? null;
+                    $reference = $duitkuResult['reference'] ?? null;
+                    $rawResult = $duitkuResult['raw_result'] ?? null;
+                    $qrString = $rawResult['qrString']
+                        ?? $rawResult['qrstring']
+                        ?? $rawResult['qrCode']
+                        ?? $rawResult['qrcode']
+                        ?? null;
                 }
 
-                $duitkuResult = $this->duitku->createInvoice($duitkuPayload, $settings);
-
-                // Validasi URL tidak kosong
-                if (empty($duitkuResult['url'])) {
-                    return response()->json(['message' => 'Duitku tidak mengembalikan link pembayaran. Periksa konfigurasi API Key.'], 422);
+                if (empty($checkoutUrl)) {
+                    return response()->json(['message' => 'Gagal mendapatkan link/data pembayaran QRIS.'], 422);
                 }
-
-                $qrString = $duitkuResult['raw_result']['qrString']
-                    ?? $duitkuResult['raw_result']['qrstring']
-                    ?? $duitkuResult['raw_result']['qrCode']
-                    ?? $duitkuResult['raw_result']['qrcode']
-                    ?? null;
 
                 // STEP 2: Buat transaksi di DB dengan status 'pending'
                 $data['status'] = 'pending';
                 $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
 
-                // Update referenceId Duitku dengan transaction_code yang sebenarnya
+                // Update referenceId dengan transaction_code yang sebenarnya
                 $paymentRecord = $transaction->payments()->first();
                 if ($paymentRecord) {
                     $paymentRecord->update([
                         'payment_data' => [
-                            'url'          => $duitkuResult['url'],
-                            'reference'    => $duitkuResult['reference'],
+                            'url'          => $checkoutUrl,
+                            'reference'    => $reference,
                             'temp_ref'     => $tempCode,
                             'qr_string'    => $qrString,
+                            'raw_result'   => $rawResult,
+                            'is_shared'    => $isSharedQris,
                             // compatibility keys
-                            'ipaymu_id'    => $duitkuResult['reference'],
-                            'session_id'   => $duitkuResult['reference'],
+                            'ipaymu_id'    => $reference,
+                            'session_id'   => $reference,
                         ],
                     ]);
                 }
 
                 return response()->json([
-                    'message'     => 'Lanjutkan pembayaran via Duitku.',
+                    'message'     => 'Lanjutkan pembayaran QRIS.',
                     'transaction' => $transaction,
-                    'payment_url' => $duitkuResult['url'],
-                    'reference'   => $duitkuResult['reference'],
+                    'payment_url' => $checkoutUrl,
+                    'reference'   => $reference,
                     'qr_string'   => $qrString,
                     // compatibility keys
-                    'ipaymu_url'  => $duitkuResult['url'],
-                    'ipaymu_id'   => $duitkuResult['reference'],
-                    'session_id'  => $duitkuResult['reference'],
+                    'ipaymu_url'  => $checkoutUrl,
+                    'ipaymu_id'   => $reference,
+                    'session_id'  => $reference,
                     'is_ipaymu'   => true,
                 ], 201);
             }
