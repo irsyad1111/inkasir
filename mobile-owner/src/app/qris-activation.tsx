@@ -111,13 +111,6 @@ export default function QrisActivationScreen() {
       }
     }
   };
-
-  const handleWithdrawSubmit = async () => {
-    if (!withdrawAmount || !bankName || !bankAccountNumber || !bankAccountName) {
-      showAlert('Peringatan', 'Harap isi semua kolom wajib!');
-      return;
-    }
-
   const [changeBankModalVisible, setChangeBankModalVisible] = useState(false);
   const [newBankName, setNewBankName] = useState('');
   const [newBankAccountNumber, setNewBankAccountNumber] = useState('');
