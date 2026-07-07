@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions, Select, Alert } from 'antd';
-import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions, Select, Alert, Collapse, Timeline } from 'antd';
+import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined, BookOutlined, QuestionCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 export default function SuperAdminQrisVerification() {
@@ -519,6 +519,122 @@ export default function SuperAdminQrisVerification() {
                 </Card>
               </Col>
             </Row>
+          )
+        },
+        {
+          key: '4',
+          label: <strong style={{ fontSize: 15 }}><BookOutlined /> SOP Penanganan Komplain & Error</strong>,
+          children: (
+            <div style={{ marginTop: 12 }}>
+              <Row gutter={24}>
+                <Col span={24}>
+                  <Card title={<span style={{ fontWeight: 800, fontSize: 16 }}><WarningOutlined style={{ color: '#faad14' }} /> Standard Operating Procedure (SOP) Penanganan Gangguan QRIS Terpusat</span>} style={{ borderRadius: 16, marginBottom: 24 }}>
+                    <p style={{ color: '#64748b', margin: 0 }}>Halaman ini digunakan oleh tim Superadmin dan Support InKasir sebagai panduan resmi penanganan keluhan kasir toko / pelanggan mengenai transaksi QRIS Terpusat.</p>
+                  </Card>
+                </Col>
+              </Row>
+
+              <Row gutter={24}>
+                <Col span={12}>
+                  <Card title="1. Kasus: Pembeli Sudah Bayar tapi Kasir Tetap Pending" style={{ borderRadius: 16, height: '100%' }}>
+                    <Timeline
+                      items={[
+                        {
+                          color: 'blue',
+                          children: (
+                            <div>
+                              <strong>Minta Bukti Pembayaran Resmi</strong>
+                              <p style={{ fontSize: 13, color: '#64748b' }}>Minta struk sukses transfer dari m-Banking / dompet digital pembeli yang menunjukkan nominal dan nomor referensi transaksi.</p>
+                            </div>
+                          )
+                        },
+                        {
+                          color: 'blue',
+                          children: (
+                            <div>
+                              <strong>Verifikasi di Dashboard Gateway</strong>
+                              <p style={{ fontSize: 13, color: '#64748b' }}>Cari nominal transaksi atau nomor referensi tersebut di dashboard Tripay / Duitku Superadmin untuk memastikan uang benar-benar masuk.</p>
+                            </div>
+                          )
+                        },
+                        {
+                          color: 'green',
+                          children: (
+                            <div>
+                              <strong>Gunakan Alat Rekonsiliasi (Tab 3)</strong>
+                              <p style={{ fontSize: 13, color: '#64748b' }}>Jika uang valid masuk, input Kode Transaksi pada alat rekonsiliasi. Status otomatis berubah menjadi Lunas (Completed) dan saldo merchant akan bertambah.</p>
+                            </div>
+                          )
+                        }
+                      ]}
+                    />
+                  </Card>
+                </Col>
+
+                <Col span={12}>
+                  <Card title="2. Kasus: Muncul Alert 'Gagal Cek Status Pembayaran QRIS'" style={{ borderRadius: 16, height: '100%' }}>
+                    <Collapse
+                      defaultActiveKey={['1', '2']}
+                      ghost
+                      items={[
+                        {
+                          key: '1',
+                          label: <strong>Kenapa Error Ini Terjadi?</strong>,
+                          children: (
+                            <p style={{ fontSize: 13, color: '#64748b', lineHeight: '20px' }}>
+                              Error ini muncul saat kasir menekan tombol "Cek Status Pembayaran", namun server API Tripay/Duitku sedang mengalami keterlambatan respon atau request timed-out. Hal ini di luar kendali server InKasir.
+                            </p>
+                          )
+                        },
+                        {
+                          key: '2',
+                          label: <strong>Solusi / Tindakan Kasir</strong>,
+                          children: (
+                            <ul style={{ fontSize: 13, color: '#64748b', paddingLeft: 16, lineHeight: '20px' }}>
+                              <li>Minta kasir untuk menekan kembali tombol "Cek Status" setelah jeda 10-15 detik.</li>
+                              <li>Jika pembeli terburu-buru, kasir dapat membiarkan pesanan berstatus pending dan menutup modal. Transaksi akan terupdate secara otomatis saat callback gateway masuk ke sistem.</li>
+                              <li>Jika callback tidak kunjung masuk, Superadmin dapat melakukan rekonsiliasi manual (seperti pada poin 1).</li>
+                            </ul>
+                          )
+                        }
+                      ]}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+
+              <Row gutter={24} style={{ marginTop: 24 }}>
+                <Col span={24}>
+                  <Card title="3. Panduan Cepat Penanganan Masalah Teknis Lainnya" style={{ borderRadius: 16 }}>
+                    <Collapse
+                      accordion
+                      items={[
+                        {
+                          key: '1',
+                          label: <strong>Saldo Toko Bertambah Ganda (Double-Crediting)</strong>,
+                          children: (
+                            <p style={{ fontSize: 13, color: '#64748b', lineHeight: '20px' }}>
+                              <strong>Penyebab:</strong> Terjadi balapan request (race-condition) atau pengulangan manual yang lolos validasi.<br />
+                              <strong>Solusi:</strong> Masuk ke <strong>Alat Rekonsiliasi & Saldo &rarr; Penyesuaian Saldo Merchant (Manual)</strong>. Kurangi saldo merchant dengan nominal ganda tersebut menggunakan tanda minus (-) dan beri catatan audit yang jelas.
+                            </p>
+                          )
+                        },
+                        {
+                          key: '2',
+                          label: <strong>Pembeli Membayar Nominal yang Salah (Kurang / Lebih)</strong>,
+                          children: (
+                            <p style={{ fontSize: 13, color: '#64748b', lineHeight: '20px' }}>
+                              <strong>Penyebab:</strong> Pembeli salah memasukkan nominal pada QRIS Open Payment atau ada potongan tidak terduga.<br />
+                              <strong>Solusi:</strong> Selesaikan transaksi secara manual menggunakan Alat Rekonsiliasi, lalu gunakan fitur Penyesuaian Saldo Manual untuk menambah/mengurangi selisih dana yang terkirim agar pembukuan merchant tetap akurat.
+                            </p>
+                          )
+                        }
+                      ]}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+            </div>
           )
         }
       ]} />
