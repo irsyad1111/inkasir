@@ -83,7 +83,7 @@ Route::get('/payment/ppob/return', function (\Illuminate\Http\Request $request) 
         ', 200)->header('Content-Type', 'text/html');
     }
 
-    $frontendUrl = env('APP_FRONTEND_URL', 'http://localhost:3000');
+    $frontendUrl = env('APP_FRONTEND_URL') ?: url('/');
     return redirect($frontendUrl . '/admin/ppob');
 });
 
@@ -159,7 +159,7 @@ Route::get('/payment/subscription/return', function (\Illuminate\Http\Request $r
         ', 200)->header('Content-Type', 'text/html');
     }
 
-    $frontendUrl = env('APP_FRONTEND_URL', 'http://localhost:3000');
+    $frontendUrl = env('APP_FRONTEND_URL') ?: url('/');
     return redirect($frontendUrl . '/login?registered=1');
 });
 
