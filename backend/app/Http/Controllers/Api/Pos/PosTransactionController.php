@@ -514,7 +514,7 @@ class PosTransactionController extends Controller
                     $status = $result['status'] ?? null;
                     if ($status === 'PAID') {
                         $transaction->update(['status' => 'completed']);
-                        $tenant->increment('qris_balance', (float) $transaction->total_amount);
+                        $tenant->increment('qris_balance', (float) $transaction->total);
                         $this->posService->postCompletedPayment($transaction);
 
                         // Save real reference from Tripay
@@ -550,7 +550,7 @@ class PosTransactionController extends Controller
                     $statusCode = $result['statusCode'] ?? null;
                     if ($statusCode === '00') {
                         $transaction->update(['status' => 'completed']);
-                        $tenant->increment('qris_balance', (float) $transaction->total_amount);
+                        $tenant->increment('qris_balance', (float) $transaction->total);
                         $this->posService->postCompletedPayment($transaction);
 
                         // Save real reference

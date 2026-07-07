@@ -507,7 +507,7 @@ class SubscriptionController extends Controller
             }
 
             if ($isShared && $tenant) {
-                $tenant->increment('qris_balance', (float) $transaction->grand_total);
+                $tenant->increment('qris_balance', (float) $transaction->total);
             }
         } else {
             $transaction->update(['status' => 'failed']);
@@ -1104,7 +1104,7 @@ class SubscriptionController extends Controller
 
                 $isShared = $paymentRecord && isset($paymentRecord->payment_data['is_shared']) && $paymentRecord->payment_data['is_shared'];
                 if ($isShared && $transaction->tenant) {
-                    $transaction->tenant->increment('qris_balance', (float) $transaction->grand_total);
+                    $transaction->tenant->increment('qris_balance', (float) $transaction->total);
                 }
             } elseif ($isFailed) {
                 $transaction->update(['status' => 'failed']);
