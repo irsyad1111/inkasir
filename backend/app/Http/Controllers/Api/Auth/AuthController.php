@@ -98,32 +98,74 @@ class AuthController extends Controller
                     $checkoutUrl = null;
 
                     if ($finalPrice > 0) {
+                        $gateway = \App\Models\SystemSetting::resolveActiveGateway();
                         try {
-                            $duitku = app(\App\Services\DuitkuService::class);
-                            $settings = [
-                                'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                                'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                                'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-                            ];
-                            $duitkuRes = $duitku->createInvoice([
-                                'merchantOrderId' => $newPaymentRef,
-                                'paymentAmount'   => (int)$sub->final_amount,
-                                'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
-                                'email'           => $tenant->email,
-                                'phoneNumber'     => $tenant->phone ?? '',
-                                'paymentMethod'   => '',
-                                'callbackUrl'     => url('/api/payment/duitku/callback'),
-                                'returnUrl'       => url("/payment/subscription/return?device=" . ($request->device ?? 'web')),
-                            ], $settings);
+                            if ($gateway === 'midtrans') {
+                                $midtrans = app(\App\Services\MidtransService::class);
+                                $midtransRes = $midtrans->createInvoice([
+                                    'merchantOrderId' => $newPaymentRef,
+                                    'paymentAmount'   => (int)$sub->final_amount,
+                                    'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
+                                    'email'           => $tenant->email,
+                                    'phoneNumber'     => $tenant->phone ?? '',
+                                    'customerName'    => $tenant->name,
+                                ]);
+                                $sub->update([
+                                    'payment_ref'  => $newPaymentRef,
+                                    'payment_data' => $midtransRes,
+                                ]);
+                                $checkoutUrl = $midtransRes['url'] ?? null;
+                            } elseif ($gateway === 'tripay') {
+                                $tripay = app(\App\Services\TripayService::class);
+                                $tripayRes = $tripay->createInvoice([
+                                    'merchantOrderId' => $newPaymentRef,
+                                    'paymentAmount'   => (int)$sub->final_amount,
+                                    'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
+                                    'email'           => $tenant->email,
+                                    'phoneNumber'     => $tenant->phone ?? '',
+                                    'customerName'    => $tenant->name,
+                                    'paymentMethod'   => 'QRIS',
+                                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                                    'returnUrl'       => url("/payment/subscription/return?device=" . ($request->device ?? 'web')),
+                                ]);
+                                $sub->update([
+                                    'payment_ref'  => $newPaymentRef,
+                                    'payment_data' => $tripayRes,
+                                ]);
+                                $checkoutUrl = $tripayRes['url'] ?? null;
+                            } elseif ($gateway === 'duitku') {
+                                $duitku = app(\App\Services\DuitkuService::class);
+                                $settings = [
+                                    'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                                    'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                                    'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                                ];
+                                $duitkuRes = $duitku->createInvoice([
+                                    'merchantOrderId' => $newPaymentRef,
+                                    'paymentAmount'   => (int)$sub->final_amount,
+                                    'productDetails'  => "Langganan {$planName} ({$sub->billing_cycle})",
+                                    'email'           => $tenant->email,
+                                    'phoneNumber'     => $tenant->phone ?? '',
+                                    'paymentMethod'   => '',
+                                    'callbackUrl'     => url('/api/payment/duitku/callback'),
+                                    'returnUrl'       => url("/payment/subscription/return?device=" . ($request->device ?? 'web')),
+                                ], $settings);
 
-                            $sub->update([
-                                'payment_ref'  => $newPaymentRef,
-                                'payment_data' => $duitkuRes,
-                            ]);
-                            $checkoutUrl = $duitkuRes['url'] ?? null;
-                        } catch (\Exception $duitkuErr) {
-                            \Log::error('Regenerate Duitku invoice failed: ' . $duitkuErr->getMessage());
-                            // Fallback simulator URL in debug
+                                $sub->update([
+                                    'payment_ref'  => $newPaymentRef,
+                                    'payment_data' => $duitkuRes,
+                                ]);
+                                $checkoutUrl = $duitkuRes['url'] ?? null;
+                            } else {
+                                // Manual Payment
+                                $sub->update([
+                                    'payment_ref'  => $newPaymentRef,
+                                    'payment_data' => ['manual' => true],
+                                ]);
+                                $checkoutUrl = url("/payment/manual?ref={$newPaymentRef}");
+                            }
+                        } catch (\Exception $err) {
+                            \Log::error('Regenerate gateway invoice failed: ' . $err->getMessage());
                             if (config('app.debug')) {
                                 $checkoutUrl = url('/api/payment/simulate') . '?ref=' . $newPaymentRef . '&amount=' . $sub->final_amount . '&name=' . urlencode($tenant->name);
                             }
