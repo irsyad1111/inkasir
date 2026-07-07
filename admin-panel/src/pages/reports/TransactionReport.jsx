@@ -914,6 +914,7 @@ export default function TransactionReport() {
                       <Select.Option value="qris_manual">QRIS Manual</Select.Option>
                       <Select.Option value="bank_transfer">Transfer Bank</Select.Option>
                       <Select.Option value="ipaymu">Duitku / Online</Select.Option>
+                      <Select.Option value="qris_shared">QRIS Terpusat</Select.Option>
                     </Select>
                   </Space>
                 </Col>

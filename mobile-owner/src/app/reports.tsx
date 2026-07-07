@@ -1972,6 +1972,7 @@ export default function MasterReportScreen() {
                       { id: 'all', label: 'Semua' },
                       { id: 'cash', label: 'Tunai' },
                       { id: 'qris_ipaymu', label: 'QRIS' },
+                      { id: 'qris_shared', label: 'QRIS Terpusat' },
                       { id: 'qris', label: 'QRIS Manual' },
                       { id: 'bank_transfer', label: 'Transfer Bank' }
                     ].map((item) => {
