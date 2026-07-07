@@ -142,6 +142,45 @@ class TripayService
     }
 
     /**
+     * Get transaction/invoice detail from Tripay API.
+     */
+    public function getInvoiceDetail(string $reference, array $settings = []): array
+    {
+        $creds = $this->getCredentials($settings);
+        if (empty($creds['api_key'])) {
+            throw new \RuntimeException('Tripay API Key belum dikonfigurasi.');
+        }
+
+        $url = $creds['sandbox']
+            ? 'https://tripay.co.id/api-sandbox/transaction/detail'
+            : 'https://tripay.co.id/api/transaction/detail';
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . $creds['api_key'],
+        ])->get($url, [
+            'reference' => $reference
+        ]);
+
+        if (!$response->successful()) {
+            $body = $response->body();
+            Log::error('Tripay getInvoiceDetail failed', [
+                'status' => $response->status(),
+                'body'   => $body,
+            ]);
+            $json = json_decode($body, true);
+            $msg = $json['message'] ?? $body;
+            throw new \RuntimeException("Tripay API error: " . $msg);
+        }
+
+        $resData = $response->json();
+        if (!isset($resData['success']) || !$resData['success']) {
+            throw new \RuntimeException("Tripay error: " . ($resData['message'] ?? 'Unknown error'));
+        }
+
+        return $resData['data'] ?? [];
+    }
+
+    /**
      * Get active payment channels from Tripay API.
      */
     public function getPaymentChannels(array $settings = []): array
