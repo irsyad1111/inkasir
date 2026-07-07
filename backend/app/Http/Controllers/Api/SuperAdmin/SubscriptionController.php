@@ -496,6 +496,16 @@ class SubscriptionController extends Controller
             $posService = app(\App\Services\PosService::class);
             $posService->postCompletedPayment($transaction);
 
+            $paymentRecord = $transaction->payments()->first();
+            if ($paymentRecord) {
+                $payData = $paymentRecord->payment_data ?? [];
+                $payData['real_reference'] = $data['reference'] ?? null;
+                $paymentRecord->update([
+                    'reference' => $data['reference'] ?? $paymentRecord->reference,
+                    'payment_data' => $payData
+                ]);
+            }
+
             if ($isShared && $tenant) {
                 $tenant->increment('qris_balance', (float) $transaction->grand_total);
             }
@@ -1083,6 +1093,15 @@ class SubscriptionController extends Controller
 
                 // Increment tenant's QRIS balance since it used shared QRIS
                 $paymentRecord = $transaction->payments()->first();
+                if ($paymentRecord) {
+                    $payData = $paymentRecord->payment_data ?? [];
+                    $payData['real_reference'] = $data['reference'] ?? null;
+                    $paymentRecord->update([
+                        'reference' => $data['reference'] ?? $paymentRecord->reference,
+                        'payment_data' => $payData
+                    ]);
+                }
+
                 $isShared = $paymentRecord && isset($paymentRecord->payment_data['is_shared']) && $paymentRecord->payment_data['is_shared'];
                 if ($isShared && $transaction->tenant) {
                     $transaction->tenant->increment('qris_balance', (float) $transaction->grand_total);

@@ -340,10 +340,16 @@ export default function PosPrintReceipt({ data, storeSettings, onClose }) {
 
         <Divider style={{ margin: '5px 0', borderColor: '#333' }} />
 
-        {/* ── Payments ── */}
         {(data.payments || []).map((p, i) => (
-          <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
-            <span>Bayar ({p.method?.toUpperCase()})</span><span>{fmt(p.amount)}</span>
+          <div key={i}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+              <span>Bayar ({p.method?.toUpperCase()})</span><span>{fmt(p.amount)}</span>
+            </div>
+            {p.reference && (
+              <div style={{ fontSize: 9, color: '#555', marginTop: 1, fontFamily: 'monospace' }}>
+                Ref: {p.reference}
+              </div>
+            )}
           </div>
         ))}
         {(data.change_amount !== undefined || data.change !== undefined) && (

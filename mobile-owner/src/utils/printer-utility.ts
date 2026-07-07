@@ -232,6 +232,9 @@ export function buildReceiptTemplate(order: any, storeSettings: any, paperSize: 
   const payAmount = payment.amount || order.pay_amount || grandTotalAmount;
   
   receipt += `<L>${formatLine('Pembayaran', payLabel, width)}</L>\n`;
+  if (payment.reference) {
+    receipt += `<L>Ref        : ${payment.reference}</L>\n`;
+  }
   receipt += `<L>${formatLine('Diterima', formatCurrencyRaw(payAmount), width)}</L>\n`;
 
   if (method.toLowerCase() === 'cash' || method.toLowerCase() === 'tunai') {
