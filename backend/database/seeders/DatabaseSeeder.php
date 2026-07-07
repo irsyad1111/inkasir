@@ -93,60 +93,12 @@ class DatabaseSeeder extends Seeder
 
         // Seed Subscription Plans
         \App\Models\SubscriptionPlan::firstOrCreate(
-            ['slug' => 'starter'],
-            [
-                'name' => 'Starter',
-                'description' => 'Solusi kasir dasar untuk merintis usaha Anda gratis selama 30 hari.',
-                'price_monthly' => 0,
-                'price_yearly' => 0,
-                'max_branches' => 1,
-                'max_users' => 2,
-                'max_products' => 100,
-                'has_ppob' => false,
-                'has_member' => false,
-                'has_employee' => false,
-                'has_multi_branch' => false,
-                'has_custom_layout' => false,
-                'has_wa_notification' => false,
-                'has_fnb_features' => false,
-                'has_ai_analyst' => false,
-                'features' => ['1 Outlet / Cabang', '2 Karyawan / Kasir', '100 Daftar Produk', 'Laporan Penjualan Dasar', 'Struk Thermal & Whatsapp', 'Dukungan Komunitas'],
-                'is_active' => true,
-                'sort_order' => 0,
-            ]
-        );
-
-        \App\Models\SubscriptionPlan::firstOrCreate(
             ['slug' => 'premium'],
             [
-                'name' => 'Premium',
-                'description' => 'Pilihan terpopuler dengan fitur lengkap untuk melipatgandakan omset outlet bisnis.',
-                'price_monthly' => 199000,
-                'price_yearly' => 1990000,
-                'max_branches' => 5,
-                'max_users' => 10,
-                'max_products' => 5000,
-                'has_ppob' => true,
-                'has_member' => true,
-                'has_employee' => true,
-                'has_multi_branch' => true,
-                'has_custom_layout' => true,
-                'has_wa_notification' => true,
-                'has_fnb_features' => true,
-                'has_ai_analyst' => false,
-                'features' => ['5 Outlet / Cabang', '10 Karyawan / Kasir', '5.000 Daftar Produk', 'Grafik Analisis Omset Lengkap', 'Integrasi QRIS & Tripay', 'Manajemen Pelanggan & Point', 'Manajemen Promo & Diskon', 'Dukungan Prioritas WA'],
-                'is_active' => true,
-                'sort_order' => 1,
-            ]
-        );
-
-        \App\Models\SubscriptionPlan::firstOrCreate(
-            ['slug' => 'enterprise'],
-            [
-                'name' => 'Enterprise',
-                'description' => 'Kendali penuh tanpa batas dengan performa maksimal untuk korporasi ritel multi-cabang.',
-                'price_monthly' => 499000,
-                'price_yearly' => 4990000,
+                'name' => 'Premium Pro',
+                'description' => 'Akses penuh tanpa batas untuk seluruh fitur kasir, manajemen cabang, absensi, dan PPOB.',
+                'price_monthly' => 150000,
+                'price_yearly' => 1500000,
                 'max_branches' => 999,
                 'max_users' => 999,
                 'max_products' => 99999,
@@ -158,9 +110,9 @@ class DatabaseSeeder extends Seeder
                 'has_wa_notification' => true,
                 'has_fnb_features' => true,
                 'has_ai_analyst' => true,
-                'features' => ['Outlet Tak Terbatas', 'Kasir Tak Terbatas', 'Daftar Produk Tanpa Batas', 'Dashboard Multi-Cabang Penuh', 'Koneksi Timbangan & Barcode', 'Integrasi PPOB & Pulsa', 'Custom Domain / Subdomain', 'Dukungan Teknis VIP 24/7'],
+                'features' => ['Outlet Tanpa Batas', 'Kasir Tanpa Batas', 'Daftar Produk Tanpa Batas', 'Laporan Keuangan Terpadu', 'Absensi & POS Karyawan', 'Layanan Whatsapp & PPOB', 'Dukungan Prioritas VIP'],
                 'is_active' => true,
-                'sort_order' => 2,
+                'sort_order' => 1,
             ]
         );
 
