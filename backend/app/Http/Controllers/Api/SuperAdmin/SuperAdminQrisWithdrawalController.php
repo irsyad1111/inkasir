@@ -156,8 +156,8 @@ class SuperAdminQrisWithdrawalController extends Controller
                      "Pengajuan penarikan dana hasil pembayaran QRIS terpusat Anda telah *DISETUJUI*.\n\n" .
                      "• Nominal: *{$formattedAmount}*\n" .
                      "• Bank Tujuan: *{$withdrawal->bank_name}*\n" .
-                     "• No. Rekening: *{$withdrawal->account_number}*\n" .
-                     "• Atas Nama: *{$withdrawal->account_name}*\n" .
+                     "• No. Rekening: *{$withdrawal->bank_account_number}*\n" .
+                     "• Atas Nama: *{$withdrawal->bank_account_name}*\n" .
                      "• Bukti Bayar/Keterangan: *{$withdrawal->payment_receipt}*\n\n" .
                      "Dana telah ditransfer ke rekening bank terdaftar Anda. Harap periksa saldo rekening secara berkala.\n\n" .
                      "Terima kasih,\n" .
@@ -169,7 +169,7 @@ class SuperAdminQrisWithdrawalController extends Controller
                     $tenant->name,
                     $withdrawal->amount,
                     $withdrawal->bank_name,
-                    $withdrawal->account_number,
+                    $withdrawal->bank_account_number,
                     $withdrawal->payment_receipt ?? '',
                     $appName
                 ));
