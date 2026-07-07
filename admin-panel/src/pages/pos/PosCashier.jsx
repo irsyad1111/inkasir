@@ -3148,6 +3148,12 @@ export default function PosCashier() {
                 <div style={{ fontSize: 28, fontWeight: 800 }}>{fmt(ipaymuData?.total || 0)}</div>
               </div>
 
+              {ipaymuData?.ipaymu_id && (
+                <div style={{ fontSize: 13, color: '#64748b', marginBottom: 16, fontWeight: 600 }}>
+                  No. Referensi: <span style={{ fontFamily: 'monospace', color: '#1e293b', fontSize: 14, background: '#f1f5f9', padding: '2px 8px', borderRadius: 4 }}>{ipaymuData.ipaymu_id}</span>
+                </div>
+              )}
+
               {/* QR Code dari URL Duitku atau Direct QRIS */}
               {ipaymuData?.qr_string ? (
                 <div style={{ marginBottom: 16 }}>

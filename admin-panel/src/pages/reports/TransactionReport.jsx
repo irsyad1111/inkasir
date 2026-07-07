@@ -1649,6 +1649,16 @@ export default function TransactionReport() {
                 ) : (
                   <Tag color="green" style={{ fontWeight: 600 }}>TUNAI</Tag>
                 )}
+                {selectedTx.payments?.some(p => p.reference) && (
+                  <div style={{ marginTop: 8 }}>
+                    <Text type="secondary" block style={{ fontSize: 11 }}>No. Referensi:</Text>
+                    {selectedTx.payments.filter(p => p.reference).map(p => (
+                      <Tag color="purple" key={p.id} style={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                        {p.reference}
+                      </Tag>
+                    ))}
+                  </div>
+                )}
               </div>
               <div style={{ textAlign: 'right' }}>
                 <Text type="secondary" block style={{ fontSize: 11 }}>Keuntungan Bersih Transaksi:</Text>

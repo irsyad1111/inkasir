@@ -210,6 +210,15 @@ export default function TransactionDetailScreen() {
             </Text>
           </View>
 
+          {tx.payments?.[0]?.reference && (
+            <View style={styles.receiptTotalRow}>
+              <Text style={styles.receiptInfoText}>NO. REFERENSI</Text>
+              <Text style={[styles.receiptInfoValue, { fontFamily: 'monospace' }]}>
+                {tx.payments[0].reference}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.receiptDashDivider} />
 
           {/* Footer and Simulated Barcode */}

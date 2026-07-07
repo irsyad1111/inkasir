@@ -68,6 +68,13 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
             Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'approve']);
             Route::post('{id}/reject', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'reject']);
         });
+
+        // QRIS Withdrawals Management
+        Route::prefix('qris-withdrawals')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'index']);
+            Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'approve']);
+            Route::post('{id}/reject', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'reject']);
+        });
         Route::post('system-settings/logo', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadLogo']);
         Route::post('system-settings/popup-image', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadPopupImage']);
         Route::post('system-settings/test-duitku', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testDuitku']);
@@ -179,6 +186,8 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         // QRIS Activation Request
         Route::get('qris/status', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'getStatus']);
         Route::post('qris/request', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'submitRequest']);
+        Route::get('qris/withdrawals', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'index']);
+        Route::post('qris/withdraw', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'store']);
 
         // Master Data
         Route::get('branches/all', [\App\Http\Controllers\Api\Admin\BranchController::class, 'listAll']);

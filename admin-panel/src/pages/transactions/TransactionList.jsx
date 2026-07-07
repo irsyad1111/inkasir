@@ -355,6 +355,13 @@ export default function TransactionList() {
               <Descriptions.Item label="Status">
                 <Tag color={statusColor[detail.status]}>{statusLabel[detail.status]}</Tag>
               </Descriptions.Item>
+              {detail.payments?.some(p => p.reference) && (
+                <Descriptions.Item label="No. Referensi" span={2}>
+                  <Text copyable style={{ fontFamily: 'monospace' }}>
+                    {detail.payments.filter(p => p.reference).map(p => p.reference).join(', ')}
+                  </Text>
+                </Descriptions.Item>
+              )}
             </Descriptions>
 
             <Divider orientation="left" style={{ fontSize: 13 }}>Item Produk</Divider>

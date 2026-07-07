@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message } from 'antd';
-import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions } from 'antd';
+import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 export default function SuperAdminQrisVerification() {
@@ -14,6 +14,16 @@ export default function SuperAdminQrisVerification() {
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
   const [rejectForm] = Form.useForm();
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Withdrawal States
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [withdrawLoading, setWithdrawLoading] = useState(false);
+  const [withdrawPagination, setWithdrawPagination] = useState({ current: 1, pageSize: 15, total: 0 });
+  const [selectedWithdrawal, setSelectedWithdrawal] = useState(null);
+  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
+  const [isRejectWithdrawModalOpen, setIsRejectWithdrawModalOpen] = useState(false);
+  const [payForm] = Form.useForm();
+  const [rejectWithdrawForm] = Form.useForm();
 
   const fetchRequests = async (page = 1) => {
     setLoading(true);
@@ -38,9 +48,68 @@ export default function SuperAdminQrisVerification() {
     }
   };
 
+  const fetchWithdrawals = async (page = 1) => {
+    setWithdrawLoading(true);
+    try {
+      const { data } = await axios.get('/super-admin/qris-withdrawals', {
+        params: {
+          page,
+          per_page: withdrawPagination.pageSize
+        }
+      });
+      setWithdrawals(data.data || []);
+      setWithdrawPagination({
+        current: data.current_page,
+        pageSize: data.per_page,
+        total: data.total
+      });
+    } catch (error) {
+      message.error('Gagal memuat daftar penarikan QRIS.');
+    } finally {
+      setWithdrawLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchRequests(1);
+    fetchWithdrawals(1);
   }, [filterStatus]);
+
+  const handleApproveWithdrawal = async (values) => {
+    if (!selectedWithdrawal) return;
+    setActionLoading(true);
+    try {
+      await axios.post(`/super-admin/qris-withdrawals/${selectedWithdrawal.id}/approve`, {
+        payment_receipt: values.payment_receipt
+      });
+      message.success('Penarikan dana QRIS disetujui & berhasil dicairkan.');
+      setIsPayModalOpen(false);
+      payForm.resetFields();
+      fetchWithdrawals(withdrawPagination.current);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal menyetujui penarikan.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRejectWithdrawal = async (values) => {
+    if (!selectedWithdrawal) return;
+    setActionLoading(true);
+    try {
+      await axios.post(`/super-admin/qris-withdrawals/${selectedWithdrawal.id}/reject`, {
+        rejection_reason: values.rejection_reason
+      });
+      message.success('Penarikan dana QRIS ditolak & saldo telah dikembalikan.');
+      setIsRejectWithdrawModalOpen(false);
+      rejectWithdrawForm.resetFields();
+      fetchWithdrawals(withdrawPagination.current);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal menolak penarikan.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const handleOpenDetail = (record) => {
     setSelectedReq(record);
@@ -80,6 +149,93 @@ export default function SuperAdminQrisVerification() {
       setActionLoading(false);
     }
   };
+
+  const withdrawColumns = [
+    {
+      title: 'Toko (Tenant)',
+      dataIndex: ['tenant', 'name'],
+      key: 'tenant_name',
+      render: (text) => <strong>{text || 'Toko POS'}</strong>,
+    },
+    {
+      title: 'Nominal',
+      dataIndex: 'amount',
+      key: 'amount',
+      render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`
+    },
+    {
+      title: 'Tujuan Transfer',
+      key: 'bank_details',
+      render: (_, record) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{record.bank_name}</div>
+          <div>No. Rek: <span style={{ fontFamily: 'monospace' }}>{record.bank_account_number}</span></div>
+          <div style={{ fontSize: 11, color: '#555' }}>a.n. {record.bank_account_name}</div>
+        </div>
+      )
+    },
+    {
+      title: 'Tanggal Request',
+      dataIndex: 'created_at',
+      key: 'created_at',
+      render: (val) => new Date(val).toLocaleString('id-ID'),
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status, record) => {
+        let color = 'gold';
+        let text = 'PENDING';
+        if (status === 'approved') { color = 'green'; text = 'SELESAI'; }
+        if (status === 'rejected') { color = 'red'; text = 'DITOLAK'; }
+        return (
+          <Space direction="vertical" size={2}>
+            <Tag color={color}>{text}</Tag>
+            {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
+            {record.payment_receipt && <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>}
+          </Space>
+        );
+      }
+    },
+    {
+      title: 'Aksi',
+      key: 'action',
+      render: (_, record) => {
+        if (record.status === 'pending') {
+          return (
+            <Space>
+              <Button
+                type="primary"
+                size="small"
+                icon={<DollarOutlined />}
+                onClick={() => {
+                  setSelectedWithdrawal(record);
+                  setIsPayModalOpen(true);
+                }}
+                style={{ borderRadius: 6, background: '#52c41a', borderColor: '#52c41a' }}
+              >
+                Cairkan
+              </Button>
+              <Button
+                danger
+                size="small"
+                icon={<CloseCircleOutlined />}
+                onClick={() => {
+                  setSelectedWithdrawal(record);
+                  setIsRejectWithdrawModalOpen(true);
+                }}
+                style={{ borderRadius: 6 }}
+              >
+                Tolak
+              </Button>
+            </Space>
+          );
+        }
+        return '-';
+      }
+    }
+  ];
 
   const columns = [
     {
@@ -139,56 +295,91 @@ export default function SuperAdminQrisVerification() {
   ];
 
   return (
-    <div style={{ padding: '4px' }}>
-      <div className="page-toolbar">
-        <div>
-          <h2 style={{ margin: 0, fontWeight: 800 }}>Daftar Antrean Verifikasi QRIS</h2>
-          <p style={{ color: '#888', margin: 0 }}>Tinjau dan verifikasi dokumen pengajuan QRIS Terpusat merchant (tenant).</p>
-        </div>
-        <Space>
-          <Tag 
-            color={filterStatus === '' ? 'blue' : 'default'} 
-            style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
-            onClick={() => setFilterStatus('')}
-          >
-            SEMUA
-          </Tag>
-          <Tag 
-            color={filterStatus === 'pending' ? 'blue' : 'default'} 
-            style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
-            onClick={() => setFilterStatus('pending')}
-          >
-            PENDING
-          </Tag>
-          <Tag 
-            color={filterStatus === 'approved' ? 'blue' : 'default'} 
-            style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
-            onClick={() => setFilterStatus('approved')}
-          >
-            DISETUJUI
-          </Tag>
-          <Tag 
-            color={filterStatus === 'rejected' ? 'blue' : 'default'} 
-            style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
-            onClick={() => setFilterStatus('rejected')}
-          >
-            DITOLAK
-          </Tag>
-        </Space>
-      </div>
+    <div style={{ padding: '24px' }}>
+      <Tabs defaultActiveKey="1" size="large" items={[
+        {
+          key: '1',
+          label: <strong style={{ fontSize: 15 }}>Verifikasi Pendaftaran QRIS</strong>,
+          children: (
+            <Card style={{ borderRadius: 16, marginTop: 12 }}>
+              <div className="page-toolbar" style={{ marginBottom: 16 }}>
+                <div>
+                  <h2 style={{ margin: 0, fontWeight: 800 }}>Daftar Antrean Verifikasi QRIS</h2>
+                  <p style={{ color: '#888', margin: 0 }}>Tinjau dan verifikasi dokumen pengajuan QRIS Terpusat merchant (tenant).</p>
+                </div>
+                <Space>
+                  <Tag 
+                    color={filterStatus === '' ? 'blue' : 'default'} 
+                    style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
+                    onClick={() => setFilterStatus('')}
+                  >
+                    SEMUA
+                  </Tag>
+                  <Tag 
+                    color={filterStatus === 'pending' ? 'blue' : 'default'} 
+                    style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
+                    onClick={() => setFilterStatus('pending')}
+                  >
+                    PENDING
+                  </Tag>
+                  <Tag 
+                    color={filterStatus === 'approved' ? 'blue' : 'default'} 
+                    style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
+                    onClick={() => setFilterStatus('approved')}
+                  >
+                    DISETUJUI
+                  </Tag>
+                  <Tag 
+                    color={filterStatus === 'rejected' ? 'blue' : 'default'} 
+                    style={{ cursor: 'pointer', padding: '4px 12px', fontSize: 13 }}
+                    onClick={() => setFilterStatus('rejected')}
+                  >
+                    DITOLAK
+                  </Tag>
+                </Space>
+              </div>
 
-      <div className="table-scroll-x" style={{ marginTop: 16 }}>
-        <Table
-          dataSource={requests}
-          columns={columns}
-          rowKey="id"
-          loading={loading}
-          pagination={{
-            ...pagination,
-            onChange: (page) => fetchRequests(page)
-          }}
-        />
-      </div>
+              <div className="table-scroll-x">
+                <Table
+                  dataSource={requests}
+                  columns={columns}
+                  rowKey="id"
+                  loading={loading}
+                  pagination={{
+                    ...pagination,
+                    onChange: (page) => fetchRequests(page)
+                  }}
+                />
+              </div>
+            </Card>
+          )
+        },
+        {
+          key: '2',
+          label: <strong style={{ fontSize: 15 }}>Permohonan Tarik Saldo QRIS</strong>,
+          children: (
+            <Card style={{ borderRadius: 16, marginTop: 12 }}>
+              <div style={{ marginBottom: 16 }}>
+                <h2 style={{ margin: 0, fontWeight: 800 }}>Permohonan Pencairan Saldo QRIS</h2>
+                <p style={{ color: '#888', margin: 0 }}>Kelola dan cairkan dana hasil pembayaran QRIS terpusat milik toko (tenant).</p>
+              </div>
+
+              <div className="table-scroll-x">
+                <Table
+                  dataSource={withdrawals}
+                  columns={withdrawColumns}
+                  rowKey="id"
+                  loading={withdrawLoading}
+                  pagination={{
+                    ...withdrawPagination,
+                    onChange: (page) => fetchWithdrawals(page)
+                  }}
+                />
+              </div>
+            </Card>
+          )
+        }
+      ]} />
 
       {/* MODAL TINJAU BERKAS */}
       <Modal
@@ -300,6 +491,79 @@ export default function SuperAdminQrisVerification() {
               <Button onClick={() => setIsRejectModalOpen(false)} style={{ borderRadius: 6 }}>Batal</Button>
               <Button type="primary" danger htmlType="submit" loading={actionLoading} style={{ borderRadius: 6 }}>
                 Kirim Penolakan
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* MODAL INPUT BUKTI TRANSFER UNTUK PENCAIRAN SALDO */}
+      <Modal
+        title="Konfirmasi Pencairan Saldo QRIS"
+        open={isPayModalOpen}
+        onCancel={() => setIsPayModalOpen(false)}
+        footer={null}
+        width={400}
+      >
+        <Form form={payForm} layout="vertical" onFinish={handleApproveWithdrawal}>
+          <Alert
+            message="Petunjuk Transfer"
+            description="Silakan transfer dana sesuai nominal pengajuan penarikan ke rekening tujuan di bawah secara manual terlebih dahulu. Masukkan catatan atau referensi transfer untuk pembukuan merchant."
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16, borderRadius: 8 }}
+          />
+
+          {selectedWithdrawal && (
+            <Descriptions column={1} size="small" bordered style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="Nama Toko">{selectedWithdrawal.tenant?.name}</Descriptions.Item>
+              <Descriptions.Item label="Nominal Tarik"><strong>Rp {Number(selectedWithdrawal.amount).toLocaleString('id-ID')}</strong></Descriptions.Item>
+              <Descriptions.Item label="Bank">{selectedWithdrawal.bank_name}</Descriptions.Item>
+              <Descriptions.Item label="No. Rekening">{selectedWithdrawal.bank_account_number}</Descriptions.Item>
+              <Descriptions.Item label="Nama Pemilik">{selectedWithdrawal.bank_account_name}</Descriptions.Item>
+            </Descriptions>
+          )}
+
+          <Form.Item
+            name="payment_receipt"
+            label="Keterangan / Nomor Referensi Transfer"
+            rules={[{ required: true, message: 'Harap masukkan keterangan/bukti transfer!' }]}
+          >
+            <Input placeholder="Contoh: Ref BCA 123456 atau Lunas Transfer" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Form.Item style={{ textAlign: 'right', marginBottom: 0 }}>
+            <Space>
+              <Button onClick={() => setIsPayModalOpen(false)} style={{ borderRadius: 6 }}>Batal</Button>
+              <Button type="primary" htmlType="submit" loading={actionLoading} style={{ borderRadius: 6, background: '#52c41a', borderColor: '#52c41a' }}>
+                Konfirmasi Transfer Selesai
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {/* MODAL INPUT PENOLAKAN PENARIKAN DANA */}
+      <Modal
+        title="Tolak Penarikan Saldo QRIS"
+        open={isRejectWithdrawModalOpen}
+        onCancel={() => setIsRejectWithdrawModalOpen(false)}
+        footer={null}
+        width={400}
+      >
+        <Form form={rejectWithdrawForm} layout="vertical" onFinish={handleRejectWithdrawal}>
+          <Form.Item
+            name="rejection_reason"
+            label="Alasan Penolakan Penarikan Dana"
+            rules={[{ required: true, message: 'Harap masukkan alasan penolakan!' }]}
+          >
+            <Input.TextArea rows={3} placeholder="Contoh: Nomor rekening tidak valid atau salah nama pemilik..." style={{ borderRadius: 8 }} />
+          </Form.Item>
+          <Form.Item style={{ textAlign: 'right', marginBottom: 0 }}>
+            <Space>
+              <Button onClick={() => setIsRejectWithdrawModalOpen(false)} style={{ borderRadius: 6 }}>Batal</Button>
+              <Button type="primary" danger htmlType="submit" loading={actionLoading} style={{ borderRadius: 6 }}>
+                Tolak Penarikan
               </Button>
             </Space>
           </Form.Item>

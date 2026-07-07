@@ -3746,6 +3746,13 @@ export default function CashierScreen() {
                   </Text>
                 </View>
 
+                {ipaymuData?.ipaymu_id && (
+                  <View style={{ marginBottom: 16, alignItems: 'center', backgroundColor: '#F3F4F6', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5E7EB' }}>
+                    <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>No. Referensi Tripay/Duitku:</Text>
+                    <Text style={{ fontSize: 14, color: '#111827', fontWeight: '800', fontFamily: 'monospace', marginTop: 2 }}>{ipaymuData.ipaymu_id}</Text>
+                  </View>
+                )}
+
                 {/* QR Code */}
                 {ipaymuData?.qr_string ? (
                   <View style={{ alignItems: 'center', marginBottom: 16 }}>
@@ -4494,6 +4501,14 @@ export default function CashierScreen() {
                         {successOrder?.payment_method || successOrder?.payments?.[0]?.method || 'CASH'}
                       </Text>
                     </View>
+                    {successOrder?.payments?.[0]?.reference && (
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>No. Referensi</Text>
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                          {successOrder.payments[0].reference}
+                        </Text>
+                      </View>
+                    )}
                     <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                       <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
@@ -4946,6 +4961,7 @@ export default function CashierScreen() {
                         </View>
                         <Text style={{ fontSize: 11, color: '#A39081', marginVertical: 2 }}>
                           {new Date(ord.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} • {(ord.payment_method || ord.payments?.[0]?.method || '-').toUpperCase()}
+                          {ord.payments?.[0]?.reference ? ` • Ref: ${ord.payments[0].reference}` : ''}
                         </Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
                           <Text style={{ fontSize: 11, color: '#8C7A6B' }}>

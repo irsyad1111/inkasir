@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Form, Input, Button, Upload, Alert, Space, Typography, Tag, Row, Col, Spin, message, Statistic, Divider } from 'antd';
+import { Card, Form, Input, Button, Upload, Alert, Space, Typography, Tag, Row, Col, Spin, message, Statistic, Divider, Modal, Table } from 'antd';
 import { SafetyCertificateOutlined, UploadOutlined, CreditCardOutlined, InboxOutlined, CheckCircleOutlined, InfoCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -16,6 +16,12 @@ export default function QrisActivationPage() {
   const [ktpFileList, setKtpFileList] = useState([]);
   const [businessFileList, setBusinessFileList] = useState([]);
 
+  // Withdrawal States
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+  const [withdrawLoading, setWithdrawLoading] = useState(false);
+  const [withdrawForm] = Form.useForm();
+
   const fetchQrisStatus = async () => {
     setLoading(true);
     try {
@@ -28,8 +34,18 @@ export default function QrisActivationPage() {
     }
   };
 
+  const fetchWithdrawals = async () => {
+    try {
+      const { data } = await axios.get('/admin/qris/withdrawals');
+      setWithdrawals(data || []);
+    } catch (error) {
+      console.error('Failed to fetch withdrawals:', error);
+    }
+  };
+
   useEffect(() => {
     fetchQrisStatus();
+    fetchWithdrawals();
   }, []);
 
   useEffect(() => {
@@ -41,6 +57,27 @@ export default function QrisActivationPage() {
       });
     }
   }, [qrisData, form]);
+
+  const handleWithdrawSubmit = async (values) => {
+    setWithdrawLoading(true);
+    try {
+      const { data } = await axios.post('/admin/qris/withdraw', {
+        amount: Number(values.amount),
+        bank_name: values.bank_name,
+        bank_account_number: values.bank_account_number,
+        bank_account_name: values.bank_account_name
+      });
+      message.success(data.message || 'Permohonan penarikan berhasil diajukan.');
+      setWithdrawModalOpen(false);
+      withdrawForm.resetFields();
+      fetchQrisStatus();
+      fetchWithdrawals();
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal mengajukan penarikan dana.');
+    } finally {
+      setWithdrawLoading(false);
+    }
+  };
 
   const handleSubmit = async (values) => {
     if (ktpFileList.length === 0) {
@@ -147,7 +184,7 @@ export default function QrisActivationPage() {
                   type="primary" 
                   size="small" 
                   style={{ marginTop: 12, borderRadius: 6, background: '#FF750F', border: 'none' }}
-                  onClick={() => message.info('Fitur tarik saldo QRIS akan segera hadir secara otomatis! Silakan hubungi admin untuk pencairan manual.')}
+                  onClick={() => setWithdrawModalOpen(true)}
                 >
                   Tarik Dana
                 </Button>
@@ -170,6 +207,58 @@ export default function QrisActivationPage() {
                 <div style={{ fontWeight: 600, fontSize: 15, marginTop: 4, lineHeight: 1.5 }}>{last_request?.business_location}</div>
               </Col>
             </Row>
+          </Card>
+
+          <Card title="Riwayat Penarikan Dana QRIS" style={{ borderRadius: 16 }}>
+            <Table
+              size="small"
+              dataSource={withdrawals}
+              rowKey="id"
+              columns={[
+                {
+                  title: 'Tanggal',
+                  dataIndex: 'created_at',
+                  key: 'created_at',
+                  render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                },
+                {
+                  title: 'Nominal',
+                  dataIndex: 'amount',
+                  key: 'amount',
+                  render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`
+                },
+                {
+                  title: 'Tujuan Transfer',
+                  key: 'bank',
+                  render: (_, record) => (
+                    <div>
+                      <div style={{ fontWeight: 600 }}>{record.bank_name}</div>
+                      <div style={{ fontSize: 12, color: '#555' }}>No. Rek: {record.bank_account_number}</div>
+                      <div style={{ fontSize: 11, color: '#666', fontStyle: 'italic' }}>a.n. {record.bank_account_name}</div>
+                    </div>
+                  )
+                },
+                {
+                  title: 'Status',
+                  dataIndex: 'status',
+                  key: 'status',
+                  render: (status, record) => {
+                    let color = 'gold';
+                    let label = 'PENDING';
+                    if (status === 'approved') { color = 'green'; label = 'SELESAI'; }
+                    if (status === 'rejected') { color = 'red'; label = 'DITOLAK'; }
+                    return (
+                      <Space direction="vertical" size={2}>
+                        <Tag color={color}>{label}</Tag>
+                        {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
+                        {record.payment_receipt && <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>}
+                      </Space>
+                    );
+                  }
+                }
+              ]}
+              locale={{ emptyText: 'Belum ada riwayat penarikan dana.' }}
+            />
           </Card>
         </Space>
       )}
@@ -356,6 +445,83 @@ export default function QrisActivationPage() {
           </Card>
         </Space>
       )}
+
+      <Modal
+        title="Tarik Dana Saldo QRIS"
+        open={withdrawModalOpen}
+        onCancel={() => setWithdrawModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form form={withdrawForm} layout="vertical" onFinish={handleWithdrawSubmit} requiredMark>
+          <Alert
+            message="Syarat & Ketentuan Penarikan"
+            description="Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui."
+            type="info"
+            showIcon
+            style={{ marginBottom: 16, borderRadius: 8 }}
+          />
+          <div style={{ background: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+            <Text type="secondary">Maksimal Saldo Dapat Ditarik:</Text>
+            <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
+              Rp {Number(qris_balance || 0).toLocaleString('id-ID')}
+            </div>
+          </div>
+          
+          <Form.Item
+            label="Jumlah Penarikan (Rp)"
+            name="amount"
+            rules={[
+              { required: true, message: 'Masukkan jumlah penarikan!' },
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve();
+                  if (isNaN(value)) return Promise.reject('Harus berupa angka!');
+                  if (Number(value) < 10000) return Promise.reject('Minimal penarikan adalah Rp 10.000!');
+                  if (Number(value) > Number(qris_balance || 0)) return Promise.reject('Saldo QRIS tidak mencukupi!');
+                  return Promise.resolve();
+                }
+              }
+            ]}
+          >
+            <Input placeholder="Contoh: 50000" type="number" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Form.Item
+            label="Nama Bank Penerima"
+            name="bank_name"
+            rules={[{ required: true, message: 'Harap isi nama bank!' }]}
+          >
+            <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Form.Item
+            label="Nomor Rekening Bank"
+            name="bank_account_number"
+            rules={[{ required: true, message: 'Harap isi nomor rekening!' }]}
+          >
+            <Input placeholder="Contoh: 7140123456" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Form.Item
+            label="Nama Pemilik Rekening"
+            name="bank_account_name"
+            rules={[{ required: true, message: 'Harap isi nama pemilik rekening!' }]}
+          >
+            <Input placeholder="Contoh: Budi Santoso" style={{ borderRadius: 8 }} />
+          </Form.Item>
+
+          <Button
+            type="primary"
+            htmlType="submit"
+            loading={withdrawLoading}
+            block
+            style={{ height: 40, borderRadius: 8, background: '#FF750F', border: 'none', fontWeight: 700 }}
+          >
+            Kirim Permohonan Tarik Dana
+          </Button>
+        </Form>
+      </Modal>
     </div>
   );
 }

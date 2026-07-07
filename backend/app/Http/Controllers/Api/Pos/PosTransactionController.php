@@ -514,8 +514,19 @@ class PosTransactionController extends Controller
                     $status = $result['status'] ?? null;
                     if ($status === 'PAID') {
                         $transaction->update(['status' => 'completed']);
-                        $tenant->increment('qris_balance', $transaction->total_amount);
+                        $tenant->increment('qris_balance', (float) $transaction->total_amount);
                         $this->posService->postCompletedPayment($transaction);
+
+                        // Save real reference from Tripay
+                        if ($payment) {
+                            $payData = $payment->payment_data ?? [];
+                            $payData['real_reference'] = $reference;
+                            $payment->update([
+                                'reference' => $reference,
+                                'payment_data' => $payData
+                            ]);
+                        }
+
                         return response()->json([
                             'status'      => 'paid',
                             'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
@@ -539,8 +550,20 @@ class PosTransactionController extends Controller
                     $statusCode = $result['statusCode'] ?? null;
                     if ($statusCode === '00') {
                         $transaction->update(['status' => 'completed']);
-                        $tenant->increment('qris_balance', $transaction->total_amount);
+                        $tenant->increment('qris_balance', (float) $transaction->total_amount);
                         $this->posService->postCompletedPayment($transaction);
+
+                        // Save real reference
+                        if ($payment) {
+                            $refVal = $result['reference'] ?? null;
+                            $payData = $payment->payment_data ?? [];
+                            $payData['real_reference'] = $refVal;
+                            $payment->update([
+                                'reference' => $refVal ?? $payment->reference,
+                                'payment_data' => $payData
+                            ]);
+                        }
+
                         return response()->json([
                             'status'      => 'paid',
                             'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
@@ -568,6 +591,18 @@ class PosTransactionController extends Controller
             if ($statusCode === '00') {
                 $transaction->update(['status' => 'completed']);
                 $this->posService->postCompletedPayment($transaction);
+
+                // Save real reference
+                if ($payment) {
+                    $refVal = $result['reference'] ?? null;
+                    $payData = $payment->payment_data ?? [];
+                    $payData['real_reference'] = $refVal;
+                    $payment->update([
+                        'reference' => $refVal ?? $payment->reference,
+                        'payment_data' => $payData
+                    ]);
+                }
+
                 return response()->json([
                     'status'      => 'paid',
                     'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
