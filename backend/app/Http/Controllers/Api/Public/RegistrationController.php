@@ -293,86 +293,21 @@ class RegistrationController extends Controller
 
                 DB::commit();
 
-                // Hit Payment Gateway untuk generate checkout_url
-                $checkoutUrl = null;
-                $gateway = \App\Models\SystemSetting::resolveActiveGateway($request->input('payment_gateway') ?? $request->input('payment_method'));
+                // Set checkout URL to point to the frontend choosing payment page
+                $checkoutUrl = config('app.frontend_url') . "/payment/choose?ref={$merchantRef}&email=" . urlencode($user->email);
+
                 try {
-                    if ($gateway === 'midtrans') {
-                        $midtrans = app(\App\Services\MidtransService::class);
-                        $midtransRes = $midtrans->createInvoice([
-                            'merchantOrderId' => $merchantRef,
-                            'paymentAmount'   => (int) $finalPrice,
-                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
-                            'email'           => $tenant->email,
-                            'phoneNumber'     => $tenant->phone ?? '',
-                            'customerName'    => $tenant->name,
-                        ]);
-                        $subscription->update(['payment_data' => $midtransRes]);
-                        $checkoutUrl = $midtransRes['url'] ?? null;
-                    } elseif ($gateway === 'tripay') {
-                        $tripay = app(\App\Services\TripayService::class);
-                        $requestedMethod = $request->input('payment_gateway') ?? $request->input('payment_method');
-                        $tripayMethod = 'QRIS';
-                        if ($requestedMethod && str_starts_with($requestedMethod, 'tripay_')) {
-                            $tripayMethod = substr($requestedMethod, 7);
-                        }
-                        $tripayRes = $tripay->createInvoice([
-                            'merchantOrderId' => $merchantRef,
-                            'paymentAmount'   => (int) $finalPrice,
-                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
-                            'email'           => $tenant->email,
-                            'phoneNumber'     => $tenant->phone ?? '',
-                            'customerName'    => $tenant->name,
-                            'paymentMethod'   => $tripayMethod,
-                            'callbackUrl'     => url('/api/payment/tripay/callback'),
-                            'returnUrl'       => url("/payment/subscription/return?device=" . $request->input('device', 'web')),
-                        ]);
-                        $subscription->update(['payment_data' => $tripayRes]);
-                        $checkoutUrl = $tripayRes['url'] ?? null;
-                    } elseif ($gateway === 'duitku') {
-                        $duitku = app(\App\Services\DuitkuService::class);
-                        
-                        // Fetch Duitku credentials configured by Super Admin in System Settings
-                        $settings = [
-                            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-                        ];
-
-                        $device = $request->input('device', 'web');
-
-                        $duitkuRes = $duitku->createInvoice([
-                            'merchantOrderId' => $merchantRef,
-                            'paymentAmount'   => (int) $finalPrice,
-                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
-                            'email'           => $tenant->email,
-                            'phoneNumber'     => $tenant->phone ?? '',
-                            'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
-                            'callbackUrl'     => url('/api/payment/duitku/callback'),
-                            'returnUrl'       => url("/payment/subscription/return?device={$device}"),
-                        ], $settings);
-
-                        $subscription->update(['payment_data' => $duitkuRes]);
-                        $checkoutUrl = $duitkuRes['url'] ?? null;
-                    } else {
-                        // Manual Transfer
-                        $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
-                    }
-
                     // Kirim notifikasi WA link pembayaran ke user/owner
-                    if ($checkoutUrl) {
-                        $this->sendBillingWhatsApp($tenant->phone, [
-                            'owner_name'    => $user->name,
-                            'store_name'    => $tenant->name,
-                            'plan_name'     => $plan->name,
-                            'plan_price'    => $finalPrice,
-                            'billing_cycle' => $billingCycle === 'yearly' ? 'Tahunan' : 'Bulanan',
-                            'checkout_url'  => $checkoutUrl,
-                        ]);
-                    }
-
+                    $this->sendBillingWhatsApp($tenant->phone, [
+                        'owner_name'    => $user->name,
+                        'store_name'    => $tenant->name,
+                        'plan_name'     => $plan->name,
+                        'plan_price'    => $finalPrice,
+                        'billing_cycle' => $billingCycle === 'yearly' ? 'Tahunan' : 'Bulanan',
+                        'checkout_url'  => $checkoutUrl,
+                    ]);
                 } catch (\Exception $payErr) {
-                    Log::error('Payment gateway create transaction failed (REG): ' . $payErr->getMessage());
+                    Log::error('WhatsApp billing send failed (REG): ' . $payErr->getMessage());
                 }
 
                 $appName = SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');

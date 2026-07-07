@@ -1622,8 +1622,11 @@ export default function LandingPage() {
             <a onClick={() => setAboutModalVisible(true)} className="footer-link">ABOUT</a>
           </div>
 
-          <div style={{ fontSize: 12, opacity: 0.7 }}>
-            &copy; {new Date().getFullYear()} {appName}. All rights reserved.
+          <div style={{ fontSize: 12, opacity: 0.7, textAlign: 'right' }}>
+            <div>&copy; {new Date().getFullYear()} {appName}. All rights reserved.</div>
+            <div style={{ marginTop: 4, fontSize: 11, color: '#475569' }}>
+              Dikelola oleh <strong style={{ color: '#0f172a' }}>PT. ANGKASA TEKNOLOGI NUSANTARA</strong>
+            </div>
           </div>
         </div>
       </footer>

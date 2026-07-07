@@ -209,7 +209,8 @@ class ModuleController extends Controller
             ]
         );
 
-        $gateway = SystemSetting::resolveActiveGateway($request->input('payment_gateway') ?? $request->input('payment_method'));
+        $requestedMethod = $request->input('payment_gateway') ?? $request->input('payment_method');
+        $isGeneric = empty($requestedMethod) || in_array($requestedMethod, ['tripay', 'duitku', 'midtrans']);
         $modName = $moduleKey === 'inabsen' ? 'InAbsen (Modul Absensi)' : ($moduleKey === 'inmarketplace' ? 'InMarketplace (E-Commerce)' : 'InWhatsApp Gateway');
 
         try {
@@ -218,73 +219,77 @@ class ModuleController extends Controller
             $vaNumber = null;
             $payMethod = null;
 
-            if ($gateway === 'midtrans') {
-                $midtrans = app(\App\Services\MidtransService::class);
-                $midtransRes = $midtrans->createInvoice([
-                    'merchantOrderId' => $merchantRef,
-                    'paymentAmount'   => (int) $amount,
-                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
-                    'email'           => $tenant->email,
-                    'phoneNumber'     => $tenant->phone ?? '',
-                    'customerName'    => $tenant->name,
-                ]);
-                $module->update(['payment_data' => $midtransRes]);
-                $checkoutUrl = $midtransRes['url'] ?? null;
-            } elseif ($gateway === 'tripay') {
-                $tripay = app(\App\Services\TripayService::class);
-                $requestedMethod = $request->input('payment_gateway') ?? $request->input('payment_method');
-                $tripayMethod = 'QRIS';
-                if ($requestedMethod && str_starts_with($requestedMethod, 'tripay_')) {
-                    $tripayMethod = substr($requestedMethod, 7);
-                }
-                $tripayRes = $tripay->createInvoice([
-                    'merchantOrderId' => $merchantRef,
-                    'paymentAmount'   => (int) $amount,
-                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
-                    'email'           => $tenant->email,
-                    'phoneNumber'     => $tenant->phone ?? '',
-                    'customerName'    => $tenant->name,
-                    'paymentMethod'   => $tripayMethod,
-                    'callbackUrl'     => url('/api/payment/tripay/callback'),
-                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
-                ]);
-                $module->update(['payment_data' => $tripayRes]);
-                $checkoutUrl = $tripayRes['url'] ?? null;
-            } elseif ($gateway === 'duitku') {
-                $settings = [
-                    'duitku_merchant_code' => SystemSetting::getVal('duitku_merchant_code'),
-                    'duitku_api_key'       => SystemSetting::getVal('duitku_api_key'),
-                    'duitku_sandbox'       => SystemSetting::getVal('duitku_sandbox'),
-                ];
-
-                $duitkuRes = $duitku->createInvoice([
-                    'merchantOrderId' => $merchantRef,
-                    'paymentAmount'   => (int) $amount,
-                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
-                    'email'           => $tenant->email,
-                    'phoneNumber'     => $tenant->phone ?? '',
-                    'paymentMethod'   => $request->input('payment_method') ?? '',
-                    'callbackUrl'     => url('/api/payment/duitku/callback'),
-                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
-                ], $settings);
-
-                $module->update(['payment_data' => $duitkuRes]);
-
-                $checkoutUrl = $duitkuRes['url'] ?? null;
-                $qrString = $duitkuRes['raw_result']['qrString']
-                    ?? $duitkuRes['raw_result']['qrstring']
-                    ?? $duitkuRes['raw_result']['qrCode']
-                    ?? $duitkuRes['raw_result']['qrcode']
-                    ?? null;
-                $vaNumber = $duitkuRes['raw_result']['vaNumber']
-                    ?? $duitkuRes['raw_result']['vanumber']
-                    ?? null;
-                $payMethod = $duitkuRes['raw_result']['paymentMethod']
-                    ?? $request->input('payment_method')
-                    ?? null;
+            if ($isGeneric) {
+                $checkoutUrl = config('app.frontend_url') . "/payment/choose?ref={$merchantRef}&email=" . urlencode($tenant->email);
             } else {
-                // Manual Transfer
-                $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
+                $gateway = SystemSetting::resolveActiveGateway($requestedMethod);
+                if ($gateway === 'midtrans') {
+                    $midtrans = app(\App\Services\MidtransService::class);
+                    $midtransRes = $midtrans->createInvoice([
+                        'merchantOrderId' => $merchantRef,
+                        'paymentAmount'   => (int) $amount,
+                        'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                        'email'           => $tenant->email,
+                        'phoneNumber'     => $tenant->phone ?? '',
+                        'customerName'    => $tenant->name,
+                    ]);
+                    $module->update(['payment_data' => $midtransRes]);
+                    $checkoutUrl = $midtransRes['url'] ?? null;
+                } elseif ($gateway === 'tripay') {
+                    $tripay = app(\App\Services\TripayService::class);
+                    $tripayMethod = 'QRIS';
+                    if ($requestedMethod && str_starts_with($requestedMethod, 'tripay_')) {
+                        $tripayMethod = substr($requestedMethod, 7);
+                    }
+                    $tripayRes = $tripay->createInvoice([
+                        'merchantOrderId' => $merchantRef,
+                        'paymentAmount'   => (int) $amount,
+                        'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                        'email'           => $tenant->email,
+                        'phoneNumber'     => $tenant->phone ?? '',
+                        'customerName'    => $tenant->name,
+                        'paymentMethod'   => $tripayMethod,
+                        'callbackUrl'     => url('/api/payment/tripay/callback'),
+                        'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
+                    ]);
+                    $module->update(['payment_data' => $tripayRes]);
+                    $checkoutUrl = $tripayRes['url'] ?? null;
+                } elseif ($gateway === 'duitku') {
+                    $settings = [
+                        'duitku_merchant_code' => SystemSetting::getVal('duitku_merchant_code'),
+                        'duitku_api_key'       => SystemSetting::getVal('duitku_api_key'),
+                        'duitku_sandbox'       => SystemSetting::getVal('duitku_sandbox'),
+                    ];
+
+                    $duitkuRes = $duitku->createInvoice([
+                        'merchantOrderId' => $merchantRef,
+                        'paymentAmount'   => (int) $amount,
+                        'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                        'email'           => $tenant->email,
+                        'phoneNumber'     => $tenant->phone ?? '',
+                        'paymentMethod'   => $requestedMethod,
+                        'callbackUrl'     => url('/api/payment/duitku/callback'),
+                        'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
+                    ], $settings);
+
+                    $module->update(['payment_data' => $duitkuRes]);
+
+                    $checkoutUrl = $duitkuRes['url'] ?? null;
+                    $qrString = $duitkuRes['raw_result']['qrString']
+                        ?? $duitkuRes['raw_result']['qrstring']
+                        ?? $duitkuRes['raw_result']['qrCode']
+                        ?? $duitkuRes['raw_result']['qrcode']
+                        ?? null;
+                    $vaNumber = $duitkuRes['raw_result']['vaNumber']
+                        ?? $duitkuRes['raw_result']['vanumber']
+                        ?? null;
+                    $payMethod = $duitkuRes['raw_result']['paymentMethod']
+                        ?? $requestedMethod
+                        ?? null;
+                } else {
+                    // Manual Transfer
+                    $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
+                }
             }
 
             return response()->json([
