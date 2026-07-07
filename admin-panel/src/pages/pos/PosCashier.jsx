@@ -817,6 +817,8 @@ export default function PosCashier() {
             setReceiptData(data.transaction);
           }
           setIpaymuData(null);
+          fetchProducts();
+          fetchOrders();
         }, 1500);
       } else {
         message.info('Pembayaran belum diterima. Silakan coba lagi.');
@@ -3606,6 +3608,41 @@ export default function PosCashier() {
                         >
                           <PrinterOutlined />
                           <span>Cetak</span>
+                        </button>
+                      )}
+                      {order.status === 'pending' && (
+                        <button
+                          onClick={() => {
+                            const payment = order.payments?.[0];
+                            const payData = payment?.payment_data ?? {};
+                            setIpaymuData({
+                              url: payData.url || payData.checkout_url,
+                              qr_string: payData.qr_string,
+                              ipaymu_id: payData.reference || payData.ipaymu_id || order.transaction_code,
+                              transaction_id: order.id,
+                              total: order.total,
+                              is_shared: payData.is_shared || payment?.method === 'qris_shared',
+                            });
+                            setIpaymuStatus('pending');
+                            setIpaymuModalOpen(true);
+                            setOrdersOpen(false);
+                          }}
+                          style={{
+                            border: '1px solid #d97706',
+                            borderRadius: 8,
+                            background: '#fffbeb',
+                            color: '#d97706',
+                            padding: '4px 10px',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 4
+                          }}
+                        >
+                          <QrcodeOutlined />
+                          <span>Cek Status / QR</span>
                         </button>
                       )}
                     </div>

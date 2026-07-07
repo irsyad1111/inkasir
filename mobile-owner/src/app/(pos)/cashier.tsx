@@ -1716,7 +1716,9 @@ export default function CashierScreen() {
           qr_string: response.data.qr_string,
           ipaymu_id: response.data.reference || response.data.ipaymu_id,
           transaction_id: createdOrder?.id,
-          total: grandTotal });
+          total: grandTotal,
+          is_shared: paymentMethod === 'qris_shared'
+        });
         setIpaymuStatus('pending');
         setIpaymuModalVisible(true);
         setPayModalVisible(false);
@@ -1801,11 +1803,15 @@ export default function CashierScreen() {
             }
           }
           showAlert('Sukses', 'Pembayaran dikonfirmasi! Transaksi selesai.');
+          fetchProducts();
+          fetchOrders();
           setTimeout(() => {
             setIpaymuModalVisible(false);
             setIpaymuData(null);
           }, 1500);
         } else {
+          fetchProducts();
+          fetchOrders();
           setIpaymuModalVisible(false);
           setIpaymuData(null);
 
@@ -3710,7 +3716,7 @@ export default function CashierScreen() {
           <View style={[styles.modalSheet, { maxHeight: '90%', paddingBottom: 24 }]}>
             <View style={styles.modalHandle} />
             <Text style={[styles.modalTitle, { textAlign: 'center', marginBottom: 16 }]}>
-              QRIS / Online via Duitku
+              {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
             </Text>
 
             {ipaymuStatus === 'paid' ? (
@@ -3720,7 +3726,7 @@ export default function CashierScreen() {
                   Pembayaran Berhasil!
                 </Text>
                 <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 6, textAlign: 'center' }}>
-                  Transaksi telah dikonfirmasi oleh Duitku
+                  {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
                 </Text>
               </View>
             ) : (
@@ -4959,24 +4965,48 @@ export default function CashierScreen() {
                       </View>
                       <View style={{ alignItems: 'flex-end', marginLeft: 10 }}>
                         <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>{formatCurrency(ord.grand_total ?? ord.total)}</Text>
-                        <TouchableOpacity
-                          onPress={async () => {
-                            const printerState = usePrinterStore.getState();
-                            if (!printerState.isEnabled || !printerState.selectedPrinter) {
-                              showAlert('Printer Belum Siap', 'Silakan aktifkan dan hubungkan printer Bluetooth di Pengaturan terlebih dahulu.');
-                              return;
-                            }
-                            try {
-                              await printReceipt(ord, storeSettings, printerState.paperSize);
-                              showAlert('Sukses', 'Struk berhasil dicetak ulang!');
-                            } catch (err: any) {
-                              showAlert('Gagal Mencetak', err.message || 'Gagal mengirim ke printer.');
-                            }
-                          }}
-                          style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#ECFDF5', borderRadius: 4 }}
-                        >
-                          <Text style={{ fontSize: 10, color: '#10B981', fontWeight: '700' }}>Cetak</Text>
-                        </TouchableOpacity>
+                        {ord.status === 'completed' && (
+                          <TouchableOpacity
+                            onPress={async () => {
+                              const printerState = usePrinterStore.getState();
+                              if (!printerState.isEnabled || !printerState.selectedPrinter) {
+                                showAlert('Printer Belum Siap', 'Silakan aktifkan dan hubungkan printer Bluetooth di Pengaturan terlebih dahulu.');
+                                return;
+                              }
+                              try {
+                                await printReceipt(ord, storeSettings, printerState.paperSize);
+                                showAlert('Sukses', 'Struk berhasil dicetak ulang!');
+                              } catch (err: any) {
+                                showAlert('Gagal Mencetak', err.message || 'Gagal mengirim ke printer.');
+                              }
+                            }}
+                            style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#ECFDF5', borderRadius: 4 }}
+                          >
+                            <Text style={{ fontSize: 10, color: '#10B981', fontWeight: '700' }}>Cetak</Text>
+                          </TouchableOpacity>
+                        )}
+                        {ord.status === 'pending' && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              const payment = ord.payments?.[0];
+                              const payData = payment?.payment_data ?? {};
+                              setIpaymuData({
+                                url: payData.url || payData.checkout_url,
+                                qr_string: payData.qr_string,
+                                ipaymu_id: payData.reference || payData.ipaymu_id || ord.transaction_code,
+                                transaction_id: ord.id,
+                                total: ord.total || ord.grand_total,
+                                is_shared: payData.is_shared || payment?.method === 'qris_shared',
+                              });
+                              setIpaymuStatus('pending');
+                              setIpaymuModalVisible(true);
+                              setHistoryModalVisible(false);
+                            }}
+                            style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#FFFBEB', borderRadius: 4, borderWidth: 1, borderColor: '#FBBF24' }}
+                          >
+                            <Text style={{ fontSize: 10, color: '#D97706', fontWeight: '700' }}>Cek Status</Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     </View>
                   ))
