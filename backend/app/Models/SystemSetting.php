@@ -44,21 +44,31 @@ class SystemSetting extends Model
     public static function resolveActiveGateway($requestedGateway = null): string
     {
         $gateways = ['duitku', 'midtrans', 'tripay', 'manual'];
+        
+        $defaults = [
+            'payment_gateway_duitku_enabled'   => '1',
+            'payment_gateway_midtrans_enabled' => '0',
+            'payment_gateway_tripay_enabled'   => '0',
+            'payment_gateway_manual_enabled'   => '1',
+            'active_payment_gateway'           => 'duitku',
+        ];
 
         if ($requestedGateway && in_array($requestedGateway, $gateways)) {
-            $isEnabled = self::getVal("payment_gateway_{$requestedGateway}_enabled", '0') === '1';
+            $isEnabled = self::getVal("payment_gateway_{$requestedGateway}_enabled", $defaults["payment_gateway_{$requestedGateway}_enabled"] ?? '0') === '1';
             if ($isEnabled) {
                 return $requestedGateway;
             }
         }
 
-        $active = self::getVal('active_payment_gateway', 'duitku');
-        if (self::getVal("payment_gateway_{$active}_enabled", '0') === '1') {
+        $active = self::getVal('active_payment_gateway', $defaults['active_payment_gateway']);
+        $activeEnabledVal = self::getVal("payment_gateway_{$active}_enabled", $defaults["payment_gateway_{$active}_enabled"] ?? '0');
+        if ($activeEnabledVal === '1') {
             return $active;
         }
 
         foreach ($gateways as $gw) {
-            if (self::getVal("payment_gateway_{$gw}_enabled", '0') === '1') {
+            $isEnabled = self::getVal("payment_gateway_{$gw}_enabled", $defaults["payment_gateway_{$gw}_enabled"] ?? '0') === '1';
+            if ($isEnabled) {
                 return $gw;
             }
         }

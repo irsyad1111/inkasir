@@ -309,6 +309,7 @@ export default function SuperAdminSettings() {
             defaultActiveKey="general"
             type="line"
             size="large"
+            destroyInactiveTabPane={false}
             items={[
               {
                 key: 'general',
