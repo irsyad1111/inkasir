@@ -382,7 +382,7 @@ export default function ModulesList() {
                           boxShadow: '0 4px 12px rgba(194,58,0,0.15)'
                         }}
                       >
-                        Aktifkan Modul
+                        {module.status === 'cancelled' || module.status === 'expired' ? 'Aktifkan Kembali' : 'Aktifkan Modul'}
                       </Button>
                     )}
                   </div>

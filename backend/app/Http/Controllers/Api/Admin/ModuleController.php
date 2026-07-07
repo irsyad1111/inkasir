@@ -33,6 +33,14 @@ class ModuleController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
+        // Auto-expire pending module activation requests older than 24 hours
+        \App\Models\TenantModule::where('tenant_id', $tenantId)
+            ->where('status', 'pending')
+            ->where('created_at', '<', now()->subHours(24))
+            ->update([
+                'status' => 'cancelled',
+            ]);
+
         $tenant = Tenant::findOrFail($tenantId);
         $activeModules = TenantModule::where('tenant_id', $tenantId)->get()->keyBy('module_key');
 
