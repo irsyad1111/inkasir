@@ -3991,6 +3991,14 @@ export default function CashierScreen() {
                     ))}
                   </View>
 
+                  {/* Kembalian — tampil di sini (antara quick chips & numpad) agar selalu terlihat */}
+                  {parsedCashInput >= grandTotal && grandTotal > 0 && (
+                    <View style={styles.payChangeBox}>
+                      <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
+                      <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
+                    </View>
+                  )}
+
                   {/* Numpad + Action buttons */}
                   <View style={styles.payNumpadArea}>
                     {/* Number grid */}
@@ -4055,13 +4063,6 @@ export default function CashierScreen() {
                     </View>
                   </View>
 
-                  {/* Kembalian — tampil saat uang diterima cukup menutup total (termasuk bayar pas = Rp 0) */}
-                  {parsedCashInput >= grandTotal && grandTotal > 0 && (
-                    <View style={styles.payChangeBox}>
-                      <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
-                      <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
-                    </View>
-                  )}
                 </View>
               )}
 
