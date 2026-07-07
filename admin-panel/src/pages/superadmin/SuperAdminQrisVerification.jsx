@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions } from 'antd';
+import { Table, Button, Space, Tag, Modal, Form, Input, Card, Image, Row, Col, message, Tabs, Descriptions, Select, Alert } from 'antd';
 import { EyeOutlined, CheckCircleOutlined, CloseCircleOutlined, DollarOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
@@ -24,6 +24,54 @@ export default function SuperAdminQrisVerification() {
   const [isRejectWithdrawModalOpen, setIsRejectWithdrawModalOpen] = useState(false);
   const [payForm] = Form.useForm();
   const [rejectWithdrawForm] = Form.useForm();
+
+  // Audit & Reconciliation states
+  const [reconcileForm] = Form.useForm();
+  const [adjustForm] = Form.useForm();
+  const [tenantsList, setTenantsList] = useState([]);
+
+  const fetchTenantsList = async () => {
+    try {
+      const { data } = await axios.get('/super-admin/tenants');
+      setTenantsList(data.data || data || []);
+    } catch (e) {
+      console.error('Failed to fetch tenants:', e);
+    }
+  };
+
+  const handleReconcileSubmit = async (values) => {
+    setActionLoading(true);
+    try {
+      const { data } = await axios.post('/super-admin/qris-withdrawals/reconcile', {
+        transaction_code: values.transaction_code
+      });
+      message.success(data.message || 'Transaksi berhasil direkonsiliasi.');
+      reconcileForm.resetFields();
+      fetchTenantsList();
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal merekonsiliasi transaksi.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAdjustBalanceSubmit = async (values) => {
+    setActionLoading(true);
+    try {
+      const { data } = await axios.post('/super-admin/qris-withdrawals/adjust-balance', {
+        tenant_id: values.tenant_id,
+        amount: Number(values.amount),
+        notes: values.notes
+      });
+      message.success(data.message || 'Saldo berhasil disesuaikan.');
+      adjustForm.resetFields();
+      fetchTenantsList();
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal menyesuaikan saldo.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   const fetchRequests = async (page = 1) => {
     setLoading(true);
@@ -73,6 +121,7 @@ export default function SuperAdminQrisVerification() {
   useEffect(() => {
     fetchRequests(1);
     fetchWithdrawals(1);
+    fetchTenantsList();
   }, [filterStatus]);
 
   const handleApproveWithdrawal = async (values) => {
@@ -377,6 +426,99 @@ export default function SuperAdminQrisVerification() {
                 />
               </div>
             </Card>
+          )
+        },
+        {
+          key: '3',
+          label: <strong style={{ fontSize: 15 }}>Alat Rekonsiliasi & Saldo</strong>,
+          children: (
+            <Row gutter={24} style={{ marginTop: 12 }}>
+              <Col span={12}>
+                <Card title="Rekonsiliasi Transaksi QRIS Terpusat" style={{ borderRadius: 16 }}>
+                  <Alert
+                    message="Panduan Rekonsiliasi"
+                    description="Gunakan fitur ini apabila merchant melaporkan transaksi QRIS Terpusat sukses tapi berstatus pending di kasir. Sistem akan memvalidasi status awal dan menambahkan nominal pembayaran ke saldo QRIS toko secara otomatis."
+                    type="info"
+                    showIcon
+                    style={{ marginBottom: 16, borderRadius: 8 }}
+                  />
+                  <Form layout="vertical" onFinish={handleReconcileSubmit} form={reconcileForm}>
+                    <Form.Item
+                      name="transaction_code"
+                      label="Kode Transaksi"
+                      rules={[{ required: true, message: 'Harap masukkan kode transaksi!' }]}
+                    >
+                      <Input placeholder="Contoh: TR-20260707-0001" style={{ borderRadius: 8 }} />
+                    </Form.Item>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      loading={actionLoading}
+                      block
+                      style={{ height: 40, borderRadius: 8, background: '#FF750F', border: 'none', fontWeight: 700 }}
+                    >
+                      Proses Rekonsiliasi Transaksi
+                    </Button>
+                  </Form>
+                </Card>
+              </Col>
+              <Col span={12}>
+                <Card title="Penyesuaian Saldo QRIS Merchant (Manual)" style={{ borderRadius: 16 }}>
+                  <Alert
+                    message="Perhatian"
+                    description="Setiap penyesuaian saldo manual akan memodifikasi saldo QRIS merchant secara instan. Pastikan Anda telah melakukan audit/verifikasi mutasi bank Super Admin sebelum memproses."
+                    type="warning"
+                    showIcon
+                    style={{ marginBottom: 16, borderRadius: 8 }}
+                  />
+                  <Form layout="vertical" onFinish={handleAdjustBalanceSubmit} form={adjustForm}>
+                    <Form.Item
+                      name="tenant_id"
+                      label="Pilih Merchant / Toko"
+                      rules={[{ required: true, message: 'Harap pilih toko!' }]}
+                    >
+                      <Select
+                        showSearch
+                        placeholder="Cari & pilih toko..."
+                        optionFilterProp="children"
+                        style={{ width: '100%' }}
+                        filterOption={(input, option) =>
+                          (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                        }
+                        options={(tenantsList || []).map(t => ({
+                          value: t.id,
+                          label: `${t.name} (Saldo: Rp ${Number(t.qris_balance || 0).toLocaleString('id-ID')})`
+                        }))}
+                      />
+                    </Form.Item>
+                    <Form.Item
+                      name="amount"
+                      label="Nominal Penyesuaian (Rp)"
+                      extra="Gunakan nilai negatif (-) untuk memotong saldo, atau positif untuk menambah."
+                      rules={[{ required: true, message: 'Harap masukkan nominal!' }]}
+                    >
+                      <Input placeholder="Contoh: 50000 atau -25000" type="number" style={{ borderRadius: 8 }} />
+                    </Form.Item>
+                    <Form.Item
+                      name="notes"
+                      label="Catatan / Alasan Penyesuaian"
+                      rules={[{ required: true, message: 'Harap isi alasan penyesuaian!' }]}
+                    >
+                      <Input.TextArea rows={2} placeholder="Keterangan audit penyesuaian..." style={{ borderRadius: 8 }} />
+                    </Form.Item>
+                    <Button
+                      type="primary"
+                      htmlType="submit"
+                      loading={actionLoading}
+                      block
+                      style={{ height: 40, borderRadius: 8, background: '#52c41a', border: 'none', fontWeight: 700 }}
+                    >
+                      Sesuaikan Saldo QRIS Toko
+                    </Button>
+                  </Form>
+                </Card>
+              </Col>
+            </Row>
           )
         }
       ]} />

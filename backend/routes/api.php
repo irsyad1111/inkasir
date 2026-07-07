@@ -74,6 +74,8 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
             Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'index']);
             Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'approve']);
             Route::post('{id}/reject', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'reject']);
+            Route::post('adjust-balance', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'adjustBalance']);
+            Route::post('reconcile', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'reconcileTransaction']);
         });
         Route::post('system-settings/logo', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadLogo']);
         Route::post('system-settings/popup-image', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadPopupImage']);
