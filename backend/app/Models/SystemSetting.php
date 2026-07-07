@@ -41,6 +41,23 @@ class SystemSetting extends Model
     /**
      * Resolve active gateway using enabled status toggles.
      */
+    private static function isGatewayConfigured(string $gw): bool
+    {
+        if ($gw === 'manual') {
+            return true;
+        }
+        if ($gw === 'duitku') {
+            return !empty(self::getVal('duitku_merchant_code')) && !empty(self::getVal('duitku_api_key'));
+        }
+        if ($gw === 'midtrans') {
+            return !empty(self::getVal('midtrans_server_key')) && !empty(self::getVal('midtrans_client_key')) && !empty(self::getVal('midtrans_merchant_id'));
+        }
+        if ($gw === 'tripay') {
+            return !empty(self::getVal('tripay_api_key')) && !empty(self::getVal('tripay_private_key')) && !empty(self::getVal('tripay_merchant_code'));
+        }
+        return false;
+    }
+
     public static function resolveActiveGateway($requestedGateway = null): string
     {
         $gateways = ['duitku', 'midtrans', 'tripay', 'manual'];
@@ -55,20 +72,20 @@ class SystemSetting extends Model
 
         if ($requestedGateway && in_array($requestedGateway, $gateways)) {
             $isEnabled = self::getVal("payment_gateway_{$requestedGateway}_enabled", $defaults["payment_gateway_{$requestedGateway}_enabled"] ?? '0') === '1';
-            if ($isEnabled) {
+            if ($isEnabled && self::isGatewayConfigured($requestedGateway)) {
                 return $requestedGateway;
             }
         }
 
         $active = self::getVal('active_payment_gateway', $defaults['active_payment_gateway']);
         $activeEnabledVal = self::getVal("payment_gateway_{$active}_enabled", $defaults["payment_gateway_{$active}_enabled"] ?? '0');
-        if ($activeEnabledVal === '1') {
+        if ($activeEnabledVal === '1' && self::isGatewayConfigured($active)) {
             return $active;
         }
 
         foreach ($gateways as $gw) {
             $isEnabled = self::getVal("payment_gateway_{$gw}_enabled", $defaults["payment_gateway_{$gw}_enabled"] ?? '0') === '1';
-            if ($isEnabled) {
+            if ($isEnabled && self::isGatewayConfigured($gw)) {
                 return $gw;
             }
         }
