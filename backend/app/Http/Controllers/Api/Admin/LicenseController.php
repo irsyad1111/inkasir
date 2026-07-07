@@ -341,6 +341,11 @@ class LicenseController extends Controller
                 $checkoutUrl = $midtransRes['url'] ?? null;
             } elseif ($gateway === 'tripay') {
                 $tripay = app(\App\Services\TripayService::class);
+                $requestedMethod = $request->input('payment_gateway') ?? $request->input('payment_method');
+                $tripayMethod = 'QRIS';
+                if ($requestedMethod && str_starts_with($requestedMethod, 'tripay_')) {
+                    $tripayMethod = substr($requestedMethod, 7);
+                }
                 $tripayRes = $tripay->createInvoice([
                     'merchantOrderId' => $merchantRef,
                     'paymentAmount'   => (int) $finalAmount,
@@ -348,7 +353,7 @@ class LicenseController extends Controller
                     'email'           => $tenant->email,
                     'phoneNumber'     => $tenant->phone ?? '',
                     'customerName'    => $tenant->name,
-                    'paymentMethod'   => 'QRIS',
+                    'paymentMethod'   => $tripayMethod,
                     'callbackUrl'     => url('/api/payment/tripay/callback'),
                     'returnUrl'       => $this->getFrontendUrl($request) . '/admin/settings/license',
                 ]);
@@ -419,11 +424,27 @@ class LicenseController extends Controller
         }
 
         if (\App\Models\SystemSetting::getVal('payment_gateway_tripay_enabled', '0') === '1') {
-            $channels[] = [
-                'code'  => 'tripay',
-                'name'  => 'Tripay Gateway (Otomatis)',
-                'image' => 'https://tripay.co.id/assets/images/logo.png'
-            ];
+            $tripay = app(\App\Services\TripayService::class);
+            $tripayChannels = $tripay->getPaymentChannels();
+
+            if (!empty($tripayChannels)) {
+                foreach ($tripayChannels as $ch) {
+                    if ($ch['active'] ?? false) {
+                        $channels[] = [
+                            'code'  => 'tripay_' . $ch['code'],
+                            'name'  => 'Tripay - ' . $ch['name'],
+                            'image' => $ch['icon_url'] ?? 'https://tripay.co.id/assets/images/logo.png',
+                            'group' => $ch['group'] ?? 'Tripay',
+                        ];
+                    }
+                }
+            } else {
+                $channels[] = [
+                    'code'  => 'tripay',
+                    'name'  => 'Tripay Gateway (Otomatis)',
+                    'image' => 'https://tripay.co.id/assets/images/logo.png'
+                ];
+            }
         }
 
         if (\App\Models\SystemSetting::getVal('payment_gateway_manual_enabled', '1') === '1') {

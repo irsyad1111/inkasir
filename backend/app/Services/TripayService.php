@@ -55,6 +55,27 @@ class TripayService
         $customerName    = $data['customerName'] ?? 'Customer POS';
         $paymentMethod   = $data['paymentMethod'] ?? 'QRIS'; // Default to QRIS closed payment
 
+        // Auto-fallback if the requested method (e.g., QRIS) is not enabled in Tripay
+        if ($paymentMethod === 'QRIS' || $paymentMethod === 'tripay') {
+            $channels = $this->getPaymentChannels($settings);
+            $isRequestedActive = false;
+            foreach ($channels as $ch) {
+                if ($ch['code'] === $paymentMethod && ($ch['active'] ?? false)) {
+                    $isRequestedActive = true;
+                    break;
+                }
+            }
+            if (!$isRequestedActive && !empty($channels)) {
+                // Find first active channel
+                foreach ($channels as $ch) {
+                    if ($ch['active'] ?? false) {
+                        $paymentMethod = $ch['code'];
+                        break;
+                    }
+                }
+            }
+        }
+
         $url = $creds['sandbox']
             ? 'https://tripay.co.id/api-sandbox/transaction/create'
             : 'https://tripay.co.id/api/transaction/create';
@@ -118,5 +139,51 @@ class TripayService
             'reference'  => $tx['reference'] ?? '',
             'raw_result' => $tx,
         ];
+    }
+
+    /**
+     * Get active payment channels from Tripay API.
+     */
+    public function getPaymentChannels(array $settings = []): array
+    {
+        $creds = $this->getCredentials($settings);
+        if (empty($creds['api_key'])) {
+            return [];
+        }
+
+        $url = $creds['sandbox']
+            ? 'https://tripay.co.id/api-sandbox/merchant/payment-channel'
+            : 'https://tripay.co.id/api/merchant/payment-channel';
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::withHeaders([
+                'Authorization' => 'Bearer ' . $creds['api_key'],
+            ])->get($url);
+
+            if ($response->successful()) {
+                $res = $response->json();
+                if (isset($res['success']) && $res['success']) {
+                    return $res['data'] ?? [];
+                }
+            }
+        } catch (\Exception $e) {
+            \Log::error('Tripay getPaymentChannels failed: ' . $e->getMessage());
+        }
+
+        return [];
+    }
+
+    /**
+     * Get first active fallback method.
+     */
+    public function getFallbackMethod(array $settings = []): string
+    {
+        $channels = $this->getPaymentChannels($settings);
+        foreach ($channels as $ch) {
+            if ($ch['active'] ?? false) {
+                return $ch['code'];
+            }
+        }
+        return 'QRIS';
     }
 }

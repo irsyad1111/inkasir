@@ -62,6 +62,10 @@ class SystemSetting extends Model
     {
         $gateways = ['duitku', 'midtrans', 'tripay', 'manual'];
         
+        if ($requestedGateway && str_starts_with($requestedGateway, 'tripay_')) {
+            $requestedGateway = 'tripay';
+        }
+        
         $defaults = [
             'payment_gateway_duitku_enabled'   => '1',
             'payment_gateway_midtrans_enabled' => '0',

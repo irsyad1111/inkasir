@@ -117,6 +117,11 @@ class AuthController extends Controller
                                 $checkoutUrl = $midtransRes['url'] ?? null;
                             } elseif ($gateway === 'tripay') {
                                 $tripay = app(\App\Services\TripayService::class);
+                                $requestedMethod = $request->input('payment_gateway') ?? $request->input('payment_method');
+                                $tripayMethod = 'QRIS';
+                                if ($requestedMethod && str_starts_with($requestedMethod, 'tripay_')) {
+                                    $tripayMethod = substr($requestedMethod, 7);
+                                }
                                 $tripayRes = $tripay->createInvoice([
                                     'merchantOrderId' => $newPaymentRef,
                                     'paymentAmount'   => (int)$sub->final_amount,
@@ -124,7 +129,7 @@ class AuthController extends Controller
                                     'email'           => $tenant->email,
                                     'phoneNumber'     => $tenant->phone ?? '',
                                     'customerName'    => $tenant->name,
-                                    'paymentMethod'   => 'QRIS',
+                                    'paymentMethod'   => $tripayMethod,
                                     'callbackUrl'     => url('/api/payment/tripay/callback'),
                                     'returnUrl'       => url("/payment/subscription/return?device=" . ($request->device ?? 'web')),
                                 ]);
