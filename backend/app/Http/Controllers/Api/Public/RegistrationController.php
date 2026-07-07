@@ -293,7 +293,7 @@ class RegistrationController extends Controller
                         $checkoutUrl = $duitkuRes['url'] ?? null;
                     } else {
                         // Manual Transfer
-                        $checkoutUrl = url("/payment/manual?ref={$merchantRef}");
+                        $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
                     }
 
                     // Kirim notifikasi WA link pembayaran ke user/owner

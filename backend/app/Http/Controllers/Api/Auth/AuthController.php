@@ -162,7 +162,7 @@ class AuthController extends Controller
                                     'payment_ref'  => $newPaymentRef,
                                     'payment_data' => ['manual' => true],
                                 ]);
-                                $checkoutUrl = url("/payment/manual?ref={$newPaymentRef}");
+                                $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$newPaymentRef}";
                             }
                         } catch (\Exception $err) {
                             \Log::error('Regenerate gateway invoice failed: ' . $err->getMessage());

@@ -271,7 +271,7 @@ class ModuleController extends Controller
                     ?? null;
             } else {
                 // Manual Transfer
-                $checkoutUrl = url("/payment/manual?ref={$merchantRef}");
+                $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
             }
 
             return response()->json([
