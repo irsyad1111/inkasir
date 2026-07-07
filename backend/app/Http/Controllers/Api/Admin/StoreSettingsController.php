@@ -73,6 +73,7 @@ class StoreSettingsController extends Controller
             'payment_duitku_merchant_code' => '',
             'payment_duitku_api_key'       => '',
             'payment_duitku_sandbox'       => true,
+            'payment_qris_shared_active'   => false,
             // ── WA & Integrasi Baru ──────────────────────
             'fonnte_token'                 => '',
             'send_receipt_wa'              => false,
@@ -108,6 +109,9 @@ class StoreSettingsController extends Controller
         $tenant   = Tenant::findOrFail($tenantId);
         $settings = $tenant->settings ?? [];
 
+        $activeSub = $tenant->activeSubscription()->with('plan')->first();
+        $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
+
         return response()->json([
             'tenant_id' => (int) $tenantId,
             'name'     => $tenant->name,
@@ -117,6 +121,8 @@ class StoreSettingsController extends Controller
             'address'  => $tenant->address,
             'email'    => $tenant->email,
             'ppob_enabled' => \App\Models\SystemSetting::getVal('ppob_enabled') !== '0',
+            'qris_status' => $tenant->qris_status ?? 'unverified',
+            'has_shared_qris' => $hasSharedQris,
             // Merge defaults + data tersimpan (tersimpan menang)
             'settings' => array_merge($this->getDefaults(), $settings),
         ]);
@@ -183,6 +189,7 @@ class StoreSettingsController extends Controller
             'settings.payment_duitku_merchant_code' => 'nullable|string|max:100',
             'settings.payment_duitku_api_key'       => 'nullable|string|max:200',
             'settings.payment_duitku_sandbox'       => 'nullable|boolean',
+            'settings.payment_qris_shared_active'   => 'nullable|boolean',
             // WhatsApp & Member points
             'settings.fonnte_token'                 => 'nullable|string|max:200',
             'settings.send_receipt_wa'              => 'nullable|boolean',

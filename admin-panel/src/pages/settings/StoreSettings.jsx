@@ -11,7 +11,7 @@ import {
   QrcodeOutlined, DollarOutlined, LockOutlined, AppstoreOutlined,
   CoffeeOutlined, ShoppingOutlined, ScissorOutlined, ToolOutlined,
   TableOutlined, TeamOutlined, WhatsAppOutlined, MessageOutlined,
-  BgColorsOutlined, LayoutOutlined, CheckOutlined,
+  BgColorsOutlined, LayoutOutlined, CheckOutlined, SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import axios from 'axios';
 import { getStorageURL } from '../../store/authStore';
@@ -233,6 +233,8 @@ export default function StoreSettings() {
   const [selectedBizType, setSelectedBizType] = useState('retail');
   const [activePlan, setActivePlan] = useState(null);
   const [publicSettings, setPublicSettings] = useState(null);
+  const [qrisStatus, setQrisStatus] = useState('unverified');
+  const [hasSharedQris, setHasSharedQris] = useState(false);
 
   const [isWhatsappModuleActive, setIsWhatsappModuleActive] = useState(false);
 
@@ -316,6 +318,9 @@ export default function StoreSettings() {
       };
       businessForm.setFieldsValue(biz);
       setSelectedBizType(biz.business_type);
+      setQrisStatus(data.qris_status || 'unverified');
+      setHasSharedQris(!!data.has_shared_qris);
+
       // Payment settings
       paymentForm.setFieldsValue({
         payment_cash_active:         data.settings?.payment_cash_active         ?? true,
@@ -328,6 +333,7 @@ export default function StoreSettings() {
         payment_duitku_merchant_code: data.settings?.payment_duitku_merchant_code ?? data.settings?.payment_ipaymu_va ?? '',
         payment_duitku_api_key:      data.settings?.payment_duitku_api_key      ?? data.settings?.payment_ipaymu_api_key ?? '',
         payment_duitku_sandbox:      data.settings?.payment_duitku_sandbox      ?? data.settings?.payment_ipaymu_sandbox ?? true,
+        payment_qris_shared_active:  data.settings?.payment_qris_shared_active  ?? false,
       });
       // WhatsApp & Poin settings
       waForm.setFieldsValue({
@@ -1307,6 +1313,40 @@ export default function StoreSettings() {
                   <Input placeholder="Nama pemilik rekening" />
                 </Form.Item>
               </Col>
+            </Row>
+          </Card>
+
+          {/* ── QRIS Terpusat (InKasir) ── */}
+          <Card
+            size="small"
+            style={{ marginBottom: 24, borderRadius: 10, border: '1px solid #fed7aa', background: '#fff7ed' }}
+            styles={{ body: { padding: '16px 20px' } }}
+          >
+            <Row justify="space-between" align="middle">
+              <Space>
+                <SafetyCertificateOutlined style={{ fontSize: 20, color: '#f97316' }} />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14 }}>
+                    QRIS Otomatis Terpusat (InKasir) 
+                    <Tag color="orange" style={{ fontSize: 10, marginLeft: 6 }}>Instan</Tag>
+                  </div>
+                  <div style={{ fontSize: 12, color: '#c2410c' }}>
+                    Terima pembayaran QRIS otomatis instan tanpa perlu mendaftar Payment Gateway sendiri.
+                  </div>
+                  {(!hasSharedQris || qrisStatus !== 'approved') && (
+                    <div style={{ fontSize: 11, color: '#ef4444', marginTop: 4, fontWeight: 600 }}>
+                      ⚠️ Fitur terkunci: Paket lisensi Anda harus mendukung QRIS Terpusat dan status KYC Anda harus disetujui (Approved) oleh Super Admin.
+                    </div>
+                  )}
+                </div>
+              </Space>
+              <Form.Item name="payment_qris_shared_active" valuePropName="checked" style={{ margin: 0 }}>
+                <Switch 
+                  checkedChildren="Aktif" 
+                  unCheckedChildren="Nonaktif" 
+                  disabled={!hasSharedQris || qrisStatus !== 'approved'} 
+                />
+              </Form.Item>
             </Row>
           </Card>
 

@@ -317,7 +317,13 @@ export default function QrisActivationScreen() {
               </Text>
             </TouchableOpacity>
             {ktpImageUri && (
-              <Text style={styles.fileSelectedText}>✓ Foto KTP terpilih</Text>
+              <View style={{ marginTop: 8 }}>
+                <Image
+                  source={{ uri: ktpImageUri }}
+                  style={{ width: '100%', height: 160, borderRadius: 8, resizeMode: 'contain', backgroundColor: '#f7fafc', borderWidth: 1, borderColor: '#cbd5e1' }}
+                />
+                <Text style={styles.fileSelectedText}>✓ Foto KTP terpilih</Text>
+              </View>
             )}
 
             <Text style={styles.formLabel}>Foto Lokasi Usaha / Toko (Opsional)</Text>
@@ -328,7 +334,13 @@ export default function QrisActivationScreen() {
               </Text>
             </TouchableOpacity>
             {businessImageUri && (
-              <Text style={styles.fileSelectedText}>✓ Foto toko terpilih</Text>
+              <View style={{ marginTop: 8 }}>
+                <Image
+                  source={{ uri: businessImageUri }}
+                  style={{ width: '100%', height: 160, borderRadius: 8, resizeMode: 'contain', backgroundColor: '#f7fafc', borderWidth: 1, borderColor: '#cbd5e1' }}
+                />
+                <Text style={styles.fileSelectedText}>✓ Foto toko terpilih</Text>
+              </View>
             )}
 
             <TouchableOpacity 

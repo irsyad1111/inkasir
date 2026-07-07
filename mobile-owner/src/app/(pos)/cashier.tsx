@@ -323,7 +323,7 @@ export default function CashierScreen() {
   const [selectedVariantProduct, setSelectedVariantProduct] = useState<Product | null>(null);
 
   // Payment states
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qris' | 'bank_transfer' | 'qris_ipaymu'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qris' | 'bank_transfer' | 'qris_ipaymu' | 'qris_shared'>('cash');
   const [cashInput, setCashInput] = useState('');
   const [paying, setPaying] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -2372,6 +2372,7 @@ export default function CashierScreen() {
               { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
               { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
               { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
+              { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
             ].filter(m => m.active || m.key === 'cash').map((m) => {
               const isActive = paymentMethod === m.key;
               return (
@@ -2478,7 +2479,7 @@ export default function CashierScreen() {
                 name={
                   paymentMethod === 'qris'
                     ? 'qrcode'
-                    : paymentMethod === 'qris_ipaymu'
+                    : paymentMethod === 'qris_ipaymu' || paymentMethod === 'qris_shared'
                     ? 'qrcode-scan'
                     : 'bank'
                 }
@@ -2489,7 +2490,7 @@ export default function CashierScreen() {
                 Pembayaran menggunakan {
                   paymentMethod === 'qris'
                     ? 'QRIS Manual'
-                    : paymentMethod === 'qris_ipaymu'
+                    : paymentMethod === 'qris_ipaymu' || paymentMethod === 'qris_shared'
                     ? 'QRIS Otomatis'
                     : 'Transfer Bank'
                 }
@@ -3874,6 +3875,7 @@ export default function CashierScreen() {
                   { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
                   { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
                   { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
+                  { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
                 ].filter(m => m.active || m.key === 'cash').map((m) => {
                   const isActive = paymentMethod === m.key;
                   return (

@@ -502,6 +502,63 @@ class PosTransactionController extends Controller
             return response()->json(['status' => 'unknown', 'message' => 'Data order Duitku tidak ditemukan.']);
         }
 
+        $isShared = $payment?->payment_data['is_shared'] ?? false;
+
+        if ($isShared) {
+            try {
+                $activeGateway = \App\Models\SystemSetting::resolveActiveGateway();
+                if ($activeGateway === 'tripay') {
+                    $tripayService = app(\App\Services\TripayService::class);
+                    $reference = $payment?->payment_data['reference'];
+                    $result = $tripayService->getInvoiceDetail($reference);
+                    $status = $result['status'] ?? null;
+                    if ($status === 'PAID') {
+                        $transaction->update(['status' => 'completed']);
+                        $tenant->increment('qris_balance', $transaction->total_amount);
+                        $this->posService->postCompletedPayment($transaction);
+                        return response()->json([
+                            'status'      => 'paid',
+                            'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
+                        ]);
+                    }
+                    return response()->json([
+                        'status'  => ($status === 'UNPAID' ? 'pending' : 'failed'),
+                        'message' => 'Transaksi belum dibayar.',
+                    ]);
+                } else {
+                    $sysDuitku = app(\App\Services\DuitkuService::class);
+                    $merchantCode = \App\Models\SystemSetting::getVal('duitku_merchant_code');
+                    $apiKey = \App\Models\SystemSetting::getVal('duitku_api_key');
+                    $sandbox = (bool)\App\Models\SystemSetting::getVal('duitku_sandbox', true);
+                    
+                    $result = $sysDuitku->getTransactionStatus($orderId, [
+                        'payment_duitku_merchant_code' => $merchantCode,
+                        'payment_duitku_api_key' => $apiKey,
+                        'payment_duitku_sandbox' => $sandbox,
+                    ]);
+                    $statusCode = $result['statusCode'] ?? null;
+                    if ($statusCode === '00') {
+                        $transaction->update(['status' => 'completed']);
+                        $tenant->increment('qris_balance', $transaction->total_amount);
+                        $this->posService->postCompletedPayment($transaction);
+                        return response()->json([
+                            'status'      => 'paid',
+                            'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
+                        ]);
+                    }
+                    return response()->json([
+                        'status'  => ($statusCode === '01' ? 'pending' : 'failed'),
+                        'message' => $result['statusMessage'] ?? 'Transaksi belum dibayar.',
+                    ]);
+                }
+            } catch (\Exception $e) {
+                return response()->json([
+                    'status'  => 'unknown',
+                    'message' => 'Gagal memeriksa status QRIS Terpusat: ' . $e->getMessage()
+                ], 500);
+            }
+        }
+
         $settings = $tenant->settings ?? [];
         try {
             $result = $this->duitku->getTransactionStatus($orderId, $settings);

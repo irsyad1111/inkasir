@@ -99,6 +99,9 @@ export default function StoreSettingsScreen() {
   const [paymentDuitkuMerchantCode, setPaymentDuitkuMerchantCode] = useState('');
   const [paymentDuitkuApiKey, setPaymentDuitkuApiKey] = useState('');
   const [paymentDuitkuSandbox, setPaymentDuitkuSandbox] = useState(true);
+  const [paymentQrisSharedActive, setPaymentQrisSharedActive] = useState(false);
+  const [qrisStatus, setQrisStatus] = useState('unverified');
+  const [hasSharedQris, setHasSharedQris] = useState(false);
 
   // ─── WhatsApp & Loyalty Settings States ───
   const [fonnteToken, setFonnteToken] = useState('');
@@ -196,6 +199,9 @@ export default function StoreSettingsScreen() {
       setPaymentDuitkuMerchantCode(s.payment_duitku_merchant_code || s.payment_ipaymu_va || '');
       setPaymentDuitkuApiKey(s.payment_duitku_api_key || s.payment_ipaymu_api_key || '');
       setPaymentDuitkuSandbox(s.payment_duitku_sandbox !== false);
+      setPaymentQrisSharedActive(s.payment_qris_shared_active === true);
+      setQrisStatus(data.qris_status || 'unverified');
+      setHasSharedQris(!!data.has_shared_qris);
 
       // WhatsApp & Poin Settings
       setFonnteToken(s.fonnte_token || '');
@@ -365,6 +371,7 @@ export default function StoreSettingsScreen() {
           payment_duitku_merchant_code: paymentDuitkuMerchantCode,
           payment_duitku_api_key: paymentDuitkuApiKey,
           payment_duitku_sandbox: paymentDuitkuSandbox,
+          payment_qris_shared_active: paymentQrisSharedActive,
           
           fonnte_token: fonnteToken,
           blast_delay: blastDelay,
@@ -1023,6 +1030,32 @@ export default function StoreSettingsScreen() {
                           />
                         </View>
                       )}
+                    </View>
+
+                    {/* QRIS Terpusat (InKasir) */}
+                    <View style={[styles.toggleRow, { flexDirection: 'column', alignItems: 'stretch', backgroundColor: '#FFF7ED', borderColor: '#FED7AA', marginBottom: 16, borderRadius: 10, borderWidth: 1, padding: 12 }]}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <MaterialCommunityIcons name="security" size={24} color="#F97316" />
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.toggleTitle, { color: '#C2410C' }]}>QRIS Terpusat (InKasir)</Text>
+                            <Text style={[styles.toggleSub, { color: '#EA580C' }]}>QRIS otomatis instan terpusat.</Text>
+                            {(!hasSharedQris || qrisStatus !== 'approved') && (
+                              <Text style={{ fontSize: 10, color: '#EF4444', marginTop: 4, fontWeight: 'bold' }}>
+                                ⚠️ Terkunci: Butuh KYC Approved & lisensi Premium.
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                        <TouchableOpacity 
+                          onPress={() => setPaymentQrisSharedActive(!paymentQrisSharedActive)}
+                          disabled={!hasSharedQris || qrisStatus !== 'approved'}
+                          activeOpacity={0.8}
+                          style={[styles.toggleBtn, { backgroundColor: paymentQrisSharedActive ? BRAND : '#E2E8F0', opacity: (!hasSharedQris || qrisStatus !== 'approved') ? 0.5 : 1 }]}
+                        >
+                          <View style={[styles.toggleCircle, { transform: [{ translateX: paymentQrisSharedActive ? 18 : 2 }] }]} />
+                        </TouchableOpacity>
+                      </View>
                     </View>
 
                     {/* Duitku Gateway */}

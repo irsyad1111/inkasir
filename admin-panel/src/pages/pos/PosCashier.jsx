@@ -43,6 +43,9 @@ const getActivePaymentMethods = (settings) => {
   if (s.payment_ipaymu_active) {
     methods.push({ key: 'ipaymu', label: 'QRIS / Online (Duitku)', icon: <MobileOutlined style={{ fontSize: 20 }} />, color: '#d97706' });
   }
+  if (settings?.qris_status === 'approved' && settings?.has_shared_qris && s.payment_qris_shared_active) {
+    methods.push({ key: 'qris_shared', label: 'QRIS Terpusat (InKasir)', icon: <MobileOutlined style={{ fontSize: 20 }} />, color: '#f97316' });
+  }
   return methods;
 };
 
