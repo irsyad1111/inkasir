@@ -79,6 +79,14 @@ class Tenant extends Model
         if ($moduleKey === 'inmarketplace') {
             return false;
         }
+        if ($moduleKey === 'inabsen') {
+            // Modul absensi memerlukan fitur karyawan aktif pada subscription plan-nya
+            $sub = $this->activeSubscription()->first();
+            $hasEmployee = $sub && $sub->plan && $sub->plan->has_employee;
+            if (!$hasEmployee) {
+                return false;
+            }
+        }
         $module = $this->modules()->where('module_key', $moduleKey)->first();
         return $module ? $module->isActive() : false;
     }

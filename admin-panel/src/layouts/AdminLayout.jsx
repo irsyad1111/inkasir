@@ -307,7 +307,7 @@ export default function AdminLayout() {
     return filtered.filter(item => {
       if (item.key === '/admin/ppob') return activePlan.has_ppob;
       if (item.key === '/admin/employees') return activePlan.has_employee;
-      if (item.key === '/admin/attendance-payroll') return activePlan.has_attendance;
+      if (item.key === '/admin/attendance-payroll') return activePlan.has_attendance && activePlan.has_employee;
       if (item.key === '/admin/members' || item.key === '/admin/loyalty') return activePlan.has_member;
       if (item.key === '/admin/ai-analyst') return activePlan.has_ai_analyst;
       if (item.key === '/admin/branches') return activePlan.has_multi_branch || activePlan.max_branches > 1;

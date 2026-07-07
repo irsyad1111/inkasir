@@ -102,7 +102,7 @@ class LicenseController extends Controller
                 'has_ppob'        => $plan->has_ppob,
                 'has_member'      => $plan->has_member,
                 'has_employee'    => $plan->has_employee,
-                'has_attendance'  => (bool) $hasInabsen,
+                'has_attendance'  => (bool) ($plan->has_employee ? $hasInabsen : false),
                 'has_multi_branch'=> $plan->has_multi_branch,
                 'has_custom_layout' => $plan->has_custom_layout,
                 'has_wa_notification' => $plan->has_wa_notification,
