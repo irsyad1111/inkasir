@@ -1587,8 +1587,10 @@ export default function CashierScreen() {
       point_value: pointValue,
       payments: [
         {
+          // amount = net kas yang masuk ke laci (Harga Barang, bukan uang diserahkan pelanggan)
+          // paid_amount & change_amount di transaksi menyimpan info lengkap untuk struk
           method: paymentMethod,
-          amount: paymentMethod === 'cash' ? parsedCashInput : grandTotal },
+          amount: grandTotal },
       ],
       paid_amount: paymentMethod === 'cash' ? parsedCashInput : grandTotal,
       notes: note || null,
@@ -4047,8 +4049,8 @@ export default function CashierScreen() {
                     </View>
                   </View>
 
-                  {/* Kembalian */}
-                  {change > 0 && (
+                  {/* Kembalian — tampil saat uang diterima cukup menutup total (termasuk bayar pas = Rp 0) */}
+                  {parsedCashInput >= grandTotal && grandTotal > 0 && (
                     <View style={styles.payChangeBox}>
                       <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
                       <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>

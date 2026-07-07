@@ -756,10 +756,14 @@ export default function PosCashier() {
         point_value: pointValue,
         payments: [
           {
+            // amount = net kas yang masuk ke laci (Harga Barang, bukan uang diserahkan pelanggan)
+            // paid_amount & change_amount di transaksi menyimpan info lengkap untuk struk
             method: payMethod,
-            amount: payMethod === 'cash' ? Number(cashInput) : grandTotal
+            amount: grandTotal
           }
         ],
+        // paid_amount = uang diserahkan pelanggan (untuk struk & perhitungan kembalian)
+        paid_amount: payMethod === 'cash' ? Number(cashInput) : grandTotal,
         notes: note || null,
         branch_id: branchId,
         // FnB fields
