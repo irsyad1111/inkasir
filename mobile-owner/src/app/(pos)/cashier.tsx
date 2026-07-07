@@ -1831,6 +1831,61 @@ export default function CashierScreen() {
     }
   };
 
+  const checkIpaymuStatusSilently = async () => {
+    if (!ipaymuData?.transaction_id || ipaymuStatus === 'paid') return;
+    try {
+      const { data } = await api.get(`/pos/ipaymu/check-status/${ipaymuData.transaction_id}`);
+      if (data.status === 'paid') {
+        setIpaymuStatus('paid');
+        
+        // Print receipt if enabled
+        const printerState = usePrinterStore.getState();
+        const isPrinterActive = printerState.isEnabled && printerState.selectedPrinter && printerState.printReceiptEnabled !== false;
+        if (isPrinterActive) {
+          if (data.transaction) {
+            try {
+              await printReceipt(data.transaction, storeSettings, printerState.paperSize);
+            } catch (printErr) {
+              console.warn('Gagal cetak struk pembayaran online:', printErr);
+            }
+          }
+          showAlert('Sukses', 'Pembayaran dikonfirmasi! Transaksi selesai.');
+          fetchProducts();
+          fetchOrders();
+          setTimeout(() => {
+            setIpaymuModalVisible(false);
+            setIpaymuData(null);
+          }, 1500);
+        } else {
+          fetchProducts();
+          fetchOrders();
+          setIpaymuModalVisible(false);
+          setIpaymuData(null);
+
+          setSuccessOrder(data.transaction);
+          setSuccessModalVisible(true);
+          setWaTargetPhone(member?.phone || '');
+          checkInwhatsappConnection();
+          fetchCrmMembers();
+        }
+      }
+    } catch (err) {
+      console.log('Silent check status error:', err);
+    }
+  };
+
+  useEffect(() => {
+    let intervalId: any = null;
+    if (ipaymuModalVisible && ipaymuData?.transaction_id && ipaymuStatus !== 'paid') {
+      intervalId = setInterval(() => {
+        checkIpaymuStatusSilently();
+      }, 3000);
+    }
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [ipaymuModalVisible, ipaymuData, ipaymuStatus]);
+
   const fetchPpobCategories = async () => {
     try {
       const { data } = await api.get('/pos/ppob/categories');

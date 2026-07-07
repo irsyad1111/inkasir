@@ -830,6 +830,40 @@ export default function PosCashier() {
     }
   };
 
+  const checkIpaymuStatusSilently = async () => {
+    if (!ipaymuData?.transaction_id || ipaymuStatus === 'paid') return;
+    try {
+      const { data } = await posAxios().get(`/pos/ipaymu/check-status/${ipaymuData.transaction_id}`);
+      if (data.status === 'paid') {
+        setIpaymuStatus('paid');
+        message.success('Pembayaran dikonfirmasi! Transaksi selesai.');
+        setTimeout(() => {
+          setIpaymuModalOpen(false);
+          if (storeSettings?.settings?.print_receipt !== false) {
+            setReceiptData(data.transaction);
+          }
+          setIpaymuData(null);
+          fetchProducts();
+          fetchOrders();
+        }, 1500);
+      }
+    } catch (err) {
+      console.log('Silent check status error:', err);
+    }
+  };
+
+  useEffect(() => {
+    let intervalId = null;
+    if (ipaymuModalOpen && ipaymuData?.transaction_id && ipaymuStatus !== 'paid') {
+      intervalId = setInterval(() => {
+        checkIpaymuStatusSilently();
+      }, 3000);
+    }
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [ipaymuModalOpen, ipaymuData, ipaymuStatus]);
+
   const handleCloseRegister = async () => {
     setClosing(true);
     try {
