@@ -177,7 +177,7 @@ class SuperAdminQrisWithdrawalController extends Controller
                      "• Bank Tujuan: *{$withdrawal->bank_name}*\n" .
                      "• No. Rekening: *{$withdrawal->bank_account_number}*\n" .
                      "• Atas Nama: *{$withdrawal->bank_account_name}*\n" .
-                     "• Bukti Bayar/Transfer: " . ($receiptUrl ? "*{$receiptUrl}*" : "-") . "\n\n" .
+                     "• Bukti Bayar/Transfer: *Tersedia secara aman di dalam dashboard aplikasi toko Anda*\n\n" .
                      "Dana telah ditransfer ke rekening bank terdaftar Anda. Harap periksa saldo rekening secara berkala.\n\n" .
                      "Terima kasih,\n" .
                      "*Tim {$appName}*";
