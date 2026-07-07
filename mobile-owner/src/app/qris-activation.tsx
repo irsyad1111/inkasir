@@ -8,7 +8,8 @@ import {
   ActivityIndicator,
   TextInput,
   Image,
-  Platform
+  Platform,
+  Modal
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -36,6 +37,23 @@ export default function QrisActivationScreen() {
   const [ktpImageUri, setKtpImageUri] = useState<string | null>(null);
   const [businessImageUri, setBusinessImageUri] = useState<string | null>(null);
 
+  // Withdrawal States
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [withdrawModalVisible, setWithdrawModalVisible] = useState(false);
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [bankName, setBankName] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+  const [bankAccountName, setBankAccountName] = useState('');
+
+  const fetchWithdrawals = async () => {
+    try {
+      const { data } = await api.get('/admin/qris/withdrawals');
+      setWithdrawals(data || []);
+    } catch (e) {
+      console.log('Failed fetching withdrawals list:', e);
+    }
+  };
+
   const fetchQrisStatus = async () => {
     setLoading(true);
     try {
@@ -45,6 +63,9 @@ export default function QrisActivationScreen() {
         setOwnerName(data.last_request.owner_name || '');
         setKtpNumber(data.last_request.ktp_number || '');
         setBusinessLocation(data.last_request.business_location || '');
+      }
+      if (data?.qris_status === 'approved') {
+        fetchWithdrawals();
       }
     } catch (e) {
       console.log('Failed fetching QRIS status:', e);
@@ -88,6 +109,43 @@ export default function QrisActivationScreen() {
       } else {
         setBusinessImageUri(result.assets[0].uri);
       }
+    }
+  const handleWithdrawSubmit = async () => {
+    if (!withdrawAmount || !bankName || !bankAccountNumber || !bankAccountName) {
+      showAlert('Peringatan', 'Harap isi semua kolom wajib!');
+      return;
+    }
+
+    const amountNum = Number(withdrawAmount);
+    if (isNaN(amountNum) || amountNum < 10000) {
+      showAlert('Peringatan', 'Minimal penarikan adalah Rp 10.000!');
+      return;
+    }
+
+    if (amountNum > Number(qrisData?.qris_balance || 0)) {
+      showAlert('Peringatan', 'Saldo QRIS Anda tidak mencukupi!');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { data } = await api.post('/admin/qris/withdraw', {
+        amount: amountNum,
+        bank_name: bankName,
+        bank_account_number: bankAccountNumber,
+        bank_account_name: bankAccountName
+      });
+      showAlert('Sukses', data.message || 'Permohonan penarikan dana berhasil dikirim.');
+      setWithdrawModalVisible(false);
+      setWithdrawAmount('');
+      setBankName('');
+      setBankAccountNumber('');
+      setBankAccountName('');
+      fetchQrisStatus();
+    } catch (e: any) {
+      showAlert('Gagal', e.response?.data?.message || 'Gagal mengajukan penarikan dana.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -181,7 +239,7 @@ export default function QrisActivationScreen() {
             <TouchableOpacity 
               style={styles.drawBtn}
               activeOpacity={0.8}
-              onPress={() => showAlert('Informasi', 'Penarikan dana QRIS otomatis akan segera hadir! Silakan hubungi Admin untuk pencairan manual.')}
+              onPress={() => setWithdrawModalVisible(true)}
             >
               <Text style={styles.drawBtnText}>Tarik Dana</Text>
             </TouchableOpacity>
@@ -201,6 +259,54 @@ export default function QrisActivationScreen() {
               <Text style={styles.detailLabel}>Alamat Usaha</Text>
               <Text style={[styles.detailVal, { lineHeight: 18 }]}>{qrisData.last_request?.business_location}</Text>
             </View>
+          </View>
+
+          <View style={[styles.formCard, { marginTop: 16 }]}>
+            <Text style={styles.cardHeader}>Riwayat Penarikan Dana</Text>
+            {withdrawals.length === 0 ? (
+              <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat penarikan dana.</Text>
+            ) : (
+              withdrawals.map((w: any) => (
+                <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontWeight: '700', fontSize: 13, color: '#2A1C15' }}>
+                      Rp {Number(w.amount).toLocaleString('id-ID')}
+                    </Text>
+                    {w.status === 'approved' && (
+                      <View style={{ backgroundColor: '#e6ffed', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                        <Text style={{ color: '#237804', fontSize: 10, fontWeight: '700' }}>SELESAI</Text>
+                      </View>
+                    )}
+                    {w.status === 'rejected' && (
+                      <View style={{ backgroundColor: '#ffeef0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                        <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
+                      </View>
+                    )}
+                    {w.status === 'pending' && (
+                      <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                        <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 4 }}>
+                    {new Date(w.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </Text>
+                  <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
+                    Transfer Ke: {w.bank_name} - {w.bank_account_number} (a.n. {w.bank_account_name})
+                  </Text>
+                  {w.rejection_reason && (
+                    <Text style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontStyle: 'italic' }}>
+                      Ket ditolak: {w.rejection_reason}
+                    </Text>
+                  )}
+                  {w.payment_receipt && (
+                    <Text style={{ fontSize: 11, color: '#10b981', marginTop: 2 }}>
+                      Ref Transfer: {w.payment_receipt}
+                    </Text>
+                  )}
+                </View>
+              ))
+            )}
           </View>
           <View style={{ height: 40 }} />
         </ScrollView>
@@ -359,6 +465,90 @@ export default function QrisActivationScreen() {
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
+
+      <Modal
+        visible={withdrawModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setWithdrawModalVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 20, maxHeight: '90%' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Tarik Dana Saldo QRIS</Text>
+              <TouchableOpacity onPress={() => setWithdrawModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={24} color="#8A7A71" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Alert */}
+              <View style={{ backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+                <Text style={{ fontSize: 12, color: '#1d4ed8', fontWeight: '800', marginBottom: 4 }}>Syarat & Ketentuan</Text>
+                <Text style={{ fontSize: 12, color: '#1e40af', lineHeight: 18 }}>
+                  Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui.
+                </Text>
+              </View>
+
+              {/* Balance */}
+              <View style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>Maksimal Saldo Dapat Ditarik:</Text>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 4 }}>
+                  Rp {Number(qrisData?.qris_balance || 0).toLocaleString('id-ID')}
+                </Text>
+              </View>
+
+              {/* Form */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Jumlah Penarikan (Rp) *</Text>
+              <TextInput
+                placeholder="Contoh: 50000"
+                keyboardType="numeric"
+                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                value={withdrawAmount}
+                onChangeText={setWithdrawAmount}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Penerima *</Text>
+              <TextInput
+                placeholder="Contoh: BCA, Mandiri, BRI"
+                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                value={bankName}
+                onChangeText={setBankName}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Bank *</Text>
+              <TextInput
+                placeholder="Contoh: 7140123456"
+                keyboardType="numeric"
+                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                value={bankAccountNumber}
+                onChangeText={setBankAccountNumber}
+              />
+
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Pemilik Rekening *</Text>
+              <TextInput
+                placeholder="Contoh: Budi Santoso"
+                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 16 }}
+                value={bankAccountName}
+                onChangeText={setBankAccountName}
+              />
+
+              <TouchableOpacity
+                style={{ height: 44, borderRadius: 8, backgroundColor: '#FF750F', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}
+                activeOpacity={0.8}
+                onPress={handleWithdrawSubmit}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Kirim Permohonan Tarik Dana</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
