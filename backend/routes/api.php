@@ -17,6 +17,9 @@ Route::post('pos/login', [\App\Http\Controllers\Api\Auth\AuthController::class, 
 
 // Callback Webhooks (No Auth)
 Route::post('payment/duitku/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'duitkuCallback'])->name('duitku.callback');
+Route::post('payment/midtrans/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'midtransCallback'])->name('midtrans.callback');
+Route::post('payment/tripay/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'tripayCallback'])->name('tripay.callback');
+Route::get('public/payment/info', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'getPaymentInfo']);
 Route::get('payment/simulate', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'showSimulator'])->name('payment.simulate');
 Route::post('digiflazz/callback', [\App\Http\Controllers\Api\SuperAdmin\PpobController::class, 'handleCallback']);
 Route::get('public/system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'getPublicSettings']);
@@ -58,6 +61,8 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('system-settings/logo', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadLogo']);
         Route::post('system-settings/popup-image', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'uploadPopupImage']);
         Route::post('system-settings/test-duitku', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testDuitku']);
+        Route::post('system-settings/test-midtrans', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testMidtrans']);
+        Route::post('system-settings/test-tripay', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testTripay']);
         Route::post('system-settings/test-whatsapp', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'testWhatsapp']);
 
         // Blogs Management

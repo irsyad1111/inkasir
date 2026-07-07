@@ -132,7 +132,7 @@ export default function ModulesList() {
         message.success(data.message || `Modul ${selectedModule.name} berhasil diaktifkan!`);
         fetchModules();
       } else if (data.checkout_url) {
-        message.loading('Mengarahkan ke halaman pembayaran Duitku...', 2);
+        message.loading('Mengarahkan ke halaman pembayaran...', 2);
         setTimeout(() => {
           window.location.href = data.checkout_url;
         }, 1500);

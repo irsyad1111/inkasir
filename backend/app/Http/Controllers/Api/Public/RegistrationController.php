@@ -235,46 +235,81 @@ class RegistrationController extends Controller
 
                 DB::commit();
 
-                // Hit Duitku untuk generate checkout_url
+                // Hit Payment Gateway untuk generate checkout_url
                 $checkoutUrl = null;
+                $gateway = \App\Models\SystemSetting::resolveActiveGateway($request->input('payment_gateway') ?? $request->input('payment_method'));
                 try {
-                    $duitku = app(\App\Services\DuitkuService::class);
-                    
-                    // Fetch Duitku credentials configured by Super Admin in System Settings
-                    $settings = [
-                        'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                        'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                        'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-                    ];
+                    if ($gateway === 'midtrans') {
+                        $midtrans = app(\App\Services\MidtransService::class);
+                        $midtransRes = $midtrans->createInvoice([
+                            'merchantOrderId' => $merchantRef,
+                            'paymentAmount'   => (int) $finalPrice,
+                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
+                            'email'           => $tenant->email,
+                            'phoneNumber'     => $tenant->phone ?? '',
+                            'customerName'    => $tenant->name,
+                        ]);
+                        $subscription->update(['payment_data' => $midtransRes]);
+                        $checkoutUrl = $midtransRes['url'] ?? null;
+                    } elseif ($gateway === 'tripay') {
+                        $tripay = app(\App\Services\TripayService::class);
+                        $tripayRes = $tripay->createInvoice([
+                            'merchantOrderId' => $merchantRef,
+                            'paymentAmount'   => (int) $finalPrice,
+                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
+                            'email'           => $tenant->email,
+                            'phoneNumber'     => $tenant->phone ?? '',
+                            'customerName'    => $tenant->name,
+                            'paymentMethod'   => 'QRIS',
+                            'callbackUrl'     => url('/api/payment/tripay/callback'),
+                            'returnUrl'       => url("/payment/subscription/return?device=" . $request->input('device', 'web')),
+                        ]);
+                        $subscription->update(['payment_data' => $tripayRes]);
+                        $checkoutUrl = $tripayRes['url'] ?? null;
+                    } elseif ($gateway === 'duitku') {
+                        $duitku = app(\App\Services\DuitkuService::class);
+                        
+                        // Fetch Duitku credentials configured by Super Admin in System Settings
+                        $settings = [
+                            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                        ];
 
-                    $device = $request->input('device', 'web');
+                        $device = $request->input('device', 'web');
 
-                    $duitkuRes = $duitku->createInvoice([
-                        'merchantOrderId' => $merchantRef,
-                        'paymentAmount'   => (int) $finalPrice,
-                        'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
-                        'email'           => $tenant->email,
-                        'phoneNumber'     => $tenant->phone ?? '',
-                        'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
-                        'callbackUrl'     => url('/api/payment/duitku/callback'),
-                        'returnUrl'       => url("/payment/subscription/return?device={$device}"),
-                    ], $settings);
+                        $duitkuRes = $duitku->createInvoice([
+                            'merchantOrderId' => $merchantRef,
+                            'paymentAmount'   => (int) $finalPrice,
+                            'productDetails'  => "Langganan {$plan->name} ({$billingCycle})",
+                            'email'           => $tenant->email,
+                            'phoneNumber'     => $tenant->phone ?? '',
+                            'paymentMethod'   => '', // Empty allows choosing any method on hosted POP page
+                            'callbackUrl'     => url('/api/payment/duitku/callback'),
+                            'returnUrl'       => url("/payment/subscription/return?device={$device}"),
+                        ], $settings);
 
-                    $subscription->update(['payment_data' => $duitkuRes]);
-                    $checkoutUrl = $duitkuRes['url'] ?? null;
+                        $subscription->update(['payment_data' => $duitkuRes]);
+                        $checkoutUrl = $duitkuRes['url'] ?? null;
+                    } else {
+                        // Manual Transfer
+                        $checkoutUrl = url("/payment/manual?ref={$merchantRef}");
+                    }
 
                     // Kirim notifikasi WA link pembayaran ke user/owner
-                    $this->sendBillingWhatsApp($tenant->phone, [
-                        'owner_name'    => $user->name,
-                        'store_name'    => $tenant->name,
-                        'plan_name'     => $plan->name,
-                        'plan_price'    => $finalPrice,
-                        'billing_cycle' => $billingCycle === 'yearly' ? 'Tahunan' : 'Bulanan',
-                        'checkout_url'  => $checkoutUrl,
-                    ]);
+                    if ($checkoutUrl) {
+                        $this->sendBillingWhatsApp($tenant->phone, [
+                            'owner_name'    => $user->name,
+                            'store_name'    => $tenant->name,
+                            'plan_name'     => $plan->name,
+                            'plan_price'    => $finalPrice,
+                            'billing_cycle' => $billingCycle === 'yearly' ? 'Tahunan' : 'Bulanan',
+                            'checkout_url'  => $checkoutUrl,
+                        ]);
+                    }
 
-                } catch (\Exception $duitkuErr) {
-                    Log::error('Duitku create transaction failed (REG): ' . $duitkuErr->getMessage());
+                } catch (\Exception $payErr) {
+                    Log::error('Payment gateway create transaction failed (REG): ' . $payErr->getMessage());
                 }
 
                 $appName = SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');

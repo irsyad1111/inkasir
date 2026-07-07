@@ -16,6 +16,10 @@ export default function SuperAdminSettings() {
   const [popupImage, setPopupImage] = useState(null);
   const [testingDuitku, setTestingDuitku] = useState(false);
   const [duitkuTestResult, setDuitkuTestResult] = useState(null); // { success, message, hint }
+  const [testingMidtrans, setTestingMidtrans] = useState(false);
+  const [midtransTestResult, setMidtransTestResult] = useState(null); // { success, message, hint }
+  const [testingTripay, setTestingTripay] = useState(false);
+  const [tripayTestResult, setTripayTestResult] = useState(null); // { success, message, hint }
   
   // Realtime Markdown Preview States
   const [helpVal, setHelpVal] = useState('');
@@ -143,6 +147,44 @@ export default function SuperAdminSettings() {
       });
     } finally {
       setTestingDuitku(false);
+    }
+  };
+
+  // Test Midtrans connection
+  const handleTestMidtrans = async () => {
+    setTestingMidtrans(true);
+    setMidtransTestResult(null);
+    try {
+      const { data } = await axios.post('/super-admin/system-settings/test-midtrans');
+      setMidtransTestResult({ success: true, message: data.message });
+    } catch (err) {
+      const data = err.response?.data;
+      setMidtransTestResult({
+        success: false,
+        message: data?.message || 'Gagal terhubung ke Midtrans.',
+        hint: data?.hint || null,
+      });
+    } finally {
+      setTestingMidtrans(false);
+    }
+  };
+
+  // Test Tripay connection
+  const handleTestTripay = async () => {
+    setTestingTripay(true);
+    setTripayTestResult(null);
+    try {
+      const { data } = await axios.post('/super-admin/system-settings/test-tripay');
+      setTripayTestResult({ success: true, message: data.message });
+    } catch (err) {
+      const data = err.response?.data;
+      setTripayTestResult({
+        success: false,
+        message: data?.message || 'Gagal terhubung ke Tripay.',
+        hint: data?.hint || null,
+      });
+    } finally {
+      setTestingTripay(false);
     }
   };
 
@@ -403,89 +445,360 @@ export default function SuperAdminSettings() {
                 label: (
                   <span>
                     <CreditCardOutlined />
-                    Duitku Gateway
+                    Payment Gateway
                   </span>
                 ),
                 children: (
                   <div style={{ padding: '16px 0' }}>
-                    <Title level={4} style={{ marginBottom: 8 }}>Konfigurasi Payment Gateway Duitku</Title>
+                    <Title level={4} style={{ marginBottom: 8 }}>Pilihan Payment Gateway SaaS & Modul</Title>
                     <Paragraph type="secondary" style={{ marginBottom: 24 }}>
-                      Duitku digunakan untuk mengotomatisasi pembayaran biaya langganan (subscription) dari tenant/toko ke platform, serta top up saldo PPOB.
+                      Pilih payment gateway aktif yang digunakan oleh pelanggan untuk membayar tagihan langganan bulanan/tahunan (SaaS) dan modul.
                     </Paragraph>
                     <Divider />
-                    <Row gutter={16}>
-                      <Col span={24}>
+
+                    <Title level={5} style={{ marginBottom: 12, color: '#475569' }}>Status Gateway</Title>
+                    <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                      Aktifkan atau matikan masing-masing payment gateway secara mandiri. Pelanggan dapat memilih salah satu dari gateway yang diaktifkan saat checkout.
+                    </Paragraph>
+                    <Row gutter={16} style={{ marginBottom: 24 }}>
+                      <Col xs={12} sm={6}>
                         <Form.Item
-                          name="duitku_merchant_code"
-                          label="Duitku Merchant Code"
-                          rules={[{ required: false }]}
+                          name="payment_gateway_duitku_enabled"
+                          label="Duitku Gateway"
+                          valuePropName="checked"
+                          normalize={(value) => value ? '1' : '0'}
+                          getValueProps={(value) => ({ checked: value === '1' })}
                         >
-                          <Input placeholder="Contoh: D12345" size="large" />
+                          <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={12} sm={6}>
+                        <Form.Item
+                          name="payment_gateway_midtrans_enabled"
+                          label="Midtrans Gateway"
+                          valuePropName="checked"
+                          normalize={(value) => value ? '1' : '0'}
+                          getValueProps={(value) => ({ checked: value === '1' })}
+                        >
+                          <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={12} sm={6}>
+                        <Form.Item
+                          name="payment_gateway_tripay_enabled"
+                          label="Tripay Gateway"
+                          valuePropName="checked"
+                          normalize={(value) => value ? '1' : '0'}
+                          getValueProps={(value) => ({ checked: value === '1' })}
+                        >
+                          <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={12} sm={6}>
+                        <Form.Item
+                          name="payment_gateway_manual_enabled"
+                          label="Manual Transfer"
+                          valuePropName="checked"
+                          normalize={(value) => value ? '1' : '0'}
+                          getValueProps={(value) => ({ checked: value === '1' })}
+                        >
+                          <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" size="large" />
                         </Form.Item>
                       </Col>
                     </Row>
+
+                    <Divider />
+                    
                     <Row gutter={16}>
                       <Col span={24}>
                         <Form.Item
-                          name="tutorial_duitku_url"
-                          label="Link Tutorial Duitku"
-                          rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
+                          name="active_payment_gateway"
+                          label="Payment Gateway Default"
+                          extra="Digunakan sebagai gateway default jika gateway yang dipilih pelanggan sedang tidak aktif."
+                          rules={[{ required: true, message: 'Harap pilih payment gateway!' }]}
                         >
-                          <Input placeholder="Contoh: https://www.duitku.com/docs/" size="large" />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-                    <Row gutter={16}>
-                      <Col xs={24} md={16}>
-                        <Form.Item
-                          name="duitku_api_key"
-                          label="Duitku API Key"
-                          rules={[{ required: false }]}
-                        >
-                          <Input.Password placeholder="Duitku API Key / Merchant Key" size="large" />
-                        </Form.Item>
-                      </Col>
-                      <Col xs={24} md={8}>
-                        <Form.Item
-                          name="duitku_sandbox"
-                          label="Mode Sandbox"
-                          rules={[{ required: false }]}
-                        >
-                          <Select size="large">
-                            <Select.Option value="1">Sandbox (Testing)</Select.Option>
-                            <Select.Option value="0">Production (Live)</Select.Option>
+                          <Select size="large" style={{ width: '100%' }}>
+                            <Select.Option value="duitku">Duitku (Otomatis)</Select.Option>
+                            <Select.Option value="midtrans">Midtrans (Otomatis)</Select.Option>
+                            <Select.Option value="tripay">Tripay (Otomatis)</Select.Option>
+                            <Select.Option value="manual">Manual Transfer Bank (Manual)</Select.Option>
                           </Select>
                         </Form.Item>
                       </Col>
                     </Row>
-                    {/* Test Connection Button */}
-                    <div style={{ marginTop: 8 }}>
-                      <Button
-                        icon={<ApiOutlined />}
-                        loading={testingDuitku}
-                        onClick={handleTestDuitku}
-                        size="large"
-                        style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
-                      >
-                        {testingDuitku ? 'Menguji Koneksi...' : '⚡ Test Koneksi Duitku'}
-                      </Button>
-                      {duitkuTestResult && (
-                        <div style={{
-                          marginTop: 12, padding: '10px 16px', borderRadius: 8,
-                          background: duitkuTestResult.success ? '#f6ffed' : '#fff2f0',
-                          border: `1px solid ${duitkuTestResult.success ? '#b7eb8f' : '#ffa39e'}`,
-                          color: duitkuTestResult.success ? '#389e0d' : '#cf1322',
-                          fontSize: 13, fontWeight: 600,
-                        }}>
-                          {duitkuTestResult.success ? '✅ ' : '❌ '}{duitkuTestResult.message}
-                          {duitkuTestResult.hint && (
-                            <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
-                              💡 {duitkuTestResult.hint}
+
+                    <Divider style={{ margin: '16px 0' }} />
+
+                    <Form.Item noStyle dependencies={['active_payment_gateway']}>
+                      {({ getFieldValue }) => {
+                        const gateway = getFieldValue('active_payment_gateway');
+
+                        if (gateway === 'duitku') {
+                          return (
+                            <div>
+                              <Title level={5} style={{ marginBottom: 12, color: '#475569' }}>Konfigurasi Duitku</Title>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="duitku_merchant_code"
+                                    label="Duitku Merchant Code"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input placeholder="Contoh: D12345" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="tutorial_duitku_url"
+                                    label="Link Tutorial Duitku"
+                                    rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
+                                  >
+                                    <Input placeholder="Contoh: https://www.duitku.com/docs/" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col xs={24} md={16}>
+                                  <Form.Item
+                                    name="duitku_api_key"
+                                    label="Duitku API Key"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input.Password placeholder="Duitku API Key / Merchant Key" size="large" />
+                                  </Form.Item>
+                                </Col>
+                                <Col xs={24} md={8}>
+                                  <Form.Item
+                                    name="duitku_sandbox"
+                                    label="Mode Sandbox"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Select size="large">
+                                      <Select.Option value="1">Sandbox (Testing)</Select.Option>
+                                      <Select.Option value="0">Production (Live)</Select.Option>
+                                    </Select>
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              
+                              <div style={{ marginTop: 8 }}>
+                                <Button
+                                  icon={<ApiOutlined />}
+                                  loading={testingDuitku}
+                                  onClick={handleTestDuitku}
+                                  size="large"
+                                  style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
+                                >
+                                  {testingDuitku ? 'Menguji Koneksi...' : '⚡ Test Koneksi Duitku'}
+                                </Button>
+                                {duitkuTestResult && (
+                                  <div style={{
+                                    marginTop: 12, padding: '10px 16px', borderRadius: 8,
+                                    background: duitkuTestResult.success ? '#f6ffed' : '#fff2f0',
+                                    border: `1px solid ${duitkuTestResult.success ? '#b7eb8f' : '#ffa39e'}`,
+                                    color: duitkuTestResult.success ? '#389e0d' : '#cf1322',
+                                    fontSize: 13, fontWeight: 600,
+                                  }}>
+                                    {duitkuTestResult.success ? '✅ ' : '❌ '}{duitkuTestResult.message}
+                                    {duitkuTestResult.hint && (
+                                      <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
+                                        💡 {duitkuTestResult.hint}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                          );
+                        }
+
+                        if (gateway === 'midtrans') {
+                          return (
+                            <div>
+                              <Title level={5} style={{ marginBottom: 12, color: '#475569' }}>Konfigurasi Midtrans</Title>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="midtrans_merchant_id"
+                                    label="Midtrans Merchant ID"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input placeholder="Contoh: G123456789" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="midtrans_client_key"
+                                    label="Midtrans Client Key"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input placeholder="Client Key dari dashboard Midtrans" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col xs={24} md={16}>
+                                  <Form.Item
+                                    name="midtrans_server_key"
+                                    label="Midtrans Server Key"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input.Password placeholder="Server Key dari dashboard Midtrans" size="large" />
+                                  </Form.Item>
+                                </Col>
+                                <Col xs={24} md={8}>
+                                  <Form.Item
+                                    name="midtrans_sandbox"
+                                    label="Mode Sandbox"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Select size="large">
+                                      <Select.Option value="1">Sandbox (Testing)</Select.Option>
+                                      <Select.Option value="0">Production (Live)</Select.Option>
+                                    </Select>
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+
+                              <div style={{ marginTop: 8 }}>
+                                <Button
+                                  icon={<ApiOutlined />}
+                                  loading={testingMidtrans}
+                                  onClick={handleTestMidtrans}
+                                  size="large"
+                                  style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
+                                >
+                                  {testingMidtrans ? 'Menguji Koneksi...' : '⚡ Test Koneksi Midtrans'}
+                                </Button>
+                                {midtransTestResult && (
+                                  <div style={{
+                                    marginTop: 12, padding: '10px 16px', borderRadius: 8,
+                                    background: midtransTestResult.success ? '#f6ffed' : '#fff2f0',
+                                    border: `1px solid ${midtransTestResult.success ? '#b7eb8f' : '#ffa39e'}`,
+                                    color: midtransTestResult.success ? '#389e0d' : '#cf1322',
+                                    fontSize: 13, fontWeight: 600,
+                                  }}>
+                                    {midtransTestResult.success ? '✅ ' : '❌ '}{midtransTestResult.message}
+                                    {midtransTestResult.hint && (
+                                      <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
+                                        💡 {midtransTestResult.hint}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        if (gateway === 'tripay') {
+                          return (
+                            <div>
+                              <Title level={5} style={{ marginBottom: 12, color: '#475569' }}>Konfigurasi Tripay</Title>
+                              <Row gutter={16}>
+                                <Col xs={24} md={12}>
+                                  <Form.Item
+                                    name="tripay_merchant_code"
+                                    label="Tripay Merchant Code"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input placeholder="Contoh: T12345" size="large" />
+                                  </Form.Item>
+                                </Col>
+                                <Col xs={24} md={12}>
+                                  <Form.Item
+                                    name="tripay_sandbox"
+                                    label="Mode Sandbox"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Select size="large">
+                                      <Select.Option value="1">Sandbox (Testing)</Select.Option>
+                                      <Select.Option value="0">Production (Live)</Select.Option>
+                                    </Select>
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="tripay_api_key"
+                                    label="Tripay API Key"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input.Password placeholder="API Key dari dashboard Tripay" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="tripay_private_key"
+                                    label="Tripay Private Key"
+                                    rules={[{ required: false }]}
+                                  >
+                                    <Input.Password placeholder="Private Key dari dashboard Tripay" size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+
+                              <div style={{ marginTop: 8 }}>
+                                <Button
+                                  icon={<ApiOutlined />}
+                                  loading={testingTripay}
+                                  onClick={handleTestTripay}
+                                  size="large"
+                                  style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
+                                >
+                                  {testingTripay ? 'Menguji Koneksi...' : '⚡ Test Koneksi Tripay'}
+                                </Button>
+                                {tripayTestResult && (
+                                  <div style={{
+                                    marginTop: 12, padding: '10px 16px', borderRadius: 8,
+                                    background: tripayTestResult.success ? '#f6ffed' : '#fff2f0',
+                                    border: `1px solid ${tripayTestResult.success ? '#b7eb8f' : '#ffa39e'}`,
+                                    color: tripayTestResult.success ? '#389e0d' : '#cf1322',
+                                    fontSize: 13, fontWeight: 600,
+                                  }}>
+                                    {tripayTestResult.success ? '✅ ' : '❌ '}{tripayTestResult.message}
+                                    {tripayTestResult.hint && (
+                                      <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
+                                        💡 {tripayTestResult.hint}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        if (gateway === 'manual') {
+                          return (
+                            <div>
+                              <Title level={5} style={{ marginBottom: 12, color: '#475569' }}>Konfigurasi Transfer Manual</Title>
+                              <Row gutter={16}>
+                                <Col span={24}>
+                                  <Form.Item
+                                    name="manual_payment_instructions"
+                                    label="Petunjuk Pembayaran Manual & Rekening Bank"
+                                    extra="Tuliskan petunjuk transfer bank, nomor rekening, atas nama, dan instruksi konfirmasi secara jelas. Mendukung format teks baris baru."
+                                    rules={[{ required: true, message: 'Petunjuk pembayaran manual tidak boleh kosong!' }]}
+                                  >
+                                    <TextArea placeholder="Contoh: transfer ke Rekening BCA 1234..." autoSize={{ minRows: 6, maxRows: 12 }} size="large" />
+                                  </Form.Item>
+                                </Col>
+                              </Row>
+                            </div>
+                          );
+                        }
+
+                        return null;
+                      }}
+                    </Form.Item>
                   </div>
                 ),
               },

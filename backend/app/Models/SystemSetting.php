@@ -38,5 +38,32 @@ class SystemSetting extends Model
         }
         return $template;
     }
+    /**
+     * Resolve active gateway using enabled status toggles.
+     */
+    public static function resolveActiveGateway($requestedGateway = null): string
+    {
+        $gateways = ['duitku', 'midtrans', 'tripay', 'manual'];
+
+        if ($requestedGateway && in_array($requestedGateway, $gateways)) {
+            $isEnabled = self::getVal("payment_gateway_{$requestedGateway}_enabled", '0') === '1';
+            if ($isEnabled) {
+                return $requestedGateway;
+            }
+        }
+
+        $active = self::getVal('active_payment_gateway', 'duitku');
+        if (self::getVal("payment_gateway_{$active}_enabled", '0') === '1') {
+            return $active;
+        }
+
+        foreach ($gateways as $gw) {
+            if (self::getVal("payment_gateway_{$gw}_enabled", '0') === '1') {
+                return $gw;
+            }
+        }
+
+        return 'manual';
+    }
 }
 

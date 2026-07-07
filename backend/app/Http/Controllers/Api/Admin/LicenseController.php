@@ -323,28 +323,61 @@ class LicenseController extends Controller
             ]);
         }
 
-        // Hit Duitku untuk buat payment link
+        // Hit Payment Gateway untuk buat payment link
+        $gateway = \App\Models\SystemSetting::resolveActiveGateway($request->input('payment_gateway') ?? $request->input('payment_method'));
         try {
-            $settings = [
-                'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-            ];
+            $checkoutUrl = null;
+            if ($gateway === 'midtrans') {
+                $midtrans = app(\App\Services\MidtransService::class);
+                $midtransRes = $midtrans->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "{$actionWord} ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                ]);
+                $newSubscription->update(['payment_data' => $midtransRes]);
+                $checkoutUrl = $midtransRes['url'] ?? null;
+            } elseif ($gateway === 'tripay') {
+                $tripay = app(\App\Services\TripayService::class);
+                $tripayRes = $tripay->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "{$actionWord} ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                    'paymentMethod'   => 'QRIS',
+                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/settings/license',
+                ]);
+                $newSubscription->update(['payment_data' => $tripayRes]);
+                $checkoutUrl = $tripayRes['url'] ?? null;
+            } elseif ($gateway === 'duitku') {
+                $settings = [
+                    'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                    'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                    'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+                ];
 
-            $duitkuRes = $duitku->createInvoice([
-                'merchantOrderId' => $merchantRef,
-                'paymentAmount'   => (int) $finalAmount,
-                'productDetails'  => "{$actionWord} ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
-                'email'           => $tenant->email,
-                'phoneNumber'     => $tenant->phone ?? '',
-                'paymentMethod'   => $data['payment_method'] ?? '',
-                'callbackUrl'     => url('/api/payment/duitku/callback'),
-                'returnUrl'       => $this->getFrontendUrl($request) . '/admin/settings/license',
-            ], $settings);
+                $duitkuRes = $duitku->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "{$actionWord} ke {$newPlan->name} ({$data['billing_cycle']}) - Prorate",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'paymentMethod'   => $data['payment_method'] ?? '',
+                    'callbackUrl'     => url('/api/payment/duitku/callback'),
+                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/settings/license',
+                ], $settings);
 
-            $newSubscription->update(['payment_data' => $duitkuRes]);
-
-            $checkoutUrl = $duitkuRes['url'] ?? null;
+                $newSubscription->update(['payment_data' => $duitkuRes]);
+                $checkoutUrl = $checkoutUrl = $duitkuRes['url'] ?? null;
+            } else {
+                // Manual Transfer
+                $checkoutUrl = url("/payment/manual?ref={$merchantRef}");
+            }
 
             return response()->json([
                 'message'          => 'Link pembayaran berhasil dibuat.',
@@ -360,28 +393,47 @@ class LicenseController extends Controller
         } catch (\Exception $e) {
             $newSubscription->delete();
             return response()->json([
-                'message' => 'Gagal membuat link pembayaran Duitku: ' . $e->getMessage(),
+                'message' => 'Gagal membuat link pembayaran: ' . $e->getMessage(),
             ], 500);
         }
     }
 
-    /**
-     * GET /api/admin/license/payment-channels
-     * Ambil daftar channel pembayaran Duitku yang tersedia.
-     */
-    public function paymentChannels(DuitkuService $duitku)
+    public function paymentChannels()
     {
-        try {
-            $settings = [
-                'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+        $channels = [];
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_duitku_enabled', '1') === '1') {
+            $channels[] = [
+                'code'  => 'duitku',
+                'name'  => 'Duitku Gateway (Otomatis)',
+                'image' => 'https://www.duitku.com/wp-content/uploads/2019/08/logo-duitku-1.png'
             ];
-            $result = $duitku->getPaymentMethods(50000, $settings);
-            return response()->json($result);
-        } catch (\Exception $e) {
-            Log::warning('Failed to fetch Duitku channels: ' . $e->getMessage());
-            return response()->json(['data' => []], 200);
         }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_midtrans_enabled', '0') === '1') {
+            $channels[] = [
+                'code'  => 'midtrans',
+                'name'  => 'Midtrans Gateway (Otomatis)',
+                'image' => 'https://docs.midtrans.com/asset/image/logo-midtrans.png'
+            ];
+        }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_tripay_enabled', '0') === '1') {
+            $channels[] = [
+                'code'  => 'tripay',
+                'name'  => 'Tripay Gateway (Otomatis)',
+                'image' => 'https://tripay.co.id/assets/images/logo.png'
+            ];
+        }
+
+        if (\App\Models\SystemSetting::getVal('payment_gateway_manual_enabled', '1') === '1') {
+            $channels[] = [
+                'code'  => 'manual',
+                'name'  => 'Transfer Bank Manual',
+                'image' => null
+            ];
+        }
+
+        return response()->json($channels);
     }
 }

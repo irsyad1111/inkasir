@@ -201,45 +201,86 @@ class ModuleController extends Controller
             ]
         );
 
+        $gateway = SystemSetting::resolveActiveGateway($request->input('payment_gateway') ?? $request->input('payment_method'));
+        $modName = $moduleKey === 'inabsen' ? 'InAbsen (Modul Absensi)' : ($moduleKey === 'inmarketplace' ? 'InMarketplace (E-Commerce)' : 'InWhatsApp Gateway');
+
         try {
-            $settings = [
-                'duitku_merchant_code' => SystemSetting::getVal('duitku_merchant_code'),
-                'duitku_api_key'       => SystemSetting::getVal('duitku_api_key'),
-                'duitku_sandbox'       => SystemSetting::getVal('duitku_sandbox'),
-            ];
+            $checkoutUrl = null;
+            $qrString = null;
+            $vaNumber = null;
+            $payMethod = null;
 
-            $modName = $moduleKey === 'inabsen' ? 'InAbsen (Modul Absensi)' : ($moduleKey === 'inmarketplace' ? 'InMarketplace (E-Commerce)' : 'InWhatsApp Gateway');
+            if ($gateway === 'midtrans') {
+                $midtrans = app(\App\Services\MidtransService::class);
+                $midtransRes = $midtrans->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $amount,
+                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                ]);
+                $module->update(['payment_data' => $midtransRes]);
+                $checkoutUrl = $midtransRes['url'] ?? null;
+            } elseif ($gateway === 'tripay') {
+                $tripay = app(\App\Services\TripayService::class);
+                $tripayRes = $tripay->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $amount,
+                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                    'paymentMethod'   => 'QRIS',
+                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
+                ]);
+                $module->update(['payment_data' => $tripayRes]);
+                $checkoutUrl = $tripayRes['url'] ?? null;
+            } elseif ($gateway === 'duitku') {
+                $settings = [
+                    'duitku_merchant_code' => SystemSetting::getVal('duitku_merchant_code'),
+                    'duitku_api_key'       => SystemSetting::getVal('duitku_api_key'),
+                    'duitku_sandbox'       => SystemSetting::getVal('duitku_sandbox'),
+                ];
 
-            $duitkuRes = $duitku->createInvoice([
-                'merchantOrderId' => $merchantRef,
-                'paymentAmount'   => (int) $amount,
-                'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
-                'email'           => $tenant->email,
-                'phoneNumber'     => $tenant->phone ?? '',
-                'paymentMethod'   => $request->input('payment_method') ?? '',
-                'callbackUrl'     => url('/api/payment/duitku/callback'),
-                'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
-            ], $settings);
+                $duitkuRes = $duitku->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $amount,
+                    'productDetails'  => "Langganan Modul {$modName} ({$billingCycle})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'paymentMethod'   => $request->input('payment_method') ?? '',
+                    'callbackUrl'     => url('/api/payment/duitku/callback'),
+                    'returnUrl'       => $this->getFrontendUrl($request) . '/admin/modules',
+                ], $settings);
 
-            $module->update(['payment_data' => $duitkuRes]);
+                $module->update(['payment_data' => $duitkuRes]);
 
-            $qrString = $duitkuRes['raw_result']['qrString']
-                ?? $duitkuRes['raw_result']['qrstring']
-                ?? $duitkuRes['raw_result']['qrCode']
-                ?? $duitkuRes['raw_result']['qrcode']
-                ?? null;
+                $checkoutUrl = $duitkuRes['url'] ?? null;
+                $qrString = $duitkuRes['raw_result']['qrString']
+                    ?? $duitkuRes['raw_result']['qrstring']
+                    ?? $duitkuRes['raw_result']['qrCode']
+                    ?? $duitkuRes['raw_result']['qrcode']
+                    ?? null;
+                $vaNumber = $duitkuRes['raw_result']['vaNumber']
+                    ?? $duitkuRes['raw_result']['vanumber']
+                    ?? null;
+                $payMethod = $duitkuRes['raw_result']['paymentMethod']
+                    ?? $request->input('payment_method')
+                    ?? null;
+            } else {
+                // Manual Transfer
+                $checkoutUrl = url("/payment/manual?ref={$merchantRef}");
+            }
 
             return response()->json([
                 'message' => 'Invoice pembayaran berhasil dibuat.',
                 'free' => false,
-                'checkout_url' => $duitkuRes['url'] ?? null,
+                'checkout_url' => $checkoutUrl,
                 'qr_string' => $qrString,
-                'va_number' => $duitkuRes['raw_result']['vaNumber']
-                    ?? $duitkuRes['raw_result']['vanumber']
-                    ?? null,
-                'payment_method' => $duitkuRes['raw_result']['paymentMethod']
-                    ?? $request->input('payment_method')
-                    ?? null,
+                'va_number' => $vaNumber,
+                'payment_method' => $payMethod,
                 'amount' => (int) $amount,
                 'merchant_ref' => $merchantRef,
                 'module' => [
@@ -253,7 +294,7 @@ class ModuleController extends Controller
             // Rollback status to inactive if invoice generation fails
             $module->update(['status' => 'inactive']);
             return response()->json([
-                'message' => 'Gagal membuat link pembayaran Duitku: ' . $e->getMessage(),
+                'message' => 'Gagal membuat link pembayaran: ' . $e->getMessage(),
             ], 500);
         }
     }

@@ -12,6 +12,7 @@ import SuperAdminLayout from './layouts/SuperAdminLayout';
 // Public Pages
 import LandingPage from './pages/LandingPage';
 import RegisterPage from './pages/RegisterPage';
+import ManualPaymentPage from './pages/ManualPaymentPage';
 
 // Admin Pages
 import Login from './pages/Login';
@@ -164,6 +165,7 @@ function App() {
           <Route path="/" element={<RootRedirect />} />
           <Route path="/daftar" element={<RegisterPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/payment/manual" element={<ManualPaymentPage />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={

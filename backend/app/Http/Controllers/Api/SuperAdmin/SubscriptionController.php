@@ -760,4 +760,345 @@ class SubscriptionController extends Controller
 
         return response($html)->header('Content-Type', 'text/html');
     }
+
+    /**
+     * Midtrans callback webhook handler.
+     */
+    public function midtransCallback(Request $request)
+    {
+        $data = $request->all();
+        \Log::info("Midtrans Callback Payload: " . json_encode($data));
+
+        $merchantRef = $data['order_id'] ?? null;
+        $statusCode  = $data['status_code'] ?? null;
+        $grossAmount = $data['gross_amount'] ?? null;
+        $signatureKey = $data['signature_key'] ?? null;
+
+        if (!$merchantRef) {
+            return response()->json(['message' => 'Invalid callback data structure'], 400);
+        }
+
+        // Verify signature
+        $serverKey = \App\Models\SystemSetting::getVal('midtrans_server_key');
+        $stringToSign = $merchantRef . $statusCode . $grossAmount . $serverKey;
+        $expectedSignature = hash('sha512', $stringToSign);
+
+        if (!hash_equals($expectedSignature, $signatureKey)) {
+            \Log::error("Midtrans Callback Signature Verification Failed", ['payload' => $data]);
+            return response()->json(['message' => 'Invalid signature'], 400);
+        }
+
+        $transactionStatus = $data['transaction_status'] ?? '';
+        $paymentType = $data['payment_type'] ?? '';
+
+        $isSuccess = $transactionStatus === 'settlement' || $transactionStatus === 'capture';
+        $isPending = $transactionStatus === 'pending';
+        $isFailed = in_array($transactionStatus, ['deny', 'cancel', 'expire']);
+
+        // Case 1: PPOB Topup
+        if (str_starts_with($merchantRef, 'PPOB-TP-')) {
+            $topup = \App\Models\PpobTopup::where('reference', $merchantRef)->first();
+            if ($topup && $topup->status === 'pending') {
+                if ($isSuccess) {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($topup, $paymentType) {
+                        $tenant = $topup->tenant;
+                        $balanceBefore = $tenant->ppob_balance;
+                        $tenant->increment('ppob_balance', $topup->amount);
+                        $balanceAfter = $tenant->fresh()->ppob_balance;
+
+                        \App\Models\TenantPpobMutation::create([
+                            'tenant_id'      => $tenant->id,
+                            'type'           => 'topup',
+                            'amount'         => $topup->amount,
+                            'balance_before' => $balanceBefore,
+                            'balance_after'  => $balanceAfter,
+                            'description'    => "Top Up Saldo PPOB (Midtrans - Ref: {$topup->reference})",
+                            'reference_id'   => $topup->id,
+                            'reference_type' => \App\Models\PpobTopup::class,
+                        ]);
+
+                        $topup->update([
+                            'status' => 'success',
+                            'payment_method' => 'midtrans',
+                            'payment_data' => array_merge((array)$topup->payment_data, ['channel' => $paymentType])
+                        ]);
+                    });
+                } elseif ($isFailed) {
+                    $topup->update(['status' => 'failed']);
+                }
+            }
+            return response('SUCCESS', 200)->header('Content-Type', 'text/plain');
+        }
+
+        // Case 2: Module Activation
+        if (str_starts_with($merchantRef, 'MOD-')) {
+            $tenantModule = \App\Models\TenantModule::where('payment_ref', $merchantRef)->first();
+            if ($tenantModule) {
+                if ($isSuccess) {
+                    $durationDays = $tenantModule->billing_cycle === 'yearly' ? 365 : 30;
+                    $tenantModule->update([
+                        'status' => 'active',
+                        'payment_status' => 'paid',
+                        'payment_channel' => $paymentType,
+                        'expires_at' => now()->addDays($durationDays),
+                        'paid_at' => now(),
+                    ]);
+                    $this->sendModuleSuccessWhatsApp($tenantModule);
+                } elseif ($isFailed) {
+                    $tenantModule->update([
+                        'status' => 'inactive',
+                        'payment_status' => 'failed',
+                    ]);
+                }
+            }
+            return response('SUCCESS', 200)->header('Content-Type', 'text/plain');
+        }
+
+        // Case 3: Tenant Subscription / Upgrade / Registration
+        $subscription = TenantSubscription::where('payment_ref', $merchantRef)->first();
+        if (!$subscription) {
+            return response()->json(['message' => 'Subscription not found'], 404);
+        }
+
+        $isUpgrade = str_starts_with($merchantRef, 'UPG-');
+
+        if ($isSuccess) {
+            if ($isUpgrade) {
+                TenantSubscription::where('tenant_id', $subscription->tenant_id)
+                    ->where('id', '!=', $subscription->id)
+                    ->whereIn('status', ['active', 'pending'])
+                    ->update(['status' => 'cancelled']);
+            }
+
+            $subscription->update([
+                'status'          => 'active',
+                'payment_status'  => 'paid',
+                'payment_channel' => $paymentType,
+                'paid_at'         => now(),
+            ]);
+            $subscription->tenant->update(['status' => 'active']);
+
+            if ($subscription->coupon_code) {
+                $coupon = \App\Models\Coupon::where('code', $subscription->coupon_code)->first();
+                if ($coupon) {
+                    $coupon->increment('used_count');
+                }
+            }
+
+            try {
+                \App\Models\SalesCommission::calculateAndRecord($subscription);
+            } catch (\Exception $e) {
+                \Log::warning("Sales commission calculation failed: " . $e->getMessage());
+            }
+
+            $this->sendPaymentSuccessWhatsApp($subscription);
+
+            try {
+                Mail::to($subscription->tenant->email)->send(new PaymentSuccessMail($subscription));
+            } catch (\Exception $e) {
+                \Log::error("Midtrans success email sending failed: " . $e->getMessage());
+            }
+        } elseif ($isFailed) {
+            $subscription->update(['status' => 'cancelled', 'payment_status' => 'unpaid']);
+        }
+
+        return response('SUCCESS', 200)->header('Content-Type', 'text/plain');
+    }
+
+    /**
+     * Get payment info dynamically for manual bank transfer instruction page.
+     */
+    public function getPaymentInfo(Request $request)
+    {
+        $ref = $request->query('ref');
+
+        if (!$ref) {
+            return response()->json(['message' => 'Nomor referensi tagihan diperlukan.'], 400);
+        }
+
+        if (str_starts_with($ref, 'REG-') || str_starts_with($ref, 'UPG-') || str_starts_with($ref, 'SUB-')) {
+            $subscription = TenantSubscription::with(['tenant', 'plan'])->where('payment_ref', $ref)->first();
+            if (!$subscription) {
+                return response()->json(['message' => 'Tagihan langganan tidak ditemukan.'], 404);
+            }
+
+            return response()->json([
+                'type' => 'subscription',
+                'store_name' => $subscription->tenant->name ?? 'Toko POS',
+                'plan_name' => $subscription->plan->name ?? 'Paket Premium',
+                'billing_cycle' => $subscription->billing_cycle,
+                'amount' => $subscription->final_amount,
+                'ref' => $subscription->payment_ref,
+                'status' => $subscription->status,
+                'payment_instructions' => \App\Models\SystemSetting::getVal('manual_payment_instructions'),
+                'support_whatsapp' => \App\Models\SystemSetting::getVal('support_whatsapp'),
+            ]);
+        }
+
+        if (str_starts_with($ref, 'MOD-')) {
+            $tenantModule = \App\Models\TenantModule::with('tenant')->where('payment_ref', $ref)->first();
+            if (!$tenantModule) {
+                return response()->json(['message' => 'Tagihan modul tidak ditemukan.'], 404);
+            }
+
+            $modKey = $tenantModule->module_key;
+            $modName = $modKey === 'inwhatsapp' ? 'InWhatsApp Gateway' : ($modKey === 'inabsen' ? 'InAbsen (Modul Absensi)' : ($modKey === 'inmarketplace' ? 'InMarketplace (E-Commerce)' : $modKey));
+
+            return response()->json([
+                'type' => 'module',
+                'store_name' => $tenantModule->tenant->name ?? 'Toko POS',
+                'module_name' => $modName,
+                'billing_cycle' => $tenantModule->billing_cycle,
+                'amount' => $tenantModule->final_amount,
+                'ref' => $tenantModule->payment_ref,
+                'status' => $tenantModule->status,
+                'payment_instructions' => \App\Models\SystemSetting::getVal('manual_payment_instructions'),
+                'support_whatsapp' => \App\Models\SystemSetting::getVal('support_whatsapp'),
+            ]);
+        }
+
+        return response()->json(['message' => 'Format referensi tidak dikenali.'], 400);
+    }
+
+    /**
+     * Tripay callback webhook handler.
+     */
+    public function tripayCallback(Request $request)
+    {
+        $rawJson = $request->getContent();
+        $signature = $request->header('X-Callback-Signature');
+
+        $privateKey = \App\Models\SystemSetting::getVal('tripay_private_key');
+        
+        $expectedSignature = hash_hmac('sha256', $rawJson, $privateKey);
+
+        if (!hash_equals($expectedSignature, $signature)) {
+            \Log::error("Tripay Callback Signature Verification Failed", [
+                'received' => $signature,
+                'expected' => $expectedSignature
+            ]);
+            return response()->json(['message' => 'Invalid signature'], 400);
+        }
+
+        $data = json_decode($rawJson, true);
+        $merchantRef = $data['merchant_ref'] ?? null;
+        $status      = $data['status'] ?? null;
+        $paymentType = $data['payment_method'] ?? 'tripay';
+
+        if (!$merchantRef) {
+            return response()->json(['message' => 'Invalid callback data structure'], 400);
+        }
+
+        $isSuccess = $status === 'PAID';
+        $isFailed = in_array($status, ['EXPIRED', 'FAILED']);
+
+        // Case 1: PPOB Topup
+        if (str_starts_with($merchantRef, 'PPOB-TP-')) {
+            $topup = \App\Models\PpobTopup::where('reference', $merchantRef)->first();
+            if ($topup && $topup->status === 'pending') {
+                if ($isSuccess) {
+                    \Illuminate\Support\Facades\DB::transaction(function () use ($topup, $paymentType) {
+                        $tenant = $topup->tenant;
+                        $balanceBefore = $tenant->ppob_balance;
+                        $tenant->increment('ppob_balance', $topup->amount);
+                        $balanceAfter = $tenant->fresh()->ppob_balance;
+
+                        \App\Models\TenantPpobMutation::create([
+                            'tenant_id'      => $tenant->id,
+                            'type'           => 'topup',
+                            'amount'         => $topup->amount,
+                            'balance_before' => $balanceBefore,
+                            'balance_after'  => $balanceAfter,
+                            'description'    => "Top Up Saldo PPOB (Tripay - Ref: {$topup->reference})",
+                            'reference_id'   => $topup->id,
+                            'reference_type' => \App\Models\PpobTopup::class,
+                        ]);
+
+                        $topup->update([
+                            'status' => 'success',
+                            'payment_method' => 'tripay',
+                            'payment_data' => array_merge((array)$topup->payment_data, ['channel' => $paymentType])
+                        ]);
+                    });
+                } elseif ($isFailed) {
+                    $topup->update(['status' => 'failed']);
+                }
+            }
+            return response()->json(['success' => true]);
+        }
+
+        // Case 2: Module Activation
+        if (str_starts_with($merchantRef, 'MOD-')) {
+            $tenantModule = \App\Models\TenantModule::where('payment_ref', $merchantRef)->first();
+            if ($tenantModule) {
+                if ($isSuccess) {
+                    $durationDays = $tenantModule->billing_cycle === 'yearly' ? 365 : 30;
+                    $tenantModule->update([
+                        'status' => 'active',
+                        'payment_status' => 'paid',
+                        'payment_channel' => $paymentType,
+                        'expires_at' => now()->addDays($durationDays),
+                        'paid_at' => now(),
+                    ]);
+                    $this->sendModuleSuccessWhatsApp($tenantModule);
+                } elseif ($isFailed) {
+                    $tenantModule->update([
+                        'status' => 'inactive',
+                        'payment_status' => 'failed',
+                    ]);
+                }
+            }
+            return response()->json(['success' => true]);
+        }
+
+        // Case 3: Tenant Subscription / Upgrade / Registration
+        $subscription = TenantSubscription::where('payment_ref', $merchantRef)->first();
+        if (!$subscription) {
+            return response()->json(['message' => 'Subscription not found'], 404);
+        }
+
+        $isUpgrade = str_starts_with($merchantRef, 'UPG-');
+
+        if ($isSuccess) {
+            if ($isUpgrade) {
+                TenantSubscription::where('tenant_id', $subscription->tenant_id)
+                    ->where('id', '!=', $subscription->id)
+                    ->whereIn('status', ['active', 'pending'])
+                    ->update(['status' => 'cancelled']);
+            }
+
+            $subscription->update([
+                'status'          => 'active',
+                'payment_status'  => 'paid',
+                'payment_channel' => $paymentType,
+                'paid_at'         => now(),
+            ]);
+            $subscription->tenant->update(['status' => 'active']);
+
+            if ($subscription->coupon_code) {
+                $coupon = \App\Models\Coupon::where('code', $subscription->coupon_code)->first();
+                if ($coupon) {
+                    $coupon->increment('used_count');
+                }
+            }
+
+            try {
+                \App\Models\SalesCommission::calculateAndRecord($subscription);
+            } catch (\Exception $e) {
+                \Log::warning("Sales commission calculation failed: " . $e->getMessage());
+            }
+
+            $this->sendPaymentSuccessWhatsApp($subscription);
+
+            try {
+                Mail::to($subscription->tenant->email)->send(new PaymentSuccessMail($subscription));
+            } catch (\Exception $e) {
+                \Log::error("Tripay success email sending failed: " . $e->getMessage());
+            }
+        } elseif ($isFailed) {
+            $subscription->update(['status' => 'cancelled', 'payment_status' => 'unpaid']);
+        }
+
+        return response()->json(['success' => true]);
+    }
 }

@@ -82,6 +82,22 @@ class SystemSettingsController extends Controller
 
             // Global PPOB switch
             'ppob_enabled'                         => '1',
+
+            // Active Payment Gateway Settings
+            'active_payment_gateway'               => 'duitku',
+            'payment_gateway_duitku_enabled'       => '1',
+            'payment_gateway_midtrans_enabled'     => '0',
+            'payment_gateway_tripay_enabled'       => '0',
+            'payment_gateway_manual_enabled'       => '1',
+            'midtrans_merchant_id'                 => '',
+            'midtrans_client_key'                  => '',
+            'midtrans_server_key'                  => '',
+            'midtrans_sandbox'                     => '1',
+            'tripay_merchant_code'                 => '',
+            'tripay_api_key'                       => '',
+            'tripay_private_key'                   => '',
+            'tripay_sandbox'                       => '1',
+            'manual_payment_instructions'          => "Silakan transfer pembayaran Anda ke rekening bank berikut:\n\n🏦 **Bank Central Asia (BCA)**\nNo. Rekening: **1234-567-890**\nAtas Nama: **PT InKasir POS Indonesia**\n\n🏦 **Bank Mandiri**\nNo. Rekening: **0987-654-321**\nAtas Nama: **PT InKasir POS Indonesia**\n\nSetelah melakukan transfer, silakan konfirmasi pembayaran Anda dengan mengirimkan bukti transfer melalui WhatsApp ke Admin CS kami di link bawah ini.",
         ];
     }
 
@@ -184,6 +200,22 @@ class SystemSettingsController extends Controller
 
             // Global PPOB switch
             'ppob_enabled'                         => 'nullable|string|in:0,1',
+
+            // Active Payment Gateway Settings
+            'active_payment_gateway'               => 'required|string|in:duitku,midtrans,tripay,manual',
+            'payment_gateway_duitku_enabled'       => 'nullable|string|in:0,1',
+            'payment_gateway_midtrans_enabled'     => 'nullable|string|in:0,1',
+            'payment_gateway_tripay_enabled'       => 'nullable|string|in:0,1',
+            'payment_gateway_manual_enabled'       => 'nullable|string|in:0,1',
+            'midtrans_merchant_id'                 => 'nullable|string|max:100',
+            'midtrans_client_key'                  => 'nullable|string|max:200',
+            'midtrans_server_key'                  => 'nullable|string|max:200',
+            'midtrans_sandbox'                     => 'nullable|string|in:0,1',
+            'tripay_merchant_code'                 => 'nullable|string|max:100',
+            'tripay_api_key'                       => 'nullable|string|max:200',
+            'tripay_private_key'                   => 'nullable|string|max:200',
+            'tripay_sandbox'                       => 'nullable|string|in:0,1',
+            'manual_payment_instructions'          => 'nullable|string',
         ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());
@@ -293,7 +325,130 @@ class SystemSettingsController extends Controller
     }
 
     /**
+     * POST /api/super-admin/system-settings/test-midtrans
+     * Test Midtrans credentials by generating a dummy Snap API transaction.
+     */
+    public function testMidtrans()
+    {
+        $serverKey = SystemSetting::getVal('midtrans_server_key') ?? env('MIDTRANS_SERVER_KEY', '');
+        $sandboxVal = SystemSetting::getVal('midtrans_sandbox') ?? env('MIDTRANS_SANDBOX', '1');
+        $sandbox = ($sandboxVal === '1' || $sandboxVal === 1 || $sandboxVal === true || $sandboxVal === 'true');
+
+        if (empty(trim((string)$serverKey))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Midtrans Server Key belum diisi di pengaturan.',
+            ], 422);
+        }
+
+        $url = $sandbox
+            ? 'https://app.sandbox.midtrans.com/snap/v1/transactions'
+            : 'https://app.midtrans.com/snap/v1/transactions';
+
+        $mode = $sandbox ? 'sandbox' : 'production';
+
+        try {
+            $authHeader = 'Basic ' . base64_encode(trim((string)$serverKey) . ':');
+            $response = \Illuminate\Support\Facades\Http::withHeaders([
+                'Content-Type'  => 'application/json',
+                'Accept'        => 'application/json',
+                'Authorization' => $authHeader,
+            ])->post($url, [
+                'transaction_details' => [
+                    'order_id'     => 'TEST-CONN-' . time(),
+                    'gross_amount' => 10000,
+                ],
+            ]);
+
+            if ($response->successful()) {
+                return response()->json([
+                    'success'  => true,
+                    'message'  => 'Koneksi Midtrans berhasil! Kredensial valid.',
+                    'mode'     => $mode,
+                    'endpoint' => $url,
+                ]);
+            }
+
+            $body = $response->json();
+            $errorMsg = isset($body['error_messages']) ? implode(', ', $body['error_messages']) : $response->body();
+            return response()->json([
+                'success'  => false,
+                'message'  => $errorMsg,
+                'mode'     => $mode,
+                'endpoint' => $url,
+                'hint'     => $response->status() === 401
+                    ? "Pastikan Server Key sesuai mode {$mode} di dashboard Midtrans Anda."
+                    : null,
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal terhubung ke Midtrans: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /api/super-admin/system-settings/test-tripay
+     * Test Tripay credentials by calling Tripay payment channel API.
+     */
+    public function testTripay()
+    {
+        $merchantCode = SystemSetting::getVal('tripay_merchant_code') ?? env('TRIPAY_MERCHANT_CODE', '');
+        $apiKey       = SystemSetting::getVal('tripay_api_key') ?? env('TRIPAY_API_KEY', '');
+        $privateKey   = SystemSetting::getVal('tripay_private_key') ?? env('TRIPAY_PRIVATE_KEY', '');
+        $sandboxVal   = SystemSetting::getVal('tripay_sandbox') ?? env('TRIPAY_SANDBOX', '1');
+        $sandbox      = ($sandboxVal === '1' || $sandboxVal === 1 || $sandboxVal === true || $sandboxVal === 'true');
+
+        if (empty(trim((string)$apiKey))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tripay API Key belum diisi di pengaturan.',
+            ], 422);
+        }
+
+        $url = $sandbox
+            ? 'https://tripay.co.id/api-sandbox/merchant/payment-channel'
+            : 'https://tripay.co.id/api/merchant/payment-channel';
+
+        $mode = $sandbox ? 'sandbox' : 'production';
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::withHeaders([
+                'Authorization' => 'Bearer ' . trim((string)$apiKey),
+            ])->get($url);
+
+            if ($response->successful()) {
+                $resData = $response->json();
+                if (isset($resData['success']) && $resData['success']) {
+                    return response()->json([
+                        'success'  => true,
+                        'message'  => 'Koneksi Tripay berhasil! Kredensial valid.',
+                        'mode'     => $mode,
+                        'endpoint' => $url,
+                    ]);
+                }
+            }
+
+            $body = $response->json();
+            $errorMsg = $body['message'] ?? $response->body();
+            return response()->json([
+                'success'  => false,
+                'message'  => $errorMsg,
+                'mode'     => $mode,
+                'endpoint' => $url,
+            ], 422);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal terhubung ke Tripay: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * POST /api/super-admin/system-settings/popup-image
+
      */
     public function uploadPopupImage(Request $request)
     {
@@ -373,6 +528,13 @@ class SystemSettingsController extends Controller
 
             // Global PPOB switch
             'ppob_enabled'           => SystemSetting::getVal('ppob_enabled') ?? '1',
+
+            // Gateway Enabled Statuses
+            'payment_gateway_duitku_enabled'   => SystemSetting::getVal('payment_gateway_duitku_enabled') ?? '1',
+            'payment_gateway_midtrans_enabled' => SystemSetting::getVal('payment_gateway_midtrans_enabled') ?? '0',
+            'payment_gateway_tripay_enabled'   => SystemSetting::getVal('payment_gateway_tripay_enabled') ?? '0',
+            'payment_gateway_manual_enabled'   => SystemSetting::getVal('payment_gateway_manual_enabled') ?? '1',
+            'active_payment_gateway'           => SystemSetting::getVal('active_payment_gateway') ?? 'duitku',
         ]);
     }
 
