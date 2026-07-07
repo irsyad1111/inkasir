@@ -2103,6 +2103,12 @@ export default function CashierScreen() {
     setCashInput(String(amt).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
   }, []);
 
+  // Buka modal pembayaran & reset input kas agar kembalian selalu fresh
+  const openPayModal = useCallback(() => {
+    setCashInput('');
+    setPayModalVisible(true);
+  }, []);
+
   const handleNumpadPress = useCallback((val: string) => {
     Vibration.vibrate(8);
     setCashInput(prev => {
@@ -3523,7 +3529,7 @@ export default function CashierScreen() {
                   </View>
 
                   <TouchableOpacity
-                    onPress={() => setPayModalVisible(true)}
+                    onPress={openPayModal}
                     style={[styles.payBtn, getThemeBtnStyle(true)]}
                     activeOpacity={0.85}
                   >
@@ -3754,7 +3760,7 @@ export default function CashierScreen() {
                 </View>
 
                 <TouchableOpacity
-                  onPress={() => setPayModalVisible(true)}
+                  onPress={openPayModal}
                   style={[styles.payBtn, { marginTop: 16 }, getThemeBtnStyle(true)]}
                   activeOpacity={0.85}
                 >
