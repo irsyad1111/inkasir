@@ -14,11 +14,13 @@ class Tenant extends Model
         'name', 'slug', 'logo', 'email', 'phone', 'address',
         'city', 'province', 'postal_code', 'npwp', 'status', 'settings',
         'referred_by_sales_id', 'referral_code', 'ppob_balance', 'latitude', 'longitude',
+        'qris_status', 'qris_balance',
     ];
 
     protected $casts = [
         'settings' => 'array',
         'ppob_balance' => 'float',
+        'qris_balance' => 'float',
     ];
 
     public function ppobMutations()
