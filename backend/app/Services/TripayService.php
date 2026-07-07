@@ -56,7 +56,7 @@ class TripayService
         $paymentMethod   = $data['paymentMethod'] ?? 'QRIS'; // Default to QRIS closed payment
 
         // Auto-fallback if the requested method (e.g., QRIS) is not enabled in Tripay
-        if ($paymentMethod === 'QRIS' || $paymentMethod === 'tripay') {
+        if ($paymentMethod === 'tripay') {
             $channels = $this->getPaymentChannels($settings);
             $isRequestedActive = false;
             foreach ($channels as $ch) {

@@ -778,6 +778,7 @@ export default function PosCashier() {
           ipaymu_id: data.ipaymu_id,
           transaction_id: data.transaction?.id,
           total: savedTotal,         // ← simpan total di sini
+          is_shared: payMethod === 'qris_shared',
         });
         setIpaymuStatus('pending');
         setIpaymuModalOpen(true);
@@ -3117,7 +3118,9 @@ export default function PosCashier() {
             borderRadius: 20, padding: '6px 16px', marginBottom: 16,
           }}>
             <MobileOutlined style={{ color: '#d97706', fontSize: 14 }} />
-            <span style={{ color: '#d97706', fontWeight: 700, fontSize: 12 }}>QRIS / Online via Duitku</span>
+            <span style={{ color: '#d97706', fontWeight: 700, fontSize: 12 }}>
+              {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
+            </span>
           </div>
 
           {ipaymuStatus === 'paid' ? (
@@ -3128,7 +3131,7 @@ export default function PosCashier() {
                 Pembayaran Berhasil!
               </div>
               <div style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
-                Transaksi telah dikonfirmasi oleh Duitku
+                {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
               </div>
             </div>
           ) : (
