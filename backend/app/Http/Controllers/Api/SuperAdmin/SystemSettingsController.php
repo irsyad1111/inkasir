@@ -154,7 +154,7 @@ class SystemSettingsController extends Controller
             'home_popup_enabled'             => 'nullable|string|in:0,1',
             'inwhatsapp_url'                 => 'nullable|string|max:255',
             'inwhatsapp_api_key'             => 'nullable|string|max:255',
-            'whatsapp_gateway'               => 'required|string|in:inwhatsapp,meta',
+            'whatsapp_gateway'               => 'sometimes|string|in:inwhatsapp,meta',
             'meta_whatsapp_token'            => 'nullable|string',
             'meta_whatsapp_phone_number_id'  => 'nullable|string|max:100',
             'meta_whatsapp_waba_id'          => 'nullable|string|max:100',
