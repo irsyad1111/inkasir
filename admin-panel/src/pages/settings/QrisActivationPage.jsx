@@ -185,7 +185,7 @@ export default function QrisActivationPage() {
               Proses verifikasi ini biasanya memakan waktu maksimal **1 x 24 jam**.
             </Paragraph>
             <Alert 
-              message="Status: Menunggu Persetujuan Admin"
+              message="Status: Masih Dalam Proses Verifikasi"
               type="info"
               showIcon
               style={{ maxWidth: 400, margin: '0 auto', borderRadius: 8, textAlign: 'left' }}
@@ -205,6 +205,30 @@ export default function QrisActivationPage() {
               <Col span={24}>
                 <Text type="secondary">Alamat / Lokasi Tempat Usaha</Text>
                 <div style={{ fontWeight: 600, fontSize: 15, marginTop: 4, lineHeight: 1.5 }}>{last_request?.business_location}</div>
+              </Col>
+              <Col span={24}>
+                <Divider style={{ margin: '12px 0' }} />
+                <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>Berkas Lampiran Foto yang Diajukan</Text>
+                <Row gutter={16}>
+                  <Col span={12}>
+                    <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Foto E-KTP</div>
+                    <img 
+                      src={last_request?.ktp_image} 
+                      alt="KTP" 
+                      style={{ maxHeight: 200, maxWidth: '100%', objectFit: 'contain', borderRadius: 8, border: '1px solid #f0f0f0' }} 
+                    />
+                  </Col>
+                  {last_request?.business_image && (
+                    <Col span={12}>
+                      <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 8 }}>Foto Tempat Usaha</div>
+                      <img 
+                        src={last_request?.business_image} 
+                        alt="Usaha" 
+                        style={{ maxHeight: 200, maxWidth: '100%', objectFit: 'contain', borderRadius: 8, border: '1px solid #f0f0f0' }} 
+                      />
+                    </Col>
+                  )}
+                </Row>
               </Col>
             </Row>
           </Card>

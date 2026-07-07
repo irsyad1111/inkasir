@@ -214,8 +214,8 @@ export default function QrisActivationScreen() {
               Berkas pendaftaran NIK KTP dan bukti lokasi usaha Anda telah diterima dan sedang ditinjau oleh Super Admin. 
               Proses verifikasi membutuhkan waktu maks 1 x 24 jam.
             </Text>
-            <View style={styles.pendingStatusTag}>
-              <Text style={styles.pendingStatusText}>MENUNGGU PERSETUJUAN ADMIN</Text>
+             <View style={styles.pendingStatusTag}>
+              <Text style={styles.pendingStatusText}>MASIH DALAM PROSES VERIFIKASI</Text>
             </View>
           </View>
 
@@ -233,6 +233,28 @@ export default function QrisActivationScreen() {
               <Text style={styles.detailLabel}>Alamat Usaha</Text>
               <Text style={[styles.detailVal, { lineHeight: 18 }]}>{qrisData.last_request?.business_location}</Text>
             </View>
+            
+            <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: '#f4eae1', paddingTop: 14 }}>
+              <Text style={styles.detailLabel}>Foto KTP yang Diajukan</Text>
+              {qrisData.last_request?.ktp_image ? (
+                <Image
+                  source={{ uri: qrisData.last_request.ktp_image }}
+                  style={{ width: '100%', height: 180, borderRadius: 8, marginTop: 6, resizeMode: 'contain', backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#e2e8f0' }}
+                />
+              ) : (
+                <Text style={{ color: '#888', fontStyle: 'italic', marginTop: 4 }}>Foto tidak tersedia</Text>
+              )}
+            </View>
+            
+            {qrisData.last_request?.business_image && (
+              <View style={{ marginTop: 14 }}>
+                <Text style={styles.detailLabel}>Foto Toko yang Diajukan</Text>
+                <Image
+                  source={{ uri: qrisData.last_request.business_image }}
+                  style={{ width: '100%', height: 180, borderRadius: 8, marginTop: 6, resizeMode: 'contain', backgroundColor: '#f5f5f5', borderWidth: 1, borderColor: '#e2e8f0' }}
+                />
+              </View>
+            )}
           </View>
           <View style={{ height: 40 }} />
         </ScrollView>
