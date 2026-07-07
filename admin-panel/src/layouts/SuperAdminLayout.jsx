@@ -53,6 +53,7 @@ export default function SuperAdminLayout() {
   const [appName, setAppName] = useState('InKasir Superadmin');
   const [appLogo, setAppLogo] = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [pendingQrisCount, setPendingQrisCount] = useState(0);
 
   const fetchPendingCount = async () => {
     try {
@@ -61,6 +62,15 @@ export default function SuperAdminLayout() {
       setPendingCount(data.total || 0);
     } catch (e) {
       console.error('Error fetching pending count:', e);
+    }
+  };
+
+  const fetchPendingQrisCount = async () => {
+    try {
+      const { data } = await axios.get('/super-admin/qris-verification/pending-count');
+      setPendingQrisCount(data.total || 0);
+    } catch (e) {
+      console.error('Error fetching pending QRIS count:', e);
     }
   };
 
@@ -99,9 +109,16 @@ export default function SuperAdminLayout() {
 
   useEffect(() => {
     fetchPendingCount();
-    const handleUpdatePending = () => fetchPendingCount();
+    fetchPendingQrisCount();
+    const handleUpdatePending = () => {
+      fetchPendingCount();
+      fetchPendingQrisCount();
+    };
     window.addEventListener('pending-count-updated', handleUpdatePending);
-    const interval = setInterval(fetchPendingCount, 30000); // 30 seconds polling
+    const interval = setInterval(() => {
+      fetchPendingCount();
+      fetchPendingQrisCount();
+    }, 30000); // 30 seconds polling
     return () => {
       window.removeEventListener('pending-count-updated', handleUpdatePending);
       clearInterval(interval);
@@ -123,7 +140,26 @@ export default function SuperAdminLayout() {
       { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
       { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
       { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Global' },
-      { key: '/superadmin/qris-verification', icon: <CheckSquareOutlined />, label: 'Verifikasi QRIS' },
+      {
+        key: '/superadmin/qris-verification',
+        icon: (
+          <Badge count={pendingQrisCount} size="small" offset={[10, 0]} dot={collapsed}>
+            <CheckSquareOutlined />
+          </Badge>
+        ),
+        label: (
+          <span>
+            Verifikasi QRIS
+            {!collapsed && pendingQrisCount > 0 && (
+              <Badge
+                count={pendingQrisCount}
+                size="small"
+                style={{ marginLeft: 8, backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }}
+              />
+            )}
+          </span>
+        ),
+      },
     ]},
 
     // ─── Bisnis & Monetisasi ─────────────────────────────

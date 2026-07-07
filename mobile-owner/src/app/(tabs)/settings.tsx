@@ -202,6 +202,11 @@ export default function SettingsScreen() {
               onPress: () => router.push('/license'),
               show: isOwnerOrAdmin },
             {
+              title: 'Aktivasi QRIS InKasir',
+              icon: 'qrcode-scan',
+              onPress: () => router.push('/qris-activation'),
+              show: isOwnerOrAdmin },
+            {
               title: 'Pusat Bantuan',
               icon: 'help-circle-outline',
               onPress: () => router.push('/help'),

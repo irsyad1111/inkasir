@@ -1,0 +1,558 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+  Image,
+  Platform
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import api from '../services/api';
+import { showAlert } from '../utils/showAlert';
+
+const BRAND = '#f06209';
+const BG = '#FCFCFC';
+const CARD_BG = '#FFFFFF';
+const SEPARATOR = '#F0EBE8';
+
+export default function QrisActivationScreen() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [qrisData, setQrisData] = useState<any>(null);
+
+  // Form states
+  const [ownerName, setOwnerName] = useState('');
+  const [ktpNumber, setKtpNumber] = useState('');
+  const [businessLocation, setBusinessLocation] = useState('');
+  const [ktpImageUri, setKtpImageUri] = useState<string | null>(null);
+  const [businessImageUri, setBusinessImageUri] = useState<string | null>(null);
+
+  const fetchQrisStatus = async () => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/admin/qris/status');
+      setQrisData(data);
+      if (data?.last_request) {
+        setOwnerName(data.last_request.owner_name || '');
+        setKtpNumber(data.last_request.ktp_number || '');
+        setBusinessLocation(data.last_request.business_location || '');
+      }
+    } catch (e) {
+      console.log('Failed fetching QRIS status:', e);
+      showAlert('Gagal', 'Gagal memuat status aktivasi QRIS.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchQrisStatus();
+  }, []);
+
+  const createFormFile = (uri: string) => {
+    const filename = uri.split('/').pop() || 'image.jpg';
+    const match = /\.(\w+)$/.exec(filename);
+    const type = match ? `image/${match[1]}` : `image/jpeg`;
+    return {
+      uri: Platform.OS === 'android' ? uri : uri.replace('file://', ''),
+      name: filename,
+      type
+    } as any;
+  };
+
+  const handlePickImage = async (target: 'ktp' | 'business') => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      showAlert('Izin Ditolak', 'Aplikasi memerlukan izin galeri untuk memilih foto.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.8
+    });
+
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      if (target === 'ktp') {
+        setKtpImageUri(result.assets[0].uri);
+      } else {
+        setBusinessImageUri(result.assets[0].uri);
+      }
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!ownerName || !ktpNumber || !businessLocation) {
+      showAlert('Peringatan', 'Harap isi semua kolom wajib!');
+      return;
+    }
+    if (ktpNumber.length !== 16) {
+      showAlert('Peringatan', 'Nomor NIK KTP harus terdiri dari 16 digit!');
+      return;
+    }
+    if (!ktpImageUri) {
+      showAlert('Peringatan', 'Harap unggah foto KTP Anda!');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append('owner_name', ownerName);
+      formData.append('ktp_number', ktpNumber);
+      formData.append('business_location', businessLocation);
+      formData.append('ktp_image', createFormFile(ktpImageUri));
+      if (businessImageUri) {
+        formData.append('business_image', createFormFile(businessImageUri));
+      }
+
+      await api.post('/admin/qris/request', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      showAlert('Sukses', 'Permohonan aktivasi QRIS berhasil dikirim.');
+      fetchQrisStatus();
+    } catch (e: any) {
+      showAlert('Gagal', e.response?.data?.message || 'Gagal mengirim permohonan.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <StatusBar style="dark" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Aktivasi QRIS Terpusat</Text>
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingWrap}>
+          <ActivityIndicator size="large" color={BRAND} />
+          <Text style={{ marginTop: 10, color: '#888' }}>Memuat status QRIS...</Text>
+        </View>
+      ) : !qrisData?.features_shared_qris ? (
+        /* Scenario 1: Plan not supported */
+        <View style={styles.lockedContainer}>
+          <MaterialCommunityIcons name="lock-outline" size={80} color="#CBD5E1" />
+          <Text style={styles.lockedTitle}>Fitur QRIS Terkunci</Text>
+          <Text style={styles.lockedDesc}>
+            Paket langganan aktif toko Anda saat ini belum mendukung fitur QRIS Otomatis Terpusat. 
+            Silakan upgrade paket Anda ke paket Premium terlebih dahulu.
+          </Text>
+          <TouchableOpacity 
+            style={styles.primaryBtn} 
+            activeOpacity={0.8}
+            onPress={() => router.push('/license')}
+          >
+            <Text style={styles.primaryBtnText}>Upgrade Paket Sekarang</Text>
+          </TouchableOpacity>
+        </View>
+      ) : qrisData.qris_status === 'approved' ? (
+        /* Scenario 2: Active / Approved */
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <View style={[styles.statusCard, { borderColor: '#d9f7be', backgroundColor: '#f6ffed' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <MaterialCommunityIcons name="check-circle" size={24} color="#52c41a" />
+              <Text style={[styles.statusLabel, { color: '#237804' }]}>STATUS: AKTIF / TERVERIFIKASI</Text>
+            </View>
+          </View>
+
+          <View style={styles.balanceCard}>
+            <Text style={styles.balanceTitle}>Saldo QRIS Toko Anda</Text>
+            <Text style={styles.balanceVal}>
+              Rp {Number(qrisData.qris_balance || 0).toLocaleString('id-ID')}
+            </Text>
+            <TouchableOpacity 
+              style={styles.drawBtn}
+              activeOpacity={0.8}
+              onPress={() => showAlert('Informasi', 'Penarikan dana QRIS otomatis akan segera hadir! Silakan hubungi Admin untuk pencairan manual.')}
+            >
+              <Text style={styles.drawBtnText}>Tarik Dana</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.formCard}>
+            <Text style={styles.cardHeader}>Identitas Merchant</Text>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Nama Pemilik</Text>
+              <Text style={styles.detailVal}>{qrisData.last_request?.owner_name}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>NIK KTP</Text>
+              <Text style={styles.detailVal}>{qrisData.last_request?.ktp_number}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Alamat Usaha</Text>
+              <Text style={[styles.detailVal, { lineHeight: 18 }]}>{qrisData.last_request?.business_location}</Text>
+            </View>
+          </View>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      ) : qrisData.qris_status === 'pending' ? (
+        /* Scenario 3: Pending */
+        <View style={styles.lockedContainer}>
+          <MaterialCommunityIcons name="clock-outline" size={80} color="#3b82f6" />
+          <Text style={styles.lockedTitle}>Sedang Diverifikasi</Text>
+          <Text style={styles.lockedDesc}>
+            Berkas pendaftaran NIK KTP dan bukti lokasi usaha Anda telah diterima dan sedang ditinjau oleh Super Admin. 
+            Proses verifikasi membutuhkan waktu maks 1 x 24 jam.
+          </Text>
+          <View style={styles.pendingStatusTag}>
+            <Text style={styles.pendingStatusText}>MENUNGGU PERSETUJUAN ADMIN</Text>
+          </View>
+        </View>
+      ) : (
+        /* Scenario 4: Unverified / Rejected */
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          {qrisData.qris_status === 'rejected' && (
+            <View style={styles.rejectAlert}>
+              <Text style={styles.rejectAlertTitle}>Pendaftaran QRIS Ditolak</Text>
+              <Text style={styles.rejectAlertDesc}>
+                Alasan: "{qrisData.last_request?.rejection_reason || 'Berkas tidak valid'}"
+              </Text>
+              <Text style={styles.rejectAlertHint}>Silakan perbaiki data & kirim ulang berkas Anda di bawah.</Text>
+            </View>
+          )}
+
+          <View style={styles.infoAlert}>
+            <Text style={styles.infoAlertTitle}>💡 Informasi QRIS Terpusat</Text>
+            <Text style={styles.infoAlertDesc}>
+              - Semua transaksi QRIS pelanggan disalurkan melalui gerbang pembayaran utama Super Admin.{"\n"}
+              - Hasil pembayaran dicatat instan di Saldo Toko Anda.{"\n"}
+              - Tarik saldo kapan saja ke rekening bank Anda dengan mengajukan pencairan.
+            </Text>
+          </View>
+
+          <View style={styles.formCard}>
+            <Text style={styles.formLabel}>Nama Lengkap Sesuai KTP *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Contoh: Budi Santoso"
+              value={ownerName}
+              onChangeText={setOwnerName}
+            />
+
+            <Text style={styles.formLabel}>Nomor NIK KTP *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="16 Digit NIK KTP"
+              keyboardType="numeric"
+              maxLength={16}
+              value={ktpNumber}
+              onChangeText={setKtpNumber}
+            />
+
+            <Text style={styles.formLabel}>Alamat Lengkap & Lokasi Usaha *</Text>
+            <TextInput
+              style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
+              placeholder="Tulis alamat toko fisik detail..."
+              multiline
+              numberOfLines={3}
+              value={businessLocation}
+              onChangeText={setBusinessLocation}
+            />
+
+            <Text style={styles.formLabel}>Foto E-KTP Asli *</Text>
+            <TouchableOpacity style={styles.uploadBtn} activeOpacity={0.7} onPress={() => handlePickImage('ktp')}>
+              <MaterialCommunityIcons name="camera" size={20} color={BRAND} />
+              <Text style={styles.uploadBtnText}>
+                {ktpImageUri ? 'Ubah Foto KTP' : 'Pilih Foto KTP'}
+              </Text>
+            </TouchableOpacity>
+            {ktpImageUri && (
+              <Text style={styles.fileSelectedText}>✓ Foto KTP terpilih</Text>
+            )}
+
+            <Text style={styles.formLabel}>Foto Lokasi Usaha / Toko (Opsional)</Text>
+            <TouchableOpacity style={styles.uploadBtn} activeOpacity={0.7} onPress={() => handlePickImage('business')}>
+              <MaterialCommunityIcons name="storefront-outline" size={20} color={BRAND} />
+              <Text style={styles.uploadBtnText}>
+                {businessImageUri ? 'Ubah Foto Toko' : 'Pilih Foto Toko'}
+              </Text>
+            </TouchableOpacity>
+            {businessImageUri && (
+              <Text style={styles.fileSelectedText}>✓ Foto toko terpilih</Text>
+            )}
+
+            <TouchableOpacity 
+              style={[styles.primaryBtn, { marginTop: 24 }]} 
+              activeOpacity={0.8}
+              onPress={handleSubmit}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <Text style={styles.primaryBtnText}>Kirim Berkas Verifikasi</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    height: 56,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1'
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: BRAND,
+    marginLeft: 8,
+    letterSpacing: -0.5
+  },
+  loadingWrap: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: BG
+  },
+  lockedContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    backgroundColor: BG
+  },
+  lockedTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#334155',
+    marginTop: 16,
+    marginBottom: 8
+  },
+  lockedDesc: {
+    fontSize: 14,
+    color: '#64748b',
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24
+  },
+  primaryBtn: {
+    backgroundColor: BRAND,
+    height: 48,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    shadowColor: BRAND,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4
+  },
+  primaryBtnText: {
+    color: '#fff',
+    fontWeight: '800',
+    fontSize: 15
+  },
+  scroll: {
+    flex: 1,
+    backgroundColor: BG,
+    padding: 16
+  },
+  statusCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16
+  },
+  statusLabel: {
+    fontWeight: '800',
+    fontSize: 14,
+    marginLeft: 8
+  },
+  balanceCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 18,
+    borderWidth: 1.2,
+    borderColor: '#FFE8DB',
+    marginBottom: 16,
+    alignItems: 'center'
+  },
+  balanceTitle: {
+    fontSize: 12,
+    color: '#a1887f',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: 6
+  },
+  balanceVal: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: BRAND
+  },
+  drawBtn: {
+    backgroundColor: BRAND,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 6,
+    marginTop: 14
+  },
+  drawBtnText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 13
+  },
+  formCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1.2,
+    borderColor: SEPARATOR
+  },
+  cardHeader: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#5d4037',
+    marginBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f4eae1',
+    paddingBottom: 8
+  },
+  detailRow: {
+    marginBottom: 14
+  },
+  detailLabel: {
+    fontSize: 11,
+    color: '#8d6e63',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    marginBottom: 4
+  },
+  detailVal: {
+    fontSize: 14,
+    color: '#4e342e',
+    fontWeight: '700'
+  },
+  pendingStatusTag: {
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8
+  },
+  pendingStatusText: {
+    color: '#1d4ed8',
+    fontWeight: '800',
+    fontSize: 12
+  },
+  rejectAlert: {
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fca5a5',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 16
+  },
+  rejectAlertTitle: {
+    color: '#b91c1c',
+    fontWeight: '800',
+    fontSize: 14,
+    marginBottom: 4
+  },
+  rejectAlertDesc: {
+    color: '#7f1d1d',
+    fontSize: 13,
+    fontWeight: '600'
+  },
+  rejectAlertHint: {
+    color: '#991b1b',
+    fontSize: 11,
+    marginTop: 8
+  },
+  infoAlert: {
+    backgroundColor: '#fffbeb',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 16
+  },
+  infoAlertTitle: {
+    color: '#b45309',
+    fontWeight: '800',
+    fontSize: 13,
+    marginBottom: 6
+  },
+  infoAlertDesc: {
+    color: '#78350f',
+    fontSize: 12,
+    lineHeight: 18
+  },
+  formLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#4a5568',
+    marginBottom: 6,
+    marginTop: 14
+  },
+  input: {
+    borderWidth: 1.2,
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 14,
+    backgroundColor: '#fafafa'
+  },
+  uploadBtn: {
+    borderWidth: 1.2,
+    borderColor: BRAND,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#fffcfb'
+  },
+  uploadBtnText: {
+    color: BRAND,
+    fontWeight: '700',
+    fontSize: 13
+  },
+  fileSelectedText: {
+    fontSize: 11,
+    color: '#10b981',
+    fontWeight: '600',
+    marginTop: 4,
+    marginLeft: 2
+  }
+});

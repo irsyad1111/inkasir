@@ -63,6 +63,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
 
         // QRIS Verification
         Route::prefix('qris-verification')->group(function () {
+            Route::get('pending-count', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'pendingCount']);
             Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'index']);
             Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'approve']);
             Route::post('{id}/reject', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisController::class, 'reject']);
