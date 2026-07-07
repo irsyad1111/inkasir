@@ -110,6 +110,8 @@ export default function QrisActivationScreen() {
         setBusinessImageUri(result.assets[0].uri);
       }
     }
+  };
+
   const handleWithdrawSubmit = async () => {
     if (!withdrawAmount || !bankName || !bankAccountNumber || !bankAccountName) {
       showAlert('Peringatan', 'Harap isi semua kolom wajib!');
