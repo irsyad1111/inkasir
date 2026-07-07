@@ -98,9 +98,14 @@ export default function QrisActivationPage() {
   };
 
   const handleWithdrawSubmit = async (values) => {
+    const totalBalance = Number(qrisData?.qris_balance || 0);
+    if (totalBalance < 10000) {
+      message.error('Minimal penarikan adalah Rp 10.000!');
+      return;
+    }
     setWithdrawLoading(true);
     try {
-      const payload = { amount: Number(values.amount) };
+      const payload = { amount: totalBalance };
       if (!qrisData?.withdraw_bank_name) {
         payload.bank_name = values.bank_name;
         payload.bank_account_number = values.bank_account_number;
@@ -526,31 +531,12 @@ export default function QrisActivationPage() {
             showIcon
             style={{ marginBottom: 16, borderRadius: 8 }}
           />
-          <div style={{ background: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16 }}>
-            <Text type="secondary">Maksimal Saldo Dapat Ditarik:</Text>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>
+          <div style={{ background: '#fff7ed', border: '1px solid #ffedd5', padding: 16, borderRadius: 8, marginBottom: 16 }}>
+            <Text type="secondary" style={{ color: '#c2410c' }}>Jumlah Penarikan (Seluruh Saldo):</Text>
+            <div style={{ fontSize: 24, fontWeight: 800, color: '#FF750F', marginTop: 4 }}>
               Rp {Number(qris_balance || 0).toLocaleString('id-ID')}
             </div>
           </div>
-          
-          <Form.Item
-            label="Jumlah Penarikan (Rp)"
-            name="amount"
-            rules={[
-              { required: true, message: 'Masukkan jumlah penarikan!' },
-              {
-                validator: (_, value) => {
-                  if (!value) return Promise.resolve();
-                  if (isNaN(value)) return Promise.reject('Harus berupa angka!');
-                  if (Number(value) < 10000) return Promise.reject('Minimal penarikan adalah Rp 10.000!');
-                  if (Number(value) > Number(qris_balance || 0)) return Promise.reject('Saldo QRIS tidak mencukupi!');
-                  return Promise.resolve();
-                }
-              }
-            ]}
-          >
-            <Input placeholder="Contoh: 50000" type="number" style={{ borderRadius: 8 }} />
-          </Form.Item>
 
           {qrisData?.withdraw_bank_name ? (
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 16, borderRadius: 8, marginBottom: 16 }}>

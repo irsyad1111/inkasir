@@ -166,19 +166,9 @@ export default function QrisActivationScreen() {
   };
 
   const handleWithdrawSubmit = async () => {
-    if (!withdrawAmount) {
-      showAlert('Peringatan', 'Harap isi jumlah penarikan!');
-      return;
-    }
-
-    const amountNum = Number(withdrawAmount);
-    if (isNaN(amountNum) || amountNum < 10000) {
+    const totalBalance = Number(qrisData?.qris_balance || 0);
+    if (totalBalance < 10000) {
       showAlert('Peringatan', 'Minimal penarikan adalah Rp 10.000!');
-      return;
-    }
-
-    if (amountNum > Number(qrisData?.qris_balance || 0)) {
-      showAlert('Peringatan', 'Saldo QRIS Anda tidak mencukupi!');
       return;
     }
 
@@ -192,7 +182,7 @@ export default function QrisActivationScreen() {
 
     setSubmitting(true);
     try {
-      const payload: any = { amount: amountNum };
+      const payload: any = { amount: totalBalance };
       if (!qrisData?.withdraw_bank_name) {
         payload.bank_name = bankName;
         payload.bank_account_number = bankAccountNumber;
@@ -590,22 +580,12 @@ export default function QrisActivationScreen() {
               </View>
 
               {/* Balance */}
-              <View style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' }}>
-                <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>Maksimal Saldo Dapat Ditarik:</Text>
-                <Text style={{ fontSize: 18, fontWeight: '800', color: '#0f172a', marginTop: 4 }}>
+              <View style={{ backgroundColor: '#fff7ed', borderWidth: 1, borderColor: '#ffedd5', padding: 14, borderRadius: 10, marginBottom: 16 }}>
+                <Text style={{ fontSize: 11, color: '#c2410c', fontWeight: '700' }}>Jumlah Penarikan (Seluruh Saldo):</Text>
+                <Text style={{ fontSize: 24, fontWeight: '900', color: '#FF750F', marginTop: 4 }}>
                   Rp {Number(qrisData?.qris_balance || 0).toLocaleString('id-ID')}
                 </Text>
               </View>
-
-              {/* Form */}
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Jumlah Penarikan (Rp) *</Text>
-              <TextInput
-                placeholder="Contoh: 50000"
-                keyboardType="numeric"
-                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
-                value={withdrawAmount}
-                onChangeText={setWithdrawAmount}
-              />
 
               {qrisData?.withdraw_bank_name ? (
                 <View style={{ backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0', borderRadius: 10, padding: 12, marginBottom: 16 }}>
