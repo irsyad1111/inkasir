@@ -8,6 +8,7 @@ const { Title, Text, Paragraph } = Typography;
 
 export default function QrisActivationPage() {
   const navigate = useNavigate();
+  const [form] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [qrisData, setQrisData] = useState(null);
@@ -30,6 +31,16 @@ export default function QrisActivationPage() {
   useEffect(() => {
     fetchQrisStatus();
   }, []);
+
+  useEffect(() => {
+    if (qrisData?.last_request) {
+      form.setFieldsValue({
+        owner_name: qrisData.last_request.owner_name,
+        ktp_number: qrisData.last_request.ktp_number,
+        business_location: qrisData.last_request.business_location
+      });
+    }
+  }, [qrisData, form]);
 
   const handleSubmit = async (values) => {
     if (ktpFileList.length === 0) {
@@ -165,20 +176,39 @@ export default function QrisActivationPage() {
 
       {/* Skenario 3: Status QRIS Pending (Menunggu Review) */}
       {qris_status === 'pending' && (
-        <Card style={{ borderRadius: 16, textAlign: 'center', padding: '32px 16px' }}>
-          <div style={{ fontSize: 64, marginBottom: 16 }}>⏳</div>
-          <Title level={4} style={{ fontWeight: 800 }}>Pendaftaran QRIS Sedang Diverifikasi</Title>
-          <Paragraph style={{ color: '#64748b', fontSize: 14, maxWidth: 500, margin: '0 auto 24px auto', lineHeight: 1.6 }}>
-            Terima kasih! Berkas NIK KTP dan bukti lokasi usaha Anda telah kami terima dan saat ini sedang ditinjau oleh Super Admin. 
-            Proses verifikasi ini biasanya memakan waktu maksimal **1 x 24 jam**.
-          </Paragraph>
-          <Alert 
-            message="Status: Menunggu Persetujuan Admin"
-            type="info"
-            showIcon
-            style={{ maxWidth: 400, margin: '0 auto', borderRadius: 8, textAlign: 'left' }}
-          />
-        </Card>
+        <Space direction="vertical" size={24} style={{ width: '100%' }}>
+          <Card style={{ borderRadius: 16, textAlign: 'center', padding: '32px 16px' }}>
+            <div style={{ fontSize: 64, marginBottom: 16 }}>⏳</div>
+            <Title level={4} style={{ fontWeight: 800 }}>Pendaftaran QRIS Sedang Diverifikasi</Title>
+            <Paragraph style={{ color: '#64748b', fontSize: 14, maxWidth: 500, margin: '0 auto 24px auto', lineHeight: 1.6 }}>
+              Terima kasih! Berkas NIK KTP dan bukti lokasi usaha Anda telah kami terima dan saat ini sedang ditinjau oleh Super Admin. 
+              Proses verifikasi ini biasanya memakan waktu maksimal **1 x 24 jam**.
+            </Paragraph>
+            <Alert 
+              message="Status: Menunggu Persetujuan Admin"
+              type="info"
+              showIcon
+              style={{ maxWidth: 400, margin: '0 auto', borderRadius: 8, textAlign: 'left' }}
+            />
+          </Card>
+
+          <Card title="Informasi Identitas yang Diajukan (Dalam Tinjauan)" style={{ borderRadius: 16 }}>
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Text type="secondary">Nama Pemilik Usaha</Text>
+                <div style={{ fontWeight: 600, fontSize: 15, marginTop: 4 }}>{last_request?.owner_name}</div>
+              </Col>
+              <Col span={12}>
+                <Text type="secondary">Nomor NIK KTP</Text>
+                <div style={{ fontWeight: 600, fontSize: 15, marginTop: 4 }}>{last_request?.ktp_number}</div>
+              </Col>
+              <Col span={24}>
+                <Text type="secondary">Alamat / Lokasi Tempat Usaha</Text>
+                <div style={{ fontWeight: 600, fontSize: 15, marginTop: 4, lineHeight: 1.5 }}>{last_request?.business_location}</div>
+              </Col>
+            </Row>
+          </Card>
+        </Space>
       )}
 
       {/* Skenario 4: Status QRIS Unverified / Rejected */}
@@ -214,7 +244,7 @@ export default function QrisActivationPage() {
           />
 
           <Card title="Formulir Pendaftaran Verifikasi QRIS" style={{ borderRadius: 16 }}>
-            <Form layout="vertical" onFinish={handleSubmit} requiredMark>
+            <Form form={form} layout="vertical" onFinish={handleSubmit} requiredMark>
               <Row gutter={16}>
                 <Col span={12}>
                   <Form.Item 

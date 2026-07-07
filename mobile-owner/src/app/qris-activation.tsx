@@ -206,17 +206,36 @@ export default function QrisActivationScreen() {
         </ScrollView>
       ) : qrisData.qris_status === 'pending' ? (
         /* Scenario 3: Pending */
-        <View style={styles.lockedContainer}>
-          <MaterialCommunityIcons name="clock-outline" size={80} color="#3b82f6" />
-          <Text style={styles.lockedTitle}>Sedang Diverifikasi</Text>
-          <Text style={styles.lockedDesc}>
-            Berkas pendaftaran NIK KTP dan bukti lokasi usaha Anda telah diterima dan sedang ditinjau oleh Super Admin. 
-            Proses verifikasi membutuhkan waktu maks 1 x 24 jam.
-          </Text>
-          <View style={styles.pendingStatusTag}>
-            <Text style={styles.pendingStatusText}>MENUNGGU PERSETUJUAN ADMIN</Text>
+        <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          <View style={[styles.statusCard, { borderColor: '#bfdbfe', backgroundColor: '#eff6ff', alignItems: 'center', padding: 20 }]}>
+            <MaterialCommunityIcons name="clock-outline" size={48} color="#3b82f6" />
+            <Text style={[styles.lockedTitle, { marginTop: 10, marginBottom: 4, textAlign: 'center' }]}>Sedang Diverifikasi</Text>
+            <Text style={[styles.lockedDesc, { marginBottom: 12, textAlign: 'center' }]}>
+              Berkas pendaftaran NIK KTP dan bukti lokasi usaha Anda telah diterima dan sedang ditinjau oleh Super Admin. 
+              Proses verifikasi membutuhkan waktu maks 1 x 24 jam.
+            </Text>
+            <View style={styles.pendingStatusTag}>
+              <Text style={styles.pendingStatusText}>MENUNGGU PERSETUJUAN ADMIN</Text>
+            </View>
           </View>
-        </View>
+
+          <View style={styles.formCard}>
+            <Text style={styles.cardHeader}>Identitas yang Diajukan</Text>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Nama Pemilik</Text>
+              <Text style={styles.detailVal}>{qrisData.last_request?.owner_name}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>NIK KTP</Text>
+              <Text style={styles.detailVal}>{qrisData.last_request?.ktp_number}</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Alamat Usaha</Text>
+              <Text style={[styles.detailVal, { lineHeight: 18 }]}>{qrisData.last_request?.business_location}</Text>
+            </View>
+          </View>
+          <View style={{ height: 40 }} />
+        </ScrollView>
       ) : (
         /* Scenario 4: Unverified / Rejected */
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
