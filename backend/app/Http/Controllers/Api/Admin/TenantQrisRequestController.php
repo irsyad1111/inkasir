@@ -42,6 +42,7 @@ class TenantQrisRequestController extends Controller
         return response()->json([
             'qris_status' => $tenant->qris_status,
             'qris_balance' => (float)$tenant->qris_balance,
+            'qris_withdrawal_fee' => (float) \App\Models\SystemSetting::getVal('qris_withdrawal_fee', 5000),
             'features_shared_qris' => $featuresSharedQris,
             'last_request' => $lastRequest ? [
                 'id' => $lastRequest->id,

@@ -39,6 +39,8 @@ class SuperAdminQrisWithdrawalController extends Controller
             'payment_receipt' => $request->payment_receipt ?? 'Transfer Manual #' . $withdrawal->id,
         ]);
 
+        $this->dispatchWithdrawalNotifications($withdrawal, 'approved');
+
         return response()->json([
             'message' => 'Permohonan penarikan QRIS berhasil disetujui.',
             'withdrawal' => $withdrawal
@@ -70,6 +72,8 @@ class SuperAdminQrisWithdrawalController extends Controller
                 'rejection_reason' => $request->rejection_reason,
             ]);
         });
+
+        $this->dispatchWithdrawalNotifications($withdrawal, 'rejected');
 
         return response()->json([
             'message' => 'Permohonan penarikan QRIS berhasil ditolak dan saldo dikembalikan.',
@@ -132,5 +136,110 @@ class SuperAdminQrisWithdrawalController extends Controller
         return response()->json([
             'message' => 'Transaksi berhasil direkonsiliasi. Status diubah menjadi Completed dan saldo QRIS merchant telah dikreditkan.'
         ]);
+    }
+
+    private function dispatchWithdrawalNotifications(TenantQrisWithdrawal $withdrawal, string $status): void
+    {
+        $tenant = $withdrawal->tenant;
+        if (!$tenant) return;
+
+        $appName = \App\Models\SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
+        $formattedAmount = "Rp " . number_format($withdrawal->amount, 0, ',', '.');
+
+        // Prepare message templates
+        if ($status === 'approved') {
+            $title = "💸 Pencairan Saldo QRIS Sukses!";
+            $body = "Dana penarikan saldo QRIS toko {$tenant->name} sebesar {$formattedAmount} telah berhasil ditransfer ke rekening bank Anda.";
+            
+            $waMsg = "*PENCAIRAN SALDO QRIS BERHASIL!* 💸\n\n" .
+                     "Halo pengelola toko *{$tenant->name}*,\n" .
+                     "Pengajuan penarikan dana hasil pembayaran QRIS terpusat Anda telah *DISETUJUI*.\n\n" .
+                     "• Nominal: *{$formattedAmount}*\n" .
+                     "• Bank Tujuan: *{$withdrawal->bank_name}*\n" .
+                     "• No. Rekening: *{$withdrawal->account_number}*\n" .
+                     "• Atas Nama: *{$withdrawal->account_name}*\n" .
+                     "• Bukti Bayar/Keterangan: *{$withdrawal->payment_receipt}*\n\n" .
+                     "Dana telah ditransfer ke rekening bank terdaftar Anda. Harap periksa saldo rekening secara berkala.\n\n" .
+                     "Terima kasih,\n" .
+                     "*Tim {$appName}*";
+
+            // Send Email
+            try {
+                \Illuminate\Support\Facades\Mail::to($tenant->email)->send(new \App\Mail\QrisWithdrawalApprovedMail(
+                    $tenant->name,
+                    $withdrawal->amount,
+                    $withdrawal->bank_name,
+                    $withdrawal->account_number,
+                    $withdrawal->payment_receipt ?? '',
+                    $appName
+                ));
+            } catch (\Exception $e) {
+                \Log::error("Qris Withdrawal Approved Email Failed: " . $e->getMessage());
+            }
+
+        } else {
+            $title = "⚠️ Penarikan Saldo QRIS Ditolak";
+            $body = "Pengajuan penarikan saldo QRIS toko {$tenant->name} sebesar {$formattedAmount} ditolak. Alasan: {$withdrawal->rejection_reason}";
+            
+            $waMsg = "*PENARIKAN SALDO QRIS DITOLAK* ⚠️\n\n" .
+                     "Halo pengelola toko *{$tenant->name}*,\n" .
+                     "Pengajuan penarikan dana hasil pembayaran QRIS terpusat Anda sebesar *{$formattedAmount}* dinyatakan *DITOLAK*.\n\n" .
+                     "• Alasan Penolakan: \n" .
+                     "_\" {$withdrawal->rejection_reason} \"_\n\n" .
+                     "Dana nominal penarikan tersebut telah *DIKEMBALIKAN* secara utuh ke saldo QRIS Toko Anda. Harap perbaiki info rekening tujuan dan ajukan kembali.\n\n" .
+                     "Terima kasih,\n" .
+                     "*Tim {$appName}*";
+
+            // Send Email
+            try {
+                \Illuminate\Support\Facades\Mail::to($tenant->email)->send(new \App\Mail\QrisWithdrawalRejectedMail(
+                    $tenant->name,
+                    $withdrawal->amount,
+                    $withdrawal->rejection_reason ?? '',
+                    $appName
+                ));
+            } catch (\Exception $e) {
+                \Log::error("Qris Withdrawal Rejected Email Failed: " . $e->getMessage());
+            }
+        }
+
+        // Send FCM Push Notification to all users of the tenant
+        try {
+            $users = \App\Models\User::where('tenant_id', $tenant->id)->get();
+            $firebase = app(\App\Services\FirebaseService::class);
+            foreach ($users as $u) {
+                if ($u->fcm_token) {
+                    $firebase->sendNotification($u->fcm_token, $title, $body, [
+                        'type' => 'qris_withdrawal',
+                        'withdrawal_id' => (string) $withdrawal->id,
+                        'status' => $withdrawal->status
+                    ]);
+                }
+            }
+        } catch (\Exception $e) {
+            \Log::error("Qris Withdrawal FCM Notification Failed: " . $e->getMessage());
+        }
+
+        // Send WhatsApp
+        try {
+            $phone = $tenant->phone;
+            $phone = preg_replace('/[^0-9]/', '', $phone);
+            if (str_starts_with($phone, '0')) {
+                $phone = '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '8')) {
+                $phone = '62' . $phone;
+            }
+
+            $whatsappService = app(\App\Services\WhatsappService::class);
+            $whatsappService->sendMessage(
+                $phone,
+                $waMsg,
+                'text',
+                null,
+                'superadmin'
+            );
+        } catch (\Exception $e) {
+            \Log::error("Qris Withdrawal WhatsApp Notification Failed: " . $e->getMessage());
+        }
     }
 }

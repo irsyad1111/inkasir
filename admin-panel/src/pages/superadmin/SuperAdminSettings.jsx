@@ -511,7 +511,7 @@ export default function SuperAdminSettings() {
                     <Divider />
                     
                     <Row gutter={16}>
-                      <Col span={24}>
+                      <Col span={12}>
                         <Form.Item
                           name="active_payment_gateway"
                           label="Payment Gateway Default"
@@ -524,6 +524,16 @@ export default function SuperAdminSettings() {
                             <Select.Option value="tripay">Tripay (Otomatis)</Select.Option>
                             <Select.Option value="manual">Manual Transfer Bank (Manual)</Select.Option>
                           </Select>
+                        </Form.Item>
+                      </Col>
+                      <Col span={12}>
+                        <Form.Item
+                          name="qris_withdrawal_fee"
+                          label="Biaya Penarikan Saldo QRIS Toko (Rp)"
+                          extra="Biaya admin flat (Rupiah) yang dipotong setiap kali merchant melakukan penarikan saldo QRIS."
+                          rules={[{ required: true, message: 'Harap isi biaya penarikan saldo!' }]}
+                        >
+                          <Input size="large" type="number" placeholder="Contoh: 5000" style={{ width: '100%' }} />
                         </Form.Item>
                       </Col>
                     </Row>

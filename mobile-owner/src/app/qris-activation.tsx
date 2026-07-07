@@ -488,7 +488,7 @@ export default function QrisActivationScreen() {
               <View style={{ backgroundColor: '#eff6ff', borderWidth: 1, borderColor: '#bfdbfe', borderRadius: 10, padding: 12, marginBottom: 16 }}>
                 <Text style={{ fontSize: 12, color: '#1d4ed8', fontWeight: '800', marginBottom: 4 }}>Syarat & Ketentuan</Text>
                 <Text style={{ fontSize: 12, color: '#1e40af', lineHeight: 18 }}>
-                  Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui.
+                  Setiap penarikan dikenakan biaya administrasi sebesar Rp {Number(qrisData?.qris_withdrawal_fee ?? 5000).toLocaleString('id-ID')}. Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui.
                 </Text>
               </View>
 

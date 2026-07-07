@@ -456,7 +456,7 @@ export default function QrisActivationPage() {
         <Form form={withdrawForm} layout="vertical" onFinish={handleWithdrawSubmit} requiredMark>
           <Alert
             message="Syarat & Ketentuan Penarikan"
-            description="Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui."
+            description={`Setiap penarikan dikenakan biaya administrasi sebesar Rp ${Number(qrisData?.qris_withdrawal_fee ?? 5000).toLocaleString('id-ID')}. Minimal penarikan dana adalah Rp 10.000. Dana akan ditransfer oleh pihak InKasir ke rekening tujuan dalam waktu maksimal 1x24 jam kerja setelah disetujui.`}
             type="info"
             showIcon
             style={{ marginBottom: 16, borderRadius: 8 }}

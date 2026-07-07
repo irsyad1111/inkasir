@@ -98,6 +98,7 @@ class SystemSettingsController extends Controller
             'tripay_private_key'                   => '',
             'tripay_sandbox'                       => '1',
             'manual_payment_instructions'          => "Silakan transfer pembayaran Anda ke rekening bank berikut:\n\n🏦 **Bank Central Asia (BCA)**\nNo. Rekening: **1234-567-890**\nAtas Nama: **PT InKasir POS Indonesia**\n\n🏦 **Bank Mandiri**\nNo. Rekening: **0987-654-321**\nAtas Nama: **PT InKasir POS Indonesia**\n\nSetelah melakukan transfer, silakan konfirmasi pembayaran Anda dengan mengirimkan bukti transfer melalui WhatsApp ke Admin CS kami di link bawah ini.",
+            'qris_withdrawal_fee'                  => '5000',
         ];
     }
 
