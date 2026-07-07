@@ -15,6 +15,7 @@ class Tenant extends Model
         'city', 'province', 'postal_code', 'npwp', 'status', 'settings',
         'referred_by_sales_id', 'referral_code', 'ppob_balance', 'latitude', 'longitude',
         'qris_status', 'qris_balance',
+        'withdraw_bank_name', 'withdraw_bank_account_number', 'withdraw_bank_account_name',
     ];
 
     protected $casts = [

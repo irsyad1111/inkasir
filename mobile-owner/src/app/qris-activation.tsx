@@ -118,6 +118,65 @@ export default function QrisActivationScreen() {
       return;
     }
 
+  const [changeBankModalVisible, setChangeBankModalVisible] = useState(false);
+  const [newBankName, setNewBankName] = useState('');
+  const [newBankAccountNumber, setNewBankAccountNumber] = useState('');
+  const [newBankAccountName, setNewBankAccountName] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+
+  const handleRequestChangeBankOtp = async () => {
+    if (!newBankName || !newBankAccountNumber || !newBankAccountName) {
+      showAlert('Peringatan', 'Harap isi semua data bank baru!');
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      await api.post('/admin/qris/withdraw/change-bank-otp');
+      showAlert('Sukses', 'Kode OTP berhasil dikirim ke email terdaftar Anda.');
+      setOtpSent(true);
+    } catch (e: any) {
+      showAlert('Gagal', e.response?.data?.message || 'Gagal mengirim OTP.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyChangeBankOtp = async () => {
+    if (!otpCode || otpCode.length !== 6) {
+      showAlert('Peringatan', 'Kode OTP harus 6 digit!');
+      return;
+    }
+    setOtpLoading(true);
+    try {
+      await api.post('/admin/qris/withdraw/change-bank-verify', {
+        otp_code: otpCode,
+        bank_name: newBankName,
+        bank_account_number: newBankAccountNumber,
+        bank_account_name: newBankAccountName,
+      });
+      showAlert('Sukses', 'Rekening penarikan berhasil diperbarui.');
+      setChangeBankModalVisible(false);
+      setOtpSent(false);
+      setOtpCode('');
+      setNewBankName('');
+      setNewBankAccountNumber('');
+      setNewBankAccountName('');
+      fetchQrisStatus();
+    } catch (e: any) {
+      showAlert('Gagal', e.response?.data?.message || 'Kode OTP tidak valid atau gagal memperbarui rekening.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleWithdrawSubmit = async () => {
+    if (!withdrawAmount) {
+      showAlert('Peringatan', 'Harap isi jumlah penarikan!');
+      return;
+    }
+
     const amountNum = Number(withdrawAmount);
     if (isNaN(amountNum) || amountNum < 10000) {
       showAlert('Peringatan', 'Minimal penarikan adalah Rp 10.000!');
@@ -129,14 +188,23 @@ export default function QrisActivationScreen() {
       return;
     }
 
+    // Jika belum punya rekening paten, divalidasi
+    if (!qrisData?.withdraw_bank_name) {
+      if (!bankName || !bankAccountNumber || !bankAccountName) {
+        showAlert('Peringatan', 'Harap isi semua kolom rekening!');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      const { data } = await api.post('/admin/qris/withdraw', {
-        amount: amountNum,
-        bank_name: bankName,
-        bank_account_number: bankAccountNumber,
-        bank_account_name: bankAccountName
-      });
+      const payload: any = { amount: amountNum };
+      if (!qrisData?.withdraw_bank_name) {
+        payload.bank_name = bankName;
+        payload.bank_account_number = bankAccountNumber;
+        payload.bank_account_name = bankAccountName;
+      }
+      const { data } = await api.post('/admin/qris/withdraw', payload);
       showAlert('Sukses', data.message || 'Permohonan penarikan dana berhasil dikirim.');
       setWithdrawModalVisible(false);
       setWithdrawAmount('');
@@ -144,6 +212,7 @@ export default function QrisActivationScreen() {
       setBankAccountNumber('');
       setBankAccountName('');
       fetchQrisStatus();
+      fetchWithdrawals();
     } catch (e: any) {
       showAlert('Gagal', e.response?.data?.message || 'Gagal mengajukan penarikan dana.');
     } finally {
@@ -510,30 +579,58 @@ export default function QrisActivationScreen() {
                 onChangeText={setWithdrawAmount}
               />
 
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Penerima *</Text>
-              <TextInput
-                placeholder="Contoh: BCA, Mandiri, BRI"
-                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
-                value={bankName}
-                onChangeText={setBankName}
-              />
+              {qrisData?.withdraw_bank_name ? (
+                <View style={{ backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+                  <Text style={{ fontSize: 12, color: '#166534', fontWeight: '800', marginBottom: 6 }}>Rekening Penerima (Paten)</Text>
+                  <Text style={{ fontSize: 13, color: '#14532d', lineHeight: 20 }}>
+                    • Bank: {qrisData.withdraw_bank_name}{'\n'}
+                    • No. Rekening: {qrisData.withdraw_bank_account_number}{'\n'}
+                    • Atas Nama: {qrisData.withdraw_bank_account_name}
+                  </Text>
+                  <TouchableOpacity 
+                    onPress={() => {
+                      setChangeBankModalVisible(true);
+                      setOtpSent(false);
+                      setNewBankName('');
+                      setNewBankAccountNumber('');
+                      setNewBankAccountName('');
+                      setOtpCode('');
+                    }}
+                    style={{ marginTop: 8 }}
+                  >
+                    <Text style={{ fontSize: 12, color: '#166534', fontWeight: '800', textDecorationLine: 'underline' }}>
+                      Ubah Rekening Penarikan (Perlu OTP)
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Penerima *</Text>
+                  <TextInput
+                    placeholder="Contoh: BCA, Mandiri, BRI"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                    value={bankName}
+                    onChangeText={setBankName}
+                  />
 
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Bank *</Text>
-              <TextInput
-                placeholder="Contoh: 7140123456"
-                keyboardType="numeric"
-                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
-                value={bankAccountNumber}
-                onChangeText={setBankAccountNumber}
-              />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Bank *</Text>
+                  <TextInput
+                    placeholder="Contoh: 7140123456"
+                    keyboardType="numeric"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                    value={bankAccountNumber}
+                    onChangeText={setBankAccountNumber}
+                  />
 
-              <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Pemilik Rekening *</Text>
-              <TextInput
-                placeholder="Contoh: Budi Santoso"
-                style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 16 }}
-                value={bankAccountName}
-                onChangeText={setBankAccountName}
-              />
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Pemilik Rekening *</Text>
+                  <TextInput
+                    placeholder="Contoh: Budi Santoso"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 16 }}
+                    value={bankAccountName}
+                    onChangeText={setBankAccountName}
+                  />
+                </View>
+              )}
 
               <TouchableOpacity
                 style={{ height: 44, borderRadius: 8, backgroundColor: '#FF750F', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}
@@ -547,6 +644,118 @@ export default function QrisActivationScreen() {
                   <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Kirim Permohonan Tarik Dana</Text>
                 )}
               </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL UBAH REKENING BANK PENARIKAN (PERLU OTP EMAIL) */}
+      <Modal
+        visible={changeBankModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setChangeBankModalVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 20, maxHeight: '90%' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Ubah Rekening Penarikan</Text>
+              <TouchableOpacity onPress={() => setChangeBankModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={24} color="#8A7A71" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Alert */}
+              <View style={{ backgroundColor: '#fff7ed', borderWidth: 1, borderColor: '#ffedd5', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+                <Text style={{ fontSize: 12, color: '#c2410c', fontWeight: '800', marginBottom: 4 }}>Verifikasi Keamanan</Text>
+                <Text style={{ fontSize: 12, color: '#9a3412', lineHeight: 18 }}>
+                  Perubahan rekening penarikan adalah tindakan berisiko tinggi. Anda wajib melakukan verifikasi kode OTP yang dikirimkan ke email terdaftar Anda.
+                </Text>
+              </View>
+
+              {!otpSent ? (
+                <View>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Baru *</Text>
+                  <TextInput
+                    placeholder="Contoh: BCA, Mandiri, BRI"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                    value={newBankName}
+                    onChangeText={setNewBankName}
+                  />
+
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Baru *</Text>
+                  <TextInput
+                    placeholder="Contoh: 7140123456"
+                    keyboardType="numeric"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
+                    value={newBankAccountNumber}
+                    onChangeText={setNewBankAccountNumber}
+                  />
+
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Pemilik Rekening Baru *</Text>
+                  <TextInput
+                    placeholder="Contoh: Budi Santoso"
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 16 }}
+                    value={newBankAccountName}
+                    onChangeText={setNewBankAccountName}
+                  />
+
+                  <TouchableOpacity
+                    style={{ height: 44, borderRadius: 8, backgroundColor: '#FF750F', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}
+                    activeOpacity={0.8}
+                    onPress={handleRequestChangeBankOtp}
+                    disabled={otpLoading}
+                  >
+                    {otpLoading ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Kirim Kode OTP ke Email</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <View>
+                  <View style={{ backgroundColor: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16, borderWidth: 1, borderColor: '#e2e8f0' }}>
+                    <Text style={{ fontSize: 11, color: '#64748b', fontWeight: '600' }}>Rekening Baru yang Diajukan:</Text>
+                    <Text style={{ fontSize: 13, color: '#0f172a', fontWeight: '600', marginTop: 4, lineHeight: 18 }}>
+                      • Bank: {newBankName}{'\n'}
+                      • Rekening: {newBankAccountNumber}{'\n'}
+                      • Atas Nama: {newBankAccountName}
+                    </Text>
+                  </View>
+
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Kode OTP (Cek Email Anda) *</Text>
+                  <TextInput
+                    placeholder="Contoh: 123456"
+                    keyboardType="numeric"
+                    maxLength={6}
+                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 16, backgroundColor: '#fafafa', marginBottom: 16, textAlign: 'center', letterSpacing: 4 }}
+                    value={otpCode}
+                    onChangeText={setOtpCode}
+                  />
+
+                  <TouchableOpacity
+                    style={{ height: 44, borderRadius: 8, backgroundColor: '#47a130', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}
+                    activeOpacity={0.8}
+                    onPress={handleVerifyChangeBankOtp}
+                    disabled={otpLoading}
+                  >
+                    {otpLoading ? (
+                      <ActivityIndicator color="#fff" size="small" />
+                    ) : (
+                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>Verifikasi & Perbarui Rekening</Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={{ marginTop: 12, alignItems: 'center' }}
+                    onPress={() => setOtpSent(false)}
+                  >
+                    <Text style={{ color: '#FF750F', fontWeight: '600', fontSize: 13 }}>Kembali & Koreksi Data Bank</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </ScrollView>
           </View>
         </View>

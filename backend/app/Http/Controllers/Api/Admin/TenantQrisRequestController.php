@@ -44,6 +44,9 @@ class TenantQrisRequestController extends Controller
             'qris_balance' => (float)$tenant->qris_balance,
             'qris_withdrawal_fee' => (float) \App\Models\SystemSetting::getVal('qris_withdrawal_fee', 5000),
             'features_shared_qris' => $featuresSharedQris,
+            'withdraw_bank_name' => $tenant->withdraw_bank_name,
+            'withdraw_bank_account_number' => $tenant->withdraw_bank_account_number,
+            'withdraw_bank_account_name' => $tenant->withdraw_bank_account_name,
             'last_request' => $lastRequest ? [
                 'id' => $lastRequest->id,
                 'owner_name' => $lastRequest->owner_name,

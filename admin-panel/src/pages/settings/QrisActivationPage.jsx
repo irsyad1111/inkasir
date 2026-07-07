@@ -58,15 +58,55 @@ export default function QrisActivationPage() {
     }
   }, [qrisData, form]);
 
+  const [changeBankModalOpen, setChangeBankModalOpen] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [changeBankForm] = Form.useForm();
+
+  const handleRequestChangeBankOtp = async (values) => {
+    setOtpLoading(true);
+    try {
+      await axios.post('/admin/qris/withdraw/change-bank-otp');
+      message.success(`Kode OTP berhasil dikirim ke email terdaftar Anda.`);
+      setOtpSent(true);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal mengirim OTP.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
+  const handleVerifyChangeBankOtp = async (values) => {
+    setOtpLoading(true);
+    try {
+      await axios.post('/admin/qris/withdraw/change-bank-verify', {
+        otp_code: values.otp_code,
+        bank_name: values.bank_name,
+        bank_account_number: values.bank_account_number,
+        bank_account_name: values.bank_account_name,
+      });
+      message.success('Rekening penarikan berhasil diperbarui.');
+      setChangeBankModalOpen(false);
+      changeBankForm.resetFields();
+      setOtpSent(false);
+      fetchQrisStatus();
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Kode OTP tidak valid atau gagal memperbarui rekening.');
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
   const handleWithdrawSubmit = async (values) => {
     setWithdrawLoading(true);
     try {
-      const { data } = await axios.post('/admin/qris/withdraw', {
-        amount: Number(values.amount),
-        bank_name: values.bank_name,
-        bank_account_number: values.bank_account_number,
-        bank_account_name: values.bank_account_name
-      });
+      const payload = { amount: Number(values.amount) };
+      if (!qrisData?.withdraw_bank_name) {
+        payload.bank_name = values.bank_name;
+        payload.bank_account_number = values.bank_account_number;
+        payload.bank_account_name = values.bank_account_name;
+      }
+      const { data } = await axios.post('/admin/qris/withdraw', payload);
       message.success(data.message || 'Permohonan penarikan berhasil diajukan.');
       setWithdrawModalOpen(false);
       withdrawForm.resetFields();
@@ -487,29 +527,54 @@ export default function QrisActivationPage() {
             <Input placeholder="Contoh: 50000" type="number" style={{ borderRadius: 8 }} />
           </Form.Item>
 
-          <Form.Item
-            label="Nama Bank Penerima"
-            name="bank_name"
-            rules={[{ required: true, message: 'Harap isi nama bank!' }]}
-          >
-            <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
-          </Form.Item>
+          {qrisData?.withdraw_bank_name ? (
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: 16, borderRadius: 8, marginBottom: 16 }}>
+              <div style={{ fontWeight: 700, color: '#166534', marginBottom: 8 }}>Rekening Penerima (Paten)</div>
+              <div style={{ fontSize: 13, color: '#14532d', lineHeight: '20px' }}>
+                • Bank: <strong>{qrisData.withdraw_bank_name}</strong><br />
+                • No. Rekening: <strong>{qrisData.withdraw_bank_account_number}</strong><br />
+                • Atas Nama: <strong>{qrisData.withdraw_bank_account_name}</strong>
+              </div>
+              <Button 
+                type="link" 
+                size="small" 
+                onClick={() => {
+                  setChangeBankModalOpen(true);
+                  setOtpSent(false);
+                  changeBankForm.resetFields();
+                }}
+                style={{ padding: 0, marginTop: 8, color: '#166534', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Ubah Rekening Penarikan (Perlu OTP)
+              </Button>
+            </div>
+          ) : (
+            <>
+              <Form.Item
+                label="Nama Bank Penerima"
+                name="bank_name"
+                rules={[{ required: true, message: 'Harap isi nama bank!' }]}
+              >
+                <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
+              </Form.Item>
 
-          <Form.Item
-            label="Nomor Rekening Bank"
-            name="bank_account_number"
-            rules={[{ required: true, message: 'Harap isi nomor rekening!' }]}
-          >
-            <Input placeholder="Contoh: 7140123456" style={{ borderRadius: 8 }} />
-          </Form.Item>
+              <Form.Item
+                label="Nomor Rekening Bank"
+                name="bank_account_number"
+                rules={[{ required: true, message: 'Harap isi nomor rekening!' }]}
+              >
+                <Input placeholder="Contoh: 7140123456" style={{ borderRadius: 8 }} />
+              </Form.Item>
 
-          <Form.Item
-            label="Nama Pemilik Rekening"
-            name="bank_account_name"
-            rules={[{ required: true, message: 'Harap isi nama pemilik rekening!' }]}
-          >
-            <Input placeholder="Contoh: Budi Santoso" style={{ borderRadius: 8 }} />
-          </Form.Item>
+              <Form.Item
+                label="Nama Pemilik Rekening"
+                name="bank_account_name"
+                rules={[{ required: true, message: 'Harap isi nama pemilik rekening!' }]}
+              >
+                <Input placeholder="Contoh: Budi Santoso" style={{ borderRadius: 8 }} />
+              </Form.Item>
+            </>
+          )}
 
           <Button
             type="primary"
@@ -520,6 +585,101 @@ export default function QrisActivationPage() {
           >
             Kirim Permohonan Tarik Dana
           </Button>
+        </Form>
+      </Modal>
+
+      {/* MODAL UBAH REKENING BANK PENARIKAN (PERLU OTP EMAIL) */}
+      <Modal
+        title="Ubah Rekening Bank Penarikan"
+        open={changeBankModalOpen}
+        onCancel={() => setChangeBankModalOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form form={changeBankForm} layout="vertical" onFinish={otpSent ? handleVerifyChangeBankOtp : handleRequestChangeBankOtp}>
+          <Alert
+            message="Verifikasi Keamanan"
+            description="Perubahan rekening penarikan adalah tindakan berisiko tinggi. Anda wajib melakukan verifikasi kode OTP yang dikirimkan ke email terdaftar Anda."
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16, borderRadius: 8 }}
+          />
+
+          {!otpSent ? (
+            <>
+              <Form.Item
+                label="Nama Bank Baru"
+                name="bank_name"
+                rules={[{ required: true, message: 'Harap isi nama bank!' }]}
+              >
+                <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Form.Item
+                label="Nomor Rekening Baru"
+                name="bank_account_number"
+                rules={[{ required: true, message: 'Harap isi nomor rekening!' }]}
+              >
+                <Input placeholder="Contoh: 7140123456" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Form.Item
+                label="Nama Pemilik Rekening Baru"
+                name="bank_account_name"
+                rules={[{ required: true, message: 'Harap isi nama pemilik rekening!' }]}
+              >
+                <Input placeholder="Contoh: Budi Santoso" style={{ borderRadius: 8 }} />
+              </Form.Item>
+
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={otpLoading}
+                block
+                style={{ height: 40, borderRadius: 8, background: '#FF750F', border: 'none', fontWeight: 700 }}
+              >
+                Kirim Kode OTP ke Email
+              </Button>
+            </>
+          ) : (
+            <>
+              <div style={{ background: '#f8fafc', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+                <Text type="secondary">Rekening Baru yang Diajukan:</Text>
+                <div style={{ fontSize: 13, color: '#0f172a', fontWeight: 600, marginTop: 4 }}>
+                  • Bank: {changeBankForm.getFieldValue('bank_name')}<br />
+                  • Rekening: {changeBankForm.getFieldValue('bank_account_number')}<br />
+                  • Atas Nama: {changeBankForm.getFieldValue('bank_account_name')}
+                </div>
+              </div>
+
+              <Form.Item
+                label="Kode OTP (Cek Email Anda)"
+                name="otp_code"
+                rules={[{ required: true, message: 'Harap masukkan 6 digit kode OTP!' }, { len: 6, message: 'Kode OTP harus 6 digit!' }]}
+              >
+                <Input placeholder="Contoh: 123456" maxLength={6} style={{ borderRadius: 8, textAlign: 'center', fontSize: 18, letterSpacing: 6 }} />
+              </Form.Item>
+
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={otpLoading}
+                block
+                style={{ height: 40, borderRadius: 8, background: '#52c41a', border: 'none', fontWeight: 700 }}
+              >
+                Verifikasi & Perbarui Rekening
+              </Button>
+
+              <Button
+                type="link"
+                block
+                onClick={() => setOtpSent(false)}
+                style={{ marginTop: 8 }}
+              >
+                Kembali & Koreksi Data Bank
+              </Button>
+            </>
+          )}
         </Form>
       </Modal>
     </div>

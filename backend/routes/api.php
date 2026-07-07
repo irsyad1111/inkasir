@@ -190,6 +190,8 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('qris/request', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'submitRequest']);
         Route::get('qris/withdrawals', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'index']);
         Route::post('qris/withdraw', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'store']);
+        Route::post('qris/withdraw/change-bank-otp', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'requestChangeBankOtp']);
+        Route::post('qris/withdraw/change-bank-verify', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'verifyChangeBankOtp']);
 
         // Master Data
         Route::get('branches/all', [\App\Http\Controllers\Api\Admin\BranchController::class, 'listAll']);
