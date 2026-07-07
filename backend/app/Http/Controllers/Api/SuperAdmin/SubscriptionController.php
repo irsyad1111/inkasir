@@ -450,7 +450,7 @@ class SubscriptionController extends Controller
 
         // Case 3: POS Cashier checkout (using Tenant's Duitku Key)
         $transaction = \App\Models\Transaction::where('transaction_code', $merchantRef)
-            ->orWhere('payment_data->temp_ref', $merchantRef)
+            ->orWhere('payment_data', 'like', '%"temp_ref":"' . $merchantRef . '"%')
             ->first();
 
         if (!$transaction) {
@@ -1064,7 +1064,7 @@ class SubscriptionController extends Controller
 
         // Case 4: POS Cashier checkout (using Super Admin's Tripay Key for qris_shared)
         $transaction = \App\Models\Transaction::where('transaction_code', $merchantRef)
-            ->orWhere('payment_data->temp_ref', $merchantRef)
+            ->orWhere('payment_data', 'like', '%"temp_ref":"' . $merchantRef . '"%')
             ->first();
 
         if ($transaction) {

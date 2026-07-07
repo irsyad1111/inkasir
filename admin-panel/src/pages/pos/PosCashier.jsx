@@ -824,7 +824,7 @@ export default function PosCashier() {
         message.info('Pembayaran belum diterima. Silakan coba lagi.');
       }
     } catch (err) {
-      message.error('Gagal cek status pembayaran Duitku.');
+      message.error(ipaymuData?.is_shared ? 'Gagal cek status pembayaran QRIS.' : 'Gagal cek status pembayaran Duitku.');
     } finally {
       setIpaymuChecking(false);
     }
@@ -3263,7 +3263,7 @@ export default function PosCashier() {
                   background: '#fbbf24',
                 }} />
                 <span style={{ fontSize: 12, color: '#92400e', fontWeight: 500 }}>
-                  Menunggu konfirmasi pembayaran dari Duitku...
+                  {ipaymuData?.is_shared ? 'Menunggu konfirmasi pembayaran QRIS...' : 'Menunggu konfirmasi pembayaran dari Duitku...'}
                 </span>
               </div>
 

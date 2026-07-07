@@ -1825,7 +1825,7 @@ export default function CashierScreen() {
         showAlert('Info', 'Pembayaran belum diterima. Silakan coba lagi.');
       }
     } catch (err) {
-      showAlert('Error', 'Gagal cek status pembayaran Duitku.');
+      showAlert('Error', ipaymuData?.is_shared ? 'Gagal cek status pembayaran QRIS.' : 'Gagal cek status pembayaran Duitku.');
     } finally {
       setIpaymuChecking(false);
     }
@@ -3814,7 +3814,7 @@ export default function CashierScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20, marginTop: 10 }}>
                   <ActivityIndicator size="small" color="#D97706" />
                   <Text style={{ fontSize: 12, color: '#B45309', fontWeight: '600' }}>
-                    Menunggu konfirmasi pembayaran dari Duitku...
+                    {ipaymuData?.is_shared ? 'Menunggu konfirmasi pembayaran QRIS...' : 'Menunggu konfirmasi pembayaran dari Duitku...'}
                   </Text>
                 </View>
 
