@@ -113,6 +113,7 @@ export default function QrisActivationScreen() {
     }
   };
   const [changeBankModalVisible, setChangeBankModalVisible] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [newBankName, setNewBankName] = useState('');
   const [newBankAccountNumber, setNewBankAccountNumber] = useState('');
   const [newBankAccountName, setNewBankAccountName] = useState('');
@@ -377,7 +378,7 @@ export default function QrisActivationScreen() {
                           const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : '';
                           const fullUrl = w.payment_receipt.startsWith('http') ? w.payment_receipt : `${apiOrigin}/storage/${w.payment_receipt}`;
                           return (
-                            <TouchableOpacity onPress={() => Linking.openURL(fullUrl)}>
+                            <TouchableOpacity onPress={() => setPreviewImage(fullUrl)}>
                               <Text style={{ fontSize: 11, color: '#0284c7', fontWeight: '700', textDecorationLine: 'underline' }}>
                                 Lihat Bukti Transfer
                               </Text>
@@ -766,6 +767,29 @@ export default function QrisActivationScreen() {
               )}
             </ScrollView>
           </View>
+        </View>
+      </Modal>
+
+      {/* SECURE PREVIEW BUKTI TRANSFER MODAL */}
+      <Modal
+        visible={!!previewImage}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setPreviewImage(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+          <TouchableOpacity 
+            style={{ position: 'absolute', top: 50, right: 20, zIndex: 10, padding: 10 }}
+            onPress={() => setPreviewImage(null)}
+          >
+            <MaterialCommunityIcons name="close" size={32} color="#fff" />
+          </TouchableOpacity>
+          {previewImage && (
+            <Image 
+              source={{ uri: previewImage }} 
+              style={{ width: '100%', height: '80%', resizeMode: 'contain' }} 
+            />
+          )}
         </View>
       </Modal>
     </SafeAreaView>

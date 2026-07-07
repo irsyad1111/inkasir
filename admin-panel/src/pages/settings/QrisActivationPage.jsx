@@ -59,6 +59,7 @@ export default function QrisActivationPage() {
   }, [qrisData, form]);
 
   const [changeBankModalOpen, setChangeBankModalOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState(null);
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [changeBankForm] = Form.useForm();
@@ -311,7 +312,15 @@ export default function QrisActivationPage() {
                         const baseUrl = axios.defaults.baseURL || window.location.origin;
                         const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : window.location.origin;
                         const fullUrl = record.payment_receipt.startsWith('http') ? record.payment_receipt : `${apiOrigin}/storage/${record.payment_receipt}`;
-                        receiptNode = <a href={fullUrl} target="_blank" rel="noreferrer" style={{ fontWeight: 600, textDecoration: 'underline', color: '#1890ff' }}>Lihat Bukti Transfer</a>;
+                        receiptNode = (
+                          <Button 
+                            type="link" 
+                            onClick={() => setPreviewImage(fullUrl)}
+                            style={{ padding: 0, height: 'auto', fontWeight: 600, color: '#1890ff', textDecoration: 'underline' }}
+                          >
+                            Lihat Bukti Transfer
+                          </Button>
+                        );
                       } else {
                         receiptNode = <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>;
                       }
@@ -692,6 +701,23 @@ export default function QrisActivationPage() {
             </>
           )}
         </Form>
+      </Modal>
+
+      {/* SECURE PREVIEW BUKTI TRANSFER MODAL */}
+      <Modal 
+        open={!!previewImage} 
+        footer={null} 
+        onCancel={() => setPreviewImage(null)} 
+        title="Bukti Transfer"
+        destroyOnClose
+      >
+        <div style={{ textAlign: 'center', padding: 8 }}>
+          <img 
+            src={previewImage} 
+            alt="Bukti Transfer" 
+            style={{ maxWidth: '100%', maxHeight: '60vh', borderRadius: 8, objectFit: 'contain' }} 
+          />
+        </div>
       </Modal>
     </div>
   );
