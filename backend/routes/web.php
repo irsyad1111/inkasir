@@ -160,7 +160,7 @@ Route::get('/payment/subscription/return', function (\Illuminate\Http\Request $r
     }
 
     $frontendUrl = env('APP_FRONTEND_URL') ?: url('/');
-    return redirect($frontendUrl . '/login?registered=1');
+    return redirect($frontendUrl . '/payment/success');
 });
 
 

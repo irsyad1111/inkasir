@@ -14,6 +14,7 @@ import LandingPage from './pages/LandingPage';
 import RegisterPage from './pages/RegisterPage';
 import ManualPaymentPage from './pages/ManualPaymentPage';
 import ChoosePaymentPage from './pages/ChoosePaymentPage';
+import PaymentSuccessPage from './pages/PaymentSuccessPage';
 
 // Admin Pages
 import Login from './pages/Login';
@@ -170,6 +171,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/payment/manual" element={<ManualPaymentPage />} />
           <Route path="/payment/choose" element={<ChoosePaymentPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={
