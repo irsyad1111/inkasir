@@ -143,6 +143,7 @@ export default function PosCashier() {
   const [loadingPpobProducts, setLoadingPpobProducts] = useState(false);
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
   const [ppobZoneId, setPpobZoneId] = useState('');
+  const [selectedPpobBrand, setSelectedPpobBrand] = useState(null);
   const [ppobSearchQuery, setPpobSearchQuery] = useState('');
   const [selectedPpobProduct, setSelectedPpobProduct] = useState(null);
   const [ppobCheckoutOpen, setPpobCheckoutOpen] = useState(false);
@@ -476,6 +477,7 @@ export default function PosCashier() {
       setSelectedPpobProduct(null);
       setPpobCustomerNo('');
       setPpobZoneId('');
+      setSelectedPpobBrand(null);
     } catch (err) {
       console.error(err);
       message.error(err.response?.data?.message || 'Transaksi PPOB gagal');
@@ -1668,6 +1670,13 @@ export default function PosCashier() {
           {/* ============ activePpobView === 'service' (Active Service Form + Catalog) ============ */}
           {activePpobView === 'service' && (() => {
             const formConfig = getCategoryFormConfig(activePpobCat?.name || '');
+            const isGameCat = activePpobCat?.name?.toLowerCase().includes('game');
+            
+            // Get unique brands from products list
+            const uniqueBrands = isGameCat 
+              ? [...new Set(ppobProducts.map(p => p.brand).filter(Boolean))]
+              : [];
+
             return (
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 16 }}>
                 {/* Service Header */}
@@ -1675,226 +1684,309 @@ export default function PosCashier() {
                   <Button 
                     type="text" 
                     icon={<ArrowLeftOutlined />} 
-                    onClick={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); setPpobZoneId(''); }} 
+                    onClick={() => { 
+                      if (isGameCat && selectedPpobBrand) {
+                        setSelectedPpobBrand(null);
+                        setPpobCustomerNo('');
+                        setPpobZoneId('');
+                      } else {
+                        setActivePpobView('menu'); 
+                        setSelectedPpobCategory(null); 
+                        setPpobCustomerNo(''); 
+                        setPpobZoneId(''); 
+                      }
+                    }} 
                     style={{ color: textColor }}
                   />
                   <div>
                     <h3 style={{ color: textColor, fontWeight: 800, fontSize: 16, margin: 0 }}>
-                      {activePpobCat?.name || 'Layanan PPOB'}
+                      {isGameCat && selectedPpobBrand 
+                        ? `${activePpobCat?.name} - ${selectedPpobBrand}` 
+                        : (activePpobCat?.name || 'Layanan PPOB')}
                     </h3>
                   </div>
                 </div>
 
-                {/* Customized Input Form Card */}
-                <div style={{
-                  background: panelBg,
-                  borderRadius: 16,
-                  padding: '20px 24px',
-                  border: `1px solid ${borderC}`,
-                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
-                }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {activePpobCat?.name?.toLowerCase().includes('game') ? (
-                      <div style={{ display: 'flex', gap: 16 }}>
-                        <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                            User ID / Player ID
-                          </label>
-                          <Input
-                            size="large"
-                            placeholder="Masukkan Player ID"
-                            value={ppobCustomerNo}
-                            onChange={e => setPpobCustomerNo(e.target.value)}
-                            style={{
-                              borderRadius: 10,
-                              fontSize: 16,
-                              fontWeight: 600,
-                              padding: '10px 16px',
-                              background: isDark ? '#0f172a' : '#ffffff',
-                              color: textColor,
-                              border: `1px solid ${borderC}`
+                {isGameCat && !selectedPpobBrand ? (
+                  // List Game Brands View
+                  <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 16 }}>
+                      {uniqueBrands.map(brand => {
+                        // Helper to get initials
+                        const initials = brand.split(' ').map(n => n[0]).join('').slice(0, 3);
+                        return (
+                          <div
+                            key={brand}
+                            onClick={() => {
+                              setSelectedPpobBrand(brand);
+                              setPpobCustomerNo('');
+                              setPpobZoneId('');
                             }}
-                          />
-                        </div>
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                            Zone ID (ML)
-                          </label>
-                          <Input
-                            size="large"
-                            placeholder="Zone ID"
-                            value={ppobZoneId}
-                            onChange={e => setPpobZoneId(e.target.value)}
                             style={{
-                              borderRadius: 10,
-                              fontSize: 16,
-                              fontWeight: 600,
-                              padding: '10px 16px',
-                              background: isDark ? '#0f172a' : '#ffffff',
-                              color: textColor,
-                              border: `1px solid ${borderC}`
+                              background: panelBg,
+                              borderRadius: 16,
+                              padding: '24px 16px',
+                              cursor: 'pointer',
+                              border: `1px solid ${borderC}`,
+                              textAlign: 'center',
+                              transition: 'all 0.2s ease-in-out',
+                              userSelect: 'none'
                             }}
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                          {formConfig.label}
-                        </label>
-                        <Input
-                          size="large"
-                          placeholder={formConfig.placeholder}
-                          value={ppobCustomerNo}
-                          onChange={e => setPpobCustomerNo(e.target.value)}
-                          style={{
-                            borderRadius: 10,
-                            fontSize: 16,
-                            fontWeight: 600,
-                            padding: '10px 16px',
-                            background: isDark ? '#0f172a' : '#ffffff',
-                            color: textColor,
-                            border: `1px solid ${borderC}`
-                          }}
-                        />
-                      </div>
-                    )}
-                    <span style={{ fontSize: 11, color: subText }}>
-                      {activePpobCat?.name?.toLowerCase().includes('game') 
-                        ? 'Untuk Mobile Legends, masukkan Player ID dan Zone ID secara terpisah.'
-                        : formConfig.helpText}
-                    </span>
-
-                    {/* Operator Detection (only for Pulsa & Paket Data) */}
-                    {isCellularCategory && detectedProvider && (
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        marginTop: 10,
-                        backgroundColor: isDark ? '#1e293b' : '#fff7ed',
-                        border: `1px solid ${isDark ? borderC : '#ffedd5'}`,
-                        padding: '10px 14px',
-                        borderRadius: 8,
-                        alignSelf: 'flex-start',
-                        width: 'fit-content'
-                      }}>
-                        <MobileOutlined style={{ fontSize: 16, color: themePrimary }} />
-                        <span style={{ fontSize: 13, fontWeight: 700, color: textColor }}>
-                          Operator Terdeteksi: <span style={{ color: themePrimary }}>{getProviderDisplayName(detectedProvider)}</span>
-                        </span>
-                      </div>
-                    )}
+                            onMouseEnter={e => {
+                              e.currentTarget.style.borderColor = themePrimary;
+                              e.currentTarget.style.transform = 'translateY(-2px)';
+                              e.currentTarget.style.boxShadow = '0 6px 16px rgba(0, 0, 0, 0.04)';
+                            }}
+                            onMouseLeave={e => {
+                              e.currentTarget.style.borderColor = borderC;
+                              e.currentTarget.style.transform = 'none';
+                              e.currentTarget.style.boxShadow = 'none';
+                            }}
+                          >
+                            <div style={{
+                              width: 54,
+                              height: 54,
+                              borderRadius: 14,
+                              backgroundColor: '#FFF7ED',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              display: 'flex',
+                              margin: '0 auto 12px',
+                              border: '1.5px solid #FFEDD5'
+                            }}>
+                              <span style={{ fontSize: 16, fontWeight: '800', color: '#C23A00' }}>
+                                {initials}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: textColor, textTransform: 'capitalize' }}>
+                              {brand.toLowerCase()}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-
-                {/* Catalog Grid Scroll Area */}
-                <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginTop: 8 }}>
-                  <Spin spinning={loadingPpobProducts}>
-                    {filteredPpobProducts.length === 0 ? (
-                      <div style={{ textAlign: 'center', padding: '60px 0' }}>
-                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span style={{ color: subText, fontSize: 13 }}>Tidak ada produk aktif. Silakan masukkan nomor pelanggan terlebih dahulu untuk memfilter.</span>} />
-                      </div>
-                    ) : (
-                      <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                        gap: 16,
-                        paddingBottom: 20
-                      }}>
-                        {filteredPpobProducts.map(p => {
-                          const price = p.final_price || (Number(p.base_price) + Number(p.admin_fee));
-                          return (
-                            <div
-                              key={p.id}
-                              onClick={() => {
-                                if (!ppobCustomerNo.trim()) {
-                                  message.warning(`Harap masukkan ${formConfig.label} terlebih dahulu`);
-                                  return;
-                                }
-                                setSelectedPpobProduct(p);
-                                setPpobCashInput(price);
-                                setPpobCheckoutOpen(true);
-                              }}
-                              style={{
-                                background: panelBg,
-                                borderRadius: 16,
-                                padding: '16px',
-                                cursor: 'pointer',
-                                border: `1px solid ${borderC}`,
-                                transition: 'all 0.2s ease-in-out',
-                                userSelect: 'none',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                height: '100%',
-                                justifyContent: 'space-between',
-                                position: 'relative'
-                              }}
-                              onMouseEnter={e => {
-                                e.currentTarget.style.borderColor = themePrimary;
-                                e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.05)';
-                              }}
-                              onMouseLeave={e => {
-                                e.currentTarget.style.borderColor = borderC;
-                                e.currentTarget.style.boxShadow = 'none';
-                              }}
-                            >
-                              <div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                                  <Tag color="cyan" style={{ fontWeight: 600, textTransform: 'uppercase', fontSize: 10 }}>
-                                    {p.brand}
-                                  </Tag>
-                                  <span style={{ fontSize: 10, color: subText, fontWeight: 500 }}>
-                                    {p.product_code}
-                                  </span>
-                                </div>
-
-                                <div style={{
+                ) : (
+                  // Normal Service Form + Catalog
+                  <>
+                    {/* Customized Input Form Card */}
+                    <div style={{
+                      background: panelBg,
+                      borderRadius: 16,
+                      padding: '20px 24px',
+                      border: `1px solid ${borderC}`,
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+                    }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                        {isGameCat ? (
+                          <div style={{ display: 'flex', gap: 16 }}>
+                            <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                              <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                User ID / Player ID
+                              </label>
+                              <Input
+                                size="large"
+                                placeholder="Masukkan Player ID"
+                                value={ppobCustomerNo}
+                                onChange={e => setPpobCustomerNo(e.target.value)}
+                                style={{
+                                  borderRadius: 10,
+                                  fontSize: 16,
+                                  fontWeight: 600,
+                                  padding: '10px 16px',
+                                  background: isDark ? '#0f172a' : '#ffffff',
                                   color: textColor,
-                                  fontSize: 13,
-                                  fontWeight: 700,
-                                  lineHeight: 1.4,
-                                  marginBottom: 8,
-                                  display: '-webkit-box',
-                                  WebkitLineClamp: 2,
-                                  WebkitBoxOrient: 'vertical',
-                                  overflow: 'hidden',
-                                  height: 36
-                                }}>
-                                  {p.name}
-                                </div>
+                                  border: `1px solid ${borderC}`
+                                }}
+                              />
+                            </div>
+                            {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
+                              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                  Zone ID (ML)
+                                </label>
+                                <Input
+                                  size="large"
+                                  placeholder="Zone ID"
+                                  value={ppobZoneId}
+                                  onChange={e => setPpobZoneId(e.target.value)}
+                                  style={{
+                                    borderRadius: 10,
+                                    fontSize: 16,
+                                    fontWeight: 600,
+                                    padding: '10px 16px',
+                                    background: isDark ? '#0f172a' : '#ffffff',
+                                    color: textColor,
+                                    border: `1px solid ${borderC}`
+                                  }}
+                                />
                               </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                              {formConfig.label}
+                            </label>
+                            <Input
+                              size="large"
+                              placeholder={formConfig.placeholder}
+                              value={ppobCustomerNo}
+                              onChange={e => setPpobCustomerNo(e.target.value)}
+                              style={{
+                                borderRadius: 10,
+                                fontSize: 16,
+                                fontWeight: 600,
+                                padding: '10px 16px',
+                                background: isDark ? '#0f172a' : '#ffffff',
+                                color: textColor,
+                                border: `1px solid ${borderC}`
+                              }}
+                            />
+                          </div>
+                        )}
+                        <span style={{ fontSize: 11, color: subText }}>
+                          {isGameCat 
+                            ? 'Masukkan Player ID' + ((selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) ? ' dan Zone ID secara terpisah.' : '.')
+                            : formConfig.helpText}
+                        </span>
 
-                              <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                marginTop: 10,
-                                paddingTop: 10,
-                                borderTop: `1px solid ${borderC}`
-                              }}>
-                                <span style={{
-                                  color: themePrimary,
-                                  fontSize: 15,
-                                  fontWeight: 800,
-                                }}>
-                                  {fmt(price)}
-                                </span>
-                                <Button 
-                                  type="primary" 
-                                  size="small" 
-                                  style={{ background: themePrimary, borderColor: themePrimary, borderRadius: 6, fontSize: 11, fontWeight: 600 }}
-                                >
-                                  Beli
-                                </Button>
-                              </div>
+                        {/* Operator Detection (only for Pulsa & Paket Data) */}
+                        {isCellularCategory && detectedProvider && (
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            marginTop: 10,
+                            backgroundColor: isDark ? '#1e293b' : '#fff7ed',
+                            border: `1px solid ${isDark ? borderC : '#ffedd5'}`,
+                            padding: '10px 14px',
+                            borderRadius: 8,
+                            alignSelf: 'flex-start',
+                            width: 'fit-content'
+                          }}>
+                            <MobileOutlined style={{ fontSize: 16, color: themePrimary }} />
+                            <span style={{ fontSize: 13, fontWeight: 700, color: textColor }}>
+                              Operator Terdeteksi: <span style={{ color: themePrimary }}>{getProviderDisplayName(detectedProvider)}</span>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Catalog Grid Scroll Area */}
+                    <div style={{ flex: 1, overflowY: 'auto', paddingRight: 4, marginTop: 8 }}>
+                      <Spin spinning={loadingPpobProducts}>
+                        {(() => {
+                          const displayProducts = isGameCat
+                            ? filteredPpobProducts.filter(p => p.brand === selectedPpobBrand)
+                            : filteredPpobProducts;
+
+                          return displayProducts.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '60px 0' }}>
+                              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<span style={{ color: subText, fontSize: 13 }}>Tidak ada produk aktif.</span>} />
+                            </div>
+                          ) : (
+                            <div style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                              gap: 16,
+                              paddingBottom: 20
+                            }}>
+                              {displayProducts.map(p => {
+                                const price = p.final_price || (Number(p.base_price) + Number(p.admin_fee));
+                                return (
+                                  <div
+                                    key={p.id}
+                                    onClick={() => {
+                                      if (!ppobCustomerNo.trim()) {
+                                        message.warning(`Harap masukkan ${isGameCat ? 'Player ID' : formConfig.label} terlebih dahulu`);
+                                        return;
+                                      }
+                                      setSelectedPpobProduct(p);
+                                      setPpobCashInput(price);
+                                      setPpobCheckoutOpen(true);
+                                    }}
+                                    style={{
+                                      background: panelBg,
+                                      borderRadius: 16,
+                                      padding: '16px',
+                                      cursor: 'pointer',
+                                      border: `1px solid ${borderC}`,
+                                      transition: 'all 0.2s ease-in-out',
+                                      userSelect: 'none',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      height: '100%',
+                                      justifyContent: 'space-between',
+                                      position: 'relative'
+                                    }}
+                                    onMouseEnter={e => {
+                                      e.currentTarget.style.borderColor = themePrimary;
+                                      e.currentTarget.style.boxShadow = '0 10px 24px rgba(0, 0, 0, 0.05)';
+                                    }}
+                                    onMouseLeave={e => {
+                                      e.currentTarget.style.borderColor = borderC;
+                                      e.currentTarget.style.boxShadow = 'none';
+                                    }}
+                                  >
+                                    <div>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                                        <Tag color="cyan" style={{ fontWeight: 600, textTransform: 'uppercase', fontSize: 10 }}>
+                                          {p.brand}
+                                        </Tag>
+                                        <span style={{ fontSize: 10, color: subText, fontWeight: 500 }}>
+                                          {p.product_code}
+                                        </span>
+                                      </div>
+                                      <div style={{
+                                        color: textColor,
+                                        fontSize: 13,
+                                        fontWeight: 700,
+                                        lineHeight: 1.4,
+                                        marginBottom: 8,
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical',
+                                        overflow: 'hidden',
+                                        height: 36
+                                      }}>
+                                        {p.name}
+                                      </div>
+                                    </div>
+                                    <div style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      marginTop: 10,
+                                      paddingTop: 10,
+                                      borderTop: `1px solid ${borderC}`
+                                    }}>
+                                      <span style={{
+                                        color: themePrimary,
+                                        fontSize: 15,
+                                        fontWeight: 800,
+                                      }}>
+                                        {fmt(price)}
+                                      </span>
+                                      <Button 
+                                        type="primary" 
+                                        size="small" 
+                                        style={{ background: themePrimary, borderColor: themePrimary, borderRadius: 6, fontSize: 11, fontWeight: 600 }}
+                                      >
+                                        Beli
+                                      </Button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
                             </div>
                           );
-                        })}
-                      </div>
-                    )}
-                  </Spin>
-                </div>
+                        })()}
+                      </Spin>
+                    </div>
+                  </>
+                )}
               </div>
             );
           })()}

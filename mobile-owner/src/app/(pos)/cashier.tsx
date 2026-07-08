@@ -456,6 +456,7 @@ export default function CashierScreen() {
   const [loadingPpobProducts, setLoadingPpobProducts] = useState(false);
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
   const [ppobZoneId, setPpobZoneId] = useState('');
+  const [selectedPpobBrand, setSelectedPpobBrand] = useState<string | null>(null);
   const [selectedPpobProduct, setSelectedPpobProduct] = useState<any | null>(null);
   const [ppobPayModalVisible, setPpobPayModalVisible] = useState(false);
   const [ppobCashInput, setPpobCashInput] = useState('');
@@ -1949,6 +1950,7 @@ export default function CashierScreen() {
       setSelectedPpobProduct(null);
       setPpobCustomerNo('');
       setPpobZoneId('');
+      setSelectedPpobBrand(null);
       setPpobCashInput('');
     } catch (err: any) {
       console.error(err);
@@ -3115,18 +3117,38 @@ export default function CashierScreen() {
               {activePpobView === 'service' && (() => {
                 const activeCat = ppobCategories.find(c => c.id === selectedPpobCategory);
                 const formConfig = getCategoryFormConfig(activeCat?.name || '');
+                const isGameCat = activeCat?.name?.toLowerCase().includes('game');
+                
+                // Get unique brands from products list
+                const uniqueBrands = isGameCat 
+                  ? [...new Set(ppobProducts.map(p => p.brand).filter(Boolean))]
+                  : [];
+
                 return (
                   <View style={{ flex: 1 }}>
                     {/* Header back */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
                       <TouchableOpacity
-                        onPress={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); setPpobZoneId(''); }}
+                        onPress={() => {
+                          if (isGameCat && selectedPpobBrand) {
+                            setSelectedPpobBrand(null);
+                            setPpobCustomerNo('');
+                            setPpobZoneId('');
+                          } else {
+                            setActivePpobView('menu');
+                            setSelectedPpobCategory(null);
+                            setPpobCustomerNo('');
+                            setPpobZoneId('');
+                          }
+                        }}
                         style={{ padding: 8, marginRight: 8 }}
                       >
                         <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
                       </TouchableOpacity>
                       <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>
-                        {activeCat?.name || 'Layanan PPOB'}
+                        {isGameCat && selectedPpobBrand 
+                          ? `${activeCat?.name || 'Game'} - ${selectedPpobBrand}` 
+                          : (activeCat?.name || 'Layanan PPOB')}
                       </Text>
                     </View>
 
@@ -3146,110 +3168,173 @@ export default function CashierScreen() {
                       </TouchableOpacity>
                     </View>
 
-                    {/* Dynamic Customer Input Form */}
-                    <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
-                      {activeCat?.name?.toLowerCase().includes('game') ? (
-                        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
-                          <View style={{ flex: 2 }}>
-                            <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>User ID / Player ID</Text>
-                            <TextInput
-                              value={ppobCustomerNo}
-                              onChangeText={setPpobCustomerNo}
-                              placeholder="Masukkan Player ID"
-                              keyboardType="numeric"
-                              placeholderTextColor="#A39081"
-                              style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                            />
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>Zone ID (ML)</Text>
-                            <TextInput
-                              value={ppobZoneId}
-                              onChangeText={setPpobZoneId}
-                              placeholder="Zone ID"
-                              keyboardType="numeric"
-                              placeholderTextColor="#A39081"
-                              style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                            />
-                          </View>
-                        </View>
-                      ) : (
-                        <View style={{ marginBottom: 4 }}>
-                          <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>{formConfig.label}</Text>
-                          <TextInput
-                            value={ppobCustomerNo}
-                            onChangeText={setPpobCustomerNo}
-                            placeholder={formConfig.placeholder}
-                            keyboardType="numeric"
-                            placeholderTextColor="#A39081"
-                            style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                          />
-                        </View>
-                      )}
-                      <Text style={{ fontSize: 10, color: '#A39081', marginTop: 4 }}>
-                        {activeCat?.name?.toLowerCase().includes('game')
-                          ? 'Untuk Mobile Legends, masukkan Player ID dan Zone ID secara terpisah.'
-                          : formConfig.helpText}
-                      </Text>
-                      {selectedPpobCategory !== null && (activeCat?.slug === 'pulsa' || activeCat?.slug === 'paket-data' || activeCat?.name.toLowerCase().includes('pulsa') || activeCat?.name.toLowerCase().includes('data')) && detectedProvider && (
-                        <View style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          marginTop: 8,
-                          backgroundColor: '#FDF0EA',
-                          paddingVertical: 6,
-                          paddingHorizontal: 10,
-                          borderRadius: 6,
-                          alignSelf: 'flex-start'
-                        }}>
-                          <MaterialCommunityIcons name="cellphone-wireless" size={16} color={BRAND} style={{ marginRight: 6 }} />
-                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>
-                            Operator: <Text style={{ color: BRAND }}>{getProviderDisplayName(detectedProvider)}</Text>
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-
-                    {/* PPOB Products Catalog */}
-                    {loadingPpobProducts ? (
-                      <ActivityIndicator color={BRAND} size="large" style={{ flex: 1 }} />
-                    ) : (
-                      <ScrollView contentContainerStyle={styles.productsGrid} showsVerticalScrollIndicator={false}>
-                        {filteredPpobProducts.length === 0 ? (
-                          <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                            <Text style={{ fontSize: 12, color: '#A39081' }}>Masukkan nomor tujuan untuk menampilkan produk.</Text>
-                          </View>
-                        ) : (
-                          filteredPpobProducts.map((prod) => {
-                            const finalPrice = prod.final_price || (Number(prod.base_price) + Number(prod.admin_fee));
+                    {isGameCat && !selectedPpobBrand ? (
+                      // List Game Brands View
+                      <ScrollView showsVerticalScrollIndicator={false}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 20 }}>
+                          {uniqueBrands.map(brand => {
+                            const initials = brand.split(' ').map(n => n[0]).join('').slice(0, 3);
                             return (
                               <TouchableOpacity
-                                key={prod.id}
-                                style={styles.productCard}
+                                key={brand}
                                 onPress={() => {
-                                  if (!ppobCustomerNo.trim()) {
-                                    showAlert('Perhatian', activeCat?.name?.toLowerCase().includes('game') ? 'Harap masukkan Player ID terlebih dahulu.' : `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
-                                    return;
-                                  }
-                                  setSelectedPpobProduct(prod);
-                                  setPpobCashInput(String(finalPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
-                                  setPpobPayModalVisible(true);
+                                  setSelectedPpobBrand(brand);
+                                  setPpobCustomerNo('');
+                                  setPpobZoneId('');
                                 }}
                                 activeOpacity={0.8}
+                                style={{
+                                  width: '47%',
+                                  backgroundColor: '#FFF',
+                                  borderRadius: 12,
+                                  paddingVertical: 20,
+                                  paddingHorizontal: 12,
+                                  borderWidth: 1,
+                                  borderColor: '#F4EAE1',
+                                  alignItems: 'center',
+                                  marginBottom: 6,
+                                }}
                               >
-                                <View style={styles.placeholderImg}>
-                                  <MaterialCommunityIcons name="wallet-membership" size={32} color="#00A877" />
+                                <View style={{
+                                  width: 50,
+                                  height: 50,
+                                  borderRadius: 12,
+                                  backgroundColor: '#FFF7ED',
+                                  justifyContent: 'center',
+                                  alignItems: 'center',
+                                  marginBottom: 10,
+                                  borderWidth: 1.5,
+                                  borderColor: '#FFEDD5'
+                                }}>
+                                  <Text style={{ fontSize: 16, fontWeight: '800', color: '#C23A00' }}>
+                                    {initials}
+                                  </Text>
                                 </View>
-                                <View style={styles.productInfo}>
-                                  <Text style={styles.productName} numberOfLines={2}>{prod.name}</Text>
-                                  <Text style={styles.productPrice}>{formatCurrency(finalPrice)}</Text>
-                                  <Text style={styles.productStock}>Admin: {formatCurrency(prod.admin_fee)}</Text>
-                                </View>
+                                <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15', textAlign: 'center', textTransform: 'capitalize' }}>
+                                  {brand.toLowerCase()}
+                                </Text>
                               </TouchableOpacity>
                             );
-                          })
-                        )}
+                          })}
+                        </View>
                       </ScrollView>
+                    ) : (
+                      // Normal Form + Catalog List
+                      <>
+                        {/* Dynamic Customer Input Form */}
+                        <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
+                          {isGameCat ? (
+                            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
+                              <View style={{ flex: 2 }}>
+                                <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>User ID / Player ID</Text>
+                                <TextInput
+                                  value={ppobCustomerNo}
+                                  onChangeText={setPpobCustomerNo}
+                                  placeholder="Masukkan Player ID"
+                                  keyboardType="numeric"
+                                  placeholderTextColor="#A39081"
+                                  style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                                />
+                              </View>
+                              {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
+                                <View style={{ flex: 1 }}>
+                                  <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>Zone ID (ML)</Text>
+                                  <TextInput
+                                    value={ppobZoneId}
+                                    onChangeText={setPpobZoneId}
+                                    placeholder="Zone ID"
+                                    keyboardType="numeric"
+                                    placeholderTextColor="#A39081"
+                                    style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                                  />
+                                </View>
+                              )}
+                            </View>
+                          ) : (
+                            <View style={{ marginBottom: 4 }}>
+                              <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>{formConfig.label}</Text>
+                              <TextInput
+                                value={ppobCustomerNo}
+                                onChangeText={setPpobCustomerNo}
+                                placeholder={formConfig.placeholder}
+                                keyboardType="numeric"
+                                placeholderTextColor="#A39081"
+                                style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                              />
+                            </View>
+                          )}
+                          <Text style={{ fontSize: 10, color: '#A39081', marginTop: 4 }}>
+                            {isGameCat
+                              ? 'Masukkan Player ID' + ((selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) ? ' dan Zone ID secara terpisah.' : '.')
+                              : formConfig.helpText}
+                          </Text>
+                          {selectedPpobCategory !== null && (activeCat?.slug === 'pulsa' || activeCat?.slug === 'paket-data' || activeCat?.name.toLowerCase().includes('pulsa') || activeCat?.name.toLowerCase().includes('data')) && detectedProvider && (
+                            <View style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              marginTop: 8,
+                              backgroundColor: '#FDF0EA',
+                              paddingVertical: 6,
+                              paddingHorizontal: 10,
+                              borderRadius: 6,
+                              alignSelf: 'flex-start'
+                            }}>
+                              <MaterialCommunityIcons name="cellphone-wireless" size={16} color={BRAND} style={{ marginRight: 6 }} />
+                              <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>
+                                Operator: <Text style={{ color: BRAND }}>{getProviderDisplayName(detectedProvider)}</Text>
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+
+                        {/* PPOB Products Catalog */}
+                        {loadingPpobProducts ? (
+                          <ActivityIndicator color={BRAND} size="large" style={{ flex: 1 }} />
+                        ) : (
+                          <ScrollView contentContainerStyle={styles.productsGrid} showsVerticalScrollIndicator={false}>
+                            {(() => {
+                              const displayProducts = isGameCat
+                                ? filteredPpobProducts.filter(p => p.brand === selectedPpobBrand)
+                                : filteredPpobProducts;
+
+                              return displayProducts.length === 0 ? (
+                                <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                                  <Text style={{ fontSize: 12, color: '#A39081' }}>Tidak ada produk aktif.</Text>
+                                </View>
+                              ) : (
+                                displayProducts.map((prod) => {
+                                  const finalPrice = prod.final_price || (Number(prod.base_price) + Number(prod.admin_fee));
+                                  return (
+                                    <TouchableOpacity
+                                      key={prod.id}
+                                      style={styles.productCard}
+                                      onPress={() => {
+                                        if (!ppobCustomerNo.trim()) {
+                                          showAlert('Perhatian', isGameCat ? 'Harap masukkan Player ID terlebih dahulu.' : `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
+                                          return;
+                                        }
+                                        setSelectedPpobProduct(prod);
+                                        setPpobCashInput(String(finalPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
+                                        setPpobPayModalVisible(true);
+                                      }}
+                                      activeOpacity={0.8}
+                                    >
+                                      <View style={styles.placeholderImg}>
+                                        <MaterialCommunityIcons name="wallet-membership" size={32} color="#00A877" />
+                                      </View>
+                                      <View style={styles.productInfo}>
+                                        <Text style={styles.productName} numberOfLines={2}>{prod.name}</Text>
+                                        <Text style={styles.productPrice}>{formatCurrency(finalPrice)}</Text>
+                                        <Text style={styles.productStock}>Admin: {formatCurrency(prod.admin_fee)}</Text>
+                                      </View>
+                                    </TouchableOpacity>
+                                  );
+                                })
+                              );
+                            })()}
+                          </ScrollView>
+                        )}
+                      </>
                     )}
                   </View>
                 );
