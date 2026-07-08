@@ -29,7 +29,7 @@ class TenantController extends Controller
     {
         $data = $request->validate([
             'name'     => 'required|string|max:100',
-            'email'    => 'required|email|unique:tenants',
+            'email'    => 'required|email|unique:tenants|unique:users',
             'phone'    => 'nullable|string|max:20',
             'address'  => 'nullable|string',
             'city'     => 'nullable|string|max:100',
@@ -38,43 +38,56 @@ class TenantController extends Controller
             'billing_cycle' => 'required|in:monthly,yearly',
         ]);
 
-        $tenant = Tenant::create(array_merge($data, [
-            'slug'   => Str::slug($data['name']) . '-' . Str::random(4),
-            'status' => 'trial',
-        ]));
+        $tenant = \Illuminate\Support\Facades\DB::transaction(function () use ($data) {
+            $tenant = Tenant::create(array_merge($data, [
+                'slug'   => Str::slug($data['name']) . '-' . Str::random(4),
+                'status' => 'trial',
+            ]));
 
-        // Buat subscription trial 14 hari
-        $plan = SubscriptionPlan::find($data['plan_id']);
-        TenantSubscription::create([
-            'tenant_id'    => $tenant->id,
-            'plan_id'      => $plan->id,
-            'billing_cycle'=> $data['billing_cycle'],
-            'amount'       => $data['billing_cycle'] === 'monthly' ? $plan->price_monthly : $plan->price_yearly,
-            'final_amount' => 0,
-            'start_date'   => now(),
-            'end_date'     => now()->addDays(14),
-            'status'       => 'active',
-            'payment_status'=> 'paid',
-        ]);
+            // Buat subscription trial 14 hari
+            $plan = SubscriptionPlan::find($data['plan_id']);
+            TenantSubscription::create([
+                'tenant_id'    => $tenant->id,
+                'plan_id'      => $plan->id,
+                'billing_cycle'=> $data['billing_cycle'],
+                'amount'       => $data['billing_cycle'] === 'monthly' ? $plan->price_monthly : $plan->price_yearly,
+                'final_amount' => 0,
+                'start_date'   => now(),
+                'end_date'     => now()->addDays(14),
+                'status'       => 'active',
+                'payment_status'=> 'paid',
+            ]);
 
-        // Buat branch utama
-        $branch = $tenant->branches()->create([
-            'name'    => $data['name'],
-            'code'    => 'MAIN',
-            'is_main' => true,
-            'is_active'=> true,
-        ]);
+            // Buat branch utama
+            $branch = $tenant->branches()->create([
+                'name'    => $data['name'],
+                'code'    => 'MAIN',
+                'is_main' => true,
+                'is_active'=> true,
+            ]);
 
-        // Buat User Admin Utama untuk Tenant ini
-        $user = \App\Models\User::create([
-            'tenant_id' => $tenant->id,
-            'branch_id' => $branch->id,
-            'name'      => $data['name'] . ' Admin',
-            'email'     => $data['email'],
-            'password'  => bcrypt('password123'), // Default password
-            'status'    => 'active',
-        ]);
-        $user->assignRole('admin');
+            // Buat User Admin Utama untuk Tenant ini
+            $user = \App\Models\User::create([
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+                'name'      => $data['name'] . ' Admin',
+                'email'     => $data['email'],
+                'password'  => bcrypt('password123'), // Default password
+                'status'    => 'active',
+            ]);
+
+            if (method_exists($user, 'assignRole')) {
+                $user->assignRole('admin');
+            } else {
+                \Illuminate\Support\Facades\DB::table('model_has_roles')->insert([
+                    'role_id'    => \Illuminate\Support\Facades\DB::table('roles')->where('name', 'admin')->value('id'),
+                    'model_type' => \App\Models\User::class,
+                    'model_id'   => $user->id,
+                ]);
+            }
+
+            return $tenant;
+        });
 
         return response()->json(['message' => 'Tenant berhasil dibuat.', 'tenant' => $tenant->load('activeSubscription.plan')], 201);
     }
@@ -206,6 +219,11 @@ class TenantController extends Controller
             $user = \App\Models\User::where('tenant_id', $tenant->id)
                 ->whereHas('roles', fn($q) => $q->where('name', 'admin'))
                 ->first();
+        }
+
+        // Fallback: If still not found, get any user associated with this tenant
+        if (!$user) {
+            $user = \App\Models\User::where('tenant_id', $tenant->id)->first();
         }
 
         if (!$user) {
