@@ -181,179 +181,26 @@ export default function LicenseScreen() {
 
   const renderPlanSelection = () => {
     return (
-      <View style={{ marginTop: 8, marginBottom: 24 }}>
-        {/* Toggle billing cycle */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Pilih Paket Lainnya</Text>
-          <View style={{ flexDirection: 'row', backgroundColor: '#F0ECE8', borderRadius: 8, padding: 3 }}>
-            <TouchableOpacity
-              onPress={() => setBillingCycle('monthly')}
-              style={{
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                backgroundColor: billingCycle === 'monthly' ? '#FFFFFF' : 'transparent',
-                borderRadius: 6,
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: billingCycle === 'monthly' ? BRAND : '#8A7A71' }}>Bulanan</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setBillingCycle('yearly')}
-              style={{
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                backgroundColor: billingCycle === 'yearly' ? '#FFFFFF' : 'transparent',
-                borderRadius: 6,
-              }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: '700', color: billingCycle === 'yearly' ? BRAND : '#8A7A71' }}>Tahunan</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Prorate credit alert */}
-        {upgradeOpts?.current_plan_remaining_value > 0 && (
-          <View style={{
-            backgroundColor: '#EFF6FF',
-            borderColor: '#BFDBFE',
-            borderWidth: 1,
-            borderRadius: 12,
-            padding: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: 16
-          }}>
-            <MaterialCommunityIcons name="information" size={20} color="#3B82F6" />
-            <Text style={{ fontSize: 11, color: '#1E40AF', flex: 1, fontWeight: '600' }}>
-              Kredit sisa paket lama sebesar Rp {Number(upgradeOpts.current_plan_remaining_value).toLocaleString('id-ID')} akan dipotong otomatis.
-            </Text>
-          </View>
-        )}
-
-        {/* Options list */}
-        {loadingOpts ? (
-          <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 20 }} />
-        ) : !upgradeOpts ? (
-          <View style={{ backgroundColor: '#FAF8F5', borderRadius: 12, padding: 20, alignItems: 'center' }}>
-            <Text style={{ color: '#8A7A71', fontSize: 12, fontWeight: '600', marginBottom: 8 }}>Gagal memuat opsi paket.</Text>
-            <TouchableOpacity onPress={fetchUpgradeOptions} style={{ backgroundColor: BRAND, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 }}>
-              <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '700' }}>Coba Lagi</Text>
-            </TouchableOpacity>
-          </View>
-        ) : !upgradeOpts.upgrade_options || upgradeOpts.upgrade_options.length === 0 ? (
-          <View style={{ backgroundColor: '#FAF8F5', borderRadius: 12, padding: 20, alignItems: 'center' }}>
-            <Text style={{ color: '#8A7A71', fontSize: 12, fontWeight: '600' }}>Tidak ada paket lain yang tersedia saat ini.</Text>
-          </View>
-        ) : (
-          upgradeOpts.upgrade_options.map((opt: any) => {
-            const isPopular = opt.slug === 'premium';
-            const normalPrice = billingCycle === 'yearly' ? opt.price_yearly : opt.price_monthly;
-            const finalPrice = billingCycle === 'yearly' ? opt.prorate_yearly : opt.prorate_monthly;
-            const isUpgrade = opt.type === 'upgrade';
-            
-            return (
-              <View key={opt.id} style={{
-                backgroundColor: '#FFFFFF',
-                borderWidth: isPopular ? 2 : 1.2,
-                borderColor: isPopular ? BRAND : '#F4EAE1',
-                borderRadius: 16,
-                padding: 16,
-                marginBottom: 16,
-              }}>
-                {isPopular && (
-                  <View style={{
-                    position: 'absolute',
-                    top: 0,
-                    right: 20,
-                    backgroundColor: BRAND,
-                    borderBottomLeftRadius: 6,
-                    borderBottomRightRadius: 6,
-                    paddingVertical: 3,
-                    paddingHorizontal: 10
-                  }}>
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: '#FFF' }}>TERPOPULER</Text>
-                  </View>
-                )}
-                
-                <Text style={{ fontSize: 10, fontWeight: '800', color: isPopular ? BRAND : '#A39081', letterSpacing: 0.5 }}>
-                  {opt.slug === 'starter' ? 'TRIAL' : opt.slug === 'premium' ? 'REKOMENDASI' : 'UNLIMITED'}
-                </Text>
-                
-                <Text style={{ fontSize: 18, fontWeight: '900', color: '#2A1C15', marginTop: 4 }}>{opt.name}</Text>
-                <Text style={{ fontSize: 12, color: '#8A7A71', marginTop: 4, lineHeight: 18 }}>{opt.description}</Text>
-
-                <View style={{ backgroundColor: '#FAF8F5', borderRadius: 12, padding: 12, marginVertical: 14 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <Text style={{ fontSize: 11, color: '#8A7A71' }}>Harga Normal</Text>
-                    <Text style={{ fontSize: 11, color: '#A39081', textDecorationLine: 'line-through' }}>
-                      Rp {normalPrice.toLocaleString('id-ID')}
-                    </Text>
-                  </View>
-                  {upgradeOpts.current_plan_remaining_value > 0 && (
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <Text style={{ fontSize: 11, color: '#8A7A71' }}>Potongan Prorate</Text>
-                      <Text style={{ fontSize: 11, color: '#10B981', fontWeight: '700' }}>
-                        - Rp {upgradeOpts.current_plan_remaining_value.toLocaleString('id-ID')}
-                      </Text>
-                    </View>
-                  )}
-                  <View style={{ height: 1, backgroundColor: '#EFE8E3', marginVertical: 6 }} />
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#2A1C15' }}>Harus Dibayar</Text>
-                    <Text style={{ fontSize: 18, fontWeight: '900', color: isPopular ? BRAND : '#2A1C15' }}>
-                      {finalPrice === 0 ? 'GRATIS' : `Rp ${finalPrice.toLocaleString('id-ID')}`}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Limits info */}
-                <View style={{ gap: 6, marginBottom: 14 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, color: '#8A7A71' }}>Cabang / Outlet</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1C15' }}>
-                      {opt.max_branches >= 999 ? 'Tak Terbatas' : `${opt.max_branches} Cabang`}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, color: '#8A7A71' }}>Karyawan / Staff</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1C15' }}>
-                      {opt.max_users >= 999 ? 'Tak Terbatas' : `${opt.max_users} Karyawan`}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11, color: '#8A7A71' }}>Batas Produk</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#2A1C15' }}>
-                      {opt.max_products >= 999 ? 'Tak Terbatas' : `${opt.max_products} Produk`}
-                    </Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  onPress={() => handleOpenPayModal(opt)}
-                  style={{
-                    backgroundColor: isPopular ? BRAND : '#FFFFFF',
-                    borderWidth: isPopular ? 0 : 1.5,
-                    borderColor: BRAND,
-                    borderRadius: 12,
-                    paddingVertical: 10,
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={{
-                    fontSize: 13,
-                    fontWeight: '800',
-                    color: isPopular ? '#FFF' : BRAND
-                  }}>
-                    {isUpgrade ? `Upgrade ke ${opt.name}` : `Downgrade ke ${opt.name}`}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            );
-          })
-        )}
+      <View style={{
+        marginTop: 8,
+        marginBottom: 24,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1.2,
+        borderColor: '#F4EAE1',
+        borderRadius: 16,
+        padding: 20,
+        alignItems: 'center',
+      }}>
+        <MaterialCommunityIcons name="web" size={40} color={BRAND} style={{ marginBottom: 12 }} />
+        <Text style={{ fontSize: 15, fontWeight: '800', color: '#2A1C15', marginBottom: 8, textAlign: 'center' }}>
+          Kelola Langganan & Upgrade Paket
+        </Text>
+        <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center', lineHeight: 18, marginBottom: 16 }}>
+          Untuk melakukan perpanjangan lisensi, mengubah paket (upgrade/downgrade), atau melakukan pembayaran, silakan masuk ke Dashboard Web InKasir melalui peramban (browser) Anda.
+        </Text>
+        <Text style={{ fontSize: 13, fontWeight: '800', color: BRAND, textDecorationLine: 'underline' }}>
+          https://inkasir.com
+        </Text>
       </View>
     );
   };
@@ -372,7 +219,7 @@ export default function LicenseScreen() {
         </View>
 
         {/* ─── Pending Payment Alert ─── */}
-        {licenseData?.has_subscription && licenseData?.subscription?.status === 'pending' && licenseData?.subscription?.checkout_url && (
+        {licenseData?.has_subscription && licenseData?.subscription?.status === 'pending' && (
           <View style={{
             margin: 16,
             marginBottom: 0,
@@ -386,43 +233,10 @@ export default function LicenseScreen() {
               <MaterialCommunityIcons name="clock-outline" size={24} color="#D97706" />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 13, fontWeight: '800', color: '#D97706' }}>Pembayaran Tertunda</Text>
-                <Text style={{ fontSize: 11, color: '#7C2D12', marginTop: 2 }}>
-                  Menunggu pembayaran sebesar Rp {Number(licenseData.subscription.final_amount).toLocaleString('id-ID')}
+                <Text style={{ fontSize: 11, color: '#7C2D12', marginTop: 4 }}>
+                  Silakan selesaikan pembayaran tagihan lisensi Anda melalui Dashboard Web InKasir.
                 </Text>
               </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <TouchableOpacity
-                onPress={() => {
-                  setPaymentUrlToLoad(licenseData.subscription.checkout_url);
-                  setShowWebPaymentModal(true);
-                }}
-                style={{
-                  flex: 1,
-                  backgroundColor: BRAND,
-                  borderRadius: 8,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFF' }}>Bayar Sekarang</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleCheckStatus}
-                style={{
-                  flex: 1,
-                  backgroundColor: '#FFFFFF',
-                  borderColor: '#EFE8E3',
-                  borderWidth: 1.2,
-                  borderRadius: 8,
-                  paddingVertical: 8,
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: '#5C4A41' }}>Cek Status</Text>
-              </TouchableOpacity>
             </View>
           </View>
         )}
