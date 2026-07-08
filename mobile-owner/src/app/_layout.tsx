@@ -284,7 +284,7 @@ export default function RootLayout() {
     'CircularStd-Black': require('../../assets/fonts/CircularStd-Black.ttf')
   });
   const { token, user, loading, loadPersistedAuth } = useAuthStore();
-  const [isSplashActive, setIsSplashActive] = React.useState(true);
+  const [isSplashActive, setIsSplashActive] = React.useState(false);
   const [mustUpdate, setMustUpdate] = React.useState(false);
   const [playStoreUrl, setPlayStoreUrl] = React.useState('https://play.google.com/store/apps/details?id=com.inkasir');
   const [targetVersion, setTargetVersion] = React.useState('1.0.0');
@@ -312,9 +312,6 @@ export default function RootLayout() {
       }
 
       await loadPersistedAuth();
-      setTimeout(() => {
-        setIsSplashActive(false);
-      }, 2000);
     };
     init();
   }, []);
@@ -409,21 +406,10 @@ export default function RootLayout() {
     }
   }, [token, user, loading, segments]);
 
-  if (loading || !fontsLoaded || isSplashActive) {
+  if (loading || !fontsLoaded) {
     return (
-      <View style={styles.splashContainer}>
-        <StatusBar style="light" />
-        <View style={styles.splashContent}>
-          <Image
-            source={require('../../assets/images/logo.png')}
-            style={styles.splashLogo}
-          />
-          <CashierLoader />
-        </View>
-        <View style={styles.splashFooter}>
-          <Text style={styles.splashTagline}>KASIR PINTAR UNTUK BISNIS ANDA</Text>
-          <Text style={styles.splashCopyright}>InKasir © 2026. All rights reserved.</Text>
-        </View>
+      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+        <StatusBar style="dark" />
       </View>
     );
   }
