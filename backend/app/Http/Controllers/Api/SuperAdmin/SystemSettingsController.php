@@ -220,6 +220,8 @@ class SystemSettingsController extends Controller
             'tripay_private_key'                   => 'nullable|string|max:200',
             'tripay_sandbox'                       => 'nullable|string|in:0,1',
             'manual_payment_instructions'          => 'nullable|string',
+            'rapidapi_key'                         => 'nullable|string|max:255',
+            'rapidapi_host'                        => 'nullable|string|max:255',
         ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());

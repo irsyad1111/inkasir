@@ -437,6 +437,29 @@ export default function SuperAdminSettings() {
                         </Form.Item>
                       </Col>
                     </Row>
+                    <Divider style={{ margin: '24px 0' }} />
+                    <Title level={5} style={{ marginBottom: 8 }}>RapidAPI Game ID Validator (check-id-game1)</Title>
+                    <Paragraph type="secondary" style={{ marginBottom: 20 }}>
+                      Digunakan untuk memvalidasi Game ID dan mengambil Nickname player secara realtime sebelum transaksi PPOB Game diproses di Kasir.
+                    </Paragraph>
+                    <Row gutter={16}>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          name="rapidapi_key"
+                          label="RapidAPI Key (X-RapidAPI-Key)"
+                        >
+                          <Input.Password placeholder="Masukkan X-RapidAPI-Key Anda" size="large" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={24} md={12}>
+                        <Form.Item
+                          name="rapidapi_host"
+                          label="RapidAPI Host"
+                        >
+                          <Input placeholder="Contoh: check-id-game1.p.rapidapi.com" size="large" />
+                        </Form.Item>
+                      </Col>
+                    </Row>
                   </div>
                 ),
               },

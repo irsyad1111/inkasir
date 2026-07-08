@@ -423,6 +423,125 @@ class PosTransactionController extends Controller
         }
     }
 
+    public function checkGameId(Request $request)
+    {
+        $data = $request->validate([
+            'game_code' => 'required|string', // e.g. "MOBILE LEGENDS" or slug
+            'user_id'   => 'required|string',
+            'zone_id'   => 'nullable|string',
+        ]);
+
+        $gameCode = strtolower($data['game_code']);
+        $userId   = $data['user_id'];
+        $zoneId   = $data['zone_id'] ?? null;
+
+        // Map game brand names to RapidAPI slugs
+        $slugMap = [
+            'mobile legends' => 'mobile-legends',
+            'mobile legend'  => 'mobile-legends',
+            'ml'             => 'mobile-legends',
+            'mlbb'           => 'mobile-legends',
+            'free fire'      => 'free-fire',
+            'ff'             => 'free-fire',
+            'pubg'           => 'pubgm-global',
+            'pubg mobile'    => 'pubgm-global',
+            'pubgm'          => 'pubgm-global',
+            'codm'           => 'cod-mobile',
+            'call of duty'   => 'cod-mobile',
+            'genshin'        => 'genshin',
+            'genshin impact' => 'genshin',
+            'valorant'       => 'valorant',
+            'arena of valor' => 'arena-of-valor',
+            'aov'            => 'arena-of-valor',
+            'point blank'    => 'point-blank',
+            'clash of clans' => 'coc',
+            'coc'            => 'coc',
+            'clash royale'   => 'clash-royale',
+            'brawl stars'    => 'brawl-stars',
+        ];
+
+        $slug = $slugMap[$gameCode] ?? \Illuminate\Support\Str::slug($gameCode);
+
+        // Retrieve settings
+        $apiKey = \App\Models\SystemSetting::getVal('rapidapi_key') ?? env('RAPIDAPI_KEY', '');
+        $apiHost = \App\Models\SystemSetting::getVal('rapidapi_host') ?? env('RAPIDAPI_HOST', 'check-id-game1.p.rapidapi.com');
+
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'RapidAPI Key belum dikonfigurasi di pengaturan Super Admin.'
+            ], 422);
+        }
+
+        try {
+            $queryParams = ['id' => $userId];
+            if ($zoneId) {
+                $queryParams['zone'] = $zoneId;
+            }
+
+            $url = "https://{$apiHost}/api/game/{$slug}";
+
+            \Log::info("Calling RapidAPI Check Game ID", [
+                'url'    => $url,
+                'params' => $queryParams
+            ]);
+
+            $response = \Illuminate\Support\Facades\Http::withHeaders([
+                'x-rapidapi-key'  => $apiKey,
+                'x-rapidapi-host' => $apiHost,
+            ])->get($url, $queryParams);
+
+            if (!$response->successful()) {
+                $body = $response->json();
+                $errorMsg = $body['message'] ?? 'Gagal menghubungi server validator Game ID.';
+                return response()->json([
+                    'success' => false,
+                    'message' => $errorMsg
+                ], 422);
+            }
+
+            $resData = $response->json();
+
+            // Typically check-id-game API returns:
+            // { "status": 200, "nickname": "nickname_here" } or similar
+            $status = $resData['status'] ?? 200;
+            if ($status != 200) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $resData['message'] ?? 'ID Game tidak ditemukan atau tidak valid.'
+                ], 400);
+            }
+
+            // Nickname extraction
+            $nickname = $resData['nickname'] ?? $resData['username'] ?? ($resData['data']['nickname'] ?? ($resData['data']['username'] ?? null));
+
+            if (!$nickname) {
+                // If api succeeded but nickname isn't found, try to check if the response structure is a plain string or contains another key
+                if (isset($resData['data']['name'])) {
+                    $nickname = $resData['data']['name'];
+                } else {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Nickname tidak ditemukan, pastikan ID Game & Server Anda benar.'
+                    ], 400);
+                }
+            }
+
+            return response()->json([
+                'success'  => true,
+                'nickname' => $nickname,
+                'raw'      => $resData
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error("RapidAPI Game ID Verification Error: " . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Validator Error: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function syncOffline(Request $request)
     {
         $data = $request->validate([

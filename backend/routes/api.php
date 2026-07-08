@@ -341,6 +341,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('checkout', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkout']);
         Route::post('transactions/{id}/send-whatsapp-receipt', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'sendWhatsappReceipt']);
         Route::post('ppob/checkout', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkoutPpob']);
+        Route::post('ppob/check-game-id', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkGameId']);
         Route::get('ppob/transactions', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'ppobTransactions']);
         Route::post('ppob/transactions/{refId}/check', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkPpobStatus']);
         Route::get('ppob/categories', [\App\Http\Controllers\Api\Admin\TenantPpobController::class, 'categories']);

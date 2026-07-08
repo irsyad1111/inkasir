@@ -457,6 +457,8 @@ export default function CashierScreen() {
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
   const [ppobZoneId, setPpobZoneId] = useState('');
   const [selectedPpobBrand, setSelectedPpobBrand] = useState<string | null>(null);
+  const [ppobNickname, setPpobNickname] = useState<string | null>(null);
+  const [verifyingGameId, setVerifyingGameId] = useState(false);
   const [selectedPpobProduct, setSelectedPpobProduct] = useState<any | null>(null);
   const [ppobPayModalVisible, setPpobPayModalVisible] = useState(false);
   const [ppobCashInput, setPpobCashInput] = useState('');
@@ -1935,7 +1937,9 @@ export default function CashierScreen() {
         customer_no: ppobZoneId ? `${ppobCustomerNo}${ppobZoneId}` : ppobCustomerNo,
         payment_method: 'cash',
         cash_amount: parsedCash,
-        branch_id: register?.branch_id };
+        branch_id: register?.branch_id,
+        notes: `Transaksi PPOB: ${selectedPpobProduct.name} ke ${ppobZoneId ? `${ppobCustomerNo}(${ppobZoneId})` : ppobCustomerNo}${ppobNickname ? ` (${ppobNickname})` : ''}`
+      };
       const { data } = await api.post('/pos/ppob/checkout', payload);
       if (data && data.ppob_balance !== undefined) {
         updateUser({
@@ -1951,12 +1955,40 @@ export default function CashierScreen() {
       setPpobCustomerNo('');
       setPpobZoneId('');
       setSelectedPpobBrand(null);
+      setPpobNickname(null);
       setPpobCashInput('');
     } catch (err: any) {
       console.error(err);
       showAlert('Gagal', err.response?.data?.message || 'Transaksi PPOB gagal.');
     } finally {
       setCheckingOutPpob(false);
+    }
+  };
+
+  const handleCheckGameId = async () => {
+    if (!ppobCustomerNo.trim()) {
+      showAlert('Perhatian', 'Masukkan Player ID terlebih dahulu.');
+      return;
+    }
+    setVerifyingGameId(true);
+    setPpobNickname(null);
+    try {
+      const { data } = await api.post('/pos/ppob/check-game-id', {
+        game_code: selectedPpobBrand,
+        user_id: ppobCustomerNo,
+        zone_id: ppobZoneId || undefined
+      });
+      if (data && data.nickname) {
+        setPpobNickname(data.nickname);
+        showAlert('Sukses', `ID Valid: ${data.nickname}`);
+      } else {
+        showAlert('Error', 'Nickname tidak ditemukan.');
+      }
+    } catch (err: any) {
+      console.error(err);
+      showAlert('Gagal', err.response?.data?.message || 'Gagal memeriksa ID Game. Pastikan ID dan Server benar.');
+    } finally {
+      setVerifyingGameId(false);
     }
   };
 
@@ -3224,29 +3256,63 @@ export default function CashierScreen() {
                         {/* Dynamic Customer Input Form */}
                         <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
                           {isGameCat ? (
-                            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
-                              <View style={{ flex: 2 }}>
-                                <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>User ID / Player ID</Text>
-                                <TextInput
-                                  value={ppobCustomerNo}
-                                  onChangeText={setPpobCustomerNo}
-                                  placeholder="Masukkan Player ID"
-                                  keyboardType="numeric"
-                                  placeholderTextColor="#A39081"
-                                  style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                                />
-                              </View>
-                              {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
-                                <View style={{ flex: 1 }}>
-                                  <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>Zone ID (ML)</Text>
+                            <View style={{ marginBottom: 4 }}>
+                              <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
+                                <View style={{ flex: 2 }}>
+                                  <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>User ID / Player ID</Text>
                                   <TextInput
-                                    value={ppobZoneId}
-                                    onChangeText={setPpobZoneId}
-                                    placeholder="Zone ID"
+                                    value={ppobCustomerNo}
+                                    onChangeText={(text) => { setPpobCustomerNo(text); setPpobNickname(null); }}
+                                    placeholder="Masukkan Player ID"
                                     keyboardType="numeric"
                                     placeholderTextColor="#A39081"
                                     style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
                                   />
+                                </View>
+                                {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>Zone ID (ML)</Text>
+                                    <TextInput
+                                      value={ppobZoneId}
+                                      onChangeText={(text) => { setPpobZoneId(text); setPpobNickname(null); }}
+                                      placeholder="Zone ID"
+                                      keyboardType="numeric"
+                                      placeholderTextColor="#A39081"
+                                      style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                                    />
+                                  </View>
+                                )}
+                              </View>
+                              
+                              <TouchableOpacity
+                                onPress={handleCheckGameId}
+                                disabled={verifyingGameId}
+                                style={{
+                                  backgroundColor: BRAND,
+                                  paddingVertical: 12,
+                                  borderRadius: 8,
+                                  alignItems: 'center',
+                                  marginTop: 4,
+                                  opacity: verifyingGameId ? 0.7 : 1
+                                }}
+                              >
+                                <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 13 }}>
+                                  {verifyingGameId ? 'Memeriksa ID...' : 'Periksa ID Game'}
+                                </Text>
+                              </TouchableOpacity>
+
+                              {ppobNickname && (
+                                <View style={{
+                                  marginTop: 10,
+                                  padding: 10,
+                                  borderRadius: 8,
+                                  backgroundColor: '#F0FDF4',
+                                  borderWidth: 1,
+                                  borderColor: '#BBF7D0'
+                                }}>
+                                  <Text style={{ color: '#16A34A', fontWeight: '800', fontSize: 13 }}>
+                                    Nickname Valid: {ppobNickname}
+                                  </Text>
                                 </View>
                               )}
                             </View>
@@ -3311,6 +3377,10 @@ export default function CashierScreen() {
                                       onPress={() => {
                                         if (!ppobCustomerNo.trim()) {
                                           showAlert('Perhatian', isGameCat ? 'Harap masukkan Player ID terlebih dahulu.' : `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
+                                          return;
+                                        }
+                                        if (isGameCat && !ppobNickname) {
+                                          showAlert('Perhatian', 'Harap periksa ID Game terlebih dahulu sampai nama akun terverifikasi.');
                                           return;
                                         }
                                         setSelectedPpobProduct(prod);
@@ -5006,6 +5076,12 @@ export default function CashierScreen() {
                     <Text style={{ fontSize: 15, color: '#2A1C15', fontWeight: '700', marginVertical: 2 }}>{selectedPpobProduct.name}</Text>
                     <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NOMOR PELANGGAN</Text>
                     <Text style={{ fontSize: 14, color: BRAND, fontWeight: '700' }}>{ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}</Text>
+                    {ppobNickname && (
+                      <>
+                        <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NICKNAME GAME</Text>
+                        <Text style={{ fontSize: 14, color: '#16A34A', fontWeight: '800' }}>{ppobNickname}</Text>
+                      </>
+                    )}
                   </View>
 
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>

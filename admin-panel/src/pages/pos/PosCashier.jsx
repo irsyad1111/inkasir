@@ -144,6 +144,8 @@ export default function PosCashier() {
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
   const [ppobZoneId, setPpobZoneId] = useState('');
   const [selectedPpobBrand, setSelectedPpobBrand] = useState(null);
+  const [ppobNickname, setPpobNickname] = useState(null);
+  const [verifyingGameId, setVerifyingGameId] = useState(false);
   const [ppobSearchQuery, setPpobSearchQuery] = useState('');
   const [selectedPpobProduct, setSelectedPpobProduct] = useState(null);
   const [ppobCheckoutOpen, setPpobCheckoutOpen] = useState(false);
@@ -464,7 +466,7 @@ export default function PosCashier() {
         ppob_product_id: selectedPpobProduct.id,
         customer_no: ppobZoneId ? `${ppobCustomerNo}${ppobZoneId}` : ppobCustomerNo,
         payment_method: ppobPaymentMethod,
-        notes: `Transaksi PPOB: ${selectedPpobProduct.name} ke ${ppobZoneId ? `${ppobCustomerNo}(${ppobZoneId})` : ppobCustomerNo}`
+        notes: `Transaksi PPOB: ${selectedPpobProduct.name} ke ${ppobZoneId ? `${ppobCustomerNo}(${ppobZoneId})` : ppobCustomerNo}${ppobNickname ? ` (${ppobNickname})` : ''}`
       };
 
       const { data } = await posAxios().post('/pos/ppob/checkout', payload);
@@ -478,11 +480,39 @@ export default function PosCashier() {
       setPpobCustomerNo('');
       setPpobZoneId('');
       setSelectedPpobBrand(null);
+      setPpobNickname(null);
     } catch (err) {
       console.error(err);
       message.error(err.response?.data?.message || 'Transaksi PPOB gagal');
     } finally {
       setCheckingOutPpob(false);
+    }
+  };
+
+  const handleCheckGameId = async () => {
+    if (!ppobCustomerNo.trim()) {
+      message.warning('Masukkan Player ID terlebih dahulu');
+      return;
+    }
+    setVerifyingGameId(true);
+    setPpobNickname(null);
+    try {
+      const { data } = await posAxios().post('/pos/ppob/check-game-id', {
+        game_code: selectedPpobBrand,
+        user_id: ppobCustomerNo,
+        zone_id: ppobZoneId || undefined
+      });
+      if (data && data.nickname) {
+        setPpobNickname(data.nickname);
+        message.success(`ID Valid: ${data.nickname}`);
+      } else {
+        message.error('Nickname tidak ditemukan.');
+      }
+    } catch (err) {
+      console.error(err);
+      message.error(err.response?.data?.message || 'Gagal memeriksa ID Game. Pastikan ID dan Server benar.');
+    } finally {
+      setVerifyingGameId(false);
     }
   };
 
@@ -1779,37 +1809,17 @@ export default function PosCashier() {
                     }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {isGameCat ? (
-                          <div style={{ display: 'flex', gap: 16 }}>
-                            <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                User ID / Player ID
-                              </label>
-                              <Input
-                                size="large"
-                                placeholder="Masukkan Player ID"
-                                value={ppobCustomerNo}
-                                onChange={e => setPpobCustomerNo(e.target.value)}
-                                style={{
-                                  borderRadius: 10,
-                                  fontSize: 16,
-                                  fontWeight: 600,
-                                  padding: '10px 16px',
-                                  background: isDark ? '#0f172a' : '#ffffff',
-                                  color: textColor,
-                                  border: `1px solid ${borderC}`
-                                }}
-                              />
-                            </div>
-                            {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
-                              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <div>
+                            <div style={{ display: 'flex', gap: 16, marginBottom: 12 }}>
+                              <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
                                 <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                  Zone ID (ML)
+                                  User ID / Player ID
                                 </label>
                                 <Input
                                   size="large"
-                                  placeholder="Zone ID"
-                                  value={ppobZoneId}
-                                  onChange={e => setPpobZoneId(e.target.value)}
+                                  placeholder="Masukkan Player ID"
+                                  value={ppobCustomerNo}
+                                  onChange={e => { setPpobCustomerNo(e.target.value); setPpobNickname(null); }}
                                   style={{
                                     borderRadius: 10,
                                     fontSize: 16,
@@ -1820,6 +1830,56 @@ export default function PosCashier() {
                                     border: `1px solid ${borderC}`
                                   }}
                                 />
+                              </div>
+                              {(selectedPpobBrand?.toLowerCase().includes('mobile legend') || selectedPpobBrand?.toLowerCase().includes('ml')) && (
+                                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                  <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                    Zone ID (ML)
+                                  </label>
+                                  <Input
+                                    size="large"
+                                    placeholder="Zone ID"
+                                    value={ppobZoneId}
+                                    onChange={e => { setPpobZoneId(e.target.value); setPpobNickname(null); }}
+                                    style={{
+                                      borderRadius: 10,
+                                      fontSize: 16,
+                                      fontWeight: 600,
+                                      padding: '10px 16px',
+                                      background: isDark ? '#0f172a' : '#ffffff',
+                                      color: textColor,
+                                      border: `1px solid ${borderC}`
+                                    }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <Button 
+                              type="primary" 
+                              onClick={handleCheckGameId} 
+                              loading={verifyingGameId}
+                              style={{ 
+                                background: themePrimary, 
+                                borderColor: themePrimary, 
+                                borderRadius: 8, 
+                                fontWeight: 700 
+                              }}
+                            >
+                              Periksa ID Game
+                            </Button>
+                            
+                            {ppobNickname && (
+                              <div style={{ 
+                                marginTop: 12, 
+                                padding: '10px 14px', 
+                                borderRadius: 8, 
+                                background: '#f0fdf4', 
+                                border: '1px solid #bbf7d0', 
+                                color: '#16a34a', 
+                                fontWeight: '700', 
+                                fontSize: 13 
+                              }}>
+                                Nickname Valid: <span style={{ color: '#15803d' }}>{ppobNickname}</span>
                               </div>
                             )}
                           </div>
@@ -1901,6 +1961,10 @@ export default function PosCashier() {
                                     onClick={() => {
                                       if (!ppobCustomerNo.trim()) {
                                         message.warning(`Harap masukkan ${isGameCat ? 'Player ID' : formConfig.label} terlebih dahulu`);
+                                        return;
+                                      }
+                                      if (isGameCat && !ppobNickname) {
+                                        message.warning('Harap periksa ID Game terlebih dahulu sampai nama akun terverifikasi.');
                                         return;
                                       }
                                       setSelectedPpobProduct(p);
@@ -2879,6 +2943,14 @@ export default function PosCashier() {
                     {ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}
                   </span>
                 </div>
+                {ppobNickname && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#94a3b8', fontSize: 12 }}>Nickname Game</span>
+                    <span style={{ color: '#16a34a', fontWeight: 800, fontSize: 13 }}>
+                      {ppobNickname}
+                    </span>
+                  </div>
+                )}
                 <div style={{ width: '100%', height: 1, background: '#e2e8f0', margin: '4px 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ color: '#94a3b8', fontSize: 12, fontWeight: 600 }}>Total Bayar</span>
