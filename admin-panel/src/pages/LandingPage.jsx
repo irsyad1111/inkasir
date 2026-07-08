@@ -940,7 +940,7 @@ export default function LandingPage() {
           <div className="nav-links-container">
             <a href="#fitur" className="nav-link">Fitur</a>
             <a href="#harga" className="nav-link">Harga</a>
-            <a onClick={() => setAboutModalVisible(true)} className="nav-link" style={{ cursor: 'pointer' }}>Tentang Kami</a>
+            <Link to="/about" className="nav-link">Tentang Kami</Link>
           </div>
           <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
             <Link to="/login" className="nav-link" style={{ fontWeight: 700, color: '#0F172A' }}>Masuk</Link>
@@ -1728,10 +1728,10 @@ export default function LandingPage() {
           </div>
           
           <div className="footer-links" style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-            <a onClick={() => setPrivacyModalVisible(true)} className="footer-link">PRIVACY POLICY</a>
-            <a onClick={() => setTermsModalVisible(true)} className="footer-link">TERMS OF SERVICE</a>
-            <a onClick={() => setContactModalVisible(true)} className="footer-link">CONTACT US</a>
-            <a onClick={() => setAboutModalVisible(true)} className="footer-link">ABOUT</a>
+            <Link to="/privacy" className="footer-link">PRIVACY POLICY</Link>
+            <Link to="/terms" className="footer-link">TERMS OF SERVICE</Link>
+            <Link to="/contact" className="footer-link">CONTACT US</Link>
+            <Link to="/about" className="footer-link">ABOUT</Link>
           </div>
 
           <div style={{ fontSize: 12, opacity: 0.7, textAlign: 'right' }}>
@@ -1742,214 +1742,6 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-
-      {/* ── CUSTOM PRIVACY OVERLAY MODAL ── */}
-      {privacyModalVisible && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={() => setPrivacyModalVisible(false)}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            width: '100%',
-            maxWidth: '440px',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
-            textAlign: 'center',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#10B981', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <IconShield size={20} color="#10B981" /> Kebijakan Privasi
-            </h3>
-            <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
-              {privacyContent || 'Memuat kebijakan privasi...'}
-            </div>
-            <button 
-              onClick={() => setPrivacyModalVisible(false)} 
-              style={{
-                background: '#10B981',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 12,
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                width: '100%',
-                padding: '12px 16px',
-                boxShadow: '0 4px 14px rgba(16, 185, 129, 0.25)'
-              }}
-            >
-              Saya Mengerti
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── CUSTOM TERMS OF SERVICE MODAL ── */}
-      {termsModalVisible && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={() => setTermsModalVisible(false)}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            width: '100%',
-            maxWidth: '520px',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
-            textAlign: 'center',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#FF4F18', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <IconShield size={20} color="#FF4F18" /> Syarat & Ketentuan Layanan
-            </h3>
-            <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
-              {`### SYARAT & KETENTUAN LAYANAN\n\n*Terakhir Diperbarui: 27 Juni 2026*\n\nSelamat datang di platform InKasir. Dengan mendaftar dan menggunakan layanan kami, Anda menyetujui seluruh ketentuan berikut:\n\n**1. Penggunaan Layanan**\n- Anda bertanggung jawab penuh atas keamanan kredensial akun kasir dan transaksi toko Anda.\n- Layanan hanya boleh digunakan untuk aktivitas operasional bisnis yang sah dan legal menurut hukum Republik Indonesia.\n\n**2. Biaya & Pembayaran**\n- Layanan kami bersifat berbayar sesuai paket langganan yang Anda pilih.\n- Keterlambatan pembayaran tagihan perpanjangan dapat menyebabkan pembatasan akses sementara pada sistem kasir Anda.\n\n**3. Batasan Tanggung Jawab**\n- InKasir berkomitmen menjaga ketersediaan sistem 99.9% uptime. Namun, kami tidak bertanggung jawab atas kerugian bisnis langsung maupun tidak langsung akibat downtime tidak terduga atau kendala jaringan lokal Anda.`}
-            </div>
-            <button 
-              onClick={() => setTermsModalVisible(false)} 
-              style={{
-                background: '#FF4F18',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 12,
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                width: '100%',
-                padding: '12px 16px',
-                boxShadow: '0 4px 14px rgba(255, 79, 24, 0.25)'
-              }}
-            >
-              Saya Mengerti
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── CUSTOM CONTACT US MODAL ── */}
-      {contactModalVisible && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={() => setContactModalVisible(false)}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            width: '100%',
-            maxWidth: '440px',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
-            textAlign: 'center',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#FF4F18', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <IconHeadphones size={20} color="#FF4F18" /> Hubungi Kami
-            </h3>
-            <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
-              {contactUsContent || 'Memuat kontak kami...'}
-            </div>
-            <button 
-              onClick={() => setContactModalVisible(false)} 
-              style={{
-                background: '#FF4F18',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 12,
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                width: '100%',
-                padding: '12px 16px',
-                boxShadow: '0 4px 14px rgba(255, 79, 24, 0.25)'
-              }}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── CUSTOM ABOUT MODAL ── */}
-      {aboutModalVisible && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px',
-        }} onClick={() => setAboutModalVisible(false)}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '20px',
-            padding: '32px 24px',
-            width: '100%',
-            maxWidth: '480px',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
-            textAlign: 'center',
-          }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#FF4F18', display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-              <IconTarget size={18} color="#FF4F18" /> Tentang {appName}
-            </h3>
-            <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
-              {aboutUsContent || 'Memuat tentang kami...'}
-            </div>
-            <button 
-              onClick={() => setAboutModalVisible(false)} 
-              style={{
-                background: '#FF4F18',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 12,
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                width: '100%',
-                padding: '12px 16px',
-                boxShadow: '0 4px 14px rgba(255, 79, 24, 0.25)'
-              }}
-            >
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
