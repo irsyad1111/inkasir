@@ -92,7 +92,7 @@ class DatabaseSeeder extends Seeder
         );
 
         // Seed Subscription Plans
-        \App\Models\SubscriptionPlan::firstOrCreate(
+        $premiumPlan = \App\Models\SubscriptionPlan::firstOrCreate(
             ['slug' => 'premium'],
             [
                 'name' => 'Premium Pro',
@@ -113,6 +113,25 @@ class DatabaseSeeder extends Seeder
                 'features' => ['Outlet Tanpa Batas', 'Kasir Tanpa Batas', 'Daftar Produk Tanpa Batas', 'Laporan Keuangan Terpadu', 'Absensi & POS Karyawan', 'Layanan Whatsapp & PPOB', 'Dukungan Prioritas VIP'],
                 'is_active' => true,
                 'sort_order' => 1,
+            ]
+        );
+
+        // Seed Active Subscription for the Default Tenant (10 years)
+        \App\Models\TenantSubscription::firstOrCreate(
+            [
+                'tenant_id' => $tenant->id,
+                'plan_id' => $premiumPlan->id,
+                'status' => 'active',
+            ],
+            [
+                'billing_cycle' => 'yearly',
+                'amount' => 1500000,
+                'discount_amount' => 0,
+                'final_amount' => 1500000,
+                'start_date' => now(),
+                'end_date' => now()->addYears(10),
+                'payment_status' => 'paid',
+                'payment_ref' => 'SEED-MAIN-SUB',
             ]
         );
 
