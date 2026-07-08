@@ -143,19 +143,80 @@ class TenantPpobController extends Controller
 
         $data = $request->validate([
             'amount'          => 'required|numeric|min:10000',
-            'payment_method'  => 'required|string|in:duitku,manual',
-            'duitku_channel'  => 'nullable|string|max:10', // e.g. BC, QR, BR, VA
+            'payment_method'  => 'required|string|in:duitku,tripay,manual',
+            'duitku_channel'  => 'nullable|string|max:30', // e.g. BC, QR, BR, VA or tripay_QRIS
             'device'          => 'nullable|string|in:web,mobile',
         ]);
 
         $amount  = (float)$data['amount'];
         $method  = $data['payment_method'];
-        $channel = $data['duitku_channel'] ?? ''; // Default: empty string (Semua Metode Pembayaran / redirect ke Duitku Invoice)
+        $channel = $data['duitku_channel'] ?? '';
+
+        // Auto-detect if this is a Tripay channel
+        $isTripay = false;
+        if (str_starts_with($channel, 'tripay_')) {
+            $isTripay = true;
+            $method = 'tripay';
+            $channel = str_replace('tripay_', '', $channel);
+        } elseif ($method === 'tripay') {
+            $isTripay = true;
+        }
 
         // Generate unique reference
         $reference = 'PPOB-TP-' . strtoupper(uniqid());
 
-        if ($method === 'duitku') {
+        if ($isTripay) {
+            // Load Superadmin Tripay settings
+            $settings = [
+                'tripay_merchant_code' => \App\Models\SystemSetting::getVal('tripay_merchant_code') ?? env('TRIPAY_MERCHANT_CODE', ''),
+                'tripay_api_key'       => \App\Models\SystemSetting::getVal('tripay_api_key') ?? env('TRIPAY_API_KEY', ''),
+                'tripay_private_key'   => \App\Models\SystemSetting::getVal('tripay_private_key') ?? env('TRIPAY_PRIVATE_KEY', ''),
+                'tripay_sandbox'       => \App\Models\SystemSetting::getVal('tripay_sandbox') ?? env('TRIPAY_SANDBOX', '1'),
+            ];
+
+            if (empty($settings['tripay_merchant_code']) || empty($settings['tripay_api_key']) || empty($settings['tripay_private_key'])) {
+                return response()->json(['message' => 'Metode pembayaran Tripay belum dikonfigurasi oleh Super Admin.'], 422);
+            }
+
+            try {
+                $device = $request->input('device', 'web');
+                $returnUrl = url("/payment/ppob/return?device={$device}");
+
+                $tripay = app(\App\Services\TripayService::class);
+                $tripayResult = $tripay->createInvoice([
+                    'merchantOrderId' => $reference,
+                    'paymentAmount'   => (int)$amount,
+                    'productDetails'  => 'Top Up Saldo PPOB Tenant: ' . $tenant->name,
+                    'email'           => $request->user()->email ?: 'owner@pos.local',
+                    'phoneNumber'     => $request->user()->phone ?: '08123456789',
+                    'customerName'    => $request->user()->name ?: 'Customer POS',
+                    'paymentMethod'   => $channel ?: 'QRIS',
+                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                    'returnUrl'       => $returnUrl,
+                ], $settings);
+
+                $topup = PpobTopup::create([
+                    'tenant_id'      => $tenant->id,
+                    'amount'         => $amount,
+                    'reference'      => $reference,
+                    'payment_method' => 'tripay',
+                    'status'         => 'pending',
+                    'payment_data'   => [
+                        'url'        => $tripayResult['url'],
+                        'reference'  => $tripayResult['reference'],
+                    ],
+                ]);
+
+                return response()->json([
+                    'message'      => 'Request top up Tripay berhasil dibuat.',
+                    'payment_url'  => $tripayResult['url'],
+                    'reference'    => $reference,
+                    'topup'        => $topup,
+                ]);
+            } catch (\Exception $e) {
+                return response()->json(['message' => 'Gagal membuat link pembayaran Tripay: ' . $e->getMessage()], 422);
+            }
+        } elseif ($method === 'duitku') {
             // Load Superadmin Duitku settings
             $settings = [
                 'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code') ?? env('DUITKU_MERCHANT_CODE', ''),
@@ -256,46 +317,81 @@ class TenantPpobController extends Controller
                 abort(403, 'Anda tidak memiliki akses ke PPOB.');
             }
         }
-        $settings = [
-            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code') ?? env('DUITKU_MERCHANT_CODE', ''),
-            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key') ?? env('DUITKU_API_KEY', ''),
-            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox') ?? env('DUITKU_SANDBOX', '1'),
-        ];
 
-        if (empty($settings['duitku_merchant_code']) || empty($settings['duitku_api_key'])) {
-            // Return static fallback if not configured
+        $channels = [];
+
+        // 1. Fetch Duitku channels if enabled
+        if (\App\Models\SystemSetting::getVal('payment_gateway_duitku_enabled', '1') === '1') {
+            $duitkuMerchant = \App\Models\SystemSetting::getVal('duitku_merchant_code') ?? env('DUITKU_MERCHANT_CODE', '');
+            $duitkuApiKey = \App\Models\SystemSetting::getVal('duitku_api_key') ?? env('DUITKU_API_KEY', '');
+            
+            if (!empty($duitkuMerchant) && !empty($duitkuApiKey)) {
+                try {
+                    $amount = (int)($request->amount ?? 50000);
+                    $duitku = app(\App\Services\DuitkuService::class);
+                    $duitkuSettings = [
+                        'duitku_merchant_code' => $duitkuMerchant,
+                        'duitku_api_key'       => $duitkuApiKey,
+                        'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox', '1'),
+                    ];
+                    $duitkuRes = $duitku->getPaymentMethods($amount, $duitkuSettings);
+                    if (isset($duitkuRes['success']) && $duitkuRes['success'] && !empty($duitkuRes['data'])) {
+                        foreach ($duitkuRes['data'] as $ch) {
+                            $channels[] = [
+                                'code'  => $ch['code'], // Keep as-is (e.g. BC, NQ) for compatibility
+                                'name'  => 'Duitku - ' . $ch['name'],
+                                'fee'   => $ch['fee'] ?? 0,
+                                'image' => $ch['image'] ?? '',
+                            ];
+                        }
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('Duitku PPOB channels fetch failed: ' . $e->getMessage());
+                }
+            }
+        }
+
+        // 2. Fetch Tripay channels if enabled
+        if (\App\Models\SystemSetting::getVal('payment_gateway_tripay_enabled', '0') === '1') {
+            try {
+                $tripay = app(\App\Services\TripayService::class);
+                $tripayChannels = $tripay->getPaymentChannels();
+                if (!empty($tripayChannels)) {
+                     foreach ($tripayChannels as $ch) {
+                         if ($ch['active'] ?? false) {
+                             $channels[] = [
+                                 'code'  => 'tripay_' . $ch['code'], // Prefixed with tripay_
+                                 'name'  => 'Tripay - ' . $ch['name'],
+                                 'fee'   => $ch['fee'] ?? 0,
+                                 'image' => $ch['icon_url'] ?? '',
+                             ];
+                         }
+                     }
+                }
+            } catch (\Exception $e) {
+                \Log::error('Tripay PPOB channels fetch failed: ' . $e->getMessage());
+            }
+        }
+
+        // Fallback static list if no gateway is active or configured
+        if (empty($channels)) {
             return response()->json([
                 'success' => true,
                 'data'    => [
-                    ['code' => 'BC', 'name' => 'BCA Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'BR', 'name' => 'BRI Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'M2', 'name' => 'Mandiri Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'BT', 'name' => 'Permata Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'B1', 'name' => 'CIMB Niaga Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'NQ', 'name' => 'QRIS', 'fee' => 0, 'image' => ''],
-                    ['code' => 'IR', 'name' => 'Indomaret', 'fee' => 0, 'image' => ''],
+                    ['code' => 'BC', 'name' => 'Duitku - BCA Virtual Account', 'fee' => 0, 'image' => ''],
+                    ['code' => 'BR', 'name' => 'Duitku - BRI Virtual Account', 'fee' => 0, 'image' => ''],
+                    ['code' => 'M2', 'name' => 'Duitku - Mandiri Virtual Account', 'fee' => 0, 'image' => ''],
+                    ['code' => 'BT', 'name' => 'Duitku - Permata Virtual Account', 'fee' => 0, 'image' => ''],
+                    ['code' => 'B1', 'name' => 'Duitku - CIMB Niaga Virtual Account', 'fee' => 0, 'image' => ''],
+                    ['code' => 'NQ', 'name' => 'Duitku - QRIS', 'fee' => 0, 'image' => ''],
+                    ['code' => 'IR', 'name' => 'Duitku - Indomaret', 'fee' => 0, 'image' => ''],
                 ],
             ]);
         }
 
-        try {
-            $amount = (int)($request->amount ?? 50000);
-            $duitku  = app(\App\Services\DuitkuService::class);
-            $result  = $duitku->getPaymentMethods($amount, $settings);
-            return response()->json($result);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => true,
-                'data'    => [
-                    ['code' => 'BC', 'name' => 'BCA Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'BR', 'name' => 'BRI Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'M2', 'name' => 'Mandiri Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'BT', 'name' => 'Permata Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'B1', 'name' => 'CIMB Niaga Virtual Account', 'fee' => 0, 'image' => ''],
-                    ['code' => 'NQ', 'name' => 'QRIS', 'fee' => 0, 'image' => ''],
-                    ['code' => 'IR', 'name' => 'Indomaret', 'fee' => 0, 'image' => ''],
-                ],
-            ]);
-        }
+        return response()->json([
+            'success' => true,
+            'data'    => $channels
+        ]);
     }
 }
