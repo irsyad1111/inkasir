@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 
 class SystemSettingsController extends Controller
 {
@@ -28,6 +29,7 @@ class SystemSettingsController extends Controller
             'meta_whatsapp_token'            => env('META_WHATSAPP_TOKEN', ''),
             'meta_whatsapp_phone_number_id'  => env('META_WHATSAPP_PHONE_NUMBER_ID', ''),
             'meta_whatsapp_waba_id'          => env('META_WHATSAPP_WABA_ID', ''),
+            'meta_whatsapp_verify_token'     => env('META_WHATSAPP_VERIFY_TOKEN', 'inkasir_waba_secret'),
             'inwhatsapp_price_monthly'       => '35000',
             'inwhatsapp_price_yearly'        => '350000',
             'inabsen_price_monthly'          => '20000',
@@ -159,6 +161,7 @@ class SystemSettingsController extends Controller
             'meta_whatsapp_token'            => 'nullable|string',
             'meta_whatsapp_phone_number_id'  => 'nullable|string|max:100',
             'meta_whatsapp_waba_id'          => 'nullable|string|max:100',
+            'meta_whatsapp_verify_token'     => 'nullable|string|max:255',
             'inwhatsapp_price_monthly'       => 'nullable|numeric|min:0',
             'inwhatsapp_price_yearly'        => 'nullable|numeric|min:0',
             'inabsen_price_monthly'          => 'nullable|numeric|min:0',
@@ -670,5 +673,52 @@ class SystemSettingsController extends Controller
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * GET /api/webhook/whatsapp
+     * Verifikasi WABA webhook Callback dari Meta dashboard
+     */
+    public function verifyWhatsappWebhook(Request $request)
+    {
+        $hubMode = $request->query('hub_mode') 
+            ?? $request->query('hub.mode') 
+            ?? ($request->input('hub')['mode'] ?? null);
+
+        $hubVerifyToken = $request->query('hub_verify_token') 
+            ?? $request->query('hub.verify_token') 
+            ?? ($request->input('hub')['verify_token'] ?? null);
+
+        $hubChallenge = $request->query('hub_challenge') 
+            ?? $request->query('hub.challenge') 
+            ?? ($request->input('hub')['challenge'] ?? null);
+
+        $expectedToken = SystemSetting::getVal('meta_whatsapp_verify_token') 
+            ?? env('META_WHATSAPP_VERIFY_TOKEN', 'inkasir_waba_secret');
+
+        if ($hubMode === 'subscribe' && $hubVerifyToken === $expectedToken) {
+            return response($hubChallenge, 200)->header('Content-Type', 'text/plain');
+        }
+
+        Log::warning('WABA Webhook Verification Failed', [
+            'mode' => $hubMode,
+            'received_token' => $hubVerifyToken,
+            'expected_token' => $expectedToken
+        ]);
+
+        return response('Forbidden', 403);
+    }
+
+    /**
+     * POST /api/webhook/whatsapp
+     * Menerima payload callback event/updates dari Meta
+     */
+    public function handleWhatsappWebhook(Request $request)
+    {
+        Log::info('WABA Webhook Received Payload: ', $request->all());
+
+        // Di sini Anda dapat menambahkan logika pengolahan status pengiriman WABA/pesan masuk jika diperlukan.
+
+        return response()->json(['status' => 'success']);
     }
 }

@@ -296,6 +296,61 @@ export default function SuperAdminWhatsappSettings() {
                           </Row>
                         </Card>
 
+                        <Card title="🔗 Konfigurasi Webhook Meta (WABA)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                          <Paragraph type="secondary" style={{ marginBottom: 16 }}>
+                            Meta membutuhkan verifikasi Webhook agar sistem dapat menerima notifikasi status pengiriman pesan (delivery reports) dan pesan masuk. Salin data berikut ke panel aplikasi Meta Developer Anda.
+                          </Paragraph>
+                          
+                          <Row gutter={16}>
+                            <Col span={24}>
+                              <Form.Item
+                                name="meta_whatsapp_verify_token"
+                                label="Verification Token Webhook (Bebas / Buat Sendiri)"
+                                extra="Gunakan token ini untuk verifikasi saat mendaftarkan Webhook di Meta Developer Dashboard."
+                                rules={[{ required: whatsappGateway === 'meta', message: 'Verification Token wajib diisi!' }]}
+                              >
+                                <Input placeholder="Contoh: inkasir_waba_secret" size="large" />
+                              </Form.Item>
+                            </Col>
+                          </Row>
+
+                          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: 16, marginTop: 12 }}>
+                            <h5 style={{ fontWeight: '700', margin: '0 0 12px 0', fontSize: '13px', color: '#1E293B' }}>
+                              Langkah Pengaturan di Meta Developer Console:
+                            </h5>
+                            <ol style={{ paddingLeft: '20px', margin: '0 0 16px 0', fontSize: '12px', color: '#475569', lineHeight: '1.8' }}>
+                              <li>Buka Meta Developer App Dashboard Anda.</li>
+                              <li>Pilih produk <strong>WhatsApp</strong> &gt; <strong>Configuration</strong> di menu samping kiri.</li>
+                              <li>Cari bagian <strong>Webhook</strong>, klik tombol <strong>Edit</strong> atau <strong>Configure a webhook</strong>.</li>
+                              <li>Salin dan tempel data di bawah ini pada form Meta:</li>
+                            </ol>
+
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                              <div>
+                                <span style={{ fontSize: 11, color: '#64748B', display: 'block', fontWeight: 600 }}>URL CALLBACK</span>
+                                <Typography.Text copyable style={{ fontSize: 13, background: '#FFF', padding: '6px 12px', border: '1px solid #CBD5E1', borderRadius: 4, display: 'inline-block', width: '100%', fontFamily: 'monospace' }}>
+                                  {window.location.origin + '/api/webhook/whatsapp'}
+                                </Typography.Text>
+                              </div>
+                              
+                              <div>
+                                <span style={{ fontSize: 11, color: '#64748B', display: 'block', fontWeight: 600 }}>VERIFIKASI TOKEN (VERIFY TOKEN)</span>
+                                <Form.Item shouldUpdate={(prev, curr) => prev.meta_whatsapp_verify_token !== curr.meta_whatsapp_verify_token} noStyle>
+                                  {({ getFieldValue }) => (
+                                    <Typography.Text copyable style={{ fontSize: 13, background: '#FFF', padding: '6px 12px', border: '1px solid #CBD5E1', borderRadius: 4, display: 'inline-block', width: '100%', fontFamily: 'monospace' }}>
+                                      {getFieldValue('meta_whatsapp_verify_token') || 'inkasir_waba_secret'}
+                                    </Typography.Text>
+                                  )}
+                                </Form.Item>
+                              </div>
+                            </div>
+                            
+                            <div style={{ marginTop: 16, fontSize: '12px', color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '10px 14px', borderRadius: 6 }}>
+                              💡 <strong>Tips Langganan:</strong> Setelah verifikasi sukses, klik <strong>Manage</strong> di samping webhook fields dan pilih <strong>subscribe</strong> pada field <code>messages</code> agar sistem dapat menangkap callback pesan masuk.
+                            </div>
+                          </div>
+                        </Card>
+
                         <Card title="Status WhatsApp Cloud API" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                           <div style={{ textAlign: 'center', padding: '24px' }}>
                             <CheckCircleOutlined style={{ fontSize: '48px', color: '#10B981', marginBottom: '16px' }} />

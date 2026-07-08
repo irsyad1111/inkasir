@@ -25,6 +25,11 @@ Route::post('digiflazz/callback', [\App\Http\Controllers\Api\SuperAdmin\PpobCont
 Route::get('public/system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'getPublicSettings']);
 Route::post('internal/sync-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'syncSettingsFromModule']);
 
+// Meta WABA Webhook Callback URL
+Route::get('webhook/whatsapp', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'verifyWhatsappWebhook']);
+Route::post('webhook/whatsapp', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'handleWhatsappWebhook']);
+
+
 // ═══ Public Landing / Registration Routes ═══
 Route::prefix('public')->group(function () {
     Route::get('plans', [\App\Http\Controllers\Api\Public\RegistrationController::class, 'plans']);
