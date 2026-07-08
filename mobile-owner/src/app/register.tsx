@@ -50,6 +50,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const [appName, setAppName] = useState('InKasir');
   const [step, setStep] = useState(0);
+  const otpInputRef = React.useRef<any>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState<any>(null);
   const [errors, setErrors] = useState<any>({});
@@ -654,149 +655,250 @@ export default function RegisterScreen() {
           {/* Step 1: Verifikasi OTP */}
           {step === 1 && (
             <View>
-              <Text style={[styles.inputLabel, { marginBottom: 8 }]}>Pilih Saluran Pengiriman OTP</Text>
-              <View style={styles.channelWrapper}>
-                <TouchableOpacity
-                  style={[styles.channelCard, otpChannel === 'whatsapp' ? styles.channelCardActive : {}]}
-                  onPress={() => { setOtpChannel('whatsapp'); setOtpSent(false); }}
-                >
-                  <MaterialCommunityIcons 
-                    name="whatsapp" 
-                    size={22} 
-                    color={otpChannel === 'whatsapp' ? '#f06209' : '#94A3B8'} 
-                    style={{ marginBottom: 4 }}
-                  />
-                  <Text style={[styles.channelText, otpChannel === 'whatsapp' ? styles.channelTextActive : {}]}>WhatsApp</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.channelCard, otpChannel === 'email' ? styles.channelCardActive : {}]}
-                  onPress={() => { setOtpChannel('email'); setOtpSent(false); }}
-                >
-                  <MaterialCommunityIcons 
-                    name="email-outline" 
-                    size={22} 
-                    color={otpChannel === 'email' ? '#f06209' : '#94A3B8'} 
-                    style={{ marginBottom: 4 }}
-                  />
-                  <Text style={[styles.channelText, otpChannel === 'email' ? styles.channelTextActive : {}]}>Email</Text>
-                </TouchableOpacity>
-              </View>
-
-              {otpChannel === 'email' && (
-                <View style={{ marginBottom: 16 }}>
-                  <TextInput
-                    label="Alamat Email Owner *"
-                    value={form.email}
-                    onChangeText={val => set('email', val)}
-                    placeholder="Masukkan email Anda"
-                    mode="outlined"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    style={styles.input}
-                    activeOutlineColor="#f06209"
-                    outlineColor="#E2E8F0"
-                    theme={{ roundness: 12 }}
-                    left={<TextInput.Icon icon="email" color="#94A3B8" />}
-                  />
-                </View>
-              )}
-
-              <View style={styles.otpInfoBox}>
-                <MaterialCommunityIcons name="shield-check-outline" size={24} color="#f06209" style={{ marginBottom: 6 }} />
-                <Text style={styles.otpInfoTitle}>Kode OTP akan dikirimkan ke:</Text>
-                <Text style={styles.otpInfoIdentifier}>
-                  {otpChannel === 'whatsapp' ? form.store_phone : form.email || 'Email belum diisi'}
-                </Text>
-
-                {!otpSent ? (
-                  <Button
-                    mode="contained"
-                    onPress={handleSendOtp}
-                    loading={loading}
-                    disabled={loading || (otpChannel === 'email' && !form.email)}
-                    style={styles.sendOtpBtn}
-                    labelStyle={{ fontSize: 13, fontWeight: '700' }}
-                  >
-                    Kirim Kode OTP
-                  </Button>
-                ) : (
-                  <View style={{ marginTop: 12, alignItems: 'center' }}>
-                    <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center' }}>Sudah menerima kode?</Text>
+              {!otpSent ? (
+                // Step 1A: Choose channel and send
+                <View>
+                  <Text style={[styles.inputLabel, { marginBottom: 8 }]}>Pilih Saluran Pengiriman OTP</Text>
+                  <View style={styles.channelWrapper}>
                     <TouchableOpacity
-                      disabled={countdown > 0 || loading}
-                      onPress={handleSendOtp}
-                      style={[styles.resendBtn, countdown > 0 ? { borderColor: '#E2E8F0' } : {}]}
+                      style={[styles.channelCard, otpChannel === 'whatsapp' ? styles.channelCardActive : {}]}
+                      onPress={() => { setOtpChannel('whatsapp'); }}
                     >
-                      <Text style={[styles.resendBtnText, countdown > 0 ? { color: '#94A3B8' } : {}]}>
-                        Kirim Ulang {countdown > 0 ? `(${countdown}s)` : ''}
-                      </Text>
+                      <MaterialCommunityIcons 
+                        name="whatsapp" 
+                        size={22} 
+                        color={otpChannel === 'whatsapp' ? '#f06209' : '#94A3B8'} 
+                        style={{ marginBottom: 4 }}
+                      />
+                      <Text style={[styles.channelText, otpChannel === 'whatsapp' ? styles.channelTextActive : {}]}>WhatsApp</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.channelCard, otpChannel === 'email' ? styles.channelCardActive : {}]}
+                      onPress={() => { setOtpChannel('email'); }}
+                    >
+                      <MaterialCommunityIcons 
+                        name="email-outline" 
+                        size={22} 
+                        color={otpChannel === 'email' ? '#f06209' : '#94A3B8'} 
+                        style={{ marginBottom: 4 }}
+                      />
+                      <Text style={[styles.channelText, otpChannel === 'email' ? styles.channelTextActive : {}]}>Email</Text>
                     </TouchableOpacity>
                   </View>
-                )}
-              </View>
 
-              {errors.otp_send && <Text style={styles.couponErrorText}>{errors.otp_send}</Text>}
+                  {otpChannel === 'email' && (
+                    <View style={{ marginBottom: 16 }}>
+                      <TextInput
+                        label="Alamat Email Owner *"
+                        value={form.email}
+                        onChangeText={val => set('email', val)}
+                        placeholder="Masukkan email Anda"
+                        mode="outlined"
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        style={styles.input}
+                        activeOutlineColor="#f06209"
+                        outlineColor="#E2E8F0"
+                        theme={{ roundness: 12 }}
+                        left={<TextInput.Icon icon="email" color="#94A3B8" />}
+                      />
+                    </View>
+                  )}
 
-              {/* OTP Code Entry */}
-              {otpSent && !otpVerified && (
-                <View style={{ alignItems: 'center', marginVertical: 16 }}>
-                  <Text style={[styles.inputLabel, { textAlign: 'center', marginBottom: 8 }]}>Masukkan 6 Digit Kode OTP</Text>
+                  <View style={styles.otpInfoBox}>
+                    <MaterialCommunityIcons name="shield-check-outline" size={24} color="#f06209" style={{ marginBottom: 6 }} />
+                    <Text style={styles.otpInfoTitle}>Kode OTP akan dikirimkan ke:</Text>
+                    <Text style={styles.otpInfoIdentifier}>
+                      {otpChannel === 'whatsapp' ? form.store_phone : form.email || 'Email belum diisi'}
+                    </Text>
+
+                    <Button
+                      mode="contained"
+                      onPress={handleSendOtp}
+                      loading={loading}
+                      disabled={loading || (otpChannel === 'email' && !form.email)}
+                      style={[styles.sendOtpBtn, { marginTop: 16 }]}
+                      labelStyle={{ fontSize: 13, fontWeight: '700' }}
+                    >
+                      Kirim Kode OTP
+                    </Button>
+                  </View>
+
+                  {errors.otp_send && <Text style={styles.couponErrorText}>{errors.otp_send}</Text>}
+
+                  <View style={[styles.navRow, { marginTop: 24 }]}>
+                    <Button mode="outlined" onPress={prev} style={styles.navBtnBack} labelStyle={styles.navBtnLabelBack}>
+                      ← Kembali
+                    </Button>
+                  </View>
+                </View>
+              ) : (
+                // Step 1B: OTP Verification Screen (Screenshot Style)
+                <View style={{ position: 'relative', minHeight: 450, paddingHorizontal: 8 }}>
+                  
+                  {/* Top Back Arrow */}
+                  <TouchableOpacity 
+                    onPress={() => { setOtpSent(false); setOtpCode(''); }}
+                    style={{ position: 'absolute', top: -10, left: 0, zIndex: 10, padding: 8 }}
+                  >
+                    <MaterialCommunityIcons name="arrow-left" size={24} color="#0F172A" />
+                  </TouchableOpacity>
+
+                  {/* Centered Phone Illustration */}
+                  <View style={{ alignItems: 'center', marginTop: 10, marginBottom: 20 }}>
+                    <View style={{ width: 120, height: 120, justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
+                      {/* Phone Body Outline */}
+                      <View style={{ 
+                        width: 58, 
+                        height: 100, 
+                        borderWidth: 3, 
+                        borderColor: '#f06209', 
+                        borderRadius: 12, 
+                        backgroundColor: '#FFFFFF',
+                        justifyContent: 'flex-start',
+                        alignItems: 'center',
+                        paddingTop: 6,
+                        position: 'relative'
+                      }}>
+                        {/* Speaker line */}
+                        <View style={{ width: 16, height: 2.5, backgroundColor: '#f06209', borderRadius: 2 }} />
+                        {/* Inner home button dot */}
+                        <View style={{ position: 'absolute', bottom: 4, width: 6, height: 6, borderRadius: 3, backgroundColor: '#f06209' }} />
+                      </View>
+                      
+                      {/* Speech Bubble Icon overlapping */}
+                      <View style={{
+                        position: 'absolute',
+                        top: 24,
+                        right: 12,
+                        backgroundColor: '#f06209',
+                        borderRadius: 8,
+                        width: 44,
+                        height: 34,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.15,
+                        shadowRadius: 3,
+                        elevation: 3
+                      }}>
+                        {/* Speech bubble lines */}
+                        <View style={{ width: 22, height: 2.5, backgroundColor: '#FFFFFF', borderRadius: 1.5, marginBottom: 3 }} />
+                        <View style={{ width: 16, height: 2.5, backgroundColor: '#FFFFFF', borderRadius: 1.5, alignSelf: 'flex-start', marginLeft: 11 }} />
+                        
+                        {/* Little triangle tail */}
+                        <View style={{
+                          position: 'absolute',
+                          bottom: -5,
+                          left: 12,
+                          width: 0,
+                          height: 0,
+                          borderLeftWidth: 5,
+                          borderLeftColor: 'transparent',
+                          borderRightWidth: 5,
+                          borderRightColor: 'transparent',
+                          borderTopWidth: 5,
+                          borderTopColor: '#f06209'
+                        }} />
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Title */}
+                  <Text style={{ fontSize: 21, fontWeight: '700', color: '#0F172A', textAlign: 'center', marginBottom: 12 }}>
+                    OTP Verification
+                  </Text>
+
+                  {/* Salutation & Text */}
+                  <Text style={{ fontSize: 15, fontWeight: '600', color: '#0F172A', textAlign: 'center', marginBottom: 6 }}>
+                    Hello {form.owner_name || form.store_name || 'Pelanggan'},
+                  </Text>
+                  <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 19, paddingHorizontal: 16, marginBottom: 24 }}>
+                    Thank you for registering with us. Please type the OTP as shared on your {otpChannel === 'whatsapp' ? 'WhatsApp' : 'email'} {
+                      otpChannel === 'whatsapp' 
+                        ? (form.store_phone.length > 3 ? 'XXXXXXX' + form.store_phone.replace(/\D/g, '').slice(-3) : form.store_phone)
+                        : (form.email.includes('@') ? form.email.split('@')[0].slice(0, 2) + '***@' + form.email.split('@')[1] : form.email)
+                    }
+                  </Text>
+
+                  {/* Hidden Code Input */}
                   <TextInput
+                    ref={otpInputRef}
                     value={otpCode}
                     onChangeText={val => setOtpCode(val.replace(/\D/g, ''))}
                     maxLength={6}
                     keyboardType="number-pad"
-                    placeholder="######"
-                    mode="outlined"
-                    style={styles.otpCodeInput}
-                    activeOutlineColor="#f06209"
-                    outlineColor="#f06209"
-                    theme={{ roundness: 12 }}
+                    style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }}
                   />
-                  {errors.otp_code && <Text style={styles.couponErrorText}>{errors.otp_code}</Text>}
+
+                  {/* 6 Styling Code Input Boxes */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+                    {[0, 1, 2, 3, 4, 5].map((index) => {
+                      const digit = otpCode[index] || '';
+                      const isActive = otpCode.length === index;
+                      return (
+                        <TouchableOpacity
+                          key={index}
+                          activeOpacity={1}
+                          onPress={() => otpInputRef.current?.focus()}
+                          style={{
+                            width: 44,
+                            height: 54,
+                            borderWidth: 1.5,
+                            borderColor: isActive ? '#f06209' : '#E2E8F0',
+                            borderRadius: 10,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            backgroundColor: '#FFFFFF',
+                          }}
+                        >
+                          <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>{digit}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  {errors.otp_code && <Text style={[styles.couponErrorText, { textAlign: 'center', marginBottom: 10 }]}>{errors.otp_code}</Text>}
 
                   {devOtp ? (
-                    <View style={styles.devOtpBox}>
+                    <View style={[styles.devOtpBox, { alignSelf: 'center', marginBottom: 16 }]}>
                       <Text style={styles.devOtpText}>Kode OTP Pengujian: {devOtp}</Text>
                     </View>
                   ) : null}
 
+                  {/* Resend Link */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 12 }}>
+                    <Text style={{ fontSize: 13, color: '#64748B' }}>OTP not received? </Text>
+                    <TouchableOpacity 
+                      disabled={countdown > 0 || loading} 
+                      onPress={handleSendOtp}
+                    >
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#f06209' }}>
+                        {countdown > 0 ? `RESEND (${countdown}s)` : 'RESEND'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Submit Button */}
                   <Button
                     mode="contained"
                     onPress={handleVerifyOtp}
                     loading={loading}
-                    disabled={loading}
-                    style={[styles.submitButton, { backgroundColor: '#10B981', width: '100%', marginTop: 16 }]}
-                    labelStyle={styles.submitButtonLabel}
-                    contentStyle={styles.submitButtonContent}
+                    disabled={loading || otpCode.length !== 6}
+                    style={{
+                      backgroundColor: '#f06209',
+                      borderRadius: 12,
+                      marginTop: 36,
+                    }}
+                    labelStyle={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}
+                    contentStyle={{ height: 48 }}
                   >
-                    Verifikasi OTP
+                    Submit
                   </Button>
                 </View>
               )}
-
-              {otpMessage ? (
-                <Text style={[styles.otpStatusText, otpVerified ? { color: '#10B981' } : {}]}>
-                  {otpMessage}
-                </Text>
-              ) : null}
-
-              <View style={styles.navRow}>
-                <Button mode="outlined" onPress={prev} style={styles.navBtnBack} labelStyle={styles.navBtnLabelBack}>
-                  ← Kembali
-                </Button>
-                <Button
-                  mode="contained"
-                  onPress={next}
-                  disabled={!otpVerified}
-                  style={[styles.navBtnNext, !otpVerified ? { opacity: 0.5 } : {}]}
-                  labelStyle={styles.submitButtonLabel}
-                  contentStyle={styles.submitButtonContent}
-                >
-                  Lanjut →
-                </Button>
-              </View>
             </View>
           )}
 
