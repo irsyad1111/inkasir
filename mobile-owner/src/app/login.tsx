@@ -224,33 +224,12 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
         <View style={styles.card}>
-          {/* Illustration Container */}
-          <View style={{ alignItems: 'center', marginBottom: 20, marginTop: 10 }}>
-            <View style={{ width: 140, height: 120, justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
-              {/* Phone Outline */}
-              <View style={{
-                width: 54,
-                height: 90,
-                borderWidth: 2.5,
-                borderColor: '#1E293B',
-                borderRadius: 8,
-                backgroundColor: '#FFFFFF',
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}>
-                {/* Micro avatar circle inside phone */}
-                <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#f06209', justifyContent: 'center', alignItems: 'center' }}>
-                  <MaterialCommunityIcons name="account" size={12} color="#FFFFFF" />
-                </View>
-                {/* Horizontal lines */}
-                <View style={{ width: 24, height: 2, backgroundColor: '#E2E8F0', marginTop: 6, borderRadius: 1 }} />
-                <View style={{ width: 16, height: 2, backgroundColor: '#E2E8F0', marginTop: 3, borderRadius: 1 }} />
-              </View>
-              {/* Overlapping figure dot and plant elements */}
-              <View style={{ position: 'absolute', bottom: 10, left: 18, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFF5EB', justifyContent: 'center', alignItems: 'center' }}>
-                <MaterialCommunityIcons name="security" size={14} color="#f06209" />
-              </View>
-            </View>
+          {/* Logo */}
+          <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 24, marginTop: 20 }}>
+            <Image
+              source={require('../../assets/images/logo.png')}
+              style={{ width: '100%', height: 95, resizeMode: 'contain' }}
+            />
           </View>
 
           {/* Centered Logo Text */}
@@ -260,8 +239,7 @@ export default function LoginScreen() {
 
           {/* Header Title & Subtitle (Left aligned) */}
           <View style={{ alignSelf: 'flex-start', marginBottom: 24 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Let's Get Started</Text>
-            <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>create an account</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Mulai Kelola Bisnis Anda</Text>
           </View>
 
           {/* Form Fields with labels above */}
@@ -343,19 +321,19 @@ export default function LoginScreen() {
 
           {/* Footer Text */}
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
-            <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>Already have account? </Text>
+            <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>Belum punya akun? </Text>
             <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
-              <Text style={{ fontSize: 13, fontWeight: '800', color: '#f06209' }}>Sign In</Text>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#f06209' }}>Daftar</Text>
             </TouchableOpacity>
           </View>
 
           {/* Legal Footer Links */}
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 20 }}>
-            <TouchableOpacity onPress={() => setHelpVisible(true)} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => Linking.openURL('https://inkasir.com/contact')} activeOpacity={0.7}>
               <Text style={{ color: '#f06209', fontWeight: '600', fontSize: 13 }}>Butuh Bantuan?</Text>
             </TouchableOpacity>
             <Text style={{ color: '#E2E8F0' }}>|</Text>
-            <TouchableOpacity onPress={() => setPrivacyVisible(true)} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => Linking.openURL('https://inkasir.com/privacy')} activeOpacity={0.7}>
               <Text style={{ color: '#f06209', fontWeight: '600', fontSize: 13 }}>Kebijakan Privasi</Text>
             </TouchableOpacity>
           </View>
