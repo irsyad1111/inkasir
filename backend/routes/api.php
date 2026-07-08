@@ -14,6 +14,7 @@ Route::get('/', function () {
 
 Route::post('login', [\App\Http\Controllers\Api\Auth\AuthController::class, 'login']);
 Route::post('pos/login', [\App\Http\Controllers\Api\Auth\AuthController::class, 'pinLogin']);
+Route::post('account/request-deletion', [\App\Http\Controllers\Api\Auth\DeleteAccountController::class, 'requestDeletion']);
 
 // Callback Webhooks (No Auth)
 Route::post('payment/duitku/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'duitkuCallback'])->name('duitku.callback');
