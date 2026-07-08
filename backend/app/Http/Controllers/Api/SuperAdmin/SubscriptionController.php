@@ -218,40 +218,123 @@ class SubscriptionController extends Controller
             'payment_status' => 'unpaid',
         ]);
 
-        // Fetch Duitku credentials configured by Super Admin in System Settings
-        $settings = [
-            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-        ];
+        $gateway = \App\Models\SystemSetting::getVal('active_payment_gateway') ?? 'duitku';
 
-        // Buat payment link di Duitku
-        try {
-            $duitkuRes = $this->duitku->createInvoice([
-                'merchantOrderId' => $merchantRef,
-                'paymentAmount'   => (int) $finalAmount,
-                'productDetails'  => "Langganan {$plan->name} ({$data['billing_cycle']})",
-                'email'           => $tenant->email,
-                'phoneNumber'     => $tenant->phone ?? '',
-                'paymentMethod'   => $data['payment_method'] ?? '', // Pass payment method selected
-                'callbackUrl'     => url('/api/payment/duitku/callback'),
-                'returnUrl'       => config('app.frontend_url') . '/subscription/success',
-            ], $settings);
+        if ($gateway === 'tripay') {
+            $tripayMap = [
+                'NQ' => 'QRIS',
+                'BC' => 'BCAVA',
+                'M2' => 'MANDIRIVA',
+                'BR' => 'BRIVA',
+                'BT' => 'PERMATAVA',
+                'IR' => 'INDOMARET',
+            ];
+            
+            $method = $data['payment_method'] ?? 'NQ';
+            $tripayMethod = $tripayMap[$method] ?? $method;
+            
+            $tripay = app(\App\Services\TripayService::class);
+            
+            try {
+                $tripayRes = $tripay->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "Langganan {$plan->name} ({$data['billing_cycle']})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                    'paymentMethod'   => $tripayMethod,
+                    'callbackUrl'     => url('/api/payment/tripay/callback'),
+                    'returnUrl'       => config('app.frontend_url') . '/subscription/success',
+                ]);
 
-            $subscription->update([
-                'payment_ref'  => $merchantRef,
-                'payment_data' => $duitkuRes,
-            ]);
+                $subscription->update([
+                    'payment_ref'  => $merchantRef,
+                    'payment_data' => $tripayRes,
+                    'payment_channel' => 'tripay_' . $tripayMethod,
+                ]);
 
-            return response()->json([
-                'subscription' => $subscription,
-                'payment'      => $duitkuRes,
-            ]);
-        } catch (\Exception $e) {
-            $subscription->delete();
-            return response()->json([
-                'message' => 'Gagal membuat link pembayaran Duitku: ' . $e->getMessage(),
-            ], 500);
+                return response()->json([
+                    'subscription' => $subscription,
+                    'payment'      => array_merge($tripayRes, [
+                        'checkout_url' => $tripayRes['url'] ?? null,
+                    ]),
+                ]);
+            } catch (\Exception $e) {
+                $subscription->delete();
+                return response()->json([
+                    'message' => 'Gagal membuat link pembayaran Tripay: ' . $e->getMessage(),
+                ], 500);
+            }
+        } elseif ($gateway === 'midtrans') {
+            $midtrans = app(\App\Services\MidtransService::class);
+            try {
+                $midtransRes = $midtrans->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "Langganan {$plan->name} ({$data['billing_cycle']})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'customerName'    => $tenant->name,
+                ]);
+
+                $subscription->update([
+                    'payment_ref'  => $merchantRef,
+                    'payment_data' => $midtransRes,
+                    'payment_channel' => 'midtrans',
+                ]);
+
+                return response()->json([
+                    'subscription' => $subscription,
+                    'payment'      => array_merge($midtransRes, [
+                        'checkout_url' => $midtransRes['url'] ?? null,
+                    ]),
+                ]);
+            } catch (\Exception $e) {
+                $subscription->delete();
+                return response()->json([
+                    'message' => 'Gagal membuat link pembayaran Midtrans: ' . $e->getMessage(),
+                ], 500);
+            }
+        } else {
+            // Fetch Duitku credentials configured by Super Admin in System Settings
+            $settings = [
+                'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
+                'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
+                'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
+            ];
+
+            // Buat payment link di Duitku
+            try {
+                $duitkuRes = $this->duitku->createInvoice([
+                    'merchantOrderId' => $merchantRef,
+                    'paymentAmount'   => (int) $finalAmount,
+                    'productDetails'  => "Langganan {$plan->name} ({$data['billing_cycle']})",
+                    'email'           => $tenant->email,
+                    'phoneNumber'     => $tenant->phone ?? '',
+                    'paymentMethod'   => $data['payment_method'] ?? '', // Pass payment method selected
+                    'callbackUrl'     => url('/api/payment/duitku/callback'),
+                    'returnUrl'       => config('app.frontend_url') . '/subscription/success',
+                ], $settings);
+
+                $subscription->update([
+                    'payment_ref'  => $merchantRef,
+                    'payment_data' => $duitkuRes,
+                    'payment_channel' => 'duitku',
+                ]);
+
+                return response()->json([
+                    'subscription' => $subscription,
+                    'payment'      => array_merge($duitkuRes, [
+                        'checkout_url' => $duitkuRes['url'] ?? null,
+                    ]),
+                ]);
+            } catch (\Exception $e) {
+                $subscription->delete();
+                return response()->json([
+                    'message' => 'Gagal membuat link pembayaran Duitku: ' . $e->getMessage(),
+                ], 500);
+            }
         }
     }
 
