@@ -470,12 +470,138 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif", background: '#FCFAF7', color: '#0F172A', minHeight: '100vh', overflowX: 'hidden' }}>
+    <div style={{ fontFamily: "'Inter', 'Segoe UI', sans-serif", background: '#FCFAF7', color: '#0F172A', minHeight: '100vh', overflowX: 'hidden', position: 'relative' }}>
+      {/* ─── Background Decorations ─── */}
+      <div className="grid-pattern-overlay" />
+      <div className="decor-blob-1" />
+      <div className="decor-blob-2" />
+      <div className="decor-blob-3" />
+      <div className="decor-dots-1" />
+      <div className="decor-dots-2" />
+      <div className="decor-ring-1" />
+      <div className="decor-ring-2" />
+
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
         
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; }
+        
+        /* Background & Decoration Elements CSS */
+        .grid-pattern-overlay {
+          position: absolute;
+          inset: 0;
+          background-image: linear-gradient(rgba(15, 23, 42, 0.015) 1px, transparent 1px),
+                            linear-gradient(90deg, rgba(15, 23, 42, 0.015) 1px, transparent 1px);
+          background-size: 40px 40px;
+          pointer-events: none;
+          z-index: 0;
+        }
+
+        .decor-blob-1 {
+          position: absolute;
+          width: 600px;
+          height: 600px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(255, 79, 24, 0.08) 0%, transparent 70%);
+          filter: blur(100px);
+          top: -100px;
+          right: -100px;
+          z-index: 0;
+          pointer-events: none;
+          animation: float-slow 15s ease-in-out infinite alternate;
+        }
+        
+        .decor-blob-2 {
+          position: absolute;
+          width: 700px;
+          height: 700px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(79, 70, 229, 0.06) 0%, transparent 70%);
+          filter: blur(120px);
+          top: 30%;
+          left: -200px;
+          z-index: 0;
+          pointer-events: none;
+          animation: float-slow 20s ease-in-out infinite alternate-reverse;
+        }
+
+        .decor-blob-3 {
+          position: absolute;
+          width: 500px;
+          height: 500px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(16, 185, 129, 0.05) 0%, transparent 70%);
+          filter: blur(80px);
+          bottom: 10%;
+          right: -100px;
+          z-index: 0;
+          pointer-events: none;
+          animation: float-slow 18s ease-in-out infinite alternate;
+        }
+
+        .decor-dots-1 {
+          position: absolute;
+          width: 150px;
+          height: 150px;
+          background-image: radial-gradient(rgba(255, 79, 24, 0.15) 15%, transparent 15%);
+          background-size: 16px 16px;
+          top: 12%;
+          left: 4%;
+          opacity: 0.8;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .decor-dots-2 {
+          position: absolute;
+          width: 120px;
+          height: 120px;
+          background-image: radial-gradient(rgba(79, 70, 229, 0.12) 15%, transparent 15%);
+          background-size: 14px 14px;
+          bottom: 25%;
+          right: 3%;
+          opacity: 0.7;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .decor-ring-1 {
+          position: absolute;
+          width: 100px;
+          height: 100px;
+          border: 10px solid rgba(255, 79, 24, 0.03);
+          border-radius: 50%;
+          top: 25%;
+          left: 8%;
+          pointer-events: none;
+          z-index: 1;
+          animation: spin-slow 25s linear infinite;
+        }
+
+        .decor-ring-2 {
+          position: absolute;
+          width: 140px;
+          height: 140px;
+          border: 14px solid rgba(79, 70, 229, 0.02);
+          border-radius: 50%;
+          bottom: 15%;
+          left: 5%;
+          pointer-events: none;
+          z-index: 1;
+          animation: spin-slow 35s linear infinite reverse;
+        }
+
+        @keyframes float-slow {
+          0% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-30px) scale(1.05); }
+          100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes spin-slow {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
         
         /* Utility classes */
         .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
