@@ -264,7 +264,7 @@ class SubscriptionController extends Controller
                 $subscription->delete();
                 return response()->json([
                     'message' => 'Gagal membuat link pembayaran Tripay: ' . $e->getMessage(),
-                ], 500);
+                ], 422);
             }
         } elseif ($gateway === 'midtrans') {
             $midtrans = app(\App\Services\MidtransService::class);
@@ -294,7 +294,7 @@ class SubscriptionController extends Controller
                 $subscription->delete();
                 return response()->json([
                     'message' => 'Gagal membuat link pembayaran Midtrans: ' . $e->getMessage(),
-                ], 500);
+                ], 422);
             }
         } else {
             // Fetch Duitku credentials configured by Super Admin in System Settings
@@ -333,7 +333,7 @@ class SubscriptionController extends Controller
                 $subscription->delete();
                 return response()->json([
                     'message' => 'Gagal membuat link pembayaran Duitku: ' . $e->getMessage(),
-                ], 500);
+                ], 422);
             }
         }
     }
