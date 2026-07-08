@@ -1005,9 +1005,9 @@ export default function LandingPage() {
             {/* Background glowing blob */}
             <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.06)', filter: 'blur(60px)', zIndex: 0 }}></div>
 
-            <div style={{ position: 'relative', width: '100%', maxWidth: 550, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: 460, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
               {/* Tablet Showcase */}
-              <div style={{ width: '90%', background: '#FFF', borderRadius: 20, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', alignSelf: 'flex-start' }}>
+              <div style={{ width: '85%', background: '#FFF', borderRadius: 20, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', alignSelf: 'flex-start' }}>
                 <div style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
@@ -1026,9 +1026,9 @@ export default function LandingPage() {
                 className="floating-mockup"
                 style={{ 
                   position: 'absolute', 
-                  bottom: '-30px', 
-                  right: '0', 
-                  width: '42%', 
+                  bottom: '-20px', 
+                  right: '-10px', 
+                  width: '38%', 
                   background: '#1E293B', 
                   borderRadius: 24, 
                   padding: '5px', 
