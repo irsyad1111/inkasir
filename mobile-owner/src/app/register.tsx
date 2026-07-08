@@ -63,7 +63,7 @@ export default function RegisterScreen() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
 
   // OTP State
-  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('whatsapp');
+  const [otpChannel, setOtpChannel] = useState<'whatsapp' | 'email'>('email');
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
