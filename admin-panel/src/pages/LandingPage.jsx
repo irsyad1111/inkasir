@@ -1005,9 +1005,9 @@ export default function LandingPage() {
             {/* Background glowing blob */}
             <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.06)', filter: 'blur(60px)', zIndex: 0 }}></div>
 
-            <div style={{ position: 'relative', width: '100%', maxWidth: 580, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
+            <div style={{ position: 'relative', width: '100%', maxWidth: 600, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
               {/* Tablet Showcase */}
-              <div style={{ width: '95%', background: '#FFF', borderRadius: 20, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', alignSelf: 'flex-start' }}>
+              <div style={{ width: '100%', background: '#FFF', borderRadius: 20, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', alignSelf: 'flex-start' }}>
                 <div style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
                   <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
@@ -1028,23 +1028,23 @@ export default function LandingPage() {
                   position: 'absolute', 
                   bottom: '-30px', 
                   right: '-15px', 
-                  width: '28%', 
+                  width: 120, 
                   background: '#1E293B', 
-                  borderRadius: 24, 
-                  padding: '5px', 
+                  borderRadius: 20, 
+                  padding: '4px', 
                   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
-                  border: '4px solid #0F172A',
+                  border: '3px solid #0F172A',
                   overflow: 'hidden'
                 }}
               >
                 {/* Speaker/Camera notch */}
-                <div style={{ height: 10, background: '#0F172A', borderRadius: '10px 10px 0 0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <div style={{ width: 30, height: 3, background: '#1E293B', borderRadius: 2 }} />
+                <div style={{ height: 8, background: '#0F172A', borderRadius: '10px 10px 0 0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <div style={{ width: 25, height: 2, background: '#1E293B', borderRadius: 1 }} />
                 </div>
                 <img 
                   src="/images/mockup-mobile.png" 
                   alt="InKasir Mobile POS" 
-                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 18 }}
+                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 14 }}
                 />
               </div>
             </div>
