@@ -165,9 +165,9 @@ class DigiflazzService
             $icon = 'wallet';
             $color = '#faad14';
         } elseif (Str::contains($category, 'game') || Str::contains($category, 'voucher')) {
-            $catName = 'E-Money';
-            $icon = 'wallet';
-            $color = '#faad14';
+            $catName = 'Game';
+            $icon = 'trophy';
+            $color = '#eb2f96';
         }
 
         $category = \App\Models\PpobCategory::firstOrCreate(
