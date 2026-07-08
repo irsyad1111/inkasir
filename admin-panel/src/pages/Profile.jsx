@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Form, Input, Button, Upload, Row, Col, Typography, message, Tag, Avatar, Space } from 'antd';
-import { UserOutlined, PhoneOutlined, LockOutlined, UploadOutlined, SafetyOutlined, ShopOutlined, MailOutlined, KeyOutlined } from '@ant-design/icons';
+import { UserOutlined, PhoneOutlined, LockOutlined, UploadOutlined, SafetyOutlined, ShopOutlined, MailOutlined, KeyOutlined, DeleteOutlined, WarningOutlined } from '@ant-design/icons';
 import { useAuthStore, getStorageURL } from '../store/authStore';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
 
 const { Title, Text, Paragraph } = Typography;
@@ -300,6 +301,50 @@ export default function Profile() {
         </Col>
 
       </Row>
+
+      {/* Danger Zone */}
+      <div style={{ marginTop: 24 }}>
+        <Card
+          bordered={false}
+          style={{
+            borderRadius: 16,
+            border: '1px solid #FEE2E2',
+            background: '#FFF5F5',
+            boxShadow: '0 2px 12px rgba(239,68,68,0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <WarningOutlined style={{ color: '#DC2626', fontSize: 16 }} />
+                <span style={{ fontWeight: 700, fontSize: 15, color: '#DC2626' }}>Zona Berbahaya</span>
+              </div>
+              <p style={{ margin: 0, fontSize: 13, color: '#64748B', lineHeight: 1.6 }}>
+                Hapus akun dan semua data toko Anda secara permanen. Tindakan ini <b style={{ color: '#DC2626' }}>tidak dapat dibatalkan</b>.
+              </p>
+            </div>
+            <Link to="/delete-account">
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                size="large"
+                style={{
+                  borderRadius: 8,
+                  fontWeight: 700,
+                  height: 44,
+                  borderColor: '#DC2626',
+                  color: '#DC2626',
+                  background: 'white',
+                  flexShrink: 0,
+                }}
+              >
+                Hapus Akun Permanen
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+
     </div>
   );
 }
