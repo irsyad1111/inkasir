@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
 
         // Buat Tenant Default
         $tenant = \App\Models\Tenant::firstOrCreate(
-            ['email' => 'store@pos-system.id'],
+            ['email' => 'admin@pos-system.id'],
             [
                 'name' => 'Toko Demo Utama',
                 'slug' => 'toko-demo-utama',
