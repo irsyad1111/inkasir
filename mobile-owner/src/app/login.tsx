@@ -228,7 +228,7 @@ export default function LoginScreen() {
           <View style={{ alignItems: 'center', justifyContent: 'center', marginBottom: 24, marginTop: 20 }}>
             <Image
               source={require('../../assets/images/logo.png')}
-              style={{ width: '100%', height: 95, resizeMode: 'contain' }}
+              style={{ width: '100%', height: 135, resizeMode: 'contain' }}
             />
           </View>
 
