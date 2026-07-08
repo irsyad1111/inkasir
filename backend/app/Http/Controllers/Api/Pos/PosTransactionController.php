@@ -463,8 +463,15 @@ class PosTransactionController extends Controller
         $slug = $slugMap[$gameCode] ?? \Illuminate\Support\Str::slug($gameCode);
 
         // Retrieve settings
-        $apiKey = \App\Models\SystemSetting::getVal('rapidapi_key') ?? env('RAPIDAPI_KEY', '');
-        $apiHost = \App\Models\SystemSetting::getVal('rapidapi_host') ?? env('RAPIDAPI_HOST', 'check-id-game1.p.rapidapi.com');
+        $apiKey = \App\Models\SystemSetting::getVal('rapidapi_key');
+        if (empty($apiKey)) {
+            $apiKey = env('RAPIDAPI_KEY', '');
+        }
+
+        $apiHost = \App\Models\SystemSetting::getVal('rapidapi_host');
+        if (empty($apiHost)) {
+            $apiHost = env('RAPIDAPI_HOST', 'check-id-game1.p.rapidapi.com');
+        }
 
         if (empty($apiKey)) {
             return response()->json([
