@@ -3099,17 +3099,21 @@ export default function CashierScreen() {
                   {/* Grid of Menus */}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
                     {[
-                      { name: 'Pulsa Seluler', slug: 'pulsa', icon: 'cellphone', bg: '#e6f7ff', iconColor: '#1890ff' },
-                      { name: 'Paket Data', slug: 'paket-data', icon: 'wifi', bg: '#f6ffed', iconColor: '#52c41a' },
-                      { name: 'Token PLN', slug: 'token-pln', icon: 'flash', bg: '#fff1f0', iconColor: '#f5222d' },
-                      { name: 'E-Money', slug: 'e-money', icon: 'wallet', bg: '#fffbe6', iconColor: '#faad14' },
-                      { name: 'Game', slug: 'game', icon: 'controller-classic', bg: '#fff0f6', iconColor: '#eb2f96' },
-                      { name: 'Lain-lain', slug: 'lain-lain', icon: 'dots-grid', bg: '#f9f0ff', iconColor: '#722ed1' }
+                      { name: 'Pulsa Seluler', slug: 'pulsa', icon: 'cellphone', bg: '#e6f7ff', iconColor: '#1890ff', disabled: false },
+                      { name: 'Paket Data', slug: 'paket-data', icon: 'wifi', bg: '#f6ffed', iconColor: '#52c41a', disabled: false },
+                      { name: 'Token PLN', slug: 'token-pln', icon: 'flash', bg: '#fff1f0', iconColor: '#f5222d', disabled: true },
+                      { name: 'E-Money', slug: 'e-money', icon: 'wallet', bg: '#fffbe6', iconColor: '#faad14', disabled: true },
+                      { name: 'Game', slug: 'game', icon: 'controller-classic', bg: '#fff0f6', iconColor: '#eb2f96', disabled: true },
+                      { name: 'Lain-lain', slug: 'lain-lain', icon: 'dots-grid', bg: '#f9f0ff', iconColor: '#722ed1', disabled: true }
                     ].map((item) => {
                       return (
                         <TouchableOpacity
                           key={item.slug}
                           onPress={() => {
+                            if (item.disabled) {
+                              alert(`Layanan ${item.name} dinonaktifkan.`);
+                              return;
+                            }
                             const catId = getCategoryBySlugOrName(item.slug);
                             setSelectedPpobCategory(catId);
                             setActivePpobView('service');
@@ -3123,8 +3127,9 @@ export default function CashierScreen() {
                             alignItems: 'center',
                             borderWidth: 1.2,
                             borderColor: '#F4EAE1',
-                            marginBottom: 4 }}
-                          activeOpacity={0.7}
+                            marginBottom: 4,
+                            opacity: item.disabled ? 0.5 : 1 }}
+                          activeOpacity={item.disabled ? 1 : 0.7}
                         >
                           <View style={{
                             width: 50,
@@ -3133,11 +3138,28 @@ export default function CashierScreen() {
                             backgroundColor: item.bg,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            marginBottom: 10
+                            marginBottom: 10,
+                            position: 'relative'
                           }}>
                             <MaterialCommunityIcons name={item.icon as any} size={24} color={item.iconColor} />
+                            {item.disabled && (
+                              <View style={{
+                                position: 'absolute',
+                                bottom: -2,
+                                right: -2,
+                                backgroundColor: '#ff4d4f',
+                                borderRadius: 10,
+                                width: 16,
+                                height: 16,
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                <MaterialCommunityIcons name="lock" size={10} color="#FFF" />
+                              </View>
+                            )}
                           </View>
                           <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>{item.name}</Text>
+                          {item.disabled && <Text style={{ fontSize: 9, color: '#8c8c8c', marginTop: 2 }}>Nonaktif</Text>}
                         </TouchableOpacity>
                       );
                     })}

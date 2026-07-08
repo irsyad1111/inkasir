@@ -1637,17 +1637,21 @@ export default function PosCashier() {
                 marginTop: 8
               }}>
                 {[
-                  { name: 'Pulsa Seluler', slug: 'pulsa', icon: <PhoneOutlined style={{ fontSize: 24, color: '#1890ff' }} />, bg: isDark ? '#1e293b' : '#e6f7ff' },
-                  { name: 'Paket Data', slug: 'paket-data', icon: <WifiOutlined style={{ fontSize: 24, color: '#52c41a' }} />, bg: isDark ? '#1e293b' : '#f6ffed' },
-                  { name: 'Token PLN', slug: 'token-pln', icon: <ThunderboltOutlined style={{ fontSize: 24, color: '#f5222d' }} />, bg: isDark ? '#1e293b' : '#fff1f0' },
-                  { name: 'E-Money', slug: 'e-money', icon: <WalletOutlined style={{ fontSize: 24, color: '#faad14' }} />, bg: isDark ? '#1e293b' : '#fffbe6' },
-                  { name: 'Game', slug: 'game', icon: <TrophyOutlined style={{ fontSize: 24, color: '#eb2f96' }} />, bg: isDark ? '#1e293b' : '#fff0f6' },
-                  { name: 'Lain-lain', slug: 'lain-lain', icon: <AppstoreOutlined style={{ fontSize: 24, color: '#722ed1' }} />, bg: isDark ? '#1e293b' : '#f9f0ff' }
+                  { name: 'Pulsa Seluler', slug: 'pulsa', icon: <PhoneOutlined style={{ fontSize: 24, color: '#1890ff' }} />, bg: isDark ? '#1e293b' : '#e6f7ff', disabled: false },
+                  { name: 'Paket Data', slug: 'paket-data', icon: <WifiOutlined style={{ fontSize: 24, color: '#52c41a' }} />, bg: isDark ? '#1e293b' : '#f6ffed', disabled: false },
+                  { name: 'Token PLN', slug: 'token-pln', icon: <ThunderboltOutlined style={{ fontSize: 24, color: '#f5222d' }} />, bg: isDark ? '#1e293b' : '#fff1f0', disabled: true },
+                  { name: 'E-Money', slug: 'e-money', icon: <WalletOutlined style={{ fontSize: 24, color: '#faad14' }} />, bg: isDark ? '#1e293b' : '#fffbe6', disabled: true },
+                  { name: 'Game', slug: 'game', icon: <TrophyOutlined style={{ fontSize: 24, color: '#eb2f96' }} />, bg: isDark ? '#1e293b' : '#fff0f6', disabled: true },
+                  { name: 'Lain-lain', slug: 'lain-lain', icon: <AppstoreOutlined style={{ fontSize: 24, color: '#722ed1' }} />, bg: isDark ? '#1e293b' : '#f9f0ff', disabled: true }
                 ].map(item => {
                   return (
                     <div
                       key={item.slug}
                       onClick={() => {
+                        if (item.disabled) {
+                          message.warning(`Layanan ${item.name} dinonaktifkan.`);
+                          return;
+                        }
                         const catId = getCategoryBySlugOrName(item.slug);
                         setSelectedPpobCategory(catId);
                         setActivePpobView('service');
@@ -1659,20 +1663,23 @@ export default function PosCashier() {
                         borderRadius: 16,
                         padding: '24px 16px',
                         textAlign: 'center',
-                        cursor: 'pointer',
+                        cursor: item.disabled ? 'not-allowed' : 'pointer',
                         transition: 'all 0.2s',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: 12,
-                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)'
+                        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.02)',
+                        opacity: item.disabled ? 0.45 : 1
                       }}
                       onMouseEnter={e => {
+                        if (item.disabled) return;
                         e.currentTarget.style.borderColor = themePrimary;
                         e.currentTarget.style.transform = 'translateY(-2px)';
                         e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.05)';
                       }}
                       onMouseLeave={e => {
+                        if (item.disabled) return;
                         e.currentTarget.style.borderColor = borderC;
                         e.currentTarget.style.transform = 'translateY(0)';
                         e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.02)';
@@ -1685,11 +1692,33 @@ export default function PosCashier() {
                         background: item.bg,
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'center'
+                        justifyContent: 'center',
+                        position: 'relative'
                       }}>
                         {item.icon}
+                        {item.disabled && (
+                          <div style={{
+                            position: 'absolute',
+                            bottom: -4,
+                            right: -4,
+                            background: '#ff4d4f',
+                            color: '#fff',
+                            borderRadius: '50%',
+                            width: 18,
+                            height: 18,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 10
+                          }}>
+                            🔒
+                          </div>
+                        )}
                       </div>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: textColor }}>{item.name}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: textColor }}>
+                        {item.name}
+                        {item.disabled && <div style={{ fontSize: 10, fontWeight: 500, color: '#8c8c8c', marginTop: 2 }}>Nonaktif</div>}
+                      </span>
                     </div>
                   );
                 })}
