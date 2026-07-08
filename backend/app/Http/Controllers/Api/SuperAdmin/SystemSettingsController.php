@@ -693,8 +693,18 @@ class SystemSettingsController extends Controller
             ?? $request->query('hub.challenge') 
             ?? ($request->input('hub')['challenge'] ?? null);
 
-        $expectedToken = SystemSetting::getVal('meta_whatsapp_verify_token') 
-            ?? env('META_WHATSAPP_VERIFY_TOKEN', 'inkasir_waba_secret');
+        $expectedToken = SystemSetting::getVal('meta_whatsapp_verify_token');
+        if (empty($expectedToken)) {
+            $expectedToken = env('META_WHATSAPP_VERIFY_TOKEN', 'inkasir_waba_secret');
+        }
+
+        Log::info('WABA Webhook Verification Attempt', [
+            'query' => $request->query(),
+            'hub_mode' => $hubMode,
+            'received_token' => $hubVerifyToken,
+            'expected_token' => $expectedToken,
+            'challenge' => $hubChallenge
+        ]);
 
         if ($hubMode === 'subscribe' && $hubVerifyToken === $expectedToken) {
             return response($hubChallenge, 200)->header('Content-Type', 'text/plain');
