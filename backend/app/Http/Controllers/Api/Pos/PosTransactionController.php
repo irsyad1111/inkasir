@@ -473,6 +473,11 @@ class PosTransactionController extends Controller
             $apiHost = env('RAPIDAPI_HOST', 'check-id-game1.p.rapidapi.com');
         }
 
+        // Failsafe auto-correct typo: "heck-id-game1" -> "check-id-game1"
+        if (str_starts_with($apiHost, 'heck-id-game1')) {
+            $apiHost = 'c' . $apiHost;
+        }
+
         if (empty($apiKey)) {
             return response()->json([
                 'success' => false,
