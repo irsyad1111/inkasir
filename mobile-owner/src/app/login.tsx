@@ -320,7 +320,7 @@ export default function LoginScreen() {
           {/* Footer Text */}
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
             <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>Belum punya akun? </Text>
-            <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => Linking.openURL('https://inkasir.com/daftar')} activeOpacity={0.7}>
               <Text style={{ fontSize: 13, fontWeight: '800', color: '#f06209' }}>Daftar</Text>
             </TouchableOpacity>
           </View>
