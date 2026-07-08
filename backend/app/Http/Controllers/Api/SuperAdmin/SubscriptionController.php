@@ -193,7 +193,7 @@ class SubscriptionController extends Controller
         $amount = $data['billing_cycle'] === 'monthly' ? $plan->price_monthly : $plan->price_yearly;
         $discount = 0;
 
-        if ($data['coupon_code']) {
+        if (isset($data['coupon_code']) && $data['coupon_code']) {
             $coupon = Coupon::where('code', $data['coupon_code'])->first();
             if ($coupon && $coupon->isValid($amount)) {
                 $discount = $coupon->calculateDiscount($amount);
@@ -211,7 +211,7 @@ class SubscriptionController extends Controller
             'amount'         => $amount,
             'discount_amount'=> $discount,
             'final_amount'   => $finalAmount,
-            'coupon_code'    => $data['coupon_code'],
+            'coupon_code'    => $data['coupon_code'] ?? null,
             'start_date'     => now(),
             'end_date'       => $data['billing_cycle'] === 'monthly' ? now()->addMonth() : now()->addYear(),
             'status'         => 'pending',
