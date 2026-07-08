@@ -159,8 +159,7 @@ Route::get('/payment/subscription/return', function (\Illuminate\Http\Request $r
         ', 200)->header('Content-Type', 'text/html');
     }
 
-    $frontendUrl = env('APP_FRONTEND_URL') ?: url('/');
-    return redirect($frontendUrl . '/payment/success');
+    return redirect('https://inkasir.com/payment/success');
 });
 
 

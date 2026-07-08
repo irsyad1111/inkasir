@@ -245,7 +245,7 @@ class SubscriptionController extends Controller
                     'customerName'    => $tenant->name,
                     'paymentMethod'   => $tripayMethod,
                     'callbackUrl'     => url('/api/payment/tripay/callback'),
-                    'returnUrl'       => config('app.frontend_url') . '/subscription/success',
+                    'returnUrl'       => 'https://inkasir.com/payment/success',
                 ]);
 
                 $subscription->update([
@@ -314,7 +314,7 @@ class SubscriptionController extends Controller
                     'phoneNumber'     => $tenant->phone ?? '',
                     'paymentMethod'   => $data['payment_method'] ?? '', // Pass payment method selected
                     'callbackUrl'     => url('/api/payment/duitku/callback'),
-                    'returnUrl'       => config('app.frontend_url') . '/subscription/success',
+                    'returnUrl'       => 'https://inkasir.com/payment/success',
                 ], $settings);
 
                 $subscription->update([

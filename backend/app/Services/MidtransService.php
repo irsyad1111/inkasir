@@ -79,6 +79,9 @@ class MidtransService
                     'name'     => $itemName,
                 ]
             ],
+            'callbacks' => [
+                'finish' => 'https://inkasir.com/payment/success',
+            ],
         ];
 
         Log::info('Midtrans createInvoice request', [
