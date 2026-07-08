@@ -214,16 +214,47 @@ class TenantController extends Controller
             ->where('email', $tenant->email)
             ->first();
 
-        // If not found by email, find any user with role 'admin' for this tenant
-        if (!$user) {
-            $user = \App\Models\User::where('tenant_id', $tenant->id)
-                ->whereHas('roles', fn($q) => $q->where('name', 'admin'))
-                ->first();
-        }
-
         // Fallback: If still not found, get any user associated with this tenant
         if (!$user) {
             $user = \App\Models\User::where('tenant_id', $tenant->id)->first();
+        }
+
+        // Self-healing: If the tenant has absolutely no users (due to duplicate email issues in the past),
+        // automatically create a default admin user on the fly.
+        if (!$user) {
+            $email = $tenant->email;
+            if (\App\Models\User::where('email', $email)->exists()) {
+                $email = 'admin_' . $tenant->id . '_' . Str::random(4) . '@pos-system.id';
+            }
+
+            $branch = $tenant->branches()->first();
+            if (!$branch) {
+                $branch = $tenant->branches()->create([
+                    'name'    => $tenant->name,
+                    'code'    => 'MAIN',
+                    'is_main' => true,
+                    'is_active'=> true,
+                ]);
+            }
+
+            $user = \App\Models\User::create([
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+                'name'      => $tenant->name . ' Admin',
+                'email'     => $email,
+                'password'  => bcrypt('password123'),
+                'status'    => 'active',
+            ]);
+
+            if (method_exists($user, 'assignRole')) {
+                $user->assignRole('admin');
+            } else {
+                \Illuminate\Support\Facades\DB::table('model_has_roles')->insert([
+                    'role_id'    => \Illuminate\Support\Facades\DB::table('roles')->where('name', 'admin')->value('id'),
+                    'model_type' => \App\Models\User::class,
+                    'model_id'   => $user->id,
+                ]);
+            }
         }
 
         if (!$user) {
