@@ -142,6 +142,7 @@ export default function PosCashier() {
   const [ppobProducts, setPpobProducts] = useState([]);
   const [loadingPpobProducts, setLoadingPpobProducts] = useState(false);
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
+  const [ppobZoneId, setPpobZoneId] = useState('');
   const [ppobSearchQuery, setPpobSearchQuery] = useState('');
   const [selectedPpobProduct, setSelectedPpobProduct] = useState(null);
   const [ppobCheckoutOpen, setPpobCheckoutOpen] = useState(false);
@@ -460,9 +461,9 @@ export default function PosCashier() {
     try {
       const payload = {
         ppob_product_id: selectedPpobProduct.id,
-        customer_no: ppobCustomerNo,
+        customer_no: ppobZoneId ? `${ppobCustomerNo}${ppobZoneId}` : ppobCustomerNo,
         payment_method: ppobPaymentMethod,
-        notes: `Transaksi PPOB: ${selectedPpobProduct.name} ke ${ppobCustomerNo}`
+        notes: `Transaksi PPOB: ${selectedPpobProduct.name} ke ${ppobZoneId ? `${ppobCustomerNo}(${ppobZoneId})` : ppobCustomerNo}`
       };
 
       const { data } = await posAxios().post('/pos/ppob/checkout', payload);
@@ -474,6 +475,7 @@ export default function PosCashier() {
       setPpobCheckoutOpen(false);
       setSelectedPpobProduct(null);
       setPpobCustomerNo('');
+      setPpobZoneId('');
     } catch (err) {
       console.error(err);
       message.error(err.response?.data?.message || 'Transaksi PPOB gagal');
@@ -1673,7 +1675,7 @@ export default function PosCashier() {
                   <Button 
                     type="text" 
                     icon={<ArrowLeftOutlined />} 
-                    onClick={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); }} 
+                    onClick={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); setPpobZoneId(''); }} 
                     style={{ color: textColor }}
                   />
                   <div>
@@ -1691,27 +1693,76 @@ export default function PosCashier() {
                   border: `1px solid ${borderC}`,
                   boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
                 }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      {formConfig.label}
-                    </label>
-                    <Input
-                      size="large"
-                      placeholder={formConfig.placeholder}
-                      value={ppobCustomerNo}
-                      onChange={e => setPpobCustomerNo(e.target.value)}
-                      style={{
-                        borderRadius: 10,
-                        fontSize: 16,
-                        fontWeight: 600,
-                        padding: '10px 16px',
-                        background: isDark ? '#0f172a' : '#ffffff',
-                        color: textColor,
-                        border: `1px solid ${borderC}`
-                      }}
-                    />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {activePpobCat?.name?.toLowerCase().includes('game') ? (
+                      <div style={{ display: 'flex', gap: 16 }}>
+                        <div style={{ flex: 2, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            User ID / Player ID
+                          </label>
+                          <Input
+                            size="large"
+                            placeholder="Masukkan Player ID"
+                            value={ppobCustomerNo}
+                            onChange={e => setPpobCustomerNo(e.target.value)}
+                            style={{
+                              borderRadius: 10,
+                              fontSize: 16,
+                              fontWeight: 600,
+                              padding: '10px 16px',
+                              background: isDark ? '#0f172a' : '#ffffff',
+                              color: textColor,
+                              border: `1px solid ${borderC}`
+                            }}
+                          />
+                        </div>
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            Zone ID (ML)
+                          </label>
+                          <Input
+                            size="large"
+                            placeholder="Zone ID"
+                            value={ppobZoneId}
+                            onChange={e => setPpobZoneId(e.target.value)}
+                            style={{
+                              borderRadius: 10,
+                              fontSize: 16,
+                              fontWeight: 600,
+                              padding: '10px 16px',
+                              background: isDark ? '#0f172a' : '#ffffff',
+                              color: textColor,
+                              border: `1px solid ${borderC}`
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: subText, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          {formConfig.label}
+                        </label>
+                        <Input
+                          size="large"
+                          placeholder={formConfig.placeholder}
+                          value={ppobCustomerNo}
+                          onChange={e => setPpobCustomerNo(e.target.value)}
+                          style={{
+                            borderRadius: 10,
+                            fontSize: 16,
+                            fontWeight: 600,
+                            padding: '10px 16px',
+                            background: isDark ? '#0f172a' : '#ffffff',
+                            color: textColor,
+                            border: `1px solid ${borderC}`
+                          }}
+                        />
+                      </div>
+                    )}
                     <span style={{ fontSize: 11, color: subText }}>
-                      {formConfig.helpText}
+                      {activePpobCat?.name?.toLowerCase().includes('game') 
+                        ? 'Untuk Mobile Legends, masukkan Player ID dan Zone ID secara terpisah.'
+                        : formConfig.helpText}
                     </span>
 
                     {/* Operator Detection (only for Pulsa & Paket Data) */}
@@ -2733,7 +2784,7 @@ export default function PosCashier() {
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#94a3b8', fontSize: 12 }}>Nomor Pelanggan</span>
                   <span style={{ color: '#0f172a', fontWeight: 800, fontSize: 13, color: '#1e40af' }}>
-                    {ppobCustomerNo}
+                    {ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}
                   </span>
                 </div>
                 <div style={{ width: '100%', height: 1, background: '#e2e8f0', margin: '4px 0' }} />

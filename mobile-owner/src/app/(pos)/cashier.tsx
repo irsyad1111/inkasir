@@ -455,6 +455,7 @@ export default function CashierScreen() {
   const [ppobProducts, setPpobProducts] = useState<any[]>([]);
   const [loadingPpobProducts, setLoadingPpobProducts] = useState(false);
   const [ppobCustomerNo, setPpobCustomerNo] = useState('');
+  const [ppobZoneId, setPpobZoneId] = useState('');
   const [selectedPpobProduct, setSelectedPpobProduct] = useState<any | null>(null);
   const [ppobPayModalVisible, setPpobPayModalVisible] = useState(false);
   const [ppobCashInput, setPpobCashInput] = useState('');
@@ -1930,7 +1931,7 @@ export default function CashierScreen() {
     try {
       const payload = {
         ppob_product_id: selectedPpobProduct.id,
-        customer_no: ppobCustomerNo,
+        customer_no: ppobZoneId ? `${ppobCustomerNo}${ppobZoneId}` : ppobCustomerNo,
         payment_method: 'cash',
         cash_amount: parsedCash,
         branch_id: register?.branch_id };
@@ -1947,6 +1948,7 @@ export default function CashierScreen() {
       setPpobPayModalVisible(false);
       setSelectedPpobProduct(null);
       setPpobCustomerNo('');
+      setPpobZoneId('');
       setPpobCashInput('');
     } catch (err: any) {
       console.error(err);
@@ -3118,7 +3120,7 @@ export default function CashierScreen() {
                     {/* Header back */}
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
                       <TouchableOpacity
-                        onPress={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); }}
+                        onPress={() => { setActivePpobView('menu'); setSelectedPpobCategory(null); setPpobCustomerNo(''); setPpobZoneId(''); }}
                         style={{ padding: 8, marginRight: 8 }}
                       >
                         <MaterialCommunityIcons name="arrow-left" size={24} color="#2A1C15" />
@@ -3146,16 +3148,49 @@ export default function CashierScreen() {
 
                     {/* Dynamic Customer Input Form */}
                     <View style={{ padding: 14, backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 12 }}>
-                      <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>{formConfig.label}</Text>
-                      <TextInput
-                        value={ppobCustomerNo}
-                        onChangeText={setPpobCustomerNo}
-                        placeholder={formConfig.placeholder}
-                        keyboardType="numeric"
-                        placeholderTextColor="#A39081"
-                        style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                      />
-                      <Text style={{ fontSize: 10, color: '#A39081', marginTop: 4 }}>{formConfig.helpText}</Text>
+                      {activeCat?.name?.toLowerCase().includes('game') ? (
+                        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
+                          <View style={{ flex: 2 }}>
+                            <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>User ID / Player ID</Text>
+                            <TextInput
+                              value={ppobCustomerNo}
+                              onChangeText={setPpobCustomerNo}
+                              placeholder="Masukkan Player ID"
+                              keyboardType="numeric"
+                              placeholderTextColor="#A39081"
+                              style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                            />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>Zone ID (ML)</Text>
+                            <TextInput
+                              value={ppobZoneId}
+                              onChangeText={setPpobZoneId}
+                              placeholder="Zone ID"
+                              keyboardType="numeric"
+                              placeholderTextColor="#A39081"
+                              style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                            />
+                          </View>
+                        </View>
+                      ) : (
+                        <View style={{ marginBottom: 4 }}>
+                          <Text style={[styles.inputLabel, { marginBottom: 6, fontSize: 11 }]}>{formConfig.label}</Text>
+                          <TextInput
+                            value={ppobCustomerNo}
+                            onChangeText={setPpobCustomerNo}
+                            placeholder={formConfig.placeholder}
+                            keyboardType="numeric"
+                            placeholderTextColor="#A39081"
+                            style={{ height: 44, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                          />
+                        </View>
+                      )}
+                      <Text style={{ fontSize: 10, color: '#A39081', marginTop: 4 }}>
+                        {activeCat?.name?.toLowerCase().includes('game')
+                          ? 'Untuk Mobile Legends, masukkan Player ID dan Zone ID secara terpisah.'
+                          : formConfig.helpText}
+                      </Text>
                       {selectedPpobCategory !== null && (activeCat?.slug === 'pulsa' || activeCat?.slug === 'paket-data' || activeCat?.name.toLowerCase().includes('pulsa') || activeCat?.name.toLowerCase().includes('data')) && detectedProvider && (
                         <View style={{
                           flexDirection: 'row',
@@ -3193,7 +3228,7 @@ export default function CashierScreen() {
                                 style={styles.productCard}
                                 onPress={() => {
                                   if (!ppobCustomerNo.trim()) {
-                                    showAlert('Perhatian', `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
+                                    showAlert('Perhatian', activeCat?.name?.toLowerCase().includes('game') ? 'Harap masukkan Player ID terlebih dahulu.' : `Harap masukkan ${formConfig.label.toLowerCase()} terlebih dahulu.`);
                                     return;
                                   }
                                   setSelectedPpobProduct(prod);
@@ -4885,7 +4920,7 @@ export default function CashierScreen() {
                     <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700' }}>PRODUK</Text>
                     <Text style={{ fontSize: 15, color: '#2A1C15', fontWeight: '700', marginVertical: 2 }}>{selectedPpobProduct.name}</Text>
                     <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NOMOR PELANGGAN</Text>
-                    <Text style={{ fontSize: 14, color: BRAND, fontWeight: '700' }}>{ppobCustomerNo}</Text>
+                    <Text style={{ fontSize: 14, color: BRAND, fontWeight: '700' }}>{ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}</Text>
                   </View>
 
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
