@@ -114,7 +114,33 @@ class ProductController extends Controller
         return DB::transaction(function () use ($data, $tenantId, $request) {
             // Handle image upload
             if ($request->hasFile('image')) {
-                $data['image'] = $request->file('image')->store('products/' . $tenantId, 'public');
+                try {
+                    $file = $request->file('image');
+                    $filename = uniqid() . '.webp';
+                    $path = 'products/' . $tenantId . '/' . $filename;
+                    
+                    // Ensure directory exists
+                    \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('products/' . $tenantId);
+                    
+                    // Read and compress
+                    $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
+                    $image = $manager->read($file->getRealPath());
+                    
+                    // Resize if too large
+                    if ($image->width() > 800) {
+                        $image->scale(width: 800);
+                    }
+                    
+                    // Convert to WebP and compress
+                    $webp = $image->toWebp(75);
+                    
+                    // Save to public storage
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
+                    $data['image'] = $path;
+                } catch (\Exception $e) {
+                    \Log::warning('Intervention image compression failed on product creation, falling back to raw upload: ' . $e->getMessage());
+                    $data['image'] = $request->file('image')->store('products/' . $tenantId, 'public');
+                }
             }
 
             $product = Product::create(array_merge($data, ['tenant_id' => $tenantId]));
@@ -244,7 +270,33 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('products/' . $product->tenant_id, 'public');
+            try {
+                $file = $request->file('image');
+                $filename = uniqid() . '.webp';
+                $path = 'products/' . $product->tenant_id . '/' . $filename;
+                
+                // Ensure directory exists
+                \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('products/' . $product->tenant_id);
+                
+                // Read and compress
+                $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
+                $image = $manager->read($file->getRealPath());
+                
+                // Resize if too large
+                if ($image->width() > 800) {
+                    $image->scale(width: 800);
+                }
+                
+                // Convert to WebP and compress
+                $webp = $image->toWebp(75);
+                
+                // Save to public storage
+                \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
+                $data['image'] = $path;
+            } catch (\Exception $e) {
+                \Log::warning('Intervention image compression failed on product update, falling back to raw upload: ' . $e->getMessage());
+                $data['image'] = $request->file('image')->store('products/' . $product->tenant_id, 'public');
+            }
         }
 
         // Simpan branch_id untuk inisialisasi stok varian baru jika dibutuhkan
