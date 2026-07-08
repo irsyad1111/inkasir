@@ -423,15 +423,7 @@ export default function RegisterScreen() {
         style={styles.container}
       >
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
-        {/* Back navigation */}
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-        >
-          <MaterialCommunityIcons name="arrow-left" size={18} color="#475569" />
-          <Text style={styles.backButtonText}>Kembali</Text>
-        </TouchableOpacity>
+
 
         <View style={styles.card}>
           <Text style={{ fontSize: 24, fontWeight: '800', color: '#0F172A', textAlign: 'center', marginBottom: 4 }}>
