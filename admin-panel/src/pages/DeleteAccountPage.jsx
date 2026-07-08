@@ -1,12 +1,40 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import {
+  WarningOutlined,
+  ShopOutlined,
+  InboxOutlined,
+  BarChartOutlined,
+  TeamOutlined,
+  MobileOutlined,
+  CreditCardOutlined,
+  ExportOutlined,
+  ClockCircleOutlined,
+  MailOutlined,
+  LockOutlined,
+  EyeOutlined,
+  EyeInvisibleOutlined,
+  DeleteOutlined,
+  CheckCircleOutlined,
+  ArrowLeftOutlined,
+  ArrowRightOutlined,
+  SafetyOutlined,
+  HomeOutlined,
+  LoadingOutlined,
+} from '@ant-design/icons';
+
+const getStorageURL = (path) => {
+  if (!path) return '';
+  if (path.startsWith('http')) return path;
+  return `https://backend.inkasir.com/storage/${path}`;
+};
 
 export default function DeleteAccountPage() {
   const [appName, setAppName] = useState('InKasir');
   const [appLogo, setAppLogo] = useState(null);
 
-  const [step, setStep] = useState(1); // 1: info, 2: form, 3: success
+  const [step, setStep] = useState(1);
   const [form, setForm] = useState({ email: '', password: '', reason: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -18,7 +46,7 @@ export default function DeleteAccountPage() {
     axios.get('/public/system-settings')
       .then(r => {
         setAppName(r.data.app_name || 'InKasir');
-        setAppLogo(r.data.app_logo);
+        setAppLogo(r.data.app_logo || null);
       })
       .catch(() => {});
   }, []);
@@ -47,12 +75,12 @@ export default function DeleteAccountPage() {
   };
 
   const consequences = [
-    { icon: '🏪', title: 'Data Toko Dihapus', desc: 'Semua data toko, cabang, dan konfigurasi akan dihapus permanen.' },
-    { icon: '📦', title: 'Produk & Inventori', desc: 'Seluruh data produk, stok, kategori, dan supplier akan dihapus.' },
-    { icon: '📊', title: 'Riwayat Transaksi', desc: 'Semua riwayat transaksi dan laporan keuangan tidak dapat dipulihkan.' },
-    { icon: '👥', title: 'Data Karyawan & Member', desc: 'Data karyawan, absensi, poin loyalty pelanggan akan dihapus.' },
-    { icon: '📱', title: 'Akses Aplikasi Dicabut', desc: 'Anda dan seluruh staf tidak dapat lagi login ke aplikasi.' },
-    { icon: '💳', title: 'Langganan Berakhir', desc: 'Langganan aktif akan dibatalkan tanpa pengembalian dana (refund).' },
+    { icon: <ShopOutlined />, title: 'Data Toko Dihapus', desc: 'Semua data toko, cabang, dan konfigurasi akan dihapus permanen.' },
+    { icon: <InboxOutlined />, title: 'Produk & Inventori', desc: 'Seluruh data produk, stok, kategori, dan supplier akan dihapus.' },
+    { icon: <BarChartOutlined />, title: 'Riwayat Transaksi', desc: 'Semua riwayat transaksi dan laporan keuangan tidak dapat dipulihkan.' },
+    { icon: <TeamOutlined />, title: 'Data Karyawan & Member', desc: 'Data karyawan, absensi, poin loyalty pelanggan akan dihapus.' },
+    { icon: <MobileOutlined />, title: 'Akses Aplikasi Dicabut', desc: 'Anda dan seluruh staf tidak dapat lagi login ke aplikasi.' },
+    { icon: <CreditCardOutlined />, title: 'Langganan Berakhir', desc: 'Langganan aktif akan dibatalkan tanpa pengembalian dana (refund).' },
   ];
 
   return (
@@ -85,7 +113,7 @@ export default function DeleteAccountPage() {
         .da-nav {
           position: relative; z-index: 10;
           border-bottom: 1px solid rgba(255,255,255,0.06);
-          background: rgba(10,10,15,0.8); backdrop-filter: blur(20px);
+          background: rgba(10,10,15,0.85); backdrop-filter: blur(20px);
         }
         .da-nav-inner {
           max-width: 1100px; margin: 0 auto; padding: 0 24px;
@@ -121,7 +149,13 @@ export default function DeleteAccountPage() {
           border-radius: 16px; padding: 20px; transition: all 0.2s;
         }
         .da-consequence-card:hover { background: rgba(239,68,68,0.09); border-color: rgba(239,68,68,0.22); transform: translateY(-2px); }
-        .da-consequence-icon { font-size: 24px; margin-bottom: 10px; }
+        .da-consequence-icon {
+          width: 40px; height: 40px; border-radius: 10px;
+          background: rgba(239,68,68,0.12);
+          display: flex; align-items: center; justify-content: center;
+          font-size: 18px; color: #F87171;
+          margin-bottom: 12px;
+        }
         .da-consequence-title { font-size: 14px; font-weight: 700; color: #FCA5A5; margin-bottom: 4px; }
         .da-consequence-desc { font-size: 13px; color: #64748B; line-height: 1.5; }
 
@@ -143,7 +177,8 @@ export default function DeleteAccountPage() {
         .da-input-pw-wrap { position: relative; }
         .da-pw-toggle {
           position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-          background: none; border: none; color: #64748B; cursor: pointer; font-size: 16px; padding: 4px; transition: color 0.2s;
+          background: none; border: none; color: #64748B; cursor: pointer; font-size: 15px; padding: 4px; transition: color 0.2s;
+          display: flex; align-items: center;
         }
         .da-pw-toggle:hover { color: #94A3B8; }
         textarea.da-input { resize: vertical; min-height: 90px; }
@@ -178,18 +213,25 @@ export default function DeleteAccountPage() {
         .da-btn-ghost { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); color: #94A3B8; width: auto; }
         .da-btn-ghost:hover { background: rgba(255,255,255,0.09); color: #F1F5F9; }
 
-        .da-step-info {
+        .da-info-box {
           display: flex; gap: 12px; align-items: flex-start;
           background: rgba(249,115,22,0.07); border: 1px solid rgba(249,115,22,0.15);
           border-radius: 12px; padding: 14px 16px;
           margin-bottom: 16px; font-size: 13px; color: #FED7AA; line-height: 1.6;
+        }
+        .da-info-icon {
+          width: 32px; height: 32px; border-radius: 8px;
+          background: rgba(249,115,22,0.12);
+          display: flex; align-items: center; justify-content: center;
+          font-size: 15px; color: #FB923C; flex-shrink: 0; margin-top: 1px;
         }
 
         .da-success-icon {
           width: 80px; height: 80px; border-radius: 50%;
           background: rgba(34,197,94,0.1); border: 2px solid rgba(34,197,94,0.2);
           display: flex; align-items: center; justify-content: center;
-          font-size: 36px; margin: 0 auto 24px;
+          font-size: 36px; color: #4ADE80;
+          margin: 0 auto 24px;
         }
 
         .da-divider { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 32px 0; }
@@ -199,6 +241,7 @@ export default function DeleteAccountPage() {
         .da-footer a:hover { color: #F97316; }
 
         @keyframes spin { to { transform: rotate(360deg); } }
+        .spin { animation: spin 0.7s linear infinite; display: inline-block; }
         @media (max-width: 600px) { .da-card { padding: 24px 20px; } .da-hero { padding: 48px 16px 32px; } }
       `}</style>
 
@@ -211,7 +254,7 @@ export default function DeleteAccountPage() {
         <div className="da-nav-inner">
           <Link to="/" className="da-logo">
             {appLogo
-              ? <img src={`/storage/${appLogo}`} className="da-logo-img" alt={appName} />
+              ? <img src={getStorageURL(appLogo)} className="da-logo-img" alt={appName} />
               : <div style={{ width: 36, height: 36, borderRadius: 8, background: 'linear-gradient(135deg,#F97316,#EF4444)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 800, color: '#fff' }}>
                   {appName.charAt(0)}
                 </div>
@@ -228,7 +271,7 @@ export default function DeleteAccountPage() {
       {/* HERO */}
       <div className="da-hero">
         <div className="da-warning-badge">
-          <span>⚠️</span>
+          <WarningOutlined />
           Tindakan Tidak Dapat Dibatalkan
         </div>
         <h1>Hapus <span>Akun</span> Permanen</h1>
@@ -243,8 +286,8 @@ export default function DeleteAccountPage() {
 
         {step === 1 && (
           <>
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#EF4444', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16 }}>
-              ⚠️ Data Yang Akan Dihapus Secara Permanen
+            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#EF4444', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <WarningOutlined /> Data Yang Akan Dihapus Secara Permanen
             </h2>
             <div className="da-consequences">
               {consequences.map((c, i) => (
@@ -262,8 +305,8 @@ export default function DeleteAccountPage() {
               <div className="da-card-title">Sebelum Melanjutkan</div>
               <div className="da-card-sub">Pastikan Anda sudah mempertimbangkan hal berikut:</div>
 
-              <div className="da-step-info">
-                <span style={{ fontSize: 18 }}>📤</span>
+              <div className="da-info-box">
+                <div className="da-info-icon"><ExportOutlined /></div>
                 <div>
                   <b style={{ color: '#FED7AA', display: 'block', marginBottom: 4 }}>Ekspor Data Anda Terlebih Dahulu</b>
                   Sebelum menghapus akun, Anda dapat mengunduh laporan transaksi dari menu <b style={{ color: '#FED7AA' }}>Laporan &gt; Transaksi</b> di dashboard.
@@ -271,16 +314,16 @@ export default function DeleteAccountPage() {
                 </div>
               </div>
 
-              <div className="da-step-info">
-                <span style={{ fontSize: 18 }}>⏳</span>
+              <div className="da-info-box">
+                <div className="da-info-icon"><ClockCircleOutlined /></div>
                 <div>
                   <b style={{ color: '#FED7AA', display: 'block', marginBottom: 4 }}>Proses Penghapusan 7–14 Hari Kerja</b>
                   Setelah permintaan diterima, akun Anda akan segera dinonaktifkan dan data akan dihapus permanen dalam 7–14 hari kerja sesuai kebijakan privasi kami.
                 </div>
               </div>
 
-              <div className="da-step-info">
-                <span style={{ fontSize: 18 }}>📧</span>
+              <div className="da-info-box">
+                <div className="da-info-icon"><MailOutlined /></div>
                 <div>
                   <b style={{ color: '#FED7AA', display: 'block', marginBottom: 4 }}>Konfirmasi via Email</b>
                   Anda akan menerima email konfirmasi ketika penghapusan data selesai diproses.
@@ -289,14 +332,14 @@ export default function DeleteAccountPage() {
 
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 8 }}>
                 <button className="da-btn da-btn-ghost" onClick={() => window.history.back()}>
-                  ← Kembali
+                  <ArrowLeftOutlined /> Kembali
                 </button>
                 <button
                   className="da-btn da-btn-danger"
                   style={{ width: 'auto', flex: 1, minWidth: 200 }}
                   onClick={() => setStep(2)}
                 >
-                  Saya Mengerti, Lanjutkan →
+                  Saya Mengerti, Lanjutkan <ArrowRightOutlined />
                 </button>
               </div>
             </div>
@@ -305,12 +348,14 @@ export default function DeleteAccountPage() {
 
         {step === 2 && (
           <div className="da-card">
-            <div className="da-card-title">🔐 Verifikasi Identitas Anda</div>
+            <div className="da-card-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <LockOutlined style={{ color: '#EF4444' }} /> Verifikasi Identitas Anda
+            </div>
             <div className="da-card-sub">Masukkan kredensial akun Anda untuk mengkonfirmasi permintaan penghapusan.</div>
 
             {error && (
               <div className="da-error">
-                <span>⚠️</span> {error}
+                <WarningOutlined /> {error}
               </div>
             )}
 
@@ -344,7 +389,7 @@ export default function DeleteAccountPage() {
                     style={{ paddingRight: 44 }}
                   />
                   <button type="button" className="da-pw-toggle" onClick={() => setShowPassword(s => !s)}>
-                    {showPassword ? '🙈' : '👁️'}
+                    {showPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                   </button>
                 </div>
               </div>
@@ -375,7 +420,7 @@ export default function DeleteAccountPage() {
 
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                 <button type="button" className="da-btn da-btn-ghost" onClick={() => { setStep(1); setError(''); }}>
-                  ← Kembali
+                  <ArrowLeftOutlined /> Kembali
                 </button>
                 <button
                   type="submit"
@@ -386,10 +431,9 @@ export default function DeleteAccountPage() {
                 >
                   {loading
                     ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ width: 16, height: 16, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'white', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' }} />
-                        Memproses...
+                        <LoadingOutlined className="spin" /> Memproses...
                       </span>
-                    : '🗑️ Hapus Akun Saya Permanen'
+                    : <><DeleteOutlined /> Hapus Akun Saya Permanen</>
                   }
                 </button>
               </div>
@@ -399,7 +443,9 @@ export default function DeleteAccountPage() {
 
         {step === 3 && (
           <div className="da-card" style={{ textAlign: 'center', maxWidth: 560, margin: '0 auto' }}>
-            <div className="da-success-icon">✅</div>
+            <div className="da-success-icon">
+              <CheckCircleOutlined />
+            </div>
             <h2 style={{ fontSize: 24, fontWeight: 800, color: '#F1F5F9', marginBottom: 12 }}>
               Permintaan Diterima
             </h2>
@@ -408,14 +454,16 @@ export default function DeleteAccountPage() {
               Akun Anda telah dinonaktifkan dan data akan dihapus permanen dalam
               <b style={{ color: '#FED7AA' }}> 7–14 hari kerja</b>.
             </p>
-            <div style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.15)', borderRadius: 12, padding: '14px 16px', fontSize: 13, color: '#86EFAC', marginBottom: 20, textAlign: 'left' }}>
-              📧 Konfirmasi akan dikirim ke email Anda saat proses penghapusan selesai.
+            <div style={{ background: 'rgba(34,197,94,0.07)', border: '1px solid rgba(34,197,94,0.15)', borderRadius: 12, padding: '14px 16px', fontSize: 13, color: '#86EFAC', marginBottom: 20, textAlign: 'left', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <MailOutlined style={{ fontSize: 15, flexShrink: 0, marginTop: 1 }} />
+              <span>Konfirmasi akan dikirim ke email Anda saat proses penghapusan selesai.</span>
             </div>
-            <div style={{ background: 'rgba(249,115,22,0.07)', border: '1px solid rgba(249,115,22,0.15)', borderRadius: 12, padding: '14px 16px', fontSize: 13, color: '#FED7AA', marginBottom: 28, textAlign: 'left' }}>
-              ⚖️ Sesuai kebijakan privasi kami, data Anda diproses berdasarkan UU PDP (Perlindungan Data Pribadi) Indonesia.
+            <div style={{ background: 'rgba(249,115,22,0.07)', border: '1px solid rgba(249,115,22,0.15)', borderRadius: 12, padding: '14px 16px', fontSize: 13, color: '#FED7AA', marginBottom: 28, textAlign: 'left', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <SafetyOutlined style={{ fontSize: 15, flexShrink: 0, marginTop: 1 }} />
+              <span>Sesuai kebijakan privasi kami, data Anda diproses berdasarkan UU PDP (Perlindungan Data Pribadi) Indonesia.</span>
             </div>
-            <Link to="/" style={{ display: 'inline-block', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 12, padding: '12px 28px', color: '#94A3B8', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
-              ← Kembali ke Beranda
+            <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 12, padding: '12px 28px', color: '#94A3B8', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>
+              <HomeOutlined /> Kembali ke Beranda
             </Link>
           </div>
         )}
