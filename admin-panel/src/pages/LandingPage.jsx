@@ -1015,7 +1015,7 @@ export default function LandingPage() {
                   <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, marginLeft: 8 }}>inkasir.com/dashboard</div>
                 </div>
                 <img 
-                  src="/images/mockup-tablet.png" 
+                  src="/images/mockup-mobile.png" 
                   alt="Dashboard InKasir Tablet" 
                   style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '0 0 12px 12px' }}
                 />
@@ -1042,7 +1042,7 @@ export default function LandingPage() {
                   <div style={{ width: 25, height: 2, background: '#1E293B', borderRadius: 1 }} />
                 </div>
                 <img 
-                  src="/images/mockup-mobile.png" 
+                  src="/images/mockup-tablet.png" 
                   alt="InKasir Mobile POS" 
                   style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 14 }}
                 />
