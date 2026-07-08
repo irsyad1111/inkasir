@@ -46,6 +46,12 @@ const formatCurrency = (val: number | string) => {
   return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
+const formatCountdown = (seconds: number) => {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+};
+
 export default function RegisterScreen() {
   const router = useRouter();
   const [appName, setAppName] = useState('InKasir');
@@ -428,17 +434,14 @@ export default function RegisterScreen() {
         </TouchableOpacity>
 
         <View style={styles.card}>
-          <View style={styles.logoWrapper}>
-            <Image
-              source={require('../../assets/images/logo.png')}
-              style={styles.logo}
-            />
-          </View>
-
-          <Text style={styles.cardTitle}>Daftar ke {appName}</Text>
-          <Text style={styles.cardSubtitle}>
-            Amankan akun bisnis Anda dalam beberapa langkah mudah
+          <Text style={{ fontSize: 24, fontWeight: '800', color: '#0F172A', textAlign: 'center', marginBottom: 4 }}>
+            Register
           </Text>
+          
+          <View style={{ alignSelf: 'flex-start', marginBottom: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Let's Get Started</Text>
+            <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>create an account</Text>
+          </View>
 
           {/* Step Indicator */}
           <View style={styles.stepIndicatorContainer}>
@@ -481,63 +484,70 @@ export default function RegisterScreen() {
           )}
 
           {/* Step 0: Informasi Toko */}
-          {/* Step 0: Informasi Toko */}
           {step === 0 && (
             <View>
-              <TextInput
-                label="Nama Toko / Outlet *"
-                value={form.store_name}
-                onChangeText={val => set('store_name', val)}
-                placeholder="Contoh: Warung Soto Pak Budi"
-                mode="outlined"
-                style={styles.input}
-                activeOutlineColor="#f06209"
-                outlineColor={errors.store_name ? '#EF4444' : '#E2E8F0'}
-                theme={{ roundness: 12 }}
-                left={<TextInput.Icon icon="store" color="#94A3B8" />}
-              />
-              {errors.store_name && <HelperText type="error" visible>{errors.store_name}</HelperText>}
+              <View style={{ marginBottom: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Nama Toko / Outlet *</Text>
+                <TextInput
+                  value={form.store_name}
+                  onChangeText={val => set('store_name', val)}
+                  placeholder="Contoh: Warung Soto Pak Budi"
+                  mode="outlined"
+                  style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+                  activeOutlineColor="#f06209"
+                  outlineColor={errors.store_name ? '#EF4444' : 'transparent'}
+                  placeholderTextColor="#94A3B8"
+                  theme={{ roundness: 12 }}
+                />
+                {errors.store_name && <HelperText type="error" visible style={{ paddingHorizontal: 0 }}>{errors.store_name}</HelperText>}
+              </View>
 
-              <TextInput
-                label="Nomor Telepon WhatsApp Toko *"
-                value={form.store_phone}
-                onChangeText={val => set('store_phone', val)}
-                placeholder="Contoh: 081234567890"
-                mode="outlined"
-                keyboardType="phone-pad"
-                style={styles.input}
-                activeOutlineColor="#f06209"
-                outlineColor={errors.store_phone ? '#EF4444' : '#E2E8F0'}
-                theme={{ roundness: 12 }}
-                left={<TextInput.Icon icon="phone" color="#94A3B8" />}
-              />
-              {errors.store_phone && <HelperText type="error" visible>{errors.store_phone}</HelperText>}
+              <View style={{ marginBottom: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Nomor Telepon WhatsApp Toko *</Text>
+                <TextInput
+                  value={form.store_phone}
+                  onChangeText={val => set('store_phone', val)}
+                  placeholder="Contoh: 081234567890"
+                  mode="outlined"
+                  keyboardType="phone-pad"
+                  style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+                  activeOutlineColor="#f06209"
+                  outlineColor={errors.store_phone ? '#EF4444' : 'transparent'}
+                  placeholderTextColor="#94A3B8"
+                  theme={{ roundness: 12 }}
+                />
+                {errors.store_phone && <HelperText type="error" visible style={{ paddingHorizontal: 0 }}>{errors.store_phone}</HelperText>}
+              </View>
 
-              <TextInput
-                label="Alamat Toko (opsional)"
-                value={form.store_address}
-                onChangeText={val => set('store_address', val)}
-                placeholder="Jl. Merdeka No. 1, Jakarta"
-                mode="outlined"
-                style={styles.input}
-                activeOutlineColor="#f06209"
-                outlineColor="#E2E8F0"
-                theme={{ roundness: 12 }}
-                left={<TextInput.Icon icon="map-marker" color="#94A3B8" />}
-              />
+              <View style={{ marginBottom: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Alamat Toko (opsional)</Text>
+                <TextInput
+                  value={form.store_address}
+                  onChangeText={val => set('store_address', val)}
+                  placeholder="Jl. Merdeka No. 1, Jakarta"
+                  mode="outlined"
+                  style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+                  activeOutlineColor="#f06209"
+                  outlineColor="transparent"
+                  placeholderTextColor="#94A3B8"
+                  theme={{ roundness: 12 }}
+                />
+              </View>
 
-              <TextInput
-                label="Kode Referral Sales (opsional)"
-                value={form.referral_code}
-                onChangeText={val => set('referral_code', val)}
-                placeholder="Contoh: KHOIRUL"
-                mode="outlined"
-                style={styles.input}
-                activeOutlineColor="#f06209"
-                outlineColor="#E2E8F0"
-                theme={{ roundness: 12 }}
-                left={<TextInput.Icon icon="tag" color="#94A3B8" />}
-              />
+              <View style={{ marginBottom: 14 }}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Kode Referral Sales (opsional)</Text>
+                <TextInput
+                  value={form.referral_code}
+                  onChangeText={val => set('referral_code', val)}
+                  placeholder="Contoh: KHOIRUL"
+                  mode="outlined"
+                  style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+                  activeOutlineColor="#f06209"
+                  outlineColor="transparent"
+                  placeholderTextColor="#94A3B8"
+                  theme={{ roundness: 12 }}
+                />
+              </View>
 
               <Text style={styles.inputLabel}>Jenis Usaha</Text>
               <TouchableOpacity onPress={() => setBusinessTypeModalVisible(true)} style={styles.selectorTrigger}>
@@ -737,91 +747,21 @@ export default function RegisterScreen() {
                 // Step 1B: OTP Verification Screen (Screenshot Style)
                 <View style={{ position: 'relative', minHeight: 450, paddingHorizontal: 8 }}>
                   
-                  {/* Top Back Arrow */}
-                  <TouchableOpacity 
-                    onPress={() => { setOtpSent(false); setOtpCode(''); }}
-                    style={{ position: 'absolute', top: -10, left: 0, zIndex: 10, padding: 8 }}
-                  >
-                    <MaterialCommunityIcons name="arrow-left" size={24} color="#0F172A" />
-                  </TouchableOpacity>
-
-                  {/* Centered Phone Illustration */}
-                  <View style={{ alignItems: 'center', marginTop: 10, marginBottom: 20 }}>
-                    <View style={{ width: 120, height: 120, justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
-                      {/* Phone Body Outline */}
-                      <View style={{ 
-                        width: 58, 
-                        height: 100, 
-                        borderWidth: 3, 
-                        borderColor: '#f06209', 
-                        borderRadius: 12, 
-                        backgroundColor: '#FFFFFF',
-                        justifyContent: 'flex-start',
-                        alignItems: 'center',
-                        paddingTop: 6,
-                        position: 'relative'
-                      }}>
-                        {/* Speaker line */}
-                        <View style={{ width: 16, height: 2.5, backgroundColor: '#f06209', borderRadius: 2 }} />
-                        {/* Inner home button dot */}
-                        <View style={{ position: 'absolute', bottom: 4, width: 6, height: 6, borderRadius: 3, backgroundColor: '#f06209' }} />
-                      </View>
-                      
-                      {/* Speech Bubble Icon overlapping */}
-                      <View style={{
-                        position: 'absolute',
-                        top: 24,
-                        right: 12,
-                        backgroundColor: '#f06209',
-                        borderRadius: 8,
-                        width: 44,
-                        height: 34,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.15,
-                        shadowRadius: 3,
-                        elevation: 3
-                      }}>
-                        {/* Speech bubble lines */}
-                        <View style={{ width: 22, height: 2.5, backgroundColor: '#FFFFFF', borderRadius: 1.5, marginBottom: 3 }} />
-                        <View style={{ width: 16, height: 2.5, backgroundColor: '#FFFFFF', borderRadius: 1.5, alignSelf: 'flex-start', marginLeft: 11 }} />
-                        
-                        {/* Little triangle tail */}
-                        <View style={{
-                          position: 'absolute',
-                          bottom: -5,
-                          left: 12,
-                          width: 0,
-                          height: 0,
-                          borderLeftWidth: 5,
-                          borderLeftColor: 'transparent',
-                          borderRightWidth: 5,
-                          borderRightColor: 'transparent',
-                          borderTopWidth: 5,
-                          borderTopColor: '#f06209'
-                        }} />
-                      </View>
-                    </View>
+                  {/* Top Back Arrow & Title */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', position: 'relative', width: '100%', height: 40, marginBottom: 20 }}>
+                    <TouchableOpacity 
+                      onPress={() => { setOtpSent(false); setOtpCode(''); }}
+                      style={{ position: 'absolute', left: 0, zIndex: 10, padding: 8 }}
+                    >
+                      <MaterialCommunityIcons name="arrow-left" size={24} color="#0F172A" />
+                    </TouchableOpacity>
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: '#0F172A', textAlign: 'center' }}>Verification</Text>
                   </View>
 
-                  {/* Title */}
-                  <Text style={{ fontSize: 21, fontWeight: '700', color: '#0F172A', textAlign: 'center', marginBottom: 12 }}>
-                    OTP Verification
-                  </Text>
-
-                  {/* Salutation & Text */}
-                  <Text style={{ fontSize: 15, fontWeight: '600', color: '#0F172A', textAlign: 'center', marginBottom: 6 }}>
-                    Hello {form.owner_name || form.store_name || 'Pelanggan'},
-                  </Text>
-                  <Text style={{ fontSize: 13, color: '#64748B', textAlign: 'center', lineHeight: 19, paddingHorizontal: 16, marginBottom: 24 }}>
-                    Thank you for registering with us. Please type the OTP as shared on your {otpChannel === 'whatsapp' ? 'WhatsApp' : 'email'} {
-                      otpChannel === 'whatsapp' 
-                        ? (form.store_phone.length > 3 ? 'XXXXXXX' + form.store_phone.replace(/\D/g, '').slice(-3) : form.store_phone)
-                        : (form.email.includes('@') ? form.email.split('@')[0].slice(0, 2) + '***@' + form.email.split('@')[1] : form.email)
-                    }
-                  </Text>
+                  {/* Header Title (Left aligned) */}
+                  <View style={{ alignSelf: 'flex-start', marginBottom: 24, paddingHorizontal: 12 }}>
+                    <Text style={{ fontSize: 24, fontWeight: '800', color: '#0F172A', lineHeight: 32 }}>Enter your{"\n"}Verification Code</Text>
+                  </View>
 
                   {/* Hidden Code Input */}
                   <TextInput
@@ -834,10 +774,11 @@ export default function RegisterScreen() {
                   />
 
                   {/* 6 Styling Code Input Boxes */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10, marginBottom: 16 }}>
                     {[0, 1, 2, 3, 4, 5].map((index) => {
                       const digit = otpCode[index] || '';
-                      const isActive = otpCode.length === index;
+                      const isFocused = otpCode.length === index;
+                      const hasValue = digit !== '';
                       return (
                         <TouchableOpacity
                           key={index}
@@ -845,16 +786,16 @@ export default function RegisterScreen() {
                           onPress={() => otpInputRef.current?.focus()}
                           style={{
                             width: 44,
-                            height: 54,
-                            borderWidth: 1.5,
-                            borderColor: isActive ? '#f06209' : '#E2E8F0',
-                            borderRadius: 10,
+                            height: 52,
+                            borderWidth: 2,
+                            borderColor: (isFocused || hasValue) ? '#f06209' : '#E2E8F0',
+                            borderRadius: 12,
                             justifyContent: 'center',
                             alignItems: 'center',
                             backgroundColor: '#FFFFFF',
                           }}
                         >
-                          <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>{digit}</Text>
+                          <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#f06209' }}>{digit}</Text>
                         </TouchableOpacity>
                       );
                     })}
@@ -868,16 +809,29 @@ export default function RegisterScreen() {
                     </View>
                   ) : null}
 
+                  {/* Countdown Timer */}
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: '#f06209', alignSelf: 'flex-start', paddingHorizontal: 12, marginBottom: 16 }}>
+                    {formatCountdown(countdown)}
+                  </Text>
+
+                  {/* Salutation & Text */}
+                  <Text style={{ fontSize: 13, color: '#64748B', lineHeight: 20, paddingHorizontal: 12, marginBottom: 20 }}>
+                    We send verification code to your {otpChannel === 'whatsapp' ? 'WhatsApp' : 'email'}{" "}
+                    <Text style={{ color: '#f06209', fontWeight: '700' }}>
+                      {otpChannel === 'whatsapp' 
+                        ? (form.store_phone.length > 3 ? 'XXXXXXX' + form.store_phone.replace(/\D/g, '').slice(-3) : form.store_phone)
+                        : (form.email.includes('@') ? form.email.split('@')[0].slice(0, 2) + '***@' + form.email.split('@')[1] : form.email)}
+                    </Text>. You can check your inbox.
+                  </Text>
+
                   {/* Resend Link */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 12 }}>
-                    <Text style={{ fontSize: 13, color: '#64748B' }}>OTP not received? </Text>
+                  <View style={{ flexDirection: 'row', paddingHorizontal: 12, marginBottom: 24 }}>
+                    <Text style={{ fontSize: 13, color: '#64748B' }}>I didn't received the code? </Text>
                     <TouchableOpacity 
                       disabled={countdown > 0 || loading} 
                       onPress={handleSendOtp}
                     >
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#f06209' }}>
-                        {countdown > 0 ? `RESEND (${countdown}s)` : 'RESEND'}
-                      </Text>
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: '#f06209' }}>Send again</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -890,12 +844,12 @@ export default function RegisterScreen() {
                     style={{
                       backgroundColor: '#f06209',
                       borderRadius: 12,
-                      marginTop: 36,
+                      width: '100%',
                     }}
                     labelStyle={{ fontSize: 16, fontWeight: '700', color: '#FFFFFF' }}
-                    contentStyle={{ height: 48 }}
+                    contentStyle={{ height: 50 }}
                   >
-                    Submit
+                    Verify
                   </Button>
                 </View>
               )}

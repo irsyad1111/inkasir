@@ -224,68 +224,96 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
         <View style={styles.card}>
-          {/* Logo */}
-          <View style={styles.logoWrapper}>
-            <Image
-              source={require('../../assets/images/logo.png')}
-              style={styles.logo}
+          {/* Illustration Container */}
+          <View style={{ alignItems: 'center', marginBottom: 20, marginTop: 10 }}>
+            <View style={{ width: 140, height: 120, justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
+              {/* Phone Outline */}
+              <View style={{
+                width: 54,
+                height: 90,
+                borderWidth: 2.5,
+                borderColor: '#1E293B',
+                borderRadius: 8,
+                backgroundColor: '#FFFFFF',
+                justifyContent: 'center',
+                alignItems: 'center'
+              }}>
+                {/* Micro avatar circle inside phone */}
+                <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#f06209', justifyContent: 'center', alignItems: 'center' }}>
+                  <MaterialCommunityIcons name="account" size={12} color="#FFFFFF" />
+                </View>
+                {/* Horizontal lines */}
+                <View style={{ width: 24, height: 2, backgroundColor: '#E2E8F0', marginTop: 6, borderRadius: 1 }} />
+                <View style={{ width: 16, height: 2, backgroundColor: '#E2E8F0', marginTop: 3, borderRadius: 1 }} />
+              </View>
+              {/* Overlapping figure dot and plant elements */}
+              <View style={{ position: 'absolute', bottom: 10, left: 18, width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFF5EB', justifyContent: 'center', alignItems: 'center' }}>
+                <MaterialCommunityIcons name="security" size={14} color="#f06209" />
+              </View>
+            </View>
+          </View>
+
+          {/* Centered Logo Text */}
+          <Text style={{ fontSize: 24, fontWeight: '800', color: '#0F172A', textAlign: 'center', marginBottom: 4 }}>
+            Login
+          </Text>
+
+          {/* Header Title & Subtitle (Left aligned) */}
+          <View style={{ alignSelf: 'flex-start', marginBottom: 24 }}>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Let's Get Started</Text>
+            <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>create an account</Text>
+          </View>
+
+          {/* Form Fields with labels above */}
+          <View style={{ width: '100%', marginBottom: 16 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Email or Mobile</Text>
+            <TextInput
+              value={email}
+              onChangeText={setEmail}
+              placeholder="example@gmail.com"
+              mode="outlined"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+              activeOutlineColor="#f06209"
+              outlineColor="transparent"
+              placeholderTextColor="#94A3B8"
+              theme={{ roundness: 12 }}
             />
           </View>
 
-          {/* Header Title & Subtitle */}
-          <Text style={styles.cardTitle}>Masuk ke Akun Anda</Text>
-          <Text style={styles.cardSubtitle}>
-            Silakan masuk untuk mulai mengelola kasir dan toko Anda.
-          </Text>
-
-          {/* Form Fields */}
-          <TextInput
-            label="Email atau Nomor Telepon"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="user@email.com"
-            mode="outlined"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            style={styles.input}
-            activeOutlineColor="#f06209"
-            outlineColor="#E2E8F0"
-            placeholderTextColor="#94A3B8"
-            theme={{ roundness: 12 }}
-            left={<TextInput.Icon icon="account" color="#94A3B8" />}
-          />
-
-          <TextInput
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••••"
-            mode="outlined"
-            secureTextEntry={!isPasswordVisible}
-            style={styles.input}
-            activeOutlineColor="#f06209"
-            outlineColor="#E2E8F0"
-            placeholderTextColor="#94A3B8"
-            theme={{ roundness: 12 }}
-            left={<TextInput.Icon icon="lock" color="#94A3B8" />}
-            right={
-              <TextInput.Icon 
-                icon={isPasswordVisible ? "eye-off" : "eye"} 
-                color="#94A3B8"
-                onPress={() => setIsPasswordVisible(!isPasswordVisible)}
-              />
-            }
-          />
+          <View style={{ width: '100%', marginBottom: 12 }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#1E293B', marginBottom: 6 }}>Password</Text>
+            <TextInput
+              value={password}
+              onChangeText={setPassword}
+              placeholder="••••••••••••"
+              mode="outlined"
+              secureTextEntry={!isPasswordVisible}
+              style={{ backgroundColor: '#F8FAFC', height: 48, fontSize: 14 }}
+              activeOutlineColor="#f06209"
+              outlineColor="transparent"
+              placeholderTextColor="#94A3B8"
+              theme={{ roundness: 12 }}
+              right={
+                <TextInput.Icon 
+                  icon={isPasswordVisible ? "eye-off" : "eye"} 
+                  color="#f06209"
+                  onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+                />
+              }
+            />
+          </View>
 
           {error ? (
-            <HelperText type="error" visible style={styles.errorText}>
+            <HelperText type="error" visible style={{ paddingHorizontal: 0, marginBottom: 12, color: '#EF4444' }}>
               {error}
             </HelperText>
           ) : null}
 
           {/* Lupa Password Link */}
           <TouchableOpacity 
-            style={styles.forgotPasswordContainer} 
+            style={{ alignSelf: 'flex-end', marginBottom: 24 }} 
             onPress={() => {
               setForgotStep(1);
               setForgotIdentifier('');
@@ -297,7 +325,7 @@ export default function LoginScreen() {
             }}
             activeOpacity={0.7}
           >
-            <Text style={styles.forgotPasswordText}>Lupa Password?</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: '#64748B' }}>Forgot password?</Text>
           </TouchableOpacity>
 
           {/* Submit Button */}
@@ -306,21 +334,18 @@ export default function LoginScreen() {
             onPress={handleLogin}
             loading={loading}
             disabled={loading}
-            style={styles.submitButton}
-            labelStyle={styles.submitButtonLabel}
-            contentStyle={styles.submitButtonContent}
+            style={{ backgroundColor: '#f06209', borderRadius: 12, width: '100%', marginVertical: 8 }}
+            labelStyle={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}
+            contentStyle={{ height: 50 }}
           >
-            Masuk
+            Login
           </Button>
 
-          {/* Divider */}
-          <View style={styles.divider} />
-
           {/* Footer Text */}
-          <View style={styles.footerRow}>
-            <Text style={styles.footerText}>Belum punya akun? </Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 16, marginBottom: 8 }}>
+            <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '500' }}>Already have account? </Text>
             <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
-              <Text style={styles.footerLink}>Daftar Sekarang</Text>
+              <Text style={{ fontSize: 13, fontWeight: '800', color: '#f06209' }}>Sign In</Text>
             </TouchableOpacity>
           </View>
 
