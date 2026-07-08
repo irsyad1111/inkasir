@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { getStorageURL } from '../store/authStore';
 import dayjs from 'dayjs';
 
 const fmt = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
@@ -933,9 +934,7 @@ export default function LandingPage() {
         <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
-              <span style={{ fontWeight: 850, fontSize: 26, color: '#0F172A', letterSpacing: '-0.03em', fontFamily: "'Inter', sans-serif" }}>
-                In<span style={{ color: '#FF5E00' }}>Kasir</span>
-              </span>
+              <img src={appLogo ? getStorageURL(appLogo) : "/logo.png"} alt="logo" style={{ height: 72, objectFit: 'contain' }} />
             </Link>
           </div>
           <div className="nav-links-container">
