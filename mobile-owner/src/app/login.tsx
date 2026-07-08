@@ -239,7 +239,7 @@ export default function LoginScreen() {
 
           {/* Header Title & Subtitle (Left aligned) */}
           <View style={{ alignSelf: 'flex-start', marginBottom: 24 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Mulai Kelola Bisnis Anda</Text>
+            <Text style={{ fontSize: 14, color: '#475569' }}>Mulai Kelola Bisnis Anda</Text>
           </View>
 
           {/* Form Fields with labels above */}
