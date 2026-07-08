@@ -431,41 +431,43 @@ export default function RegisterScreen() {
           </Text>
           
           <View style={{ alignSelf: 'flex-start', marginBottom: 12 }}>
-            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Let's Get Started</Text>
-            <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>create an account</Text>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A' }}>Mulai Pendaftaran</Text>
+            <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>Buat akun baru Anda</Text>
           </View>
 
           {/* Step Indicator */}
           <View style={styles.stepIndicatorContainer}>
-            {STEPS.map((s, i) => (
-              <React.Fragment key={s}>
-                <View style={styles.stepWrapper}>
-                  <View style={[
-                    styles.stepBadge,
-                    {
-                      backgroundColor: i < step ? '#10B981' : i === step ? '#f06209' : '#FFFFFF',
-                      borderColor: i < step ? '#10B981' : i === step ? '#f06209' : '#E2E8F0' }
-                  ]}>
-                    {i < step ? (
-                      <MaterialCommunityIcons name="check" size={14} color="#FFFFFF" />
-                    ) : (
-                      <Text style={[
-                        styles.stepBadgeText,
-                        { color: i <= step ? '#FFFFFF' : '#94A3B8' }
-                      ]}>
-                        {i + 1}
-                      </Text>
-                    )}
+            {STEPS.map((s, i) => {
+              const icons = ['store', 'shield-check', 'account', 'credit-card-outline'];
+              return (
+                <React.Fragment key={s}>
+                  <View style={styles.stepWrapper}>
+                    <View style={[
+                      styles.stepBadge,
+                      {
+                        backgroundColor: i < step ? '#10B981' : i === step ? '#f06209' : '#FFFFFF',
+                        borderColor: i < step ? '#10B981' : i === step ? '#f06209' : '#E2E8F0' }
+                    ]}>
+                      {i < step ? (
+                        <MaterialCommunityIcons name="check" size={14} color="#FFFFFF" />
+                      ) : (
+                        <MaterialCommunityIcons 
+                          name={icons[i] as any} 
+                          size={15} 
+                          color={i === step ? '#FFFFFF' : '#94A3B8'} 
+                        />
+                      )}
+                    </View>
                   </View>
-                </View>
-                {i < STEPS.length - 1 && (
-                  <View style={[
-                    styles.stepLine,
-                    { backgroundColor: i < step ? '#10B981' : '#E2E8F0' }
-                  ]} />
-                )}
-              </React.Fragment>
-            ))}
+                  {i < STEPS.length - 1 && (
+                    <View style={[
+                      styles.stepLine,
+                      { backgroundColor: i < step ? '#10B981' : '#E2E8F0' }
+                    ]} />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </View>
 
           {errors._general && (
