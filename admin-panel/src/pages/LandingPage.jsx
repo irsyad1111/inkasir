@@ -929,127 +929,93 @@ export default function LandingPage() {
       `}</style>
 
       {/* ─── NAVBAR ─── */}
-      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, background: 'rgba(252, 250, 247, 0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', padding: '12px 0' }}>
+      <nav style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100, background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', padding: '14px 0' }}>
         <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src={appLogo || "/logo.png"} alt="logo" style={{ height: 56, objectFit: 'contain' }} />
+            <Link to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+              <span style={{ fontWeight: 850, fontSize: 26, color: '#0F172A', letterSpacing: '-0.03em', fontFamily: "'Inter', sans-serif" }}>
+                In<span style={{ color: '#FF5E00' }}>Kasir</span>
+              </span>
+            </Link>
           </div>
           <div className="nav-links-container">
             <a href="#fitur" className="nav-link">Fitur</a>
             <a href="#harga" className="nav-link">Harga</a>
-            {blogs && blogs.length > 0 && <a href="#blog" className="nav-link">Blog</a>}
+            <a onClick={() => setAboutModalVisible(true)} className="nav-link" style={{ cursor: 'pointer' }}>Tentang Kami</a>
           </div>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <Link to="/login" className="nav-link" style={{ marginRight: 4 }}>Login</Link>
+          <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
+            <Link to="/login" className="nav-link" style={{ fontWeight: 700, color: '#0F172A' }}>Masuk</Link>
             <Link to="/daftar">
-              <button className="btn-primary" style={{ padding: '10px 22px', fontSize: 14 }}>Get Started</button>
+              <button className="btn-primary" style={{ padding: '10px 22px', fontSize: 14, background: '#FF5E00', borderRadius: 10, border: 'none', fontWeight: 700 }}>Mulai Gratis</button>
             </Link>
           </div>
         </div>
       </nav>
 
       {/* ─── HERO SECTION ─── */}
-      <section style={{ padding: '140px 0 100px 0', position: 'relative', background: 'radial-gradient(circle at 80% 20%, rgba(255, 79, 24, 0.04) 0%, transparent 60%)' }}>
-        <div className="container hero-grid">
+      <section style={{ padding: '160px 0 100px 0', position: 'relative', background: 'linear-gradient(110deg, #FFFFFF 60%, #FAF5EF 60%)', overflow: 'hidden' }}>
+        <div className="container hero-grid" style={{ position: 'relative', zIndex: 2 }}>
           
           {/* Left Column (Content) */}
-          <div className="hero-left-content">
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255, 79, 24, 0.06)', border: '1px solid rgba(255, 79, 24, 0.15)', borderRadius: 100, padding: '6px 16px', fontSize: 12, fontWeight: 700, color: '#FF4F18', marginBottom: 24, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              <IconTarget size={13} color="#FF4F18" />
-              Solusi POS No. 1 UMKM
+          <div className="hero-left-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#FFF2EC', borderRadius: 100, padding: '6px 14px', fontSize: 13, fontWeight: 700, color: '#8C4320', marginBottom: 24 }}>
+              <IconShield size={14} color="#8C4320" />
+              Solusi POS No. 1 di Indonesia
             </div>
-            <h1 style={{ fontSize: 'clamp(36px, 4.5vw, 56px)', fontWeight: 900, lineHeight: 1.15, color: '#0F172A', marginBottom: 24, letterSpacing: '-0.03em' }}>
-              Kelola Bisnis<br />Lebih Mudah dengan<br />
-              <span style={{ color: '#FF4F18' }}>{appName}</span>
+            
+            <h1 style={{ fontSize: 'clamp(38px, 4.5vw, 56px)', fontWeight: 800, lineHeight: 1.12, color: '#0F172A', marginBottom: 24, letterSpacing: '-0.03em', textAlign: 'left' }}>
+              Aplikasi<br />Manajemen<br />
+              <span style={{ color: '#D15805' }}>Bisnis Serba<br />Otomatis</span>
             </h1>
-            <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 36, maxWidth: 500 }}>
-              Solusi kasir digital cerdas untuk UMKM hingga bisnis skala besar. Pantau performa toko Anda dari mana saja, kapan saja dengan enkripsi data tercanggih.
+            
+            <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 36, maxWidth: 510, textAlign: 'left' }}>
+              Kelola penjualan, inventori, hingga laporan keuangan dalam satu genggaman. Satu aplikasi untuk percepatan pertumbuhan semua jenis usaha Anda.
             </p>
             
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 40, justifyContent: 'inherit' }}>
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 40, justifyContent: 'flex-start' }}>
               <Link to="/daftar">
-                <button className="btn-primary" style={{ padding: '16px 32px', fontSize: 16 }}>
-                  Mulai Gratis Sekarang <IconArrowRight size={16} color="#fff" />
+                <button className="btn-primary" style={{ padding: '16px 32px', fontSize: 16, borderRadius: 12, background: '#FF5E00', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0px 10px 25px rgba(255, 94, 0, 0.25)' }}>
+                  Coba Gratis 14 Hari
                 </button>
               </Link>
+              <button 
+                onClick={() => setContactModalVisible(true)}
+                className="btn-outline" 
+                style={{ padding: '16px 32px', fontSize: 16, borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, borderColor: '#8C4320', color: '#8C4320', background: 'transparent', fontWeight: 700, cursor: 'pointer', border: '2px solid #8C4320' }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#8C4320">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+                Jadwalkan Demo
+              </button>
             </div>
 
-            {/* Social Proof */}
-            <div className="hero-social-proof" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', marginLeft: 4 }}>
-                {['https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80',
-                  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80',
-                  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&q=80'
-                ].map((img, idx) => (
-                  <img 
-                    key={idx}
-                    src={img} 
-                    alt="User profile" 
-                    style={{ width: 36, height: 36, borderRadius: '50%', border: '2px solid #FCFAF7', marginLeft: idx > 0 ? -10 : 0, objectFit: 'cover' }} 
-                  />
-                ))}
-              </div>
-              <span style={{ fontSize: 13, color: '#64748B', fontWeight: 600, textAlign: 'left' }}>
-                <strong style={{ color: '#0F172A' }}>10,000+</strong> pemilik bisnis di Indonesia telah bergabung
-              </span>
+            {/* Pill Tags Row */}
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
+              {['Kasir Online', 'Akuntansi', 'CRM', 'Inventori'].map((tag) => (
+                <span key={tag} style={{ background: '#EBF2FF', color: '#475569', fontSize: 14, fontWeight: 600, padding: '8px 16px', borderRadius: 8 }}>
+                  {tag}
+                </span>
+              ))}
             </div>
           </div>
 
           {/* Right Column (Mockup Showcase) */}
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-            {/* Background glowing blob */}
-            <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.08)', filter: 'blur(60px)', zIndex: 0 }}></div>
-
-            <div style={{ position: 'relative', width: '100%', maxWidth: 550, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
-              {/* Tablet Showcase */}
-              <div style={{ width: '90%', background: '#FFF', borderRadius: 16, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.9)', overflow: 'hidden', alignSelf: 'flex-start' }}>
-                <div style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
-                  <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, marginLeft: 8 }}>inkasir.com/super-admin/laporan</div>
-                </div>
-                <img 
-                  src="/images/mockup-tablet.png" 
-                  alt="Dashboard InKasir Tablet" 
-                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '0 0 12px 12px' }}
-                />
-              </div>
-
-              {/* Mobile Showcase (Floating & Overlapping) */}
-              <div 
-                className="floating-mockup"
-                style={{ 
-                  position: 'absolute', 
-                  bottom: '-30px', 
-                  right: '0', 
-                  width: '42%', 
-                  background: '#1E293B', 
-                  borderRadius: 24, 
-                  padding: '5px', 
-                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
-                  border: '4px solid #0F172A',
-                  overflow: 'hidden'
-                }}
-              >
-                {/* Speaker/Camera notch */}
-                <div style={{ height: 10, background: '#0F172A', borderRadius: '10px 10px 0 0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <div style={{ width: 30, height: 3, background: '#1E293B', borderRadius: 2 }} />
-                </div>
-                <img 
-                  src="/images/mockup-mobile.png" 
-                  alt="InKasir Mobile POS" 
-                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 18 }}
-                />
-              </div>
-
-              {/* Floating Badge 1: Total Sales */}
-              <div className="floating-badge-1" style={{ position: 'absolute', top: '10%', left: '-5%', background: '#FFFFFF', borderRadius: 16, padding: '10px 14px', boxShadow: '0 10px 25px rgba(0, 0, 0, 0.05)', border: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', flexDirection: 'column', gap: 2, zIndex: 2 }}>
-                <span style={{ fontSize: 9, color: '#64748B', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <IconTrendUp size={9} color="#10B981" /> Total Sales
-                </span>
-                <span style={{ fontSize: 14, color: '#FF4F18', fontWeight: 800 }}>Rp 207.105</span>
-              </div>
+            <div style={{ 
+              width: '100%', 
+              maxWidth: 560, 
+              borderRadius: 24, 
+              overflow: 'hidden', 
+              boxShadow: '0px 30px 60px rgba(15, 23, 42, 0.12)', 
+              border: '1px solid rgba(226, 232, 240, 0.8)', 
+              background: '#FFF' 
+            }}>
+              <img 
+                src="/images/tablet_phone_mockup.png" 
+                alt="InKasir Tablet & Phone POS Mockup" 
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+              />
             </div>
           </div>
         </div>
