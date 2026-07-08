@@ -2481,6 +2481,14 @@ export default function CashierScreen() {
                 ))}
               </View>
 
+              {/* Kembalian — muncul segera saat ada input (tampil perubahan real-time) */}
+              {parsedCashInput > 0 && (
+                <View style={styles.payChangeBox}>
+                  <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
+                  <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
+                </View>
+              )}
+
               {/* Numpad + Action buttons */}
               <View style={styles.payNumpadArea}>
                 {/* Number grid */}
