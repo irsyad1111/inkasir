@@ -964,30 +964,20 @@ export default function LandingPage() {
             </div>
             
             <h1 style={{ fontSize: 'clamp(38px, 4.5vw, 56px)', fontWeight: 800, lineHeight: 1.12, color: '#0F172A', marginBottom: 24, letterSpacing: '-0.03em', textAlign: 'left' }}>
-              Aplikasi<br />Manajemen<br />
-              <span style={{ color: '#D15805' }}>Bisnis Serba<br />Otomatis</span>
+              Aplikasi Kasir &<br />Manajemen Bisnis<br />
+              <span style={{ color: '#D15805' }}>Serba Otomatis</span>
             </h1>
             
             <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 36, maxWidth: 510, textAlign: 'left' }}>
-              Kelola penjualan, inventori, hingga laporan keuangan dalam satu genggaman. Satu aplikasi untuk percepatan pertumbuhan semua jenis usaha Anda.
+              Kelola kasir POS, inventori gudang, absensi karyawan, pembayaran QRIS, transaksi PPOB, hingga laporan keuangan berbasis AI dalam satu genggaman.
             </p>
             
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 40, justifyContent: 'flex-start' }}>
               <Link to="/daftar">
                 <button className="btn-primary" style={{ padding: '16px 32px', fontSize: 16, borderRadius: 12, background: '#FF5E00', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0px 10px 25px rgba(255, 94, 0, 0.25)' }}>
-                  Coba Gratis 14 Hari
+                  Daftar Sekarang
                 </button>
               </Link>
-              <button 
-                onClick={() => setContactModalVisible(true)}
-                className="btn-outline" 
-                style={{ padding: '16px 32px', fontSize: 16, borderRadius: 12, display: 'flex', alignItems: 'center', gap: 8, borderColor: '#8C4320', color: '#8C4320', background: 'transparent', fontWeight: 700, cursor: 'pointer', border: '2px solid #8C4320' }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="#8C4320">
-                  <polygon points="5 3 19 12 5 21 5 3" />
-                </svg>
-                Jadwalkan Demo
-              </button>
             </div>
 
             {/* Pill Tags Row */}
