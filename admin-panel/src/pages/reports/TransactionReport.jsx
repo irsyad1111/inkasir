@@ -929,7 +929,6 @@ export default function TransactionReport() {
                       style={{ width: '100%', height: 40 }}
                     >
                       <Select.Option value="cashier">Transaksi Kasir</Select.Option>
-                      <Select.Option value="ppob">Transaksi PPOB</Select.Option>
                     </Select>
                   </Space>
                 </Col>
@@ -962,21 +961,14 @@ export default function TransactionReport() {
 
             {/* KEY PERFORMANCE METRICS */}
             <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-              <Col xs={24} sm={12} lg={4}>
+              <Col xs={24} sm={12} lg={5}>
                 <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)', boxShadow: '0 4px 15px rgba(24, 144, 255, 0.2)' }}>
                   <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>OMSET KASIR (GROSS)</div>
-                  <div style={{ color: '#fff', fontSize: 20, fontWeight: 800 }}><DollarOutlined style={{ marginRight: 6 }} />{formatIDRCompact(safeSummary.total_revenue - safeSummary.total_ppob_revenue)}</div>
+                  <div style={{ color: '#fff', fontSize: 20, fontWeight: 800 }}><DollarOutlined style={{ marginRight: 6 }} />{formatIDRCompact(safeSummary.total_revenue)}</div>
                   <div style={{ marginTop: 6, color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>Total pendapatan kotor POS</div>
                 </Card>
               </Col>
-              <Col xs={24} sm={12} lg={4}>
-                <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)', boxShadow: '0 4px 15px rgba(114, 46, 209, 0.2)' }}>
-                  <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>TOTAL OMSET PPOB</div>
-                  <div style={{ color: '#fff', fontSize: 20, fontWeight: 800 }}><TransactionOutlined style={{ marginRight: 6 }} />{formatIDRCompact(safeSummary.total_ppob_revenue)}</div>
-                  <div style={{ marginTop: 6, color: 'rgba(255,255,255,0.65)', fontSize: 11 }}>{safeSummary.total_ppob_transactions} Transaksi PPOB selesai</div>
-                </Card>
-              </Col>
-              <Col xs={24} sm={12} lg={4}>
+              <Col xs={24} sm={12} lg={5}>
                 <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)', boxShadow: '0 4px 15px rgba(82, 196, 26, 0.2)' }}>
                   <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700, marginBottom: 8 }}>LABA KOTOR PRODUK</div>
                   <div style={{ color: '#fff', fontSize: 20, fontWeight: 800 }}><GoldOutlined style={{ marginRight: 6 }} />{formatIDRCompact(safeSummary.total_profit)}</div>
@@ -990,14 +982,14 @@ export default function TransactionReport() {
                   <div style={{ marginTop: 6, color: token.colorTextSecondary, fontSize: 11 }}>Sesi struk belanja selesai</div>
                 </Card>
               </Col>
-              <Col xs={24} sm={8} lg={4}>
+              <Col xs={24} sm={8} lg={5}>
                 <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: '#fff', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
                   <div style={{ color: token.colorTextSecondary, fontSize: 11, fontWeight: 700, marginBottom: 8 }}>BELANJA RATA-RATA</div>
                   <div style={{ color: '#096dd9', fontSize: 20, fontWeight: 800 }}><LineChartOutlined style={{ marginRight: 6 }} />{formatIDRCompact(safeSummary.average_order_value)}</div>
                   <div style={{ marginTop: 6, color: token.colorTextSecondary, fontSize: 11 }}>Rata-rata per transaksi</div>
                 </Card>
               </Col>
-              <Col xs={24} sm={8} lg={4}>
+              <Col xs={24} sm={8} lg={5}>
                 <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: '#fff', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
                   <div style={{ color: token.colorTextSecondary, fontSize: 11, fontWeight: 700, marginBottom: 8 }}>UNIT TERJUAL</div>
                   <div style={{ color: '#faad14', fontSize: 26, fontWeight: 800 }}><TeamOutlined style={{ color: '#faad14', marginRight: 6 }} />{parseFloat(safeSummary.total_items_sold || 0)}</div>

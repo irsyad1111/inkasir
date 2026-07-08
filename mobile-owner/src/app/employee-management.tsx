@@ -108,13 +108,13 @@ const PERMISSION_GROUPS = [
       { key: 'cash_reconciliation_manage', label: 'Kelola Kas & Rekonsiliasi' }
     ]
   },
-  {
+  /* {
     title: 'Fitur Lainnya',
     items: [
       { key: 'ppob_view', label: 'Lihat PPOB' },
       { key: 'ppob_transaction', label: 'Transaksi PPOB' }
     ]
-  }
+  } */
 ];
 export default function EmployeeManagementScreen() {
   const [loading, setLoading] = useState(false);

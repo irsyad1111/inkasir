@@ -46,7 +46,7 @@ class RegistrationController extends Controller
                     'max_branches'     => $plan->max_branches,
                     'max_users'        => $plan->max_users,
                     'max_products'     => $plan->max_products,
-                    'has_ppob'         => $plan->has_ppob,
+                    'has_ppob'         => false,
                     'has_member'       => $plan->has_member,
                     'has_employee'     => $plan->has_employee,
                     'has_multi_branch' => $plan->has_multi_branch,

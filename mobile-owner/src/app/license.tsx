@@ -514,7 +514,7 @@ export default function LicenseScreen() {
                   <Text style={[styles.featuresTitle, { marginTop: 20 }]}>STATUS FITUR FUNGSIONAL</Text>
 
                   {[
-                    { key: 'has_ppob', label: 'Transaksi PPOB & Tagihan', icon: 'phone-sync' },
+                    // { key: 'has_ppob', label: 'Transaksi PPOB & Tagihan', icon: 'phone-sync' },
                     { key: 'has_member', label: 'Manajemen Member & Poin', icon: 'card-account-details' },
                     { key: 'has_employee', label: 'Manajemen Karyawan & Payroll', icon: 'account-tie' },
                     { key: 'has_attendance', label: 'Absensi Kehadiran Karyawan', icon: 'fingerprint' },

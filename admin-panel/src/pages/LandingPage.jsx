@@ -267,12 +267,12 @@ const getFeaturesList = (appName) => [
     iconBg: 'rgba(14, 165, 233, 0.06)'
   },
   {
-    title: 'Transaksi PPOB & Tagihan',
-    category: 'FITUR TAMBAHAN',
+    title: 'Manajemen Member & Pelanggan',
+    category: 'FITUR UTAMA',
     badgeColor: '#10B981',
     badgeBg: 'rgba(16, 185, 129, 0.08)',
-    description: 'Jual pulsa, paket data, token PLN, BPJS, PDAM, dan pembayaran tagihan online lainnya untuk menambah keuntungan outlet.',
-    icon: <IconWifi size={24} color="#10B981" />,
+    description: 'Catat database pelanggan, kelola poin belanja (loyalty program), dan berikan promo khusus untuk meningkatkan repeat order.',
+    icon: <IconUsers size={24} color="#10B981" />,
     iconBg: 'rgba(16, 185, 129, 0.06)'
   },
   {
@@ -968,7 +968,7 @@ export default function LandingPage() {
             </h1>
             
             <p style={{ fontSize: 16, color: '#64748B', lineHeight: 1.7, marginBottom: 36, maxWidth: 510, textAlign: 'left' }}>
-              Kelola kasir POS, inventori gudang, absensi karyawan, pembayaran QRIS, transaksi PPOB, hingga laporan keuangan berbasis AI dalam satu genggaman.
+              Kelola kasir POS, inventori gudang, absensi karyawan, pembayaran QRIS, program loyalitas pelanggan, hingga laporan keuangan berbasis AI dalam satu genggaman.
             </p>
             
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 40, justifyContent: 'flex-start' }}>
@@ -1402,7 +1402,7 @@ export default function LandingPage() {
                   <div style={{ fontSize: 28, fontWeight: 900, color: '#FF4F18', marginBottom: 4 }}>Rp 299.000</div>
                   <div style={{ fontSize: 13, color: '#64748B', marginBottom: 28 }}>per 30 hari</div>
                   <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 20, marginBottom: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {['5 Outlet', '25 Karyawan', 'Produk Tak Terbatas', 'Laporan Lengkap', 'PPOB Terintegrasi', 'Multi Pembayaran'].map(f => (
+                    {['5 Outlet', '25 Karyawan', 'Produk Tak Terbatas', 'Laporan Lengkap', 'Loyalty & Member', 'Multi Pembayaran'].map(f => (
                       <div key={f} style={{ display: 'flex', gap: 8, fontSize: 13, color: '#475569', textAlign: 'left' }}><span style={{ color: '#FF4F18', fontWeight: 700 }}>&#10003;</span>{f}</div>
                     ))}
                   </div>

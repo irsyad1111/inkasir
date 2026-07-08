@@ -83,7 +83,7 @@ class SystemSettingsController extends Controller
             'mobile_playstore_url'                 => 'https://play.google.com/store/apps/details?id=com.inkasir',
 
             // Global PPOB switch
-            'ppob_enabled'                         => '1',
+            'ppob_enabled'                         => '0',
 
             // Active Payment Gateway Settings
             'active_payment_gateway'               => 'duitku',
@@ -533,7 +533,7 @@ class SystemSettingsController extends Controller
             'mobile_playstore_url'   => SystemSetting::getVal('mobile_playstore_url') ?? 'https://play.google.com/store/apps/details?id=com.inkasir',
 
             // Global PPOB switch
-            'ppob_enabled'           => SystemSetting::getVal('ppob_enabled') ?? '1',
+            'ppob_enabled'           => '0',
 
             // Gateway Enabled Statuses
             'payment_gateway_duitku_enabled'   => SystemSetting::getVal('payment_gateway_duitku_enabled') ?? '1',

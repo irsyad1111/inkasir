@@ -2862,7 +2862,7 @@ export default function CashierScreen() {
         {/* Left Side: Product Grid */}
         <View style={[styles.productsSide, isTablet ? { flex: 0.65 } : { flex: 1 }]}>
           {/* Tab Switch POS & PPOB */}
-          {storeSettings?.ppob_enabled !== false && (
+          {/* {storeSettings?.ppob_enabled !== false && (
             <View style={[styles.tabSwitchContainer, isDark && { backgroundColor: '#2c2c2c' }]}>
               <TouchableOpacity
                 onPress={() => setActiveView('register')}
@@ -2896,7 +2896,7 @@ export default function CashierScreen() {
                 <Text style={[styles.tabSwitchText, activeView === 'ppob' && { color: '#ffffff' }]}>Tagihan PPOB</Text>
               </TouchableOpacity>
             </View>
-          )}
+          )} */}
 
           {activeView === 'register' ? (
             <View style={{ flex: 1 }}>

@@ -175,13 +175,13 @@ const menuItems = [
     color: '#92400E',
     image: require('../../../assets/images/loyalty.png'),
     onPress: () => router.push('/loyalty') },
-  {
+  /* {
     icon: 'phone-classic',
     label: 'PPOB',
     bg: '#ECFEFF',
     color: '#155E75',
     image: require('../../../assets/images/ppob.png'),
-    onPress: () => router.push('/ppob') },
+    onPress: () => router.push('/ppob') }, */
   {
     icon: 'brain',
     label: 'Analisis AI',

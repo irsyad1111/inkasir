@@ -1169,7 +1169,7 @@ export default function PosCashier() {
                 <span>Register</span>
               </button>
 
-              {storeSettings?.ppob_enabled !== false && (
+              {/* {storeSettings?.ppob_enabled !== false && (
                 <button
                   onClick={() => { setActiveView('ppob'); setSearchQuery(''); fetchPpobCategories(); }}
                   style={{
@@ -1194,7 +1194,7 @@ export default function PosCashier() {
                   <MobileOutlined style={{ fontSize: 16 }} />
                   <span>PPOB Transaksi</span>
                 </button>
-              )}
+              )} */}
 
               <button
                 onClick={() => { setLookupModalOpen(true); fetchLookupProducts(''); }}

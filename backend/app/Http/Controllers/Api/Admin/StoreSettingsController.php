@@ -120,7 +120,7 @@ class StoreSettingsController extends Controller
             'phone'    => $tenant->phone,
             'address'  => $tenant->address,
             'email'    => $tenant->email,
-            'ppob_enabled' => \App\Models\SystemSetting::getVal('ppob_enabled') !== '0',
+            'ppob_enabled' => false,
             'qris_status' => $tenant->qris_status ?? 'unverified',
             'has_shared_qris' => $hasSharedQris,
             // Merge defaults + data tersimpan (tersimpan menang)

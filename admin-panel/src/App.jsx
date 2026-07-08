@@ -198,7 +198,7 @@ function App() {
             <Route path="attendance-payroll" element={<PermissionRoute permission="employee_view"><AttendancePayrollPage /></PermissionRoute>} />
             <Route path="members" element={<PermissionRoute permission="crm_view"><MemberList /></PermissionRoute>} />
             <Route path="loyalty" element={<PermissionRoute permission="loyalty_view"><LoyaltyPoints /></PermissionRoute>} />
-            <Route path="ppob" element={<PermissionRoute permission="ppob_view"><PpobList /></PermissionRoute>} />
+            {/* <Route path="ppob" element={<PermissionRoute permission="ppob_view"><PpobList /></PermissionRoute>} /> */}
             {/* Inventory Module */}
             <Route path="inventory/purchase-orders" element={<PermissionRoute permission="inventory_view"><PurchaseOrders /></PermissionRoute>} />
             <Route path="inventory/opname" element={<PermissionRoute permission="opname_view"><StockOpname /></PermissionRoute>} />
@@ -232,7 +232,7 @@ function App() {
             <Route path="users" element={<UserManagement />} />
             <Route path="plans" element={<PlanManagement />} />
             <Route path="coupons" element={<CouponManagement />} />
-            <Route path="ppob" element={<PpobManagement />} />
+            {/* <Route path="ppob" element={<PpobManagement />} /> */}
             <Route path="sales" element={<SalesManagement />} />
             <Route path="approvals" element={<ApprovalManagement />} />
             <Route path="app-review" element={<AppReview />} />

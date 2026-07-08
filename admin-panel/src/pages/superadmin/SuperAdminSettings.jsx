@@ -392,7 +392,7 @@ export default function SuperAdminSettings() {
                   </div>
                 ),
               },
-              {
+              /* {
                 key: 'ppob',
                 label: (
                   <span>
@@ -462,7 +462,7 @@ export default function SuperAdminSettings() {
                     </Row>
                   </div>
                 ),
-              },
+              }, */
               
               {
                 key: 'payment',

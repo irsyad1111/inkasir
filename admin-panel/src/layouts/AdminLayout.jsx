@@ -171,7 +171,7 @@ export default function AdminLayout() {
     { key: '/admin/attendance-payroll', icon: <ClockCircleOutlined />, label: 'Absensi' },
     { key: '/admin/members',   icon: <TeamOutlined />,   label: 'Member' },
     { key: '/admin/loyalty',   icon: <GiftOutlined />,   label: 'Loyalty & Poin' },
-    { key: '/admin/ppob',      icon: <WalletOutlined />, label: 'PPOB & Tagihan' },
+    // { key: '/admin/ppob',      icon: <WalletOutlined />, label: 'PPOB & Tagihan' },
     { key: '/admin/ai-analyst', icon: <BulbOutlined style={{ color: '#722ed1' }} />, label: <span style={{ fontWeight: 700 }}>InKasir AI Analyst</span> },
     {
       key: 'reports_parent',
