@@ -135,7 +135,7 @@ class SystemSettingsController extends Controller
 
         try {
             $data = $request->validate([
-            'app_name'                       => 'required|string|max:100',
+            'app_name'                       => 'sometimes|required|string|max:100',
             'app_version'                    => 'nullable|string|max:50',
             'superadmin_email'               => 'nullable|email|max:100',
             'currency_symbol'                => 'nullable|string|max:10',
@@ -206,7 +206,7 @@ class SystemSettingsController extends Controller
             'ppob_enabled'                         => 'nullable|string|in:0,1',
 
             // Active Payment Gateway Settings
-            'active_payment_gateway'               => 'required|string|in:duitku,midtrans,tripay,manual',
+            'active_payment_gateway'               => 'sometimes|required|string|in:duitku,midtrans,tripay,manual',
             'payment_gateway_duitku_enabled'       => 'nullable|string|in:0,1',
             'payment_gateway_midtrans_enabled'     => 'nullable|string|in:0,1',
             'payment_gateway_tripay_enabled'       => 'nullable|string|in:0,1',
