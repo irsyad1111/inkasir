@@ -232,13 +232,11 @@ export default function LoginScreen() {
             />
           </View>
 
-          {/* Centered Logo Text */}
-          <Text style={{ fontSize: 24, fontWeight: '800', color: '#0F172A', textAlign: 'center', marginBottom: 4 }}>
-            Login
-          </Text>
-
-          {/* Header Title & Subtitle (Left aligned) */}
-          <View style={{ alignSelf: 'flex-start', marginBottom: 24 }}>
+          {/* Left-aligned Title & Subtitle */}
+          <View style={{ alignSelf: 'flex-start', marginBottom: 18 }}>
+            <Text style={{ fontSize: 22, fontWeight: '800', color: '#0F172A', marginBottom: 4 }}>
+              Masuk Ke Aplikasi
+            </Text>
             <Text style={{ fontSize: 14, color: '#475569' }}>Mulai Kelola Bisnis Anda</Text>
           </View>
 
