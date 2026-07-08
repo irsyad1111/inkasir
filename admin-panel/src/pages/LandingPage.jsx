@@ -1002,20 +1002,51 @@ export default function LandingPage() {
 
           {/* Right Column (Mockup Showcase) */}
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-            <div style={{ 
-              width: '100%', 
-              maxWidth: 560, 
-              borderRadius: 24, 
-              overflow: 'hidden', 
-              boxShadow: '0px 30px 60px rgba(15, 23, 42, 0.12)', 
-              border: '1px solid rgba(226, 232, 240, 0.8)', 
-              background: '#FFF' 
-            }}>
-              <img 
-                src="/images/tablet_phone_mockup.png" 
-                alt="InKasir Tablet & Phone POS Mockup" 
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              />
+            {/* Background glowing blob */}
+            <div style={{ position: 'absolute', width: '300px', height: '300px', borderRadius: '50%', background: 'rgba(255, 79, 24, 0.06)', filter: 'blur(60px)', zIndex: 0 }}></div>
+
+            <div style={{ position: 'relative', width: '100%', maxWidth: 550, display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 1 }}>
+              {/* Tablet Showcase */}
+              <div style={{ width: '90%', background: '#FFF', borderRadius: 20, padding: 6, boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)', border: '1px solid rgba(226, 232, 240, 0.8)', overflow: 'hidden', alignSelf: 'flex-start' }}>
+                <div style={{ background: '#F1F5F9', borderBottom: '1px solid #E2E8F0', padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#EF4444' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#F59E0B' }} />
+                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
+                  <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, marginLeft: 8 }}>inkasir.com/dashboard</div>
+                </div>
+                <img 
+                  src="/images/mockup-tablet.png" 
+                  alt="Dashboard InKasir Tablet" 
+                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: '0 0 12px 12px' }}
+                />
+              </div>
+
+              {/* Mobile Showcase (Floating & Overlapping) */}
+              <div 
+                className="floating-mockup"
+                style={{ 
+                  position: 'absolute', 
+                  bottom: '-30px', 
+                  right: '0', 
+                  width: '42%', 
+                  background: '#1E293B', 
+                  borderRadius: 24, 
+                  padding: '5px', 
+                  boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', 
+                  border: '4px solid #0F172A',
+                  overflow: 'hidden'
+                }}
+              >
+                {/* Speaker/Camera notch */}
+                <div style={{ height: 10, background: '#0F172A', borderRadius: '10px 10px 0 0', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <div style={{ width: 30, height: 3, background: '#1E293B', borderRadius: 2 }} />
+                </div>
+                <img 
+                  src="/images/mockup-mobile.png" 
+                  alt="InKasir Mobile POS" 
+                  style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 18 }}
+                />
+              </div>
             </div>
           </div>
         </div>
