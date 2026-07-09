@@ -635,7 +635,7 @@ class SubscriptionController extends Controller
                     $phone,
                     $templateName,
                     $langCode,
-                    [$ownerName, $tenant->name, $planName, $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'], // Parameter {{1}}, {{2}}, {{3}}, {{4}}
+                    [$ownerName, $appName, $planName, $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'], // Parameter {{1}} (Owner), {{2}} (App Name), {{3}} (Plan), {{4}} (Cycle)
                     []
                 );
             } else {
