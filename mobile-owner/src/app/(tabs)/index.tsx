@@ -474,7 +474,6 @@ export default function DashboardScreen() {
   const [menuOrderKeys, setMenuOrderKeys] = useState<string[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
 
-  const activeTouchIndexRef = useRef<number | null>(null);
   const draggingIndexRef = useRef<number | null>(null);
   const pan = useRef(new Animated.ValueXY()).current;
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -574,8 +573,13 @@ export default function DashboardScreen() {
       onMoveShouldSetPanResponder: () => isEditModeRef.current,
       onMoveShouldSetPanResponderCapture: () => isEditModeRef.current,
       onPanResponderGrant: (evt, gestureState) => {
-        const startIdx = activeTouchIndexRef.current;
-        if (startIdx === null || startIdx < 0 || startIdx >= filteredMenuItemsRef.current.length) return;
+        const { locationX, locationY } = evt.nativeEvent;
+        const col = Math.max(0, Math.min(3, Math.floor(locationX / W)));
+        const maxRows = Math.ceil(filteredMenuItemsRef.current.length / 4);
+        const row = Math.max(0, Math.min(maxRows - 1, Math.floor(locationY / H)));
+        const startIdx = row * 4 + col;
+
+        if (startIdx < 0 || startIdx >= filteredMenuItemsRef.current.length) return;
 
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
         draggingIndexRef.current = startIdx;
@@ -595,32 +599,48 @@ export default function DashboardScreen() {
         const curX = col * W + W/2 + gestureState.dx + dragOffset.current.x;
         const curY = row * H + H/2 + gestureState.dy + dragOffset.current.y;
 
-        const currentCol = Math.max(0, Math.min(3, Math.floor(curX / W)));
-        const maxRows = Math.ceil(filteredMenuItemsRef.current.length / 4);
-        const currentRow = Math.max(0, Math.min(maxRows - 1, Math.floor(curY / H)));
-        const newIndex = currentRow * 4 + currentCol;
+        // Calculate distance to current slot center
+        const curSlotX = col * W + W/2;
+        const curSlotY = row * H + H/2;
+        const distToCurrent = Math.sqrt(Math.pow(curSlotX - curX, 2) + Math.pow(curSlotY - curY, 2));
 
-        if (newIndex !== curIndex && newIndex >= 0 && newIndex < filteredMenuItemsRef.current.length) {
+        // Find the closest slot using Euclidean distance
+        let closestIndex = curIndex;
+        let minDistance = 99999;
+
+        for (let i = 0; i < filteredMenuItemsRef.current.length; i++) {
+          const sCol = i % 4;
+          const sRow = Math.floor(i / 4);
+          const sX = sCol * W + W/2;
+          const sY = sRow * H + H/2;
+          const dist = Math.sqrt(Math.pow(sX - curX, 2) + Math.pow(sY - curY, 2));
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestIndex = i;
+          }
+        }
+
+        // Swap only if the touch is closer to the new slot with a hysteresis threshold (e.g. 20px) to prevent jittering
+        if (closestIndex !== curIndex && closestIndex >= 0 && closestIndex < filteredMenuItemsRef.current.length && minDistance < distToCurrent - 20) {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
           const colA = curIndex % 4;
           const rowA = Math.floor(curIndex / 4);
-          const colB = newIndex % 4;
-          const rowB = Math.floor(newIndex / 4);
+          const colB = closestIndex % 4;
+          const rowB = Math.floor(closestIndex / 4);
 
           dragOffset.current.x += (colA - colB) * W;
           dragOffset.current.y += (rowA - rowB) * H;
 
-          draggingIndexRef.current = newIndex;
-          setDraggingIndex(newIndex);
+          draggingIndexRef.current = closestIndex;
+          setDraggingIndex(closestIndex);
 
-          handleSwapRef.current(curIndex, newIndex);
+          handleSwapRef.current(curIndex, closestIndex);
         }
       },
       onPanResponderRelease: () => {
         setDraggingIndex(null);
         draggingIndexRef.current = null;
-        activeTouchIndexRef.current = null;
         setScrollEnabled(true);
         pan.setValue({ x: 0, y: 0 });
         dragOffset.current = { x: 0, y: 0 };
@@ -1398,9 +1418,6 @@ export default function DashboardScreen() {
               return (
                 <Animated.View
                   key={item.label}
-                  onTouchStart={() => {
-                    activeTouchIndexRef.current = index;
-                  }}
                   style={[
                     {
                       position: 'absolute',
