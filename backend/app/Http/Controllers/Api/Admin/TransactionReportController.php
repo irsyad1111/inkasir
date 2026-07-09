@@ -580,7 +580,8 @@ class TransactionReportController extends Controller
                 ];
             })->values()->toArray();
 
-        // Peak Days and Hours
+        // Peak Days and Hours — all times converted to WIB (Asia/Jakarta, UTC+7)
+        $localTz = new \DateTimeZone('Asia/Jakarta');
         $daysOfWeek = [
             0 => 'Minggu',
             1 => 'Senin',
@@ -599,7 +600,8 @@ class TransactionReportController extends Controller
         $hoursOfDay = array_fill(0, 24, 0);
 
         foreach ($transactions as $tx) {
-            $carbonDate = Carbon::parse($tx->created_at);
+            // Always convert to local WIB time before extracting hour/day
+            $carbonDate = Carbon::parse($tx->created_at)->setTimezone($localTz);
             $dayName = $daysOfWeek[$carbonDate->dayOfWeek];
             $salesByDay[$dayName]['revenue'] += (float) $tx->total;
             $salesByDay[$dayName]['count']++;
@@ -608,9 +610,9 @@ class TransactionReportController extends Controller
             $hoursOfDay[$hour]++;
         }
 
-        $busiestDay = 'Sabtu';
+        $busiestDay = '-';
         $maxDayCount = -1;
-        $slowestDay = 'Senin';
+        $slowestDay = '-';
         $minDayCount = 999999;
 
         foreach ($salesByDay as $dayName => $stats) {
@@ -628,15 +630,18 @@ class TransactionReportController extends Controller
             $slowestDay = '-';
         }
 
-        $peakHourStart = 15;
-        $maxHourCount = -1;
+        // Find peak hour — only consider hours with actual transactions
+        $peakHourStart = null;
+        $maxHourCount = 0; // only pick hours with at least 1 transaction
         foreach ($hoursOfDay as $hour => $count) {
             if ($count > $maxHourCount) {
                 $maxHourCount = $count;
                 $peakHourStart = $hour;
             }
         }
-        $peakHourRange = sprintf('%02d:00 - %02d:00', $peakHourStart, ($peakHourStart + 2) % 24);
+        $peakHourRange = $peakHourStart !== null
+            ? sprintf('%02d:00 - %02d:00', $peakHourStart, ($peakHourStart + 2) % 24)
+            : '-';
 
         // Preferred Payment
         $paymentsQuery = DB::table('transaction_payments')
@@ -663,14 +668,21 @@ class TransactionReportController extends Controller
         $formattedAOV = 'Rp ' . number_format($averageOrderValue, 0, ',', '.');
         $formattedMargin = number_format($marginPercent, 1) . '%';
 
-        $salesExecutiveSummary = "Bisnis mencatatkan omset penjualan total {$formattedRevenue} dengan margin laba kotor {$formattedMargin} pada periode ini. Aktivitas transaksi mencapai puncak pada pukul {$peakHourRange} di hari {$busiestDay}.";
+        $peakPart = ($busiestDay !== '-' && $peakHourRange !== '-')
+            ? " Aktivitas transaksi mencapai puncak pada pukul {$peakHourRange} di hari {$busiestDay}."
+            : "";
+        $salesExecutiveSummary = "Bisnis mencatatkan omset penjualan total {$formattedRevenue} dengan margin laba kotor {$formattedMargin} pada periode ini.{$peakPart}";
         
         $salesInsights = [];
         $salesRecommendations = [];
 
         if ($totalTransactions > 0) {
-            $salesInsights[] = "Hari **{$busiestDay}** mencatat transaksi terbanyak, sementara hari **{$slowestDay}** mencatat performa paling tenang.";
-            $salesInsights[] = "Jam sibuk utama terdeteksi pada pukul **{$peakHourRange}**.";
+            if ($busiestDay !== '-') {
+                $salesInsights[] = "Hari **{$busiestDay}** mencatat transaksi terbanyak" . ($slowestDay !== '-' ? ", sementara hari **{$slowestDay}** mencatat performa paling tenang." : ".");
+            }
+            if ($peakHourRange !== '-') {
+                $salesInsights[] = "Jam sibuk utama terdeteksi pada pukul **{$peakHourRange}** (WIB).";
+            }
             $salesInsights[] = "Metode pembayaran favorit pelanggan adalah **{$preferredPayment}**.";
             if (!empty($bestsellers)) {
                 $salesInsights[] = "Produk terlaris utama adalah **{$bestsellers[0]['name']}** sebanyak **{$bestsellers[0]['qty']} unit** terjual.";
@@ -839,9 +851,11 @@ class TransactionReportController extends Controller
                 $staffRecommendations[] = "Adakan evaluasi kedisiplinan operasional kasir untuk meminimalkan keterlambatan masuk kerja demi kelancaran operasional toko.";
             }
             if ($hasMultiBranch) {
-                $staffRecommendations[] = "Lakukan rolling penugasan kasir berkinerja tinggi di cabang yang memiliki volume transaksi terpadat pada jam sibuk pukul **{$peakHourRange}**.";
+                $peakHint = $peakHourRange !== '-' ? " pada jam sibuk pukul **{$peakHourRange}** (WIB)" : "";
+                $staffRecommendations[] = "Lakukan rolling penugasan kasir berkinerja tinggi di cabang yang memiliki volume transaksi terpadat{$peakHint}.";
             } else {
-                $staffRecommendations[] = "Pastikan kasir berkinerja tinggi berjaga di jam sibuk pukul **{$peakHourRange}** untuk meminimalkan antrean kasir.";
+                $peakHint = $peakHourRange !== '-' ? " di jam sibuk pukul **{$peakHourRange}** (WIB)" : "";
+                $staffRecommendations[] = "Pastikan kasir berkinerja tinggi berjaga{$peakHint} untuk meminimalkan antrean kasir.";
             }
         } else {
             $staffInsights[] = "Fitur manajemen karyawan dinonaktifkan pada paket langganan Anda.";
@@ -908,7 +922,8 @@ class TransactionReportController extends Controller
             if ($usesQrisShared) {
                 $qrisPart = " Toko Anda menggunakan QRIS Terpusat InKasir untuk penerimaan pembayaran digital.";
             }
-            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}). Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange}.{$stokPart}{$crmPart}{$qrisPart} Platform InKasir kini mendukung fitur lengkap: POS Kasir multi-kasir, manajemen stok & opname digital, Purchase Order pemasok, absensi karyawan dengan selfie, loyalty member & poin reward, PPOB tagihan, multi-cabang, serta QRIS Terpusat. Seluruh data analitik diproses lokal secara aman.";
+            $globalPeakPart = $peakHourRange !== '-' ? " Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange} (WIB)." : "";
+            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}).{$globalPeakPart}{$stokPart}{$crmPart}{$qrisPart} Platform InKasir kini mendukung fitur lengkap: POS Kasir multi-kasir, manajemen stok & opname digital, Purchase Order pemasok, absensi karyawan dengan selfie, loyalty member & poin reward, PPOB tagihan, multi-cabang, serta QRIS Terpusat. Seluruh data analitik diproses lokal secara aman.";
         }
 
         // Global list for old UI compatibility
