@@ -120,11 +120,11 @@ export default function ModulesScreen() {
     setLoadingChannels(true);
     try {
       const { data } = await api.get('/admin/license/payment-channels');
-      const channels = data?.data || [];
+      const channels = Array.isArray(data) ? data : (data?.data || []);
       setPaymentChannels(channels);
       if (channels.length > 0) {
-        const qris = channels.find((c: any) => c.code === 'NQ');
-        setSelectedChannel(qris ? 'NQ' : channels[0].code);
+        const qris = channels.find((c: any) => c.code === 'NQ' || c.code === 'qris' || c.code.includes('qris'));
+        setSelectedChannel(qris ? qris.code : channels[0].code);
       }
     } catch (err) {
       console.warn('Gagal memuat channel pembayaran:', err);
