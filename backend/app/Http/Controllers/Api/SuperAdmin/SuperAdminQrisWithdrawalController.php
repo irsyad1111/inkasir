@@ -263,4 +263,89 @@ class SuperAdminQrisWithdrawalController extends Controller
             \Log::error("Qris Withdrawal WhatsApp Notification Failed: " . $e->getMessage());
         }
     }
+
+    public function sharedQrisTransactions(Request $request)
+    {
+        $status = $request->query('status');
+        $tenantId = $request->query('tenant_id');
+        $search = $request->query('search');
+
+        // Base query for QRIS shared transactions
+        $baseQuery = \App\Models\Transaction::whereHas('payments', function ($q) {
+            $q->where('method', 'qris_shared')
+              ->orWhere(function($subQ) {
+                  $subQ->whereJsonContains('payment_data->is_shared', true);
+              });
+        });
+
+        // Copy query for calculating summary statistics
+        $statsQuery = clone $baseQuery;
+
+        if ($tenantId) {
+            $statsQuery->where('tenant_id', $tenantId);
+        }
+
+        if ($search) {
+            $statsQuery->where(function ($q) use ($search) {
+                $q->where('transaction_code', 'like', "%{$search}%")
+                  ->orWhere('receipt_number', 'like', "%{$search}%")
+                  ->orWhereHas('member', function ($mq) use ($search) {
+                      $mq->where('name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('tenant', function ($tq) use ($search) {
+                      $tq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $totalCount = (int) $statsQuery->count();
+        $totalVolume = (float) $statsQuery->sum('total');
+
+        $completedCount = (int) (clone $statsQuery)->where('status', 'completed')->count();
+        $completedVolume = (float) (clone $statsQuery)->where('status', 'completed')->sum('total');
+
+        $pendingCount = (int) (clone $statsQuery)->where('status', 'pending')->count();
+        $pendingVolume = (float) (clone $statsQuery)->where('status', 'pending')->sum('total');
+
+        // Now run query for paginated results
+        $query = $baseQuery->with(['tenant', 'branch', 'cashier', 'member', 'payments', 'items'])
+            ->orderBy('id', 'desc');
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        if ($tenantId) {
+            $query->where('tenant_id', $tenantId);
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_code', 'like', "%{$search}%")
+                  ->orWhere('receipt_number', 'like', "%{$search}%")
+                  ->orWhereHas('member', function ($mq) use ($search) {
+                      $mq->where('name', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                  })
+                  ->orWhereHas('tenant', function ($tq) use ($search) {
+                      $tq->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $paginated = $query->paginate($request->query('per_page', 15));
+
+        return response()->json([
+            'summary' => [
+                'total_count' => $totalCount,
+                'total_volume' => $totalVolume,
+                'completed_count' => $completedCount,
+                'completed_volume' => $completedVolume,
+                'pending_count' => $pendingCount,
+                'pending_volume' => $pendingVolume,
+            ],
+            'transactions' => $paginated
+        ]);
+    }
 }

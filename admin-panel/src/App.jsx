@@ -60,6 +60,7 @@ import PpobManagement from './pages/superadmin/PpobManagement';
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
 import SuperAdminModules from './pages/superadmin/SuperAdminModules';
 import SuperAdminQrisVerification from './pages/superadmin/SuperAdminQrisVerification';
+import SuperAdminQrisTransactions from './pages/superadmin/SuperAdminQrisTransactions';
 import SuperAdminMobileApp from './pages/superadmin/SuperAdminMobileApp';
 import SuperAdminWhatsappSettings from './pages/superadmin/SuperAdminWhatsappSettings';
 import SuperAdminPoster from './pages/superadmin/SuperAdminPoster';
@@ -248,6 +249,7 @@ function App() {
             <Route path="whatsapp-settings" element={<SuperAdminWhatsappSettings />} />
             <Route path="settings" element={<SuperAdminSettings />} />
             <Route path="qris-verification" element={<SuperAdminQrisVerification />} />
+            <Route path="qris-transactions" element={<SuperAdminQrisTransactions />} />
             <Route path="diagnostics" element={<DiagnosticLogs />} />
             <Route path="profile" element={<Profile />} />
           </Route>

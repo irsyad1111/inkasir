@@ -31,6 +31,7 @@ import {
   MobileOutlined,
   MessageOutlined,
   FileImageOutlined,
+  QrcodeOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -166,6 +167,7 @@ export default function SuperAdminLayout() {
     { type: 'group', label: 'Bisnis & Monetisasi', children: [
       { key: '/superadmin/plans',   icon: <WalletOutlined />,     label: 'Paket Langganan' },
       { key: '/superadmin/coupons', icon: <PercentageOutlined />, label: 'Kupon Diskon' },
+      { key: '/superadmin/qris-transactions', icon: <QrcodeOutlined />, label: 'Transaksi QRIS Terpusat' },
       // { key: '/superadmin/ppob',    icon: <GlobalOutlined />,     label: 'Master PPOB' },
       { key: '/superadmin/sales',   icon: <UserOutlined />,       label: 'Kemitraan Sales' },
       { key: '/superadmin/modules', icon: <AppstoreOutlined />,   label: 'Modul Add-on' },
