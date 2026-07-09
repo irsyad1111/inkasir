@@ -304,7 +304,7 @@ export default function RegisterPage() {
               {success.checkout_url ? (
                 <>
                   <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '12px 20px', marginBottom: 24, color: '#10B981', fontWeight: 600, fontSize: 14 }}>
-                    Mengalihkan ke halaman pembayaran Duitku dalam 3 detik...
+                    Mengalihkan ke halaman pembayaran dalam 3 detik...
                   </div>
                   <button
                     onClick={() => window.location.href = success.checkout_url}
