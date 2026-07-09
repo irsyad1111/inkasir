@@ -65,7 +65,7 @@ class OtpService
      */
     public function send(string $identifier, string $channel, string $purpose = 'registration'): array
     {
-        if ($this->isRateLimited($identifier, $channel)) {
+        if ($this->isRateLimited($identifier, $channel) && !config('app.debug')) {
             return ['success' => false, 'message' => 'Terlalu banyak permintaan OTP. Coba lagi dalam 15 menit.'];
         }
 
