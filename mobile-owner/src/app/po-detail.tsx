@@ -11,7 +11,7 @@ import {
   StatusBar as RNStatusBar
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Divider, Button, Portal, Dialog, Provider as PaperProvider } from 'react-native-paper';
+import { Divider, Button, Portal, Dialog } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -184,8 +184,7 @@ export default function PODetailScreen() {
 
   return (
     <SafeAreaProvider>
-      <PaperProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: BG }} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: BG }} edges={['top', 'left', 'right']}>
           <StatusBar style="dark" />
 
           {/* HEADER */}
@@ -358,9 +357,7 @@ export default function PODetailScreen() {
               </View>
             </Dialog>
           </Portal>
-
         </SafeAreaView>
-      </PaperProvider>
     </SafeAreaProvider>
   );
 }
