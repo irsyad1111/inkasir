@@ -643,7 +643,7 @@ class SubscriptionController extends Controller
                         'Rp ' . number_format($subscription->final_amount, 0, ',', '.')
                     ], // Body parameters {{1}} s/d {{5}}
                     [], // No button parameters
-                    [$appName] // Header parameter {{1}}
+                    []  // No header parameters (Header is static text: 'Pembayaran InKasir Berhasil')
                 );
             } else {
                 $template = \App\Models\SystemSetting::getVal('wa_template_payment_success');
