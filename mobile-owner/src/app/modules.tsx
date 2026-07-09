@@ -275,7 +275,7 @@ export default function ModulesScreen() {
       checkInWhatsAppStatus();
     } else if (module.key === 'inabsen') {
       router.push({
-        pathname: '/(tabs)/employee-management',
+        pathname: '/employee-management',
         params: { view: 'attendance' }
       } as any);
     } else if (module.key === 'inmarketplace') {

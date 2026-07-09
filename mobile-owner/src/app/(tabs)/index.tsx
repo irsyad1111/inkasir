@@ -462,6 +462,7 @@ export default function DashboardScreen() {
   const [selectedTx, setSelectedTx] = useState<any>(null);
   const [hasActiveSub, setHasActiveSub] = useState(true);
   const [activePlan, setActivePlan] = useState<any>(null);
+  const [inabsenActive, setInabsenActive] = useState(false);
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [blogs, setBlogs] = useState<any[]>([]);
@@ -719,6 +720,16 @@ export default function DashboardScreen() {
         } else {
           setHasActiveSub(true);
           setActivePlan(plan || null);
+        }
+
+        // Fetch active modules to check inabsen
+        try {
+          const modRes = await api.get('/admin/modules');
+          const mods = modRes.data?.modules || [];
+          const inabsen = mods.find((m: any) => m.key === 'inabsen');
+          setInabsenActive(inabsen?.is_active === true);
+        } catch (e) {
+          // silently ignore
         }
       }
 
@@ -1053,7 +1064,7 @@ export default function DashboardScreen() {
         if (item.label === 'Member') return activePlan.has_member;
         if (item.label === 'Loyalty') return activePlan.has_member;
         if (item.label === 'Analisis AI') return activePlan.has_ai_analyst;
-        if (item.label === 'Absensi') return activePlan.has_attendance;
+        if (item.label === 'Absensi') return (activePlan.has_attendance || inabsenActive);
         if (item.label === 'Tampilan Kasir') return activePlan.has_custom_layout;
         return true;
       });
