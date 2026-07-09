@@ -197,4 +197,124 @@ class WhatsappService
             return false;
         }
     }
+
+    /**
+     * Send a template message via Meta Cloud API with body and/or button parameters.
+     *
+     * @param string $to Recipient phone number (e.g. 6281234567890)
+     * @param string $templateName Name of the template registered in Meta (e.g., 'otp')
+     * @param string $languageCode Code of language (e.g., 'id')
+     * @param array $bodyParams Ordered array of parameters for the body (e.g., [$otp_code])
+     * @param array $buttonParams Ordered array of parameters for the button (e.g., [$otp_code] for copy button)
+     * @return bool
+     */
+    public function sendMetaTemplate(
+        string $to,
+        string $templateName,
+        string $languageCode = 'id',
+        array $bodyParams = [],
+        array $buttonParams = []
+    ): bool {
+        $this->lastError = null;
+
+        // Sanitize phone number
+        $to = preg_replace('/\D/', '', $to);
+        if (str_starts_with($to, '0')) {
+            $to = '62' . substr($to, 1);
+        } elseif (!str_starts_with($to, '62') && !empty($to)) {
+            if (strlen($to) >= 9 && strlen($to) <= 13) {
+                $to = '62' . $to;
+            }
+        }
+
+        if (empty($to)) {
+            $this->lastError = 'Nomor telepon tujuan kosong setelah sanitasi.';
+            Log::warning('WhatsappService: Meta Template recipient phone number is empty.');
+            return false;
+        }
+
+        $token = SystemSetting::getVal('meta_whatsapp_token') ?? env('META_WHATSAPP_TOKEN', '');
+        $phoneNumberId = SystemSetting::getVal('meta_whatsapp_phone_number_id') ?? env('META_WHATSAPP_PHONE_NUMBER_ID', '');
+
+        if (empty($token) || empty($phoneNumberId)) {
+            $this->lastError = 'Kredensial Meta WhatsApp belum lengkap (Access Token atau Phone Number ID kosong).';
+            Log::warning('WhatsappService (Meta Template): Credentials are not fully configured.');
+            return false;
+        }
+
+        $url = "https://graph.facebook.com/v20.0/{$phoneNumberId}/messages";
+
+        $components = [];
+
+        if (!empty($bodyParams)) {
+            $params = [];
+            foreach ($bodyParams as $val) {
+                $params[] = [
+                    'type' => 'text',
+                    'text' => (string) $val
+                ];
+            }
+            $components[] = [
+                'type' => 'body',
+                'parameters' => $params
+            ];
+        }
+
+        if (!empty($buttonParams)) {
+            $params = [];
+            foreach ($buttonParams as $val) {
+                $params[] = [
+                    'type' => 'text',
+                    'text' => (string) $val
+                ];
+            }
+            $components[] = [
+                'type' => 'button',
+                'sub_type' => 'url',
+                'index' => '0',
+                'parameters' => $params
+            ];
+        }
+
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $to,
+            'type' => 'template',
+            'template' => [
+                'name' => $templateName,
+                'language' => [
+                    'code' => $languageCode
+                ]
+            ]
+        ];
+
+        if (!empty($components)) {
+            $payload['template']['components'] = $components;
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->post($url, $payload);
+
+            if ($response->successful()) {
+                return true;
+            }
+
+            $resBody = $response->body();
+            Log::error('WhatsappService (Meta Template) failed: ' . $resBody);
+            
+            $resData = $response->json();
+            if (isset($resData['error']['code']) && $resData['error']['code'] == 131030) {
+                $this->lastError = 'Nomor HP tujuan belum terdaftar di whitelist Sandbox Meta Anda. Silakan buka Meta for Developers -> API Setup -> bagian "To" -> pilih "Manage phone number list" dan tambahkan nomor ini agar bisa menerima pesan uji coba dari akun sandbox.';
+            } else {
+                $this->lastError = $resData['error']['message'] ?? 'Meta API template error: ' . $resBody;
+            }
+            return false;
+        } catch (\Exception $e) {
+            $this->lastError = 'Meta API template exception: ' . $e->getMessage();
+            Log::error('WhatsappService (Meta Template) exception: ' . $e->getMessage());
+            return false;
+        }
+    }
 }

@@ -144,29 +144,46 @@ class OtpService
     private function sendWhatsApp(string $phone, string $code, string $appName): array
     {
         $normalizedPhone = $this->normalizePhone($phone);
-        
-        $template = SystemSetting::getVal('wa_template_otp', "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._");
-        $message = SystemSetting::parseTemplate($template, [
-            'app_name' => $appName,
-            'otp_code' => $code,
-            'expiry_minutes' => (string) $this->expiryMinutes,
-        ]);
+        $gateway = SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp');
 
         try {
             $whatsappService = app(\App\Services\WhatsappService::class);
-            $sent = $whatsappService->sendMessage(
-                $normalizedPhone,
-                $message,
-                'text',
-                null,
-                'superadmin'
-            );
+            
+            if ($gateway === 'meta') {
+                // Gunakan template autentikasi resmi dari Meta (default nama template: 'otp', bahasa: 'id')
+                $templateName = SystemSetting::getVal('meta_wa_template_otp_name', 'otp');
+                $langCode = SystemSetting::getVal('meta_wa_template_otp_lang', 'id');
+                
+                $sent = $whatsappService->sendMetaTemplate(
+                    $normalizedPhone,
+                    $templateName,
+                    $langCode,
+                    [$code], // Parameter Body {{1}}
+                    [$code]  // Parameter Tombol Copy Code
+                );
+            } else {
+                $template = SystemSetting::getVal('wa_template_otp', "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._");
+                $message = SystemSetting::parseTemplate($template, [
+                    'app_name' => $appName,
+                    'otp_code' => $code,
+                    'expiry_minutes' => (string) $this->expiryMinutes,
+                ]);
+
+                $sent = $whatsappService->sendMessage(
+                    $normalizedPhone,
+                    $message,
+                    'text',
+                    null,
+                    'superadmin'
+                );
+            }
 
             if ($sent) {
                 return ['success' => true, 'message' => "Kode OTP telah dikirim ke WhatsApp {$phone}."];
             }
 
-            return ['success' => false, 'message' => 'Gagal mengirim OTP via WhatsApp. Periksa konfigurasi gateway WhatsApp.'];
+            $errorMsg = $whatsappService->getLastError() ?: 'Periksa konfigurasi gateway WhatsApp.';
+            return ['success' => false, 'message' => 'Gagal mengirim OTP via WhatsApp: ' . $errorMsg];
         } catch (\Exception $e) {
             Log::error('WhatsappService OTP exception: ' . $e->getMessage());
             return ['success' => false, 'message' => 'Gagal menghubungi layanan WhatsApp.'];
