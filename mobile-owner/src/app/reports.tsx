@@ -1223,7 +1223,7 @@ export default function MasterReportScreen() {
 
               {/* ─── GRAPHICAL CHARTS DASHBOARD ─── */}
               {trendData.length > 0 && (
-                <Card style={{ marginBottom: 16, backgroundColor: '#FFF', borderRadius: 12, padding: 12,  borderWidth: 1, borderColor: '#F4EAE1' }}>
+                <Card elevation={0} style={{ marginBottom: 16, backgroundColor: '#FFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#F1F5F9' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
                     <MaterialCommunityIcons name="chart-bell-curve-cumulative" size={18} color={BRAND} />
                     <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Tren Penjualan & Laba</Text>
@@ -2228,11 +2228,6 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
     borderBottomWidth: 1.2,
     borderBottomColor: '#F1F5F9',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 3,
     zIndex: 20 },
   whiteHeaderTitle: {
     fontSize: 16,
@@ -2271,11 +2266,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14 },
   tabBtnActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2 },
+    borderWidth: 1,
+    borderColor: '#E2E8F0' },
   tabBtnText: {
     fontSize: 11.5,
     fontWeight: '700',
@@ -2330,12 +2322,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 16,
     padding: 14,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1 },
+    alignItems: 'center' },
   summaryLabel: {
     fontSize: 9,
     fontWeight: '800',
@@ -2385,11 +2372,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F1F5F9',
     marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
     overflow: 'hidden' },
   mockupCardPressable: {
     flexDirection: 'row',
