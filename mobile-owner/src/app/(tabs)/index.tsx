@@ -1019,6 +1019,18 @@ export default function DashboardScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dashPeriod, selectedDashBranch]);
 
+  useEffect(() => {
+    const fetchHomeBlogs = async () => {
+      try {
+        const { data } = await api.get('/public/blogs');
+        setBlogs(Array.isArray(data) ? data.slice(0, 5) : []);
+      } catch (err) {
+        console.log('Failed to fetch blogs for home screen:', err);
+      }
+    };
+    fetchHomeBlogs();
+  }, []);
+
   const onRefresh = async () => {
     setRefreshing(true);
     await load();
@@ -1784,35 +1796,53 @@ export default function DashboardScreen() {
             )}
           </>
         )}
-        {/* ── REDESIGNED BLOG & EDUKASI BANNER ── */}
-        <View style={{ marginTop: 24, paddingHorizontal: 16 }}>
-          <TouchableOpacity 
-            onPress={() => router.push('/blog')}
-            activeOpacity={0.92}
-            style={{
-              backgroundColor: '#FFF0E6',
-              borderRadius: 16,
-              padding: 20,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderWidth: 1.2,
-              borderColor: '#FFE0CC',
-            }}
-          >
-            <View style={{ flex: 1, marginRight: 16 }}>
-              <Text style={{ fontSize: 16, fontWeight: '800', color: BRAND, marginBottom: 6 }}>
-                Edukasi & Blog Bisnis
-              </Text>
-              <Text style={{ fontSize: 12, color: '#8A7A71', lineHeight: 18, fontWeight: '600' }}>
-                Temukan tips praktis bisnis, panduan operasional kasir, dan strategi marketing terbaik.
-              </Text>
+        {/* ── REDESIGNED BLOG & EDUKASI GRID ── */}
+        {blogs && blogs.length > 0 && (
+          <View style={{ marginTop: 24 }}>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>Edukasi & Blog Bisnis</Text>
+              <TouchableOpacity onPress={() => router.push('/blog')} style={styles.seeAllOutlineBtn}>
+                <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
+              </TouchableOpacity>
             </View>
-            <View style={{ backgroundColor: BRAND, width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' }}>
-              <MaterialCommunityIcons name="chevron-right" size={20} color="#FFFFFF" />
-            </View>
-          </TouchableOpacity>
-        </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingLeft: 16, paddingRight: 16 }}
+            >
+              {blogs.map((item: any) => (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.blogGridCard}
+                  onPress={() => {
+                    router.push({
+                      pathname: '/blog',
+                      params: { autoOpenSlug: item.slug }
+                    } as any);
+                  }}
+                  activeOpacity={0.9}
+                >
+                  {item.image_url ? (
+                    <RNImage source={{ uri: item.image_url }} style={styles.blogGridImage} />
+                  ) : (
+                    <View style={styles.blogGridImagePlaceholder}>
+                      <MaterialCommunityIcons name="image-outline" size={24} color="#C4B5AC" />
+                    </View>
+                  )}
+                  <View style={styles.blogGridContent}>
+                    <Text style={styles.blogGridTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.blogGridSnippet} numberOfLines={2}>
+                      {item.content ? item.content.replace(/<[^>]*>/g, '') : ''}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -2218,55 +2248,6 @@ export default function DashboardScreen() {
         </View>
       </Modal>
 
-      {/* ── DETAIL READER MODAL FOR BLOG ── */}
-      {selectedBlog && (
-        <Modal
-          animationType="slide"
-          transparent={false}
-          visible={blogModalVisible}
-          onRequestClose={() => setBlogModalVisible(false)}
-        >
-          <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity style={styles.closeBtn} onPress={() => setBlogModalVisible(false)}>
-                <MaterialCommunityIcons name="close" size={24} color="#2A1C15" />
-              </TouchableOpacity>
-              <Text style={styles.modalHeaderTitle} numberOfLines={1}>Baca Artikel</Text>
-              <View style={{ width: 40 }} />
-            </View>
-
-            <ScrollView contentContainerStyle={styles.modalScroll} showsVerticalScrollIndicator={false}>
-              {selectedBlog.image_url ? (
-                <RNImage source={{ uri: selectedBlog.image_url }} style={styles.modalImage} />
-              ) : (
-                <View style={styles.modalImagePlaceholder}>
-                  <MaterialCommunityIcons name="image-outline" size={48} color="#C4B5AC" />
-                </View>
-              )}
-
-              <View style={styles.modalBody}>
-                <Text style={styles.modalTitle}>{selectedBlog.title}</Text>
-                
-                <View style={styles.modalMetaRow}>
-                  <View style={styles.authorBadge}>
-                    <MaterialCommunityIcons name="account-circle-outline" size={16} color={BRAND} />
-                    <Text style={styles.authorBadgeText}>{selectedBlog.author || 'Admin'}</Text>
-                  </View>
-                  <Text style={styles.modalDate}>
-                    {formatOnlyDate(selectedBlog.created_at)}
-                  </Text>
-                </View>
-
-                <View style={{ height: 1, backgroundColor: '#F0ECE8', marginBottom: 20 }} />
-
-                <Text style={styles.modalContent}>
-                  {renderContentWithLinks(selectedBlog.content)}
-                </Text>
-              </View>
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
-      )}
       {isEditMode && (
         <View style={styles.editModeFloatingContainer}>
           <TouchableOpacity
