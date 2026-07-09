@@ -211,26 +211,8 @@ export default function POCreateScreen() {
     (p.name || '').toLowerCase().includes(productSearchQuery.toLowerCase())
   );
 
-  if (loadingOptions) {
-    return (
-      <SafeAreaProvider>
-        <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
-          <StatusBar style="dark" />
-          <View style={styles.whiteHeader}>
-            <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8} style={styles.headerIconBtn}>
-              <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
-            </TouchableOpacity>
-            <Text style={styles.whiteHeaderTitle}>Buat PO Baru</Text>
-            <View style={{ width: 40 }} />
-          </View>
-          <View style={styles.centerWrap}>
-            <ActivityIndicator size="large" color={BRAND} />
-            <Text style={styles.loadingText}>Memuat form formulir PO...</Text>
-          </View>
-        </SafeAreaView>
-      </SafeAreaProvider>
-    );
-  }
+  // Loading is shown inline in the form, no early return needed
+
 
   return (
     <SafeAreaProvider>
@@ -248,7 +230,17 @@ export default function POCreateScreen() {
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-            {/* UTAMA */}
+            {/* Inline loading overlay — same page, no flash */}
+            {loadingOptions ? (
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 80 }}>
+                <ActivityIndicator size="large" color={BRAND} />
+                <Text style={{ marginTop: 12, color: '#8A7A71', fontSize: 14, fontWeight: '600' }}>
+                  Memuat formulir PO...
+                </Text>
+              </View>
+            ) : (
+              <>
+
             <View style={styles.formCard}>
               <Text style={styles.inputLabel}>Outlet Penerima *</Text>
               <View style={styles.pickerContainer}>
@@ -388,6 +380,8 @@ export default function POCreateScreen() {
                 <Text style={styles.addItemOutlineText}>Tambah Barang Pesanan</Text>
               </TouchableOpacity>
             </View>
+            </>
+            )}
           </ScrollView>
 
           {/* STICKY FOOTER */}
