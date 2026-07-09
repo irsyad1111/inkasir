@@ -761,26 +761,35 @@ export default function ProductManagementScreen() {
             />
             {nameSuggestions.length > 0 && (
               <View style={styles.suggestionsContainer}>
-                {nameSuggestions.map((item, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    style={styles.suggestionItem}
-                    onPress={() => handleSelectSuggestion(item)}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.suggestionTextRow}>
-                      <View style={{ flex: 1, marginRight: 8 }}>
-                        <Text style={styles.suggestionName} numberOfLines={1}>{item.name}</Text>
-                        {item.sku ? <Text style={styles.suggestionSku}>SKU: {item.sku}</Text> : null}
-                      </View>
-                      {item.sell_price ? (
-                        <Text style={styles.suggestionPrice}>
-                          Rp {Math.round(parseFloat(item.sell_price)).toLocaleString('id-ID')}
-                        </Text>
-                      ) : null}
-                    </View>
+                {/* Header Rekomendasi dengan Tombol Tutup */}
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F2ECE7', backgroundColor: '#FAF7F5', borderTopLeftRadius: 7, borderTopRightRadius: 7 }}>
+                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#8A7A71', letterSpacing: 0.5 }}>REKOMENDASI PRODUK GLOBAL</Text>
+                  <TouchableOpacity onPress={() => setNameSuggestions([])} style={{ padding: 4 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#f06209' }}>TUTUP</Text>
                   </TouchableOpacity>
-                ))}
+                </View>
+                <ScrollView nestedScrollEnabled style={{ maxHeight: 200 }}>
+                  {nameSuggestions.map((item, idx) => (
+                    <TouchableOpacity
+                      key={idx}
+                      style={styles.suggestionItem}
+                      onPress={() => handleSelectSuggestion(item)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={styles.suggestionTextRow}>
+                        <View style={{ flex: 1, marginRight: 8 }}>
+                          <Text style={styles.suggestionName} numberOfLines={1}>{item.name}</Text>
+                          {item.sku ? <Text style={styles.suggestionSku}>SKU: {item.sku}</Text> : null}
+                        </View>
+                        {item.sell_price ? (
+                          <Text style={styles.suggestionPrice}>
+                            Rp {Math.round(parseFloat(item.sell_price)).toLocaleString('id-ID')}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
               </View>
             )}
           </View>
