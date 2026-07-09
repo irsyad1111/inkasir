@@ -7,7 +7,8 @@ import {
   StyleSheet,
   RefreshControl,
   ActivityIndicator,
-  Platform } from 'react-native';
+  Platform,
+  Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -47,6 +48,8 @@ export default function NotificationsScreen() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedNotif, setSelectedNotif] = useState<any | null>(null);
+  const [detailModalVisible, setDetailModalVisible] = useState(false);
 
   const fetchNotifications = async () => {
     try {
@@ -88,6 +91,12 @@ export default function NotificationsScreen() {
     }
   };
 
+  const handleOpenNotif = (item: any) => {
+    handleMarkAsRead(item);
+    setSelectedNotif(item);
+    setDetailModalVisible(true);
+  };
+
   const handleMarkAllAsRead = async () => {
     // Optimistic UI update
     setNotifications((prev) =>
@@ -112,15 +121,16 @@ export default function NotificationsScreen() {
 
         {/* ── WHITE HEADER ── */}
         <View style={styles.header}>
-          <View style={{ width: 80, alignItems: 'flex-start' }}>
+          <View style={{ width: 50, alignItems: 'flex-start' }}>
             <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.7}>
               <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
             </TouchableOpacity>
           </View>
           <Text style={styles.headerTitle}>Notifikasi</Text>
-          <View style={{ width: 80, alignItems: 'flex-end' }}>
+          <View style={{ width: 110, alignItems: 'flex-end' }}>
             {hasUnread && (
               <TouchableOpacity onPress={handleMarkAllAsRead} activeOpacity={0.7} style={styles.readAllBtn}>
+                <MaterialCommunityIcons name="check-all" size={14} color={BRAND} />
                 <Text style={styles.readAllText}>Baca Semua</Text>
               </TouchableOpacity>
             )}
@@ -162,7 +172,7 @@ export default function NotificationsScreen() {
                   <TouchableOpacity
                     key={item.id}
                     style={styles.notifRow}
-                    onPress={() => handleMarkAsRead(item)}
+                    onPress={() => handleOpenNotif(item)}
                     activeOpacity={0.7}
                   >
                     <View style={[
@@ -193,6 +203,47 @@ export default function NotificationsScreen() {
               })
             )}
           </ScrollView>
+        )}
+
+        {/* ── DETAIL NOTIFIKASI MODAL ── */}
+        {selectedNotif && (
+          <Modal
+            visible={detailModalVisible}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setDetailModalVisible(false)}
+          >
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContentCard}>
+                {/* Header */}
+                <View style={styles.modalHeaderRow}>
+                  <View style={styles.modalHeaderIconContainer}>
+                    <MaterialCommunityIcons name="bell-ring-outline" size={20} color={BRAND} />
+                  </View>
+                  <Text style={styles.modalTitleText}>Detail Notifikasi</Text>
+                </View>
+
+                {/* Content */}
+                <ScrollView style={styles.modalScrollBody} showsVerticalScrollIndicator={false}>
+                  <Text style={styles.modalNotifTitle}>{selectedNotif.title}</Text>
+                  <Text style={styles.modalNotifDate}>
+                    {formatRelativeTime(selectedNotif.created_at)}
+                  </Text>
+                  <View style={styles.modalDivider} />
+                  <Text style={styles.modalNotifBody}>{selectedNotif.body}</Text>
+                </ScrollView>
+
+                {/* Close Button */}
+                <TouchableOpacity
+                  style={styles.modalCloseButton}
+                  onPress={() => setDetailModalVisible(false)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.modalCloseButtonText}>Tutup</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
         )}
       </View>
     </SafeAreaView>
@@ -305,9 +356,88 @@ const styles = StyleSheet.create({
     color: '#473A33',
     fontWeight: '600' },
   readAllBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 8 },
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF0E6',
+    borderRadius: 12,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#FFE0CC' },
   readAllText: {
     color: BRAND,
-    fontSize: 13,
+    fontSize: 11,
+    fontWeight: '850' as any },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24 },
+  modalContentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    width: '100%',
+    maxHeight: '80%',
+    padding: 24,
+    borderWidth: 1,
+    borderColor: '#EFE5DD',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.1,
+        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 4 },
+      },
+      android: {
+        elevation: 6,
+      }
+    }) },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 16 },
+  modalHeaderIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFF0E6',
+    alignItems: 'center',
+    justifyContent: 'center' },
+  modalTitleText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: BRAND },
+  modalScrollBody: {
+    marginBottom: 20 },
+  modalNotifTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#2A1C15',
+    marginBottom: 6,
+    lineHeight: 24 },
+  modalNotifDate: {
+    fontSize: 12,
+    color: '#A39288',
+    fontWeight: '600' },
+  modalDivider: {
+    height: 1,
+    backgroundColor: '#F0ECE8',
+    marginVertical: 16 },
+  modalNotifBody: {
+    fontSize: 14.5,
+    color: '#473A33',
+    lineHeight: 22,
+    fontWeight: '500' },
+  modalCloseButton: {
+    backgroundColor: BRAND,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center' },
+  modalCloseButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
     fontWeight: '800' } });
