@@ -452,14 +452,24 @@ class TransactionReportController extends Controller
     private function formatPaymentMethodLabel(string $method): string
     {
         $labels = [
-            'cash' => 'Tunai',
-            'qris_manual' => 'QRIS Manual',
-            'qris' => 'QRIS Manual',
-            'bank_transfer' => 'Transfer Bank',
-            'qris_ipaymu' => 'QRIS',
-            'ipaymu' => 'QRIS',
+            'cash'           => 'Tunai',
+            'qris_manual'    => 'QRIS Manual',
+            'qris'           => 'QRIS Manual',
+            'qris_shared'    => 'QRIS Terpusat',
+            'qris_ipaymu'    => 'QRIS',
+            'ipaymu'         => 'QRIS',
+            'qris_duitku'    => 'QRIS (Duitku)',
+            'qris_tripay'    => 'QRIS (Tripay)',
+            'bank_transfer'  => 'Transfer Bank',
+            'midtrans'       => 'Midtrans',
+            'debit'          => 'Kartu Debit',
+            'credit'         => 'Kartu Kredit',
+            'ovo'            => 'OVO',
+            'gopay'          => 'GoPay',
+            'dana'           => 'DANA',
+            'shopeepay'      => 'ShopeePay',
         ];
-        return $labels[$method] ?? ucfirst($method);
+        return $labels[$method] ?? ucwords(str_replace('_', ' ', $method));
     }
 
     /**
@@ -673,6 +683,9 @@ class TransactionReportController extends Controller
             }
             $salesRecommendations[] = "Luncurkan program promo khusus 'Flash Sale' atau diskon happy hours pada jam lambat di hari **{$slowestDay}**.";
             $salesRecommendations[] = "Terapkan taktik upselling dan cross-selling produk pelengkap saat checkout untuk mendongkrak rata-rata belanja ({$formattedAOV}).";
+            if ($preferredPayment === 'Tunai') {
+                $salesRecommendations[] = "Pelanggan Anda mayoritas membayar tunai. Aktifkan **QRIS Terpusat InKasir** untuk menerima pembayaran digital (GoPay, OVO, DANA, QRIS) langsung dari aplikasi kasir tanpa perlu alat tambahan.";
+            }
         } else {
             $salesInsights[] = "Belum ada data transaksi tercatat.";
             $salesRecommendations[] = "Mulai catat transaksi penjualan untuk menghasilkan wawasan penjualan.";
@@ -887,7 +900,15 @@ class TransactionReportController extends Controller
         } else {
             $crmPart = $hasMember ? " CRM mencatatkan kontribusi member loyal sebesar {$memberRevenuePercent}%." : "";
             $stokPart = " Stok produk terpantau memiliki " . ($lowStockCount > 0 ? "{$lowStockCount} item kritis" : "level aman") . ".";
-            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}). Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange}.{$stokPart}{$crmPart} Seluruh data analitik diproses lokal secara aman.";
+            $qrisPart = "";
+            // Detect if store uses QRIS Terpusat (InKasir shared QRIS)
+            $usesQrisShared = $transactions->contains(function ($tx) {
+                return $tx->payments?->contains(fn($p) => $p->method === 'qris_shared') ?? false;
+            });
+            if ($usesQrisShared) {
+                $qrisPart = " Toko Anda menggunakan QRIS Terpusat InKasir untuk penerimaan pembayaran digital.";
+            }
+            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}). Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange}.{$stokPart}{$crmPart}{$qrisPart} Platform InKasir kini mendukung fitur lengkap: POS Kasir multi-kasir, manajemen stok & opname digital, Purchase Order pemasok, absensi karyawan dengan selfie, loyalty member & poin reward, PPOB tagihan, multi-cabang, serta QRIS Terpusat. Seluruh data analitik diproses lokal secara aman.";
         }
 
         // Global list for old UI compatibility
