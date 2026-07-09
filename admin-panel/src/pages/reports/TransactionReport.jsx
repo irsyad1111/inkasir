@@ -582,7 +582,7 @@ export default function TransactionReport() {
           {payments && payments.length > 0 ? (
             payments.map(p => (
               <Tag color={p.method === 'cash' ? 'green' : p.method === 'qris_manual' ? 'blue' : 'orange'} key={p.id}>
-                {p.method === 'cash' ? 'Tunai' : p.method === 'qris_manual' ? 'QRIS Manual' : p.method === 'ipaymu' ? 'Duitku / Online' : p.method}
+                {p.method === 'cash' ? 'Tunai' : p.method === 'qris_manual' ? 'QRIS Manual' : p.method === 'qris_shared' ? 'QRIS Terpusat' : p.method === 'ipaymu' ? 'Duitku / Online' : p.method}
               </Tag>
             ))
           ) : (
@@ -1636,7 +1636,7 @@ export default function TransactionReport() {
                 {selectedTx.payments && selectedTx.payments.length > 0 ? (
                   selectedTx.payments.map(p => (
                     <Tag color="blue" key={p.id} style={{ fontWeight: 600 }}>
-                      {p.method === 'cash' ? 'TUNAI' : p.method === 'qris_manual' ? 'QRIS MANUAL' : p.method === 'ipaymu' ? 'DUITKU / ONLINE' : p.method.toUpperCase()}
+                      {p.method === 'cash' ? 'TUNAI' : p.method === 'qris_manual' ? 'QRIS MANUAL' : p.method === 'qris_shared' ? 'QRIS TERPUSAT' : p.method === 'ipaymu' ? 'DUITKU / ONLINE' : p.method.toUpperCase()}
                     </Tag>
                   ))
                 ) : (

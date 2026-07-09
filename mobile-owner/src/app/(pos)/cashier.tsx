@@ -926,9 +926,17 @@ export default function CashierScreen() {
     msg += `---------------------------------\n`;
     
     const payment = order.payments?.[0] || {};
-    const method = payment.method || order.payment_method || 'cash';
+    const rawMethod = payment.method || order.payment_method || 'cash';
     const payAmount = payment.amount || order.pay_amount || grandTotalAmount;
-    msg += `Metode Bayar: ${method.toUpperCase()}\n`;
+    const method = rawMethod;
+
+    let methodLabel = rawMethod.toUpperCase();
+    if (rawMethod.toLowerCase() === 'cash') methodLabel = 'TUNAI';
+    else if (rawMethod.toLowerCase() === 'qris_manual') methodLabel = 'QRIS MANUAL';
+    else if (rawMethod.toLowerCase() === 'qris_shared') methodLabel = 'QRIS TERPUSAT';
+    else if (rawMethod.toLowerCase() === 'qris_ipaymu' || rawMethod.toLowerCase() === 'ipaymu') methodLabel = 'QRIS';
+
+    msg += `Metode Bayar: ${methodLabel}\n`;
     msg += `Bayar: Rp ${Math.round(payAmount).toLocaleString('id-ID')}\n`;
     
     if (method.toLowerCase() === 'cash' || method.toLowerCase() === 'tunai') {
@@ -4781,8 +4789,15 @@ export default function CashierScreen() {
                     </View>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
                       <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Metode Pembayaran</Text>
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15', textTransform: 'uppercase' }}>
-                        {successOrder?.payment_method || successOrder?.payments?.[0]?.method || 'CASH'}
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                        {(() => {
+                          const method = (successOrder?.payment_method || successOrder?.payments?.[0]?.method || 'CASH').toLowerCase();
+                          if (method === 'cash') return 'TUNAI';
+                          if (method === 'qris_manual') return 'QRIS MANUAL';
+                          if (method === 'qris_shared') return 'QRIS TERPUSAT';
+                          if (method === 'qris_ipaymu' || method === 'ipaymu') return 'QRIS';
+                          return method.toUpperCase();
+                        })()}
                       </Text>
                     </View>
                     {successOrder?.payments?.[0]?.reference && (

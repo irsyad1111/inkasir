@@ -380,7 +380,9 @@ export default function MasterReportScreen() {
       qris: 'QRIS Manual',
       bank_transfer: 'Transfer Bank',
       qris_ipaymu: 'QRIS',
-      ipaymu: 'QRIS' };
+      ipaymu: 'QRIS',
+      qris_shared: 'QRIS Terpusat'
+    };
     return labels[method] || method;
   };
 
