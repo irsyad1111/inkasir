@@ -246,92 +246,127 @@ class WhatsappService
 
         $url = "https://graph.facebook.com/v20.0/{$phoneNumberId}/messages";
 
-        $components = [];
+        $attempt = 1;
+        $currentHeaderParams = $headerParams;
+        $currentButtonParams = $buttonParams;
 
-        if (!empty($headerParams)) {
-            $params = [];
-            foreach ($headerParams as $val) {
-                $params[] = [
-                    'type' => 'text',
-                    'text' => (string) $val
+        while ($attempt <= 4) {
+            $components = [];
+
+            if (!empty($currentHeaderParams)) {
+                $params = [];
+                foreach ($currentHeaderParams as $val) {
+                    $params[] = [
+                        'type' => 'text',
+                        'text' => (string) $val
+                    ];
+                }
+                $components[] = [
+                    'type' => 'header',
+                    'parameters' => $params
                 ];
             }
-            $components[] = [
-                'type' => 'header',
-                'parameters' => $params
-            ];
-        }
 
-        if (!empty($bodyParams)) {
-            $params = [];
-            foreach ($bodyParams as $val) {
-                $params[] = [
-                    'type' => 'text',
-                    'text' => (string) $val
+            if (!empty($bodyParams)) {
+                $params = [];
+                foreach ($bodyParams as $val) {
+                    $params[] = [
+                        'type' => 'text',
+                        'text' => (string) $val
+                    ];
+                }
+                $components[] = [
+                    'type' => 'body',
+                    'parameters' => $params
                 ];
             }
-            $components[] = [
-                'type' => 'body',
-                'parameters' => $params
-            ];
-        }
 
-        if (!empty($buttonParams)) {
-            $params = [];
-            foreach ($buttonParams as $val) {
-                $params[] = [
-                    'type' => 'text',
-                    'text' => (string) $val
+            if (!empty($currentButtonParams)) {
+                $params = [];
+                foreach ($currentButtonParams as $val) {
+                    $params[] = [
+                        'type' => 'text',
+                        'text' => (string) $val
+                    ];
+                }
+                $components[] = [
+                    'type' => 'button',
+                    'sub_type' => 'url',
+                    'index' => '0',
+                    'parameters' => $params
                 ];
             }
-            $components[] = [
-                'type' => 'button',
-                'sub_type' => 'url',
-                'index' => '0',
-                'parameters' => $params
-            ];
-        }
 
-        $payload = [
-            'messaging_product' => 'whatsapp',
-            'recipient_type' => 'individual',
-            'to' => $to,
-            'type' => 'template',
-            'template' => [
-                'name' => $templateName,
-                'language' => [
-                    'code' => $languageCode
+            $payload = [
+                'messaging_product' => 'whatsapp',
+                'recipient_type' => 'individual',
+                'to' => $to,
+                'type' => 'template',
+                'template' => [
+                    'name' => $templateName,
+                    'language' => [
+                        'code' => $languageCode
+                    ]
                 ]
-            ]
-        ];
+            ];
 
-        if (!empty($components)) {
-            $payload['template']['components'] = $components;
-        }
-
-        try {
-            $response = Http::withToken($token)
-                ->post($url, $payload);
-
-            if ($response->successful()) {
-                return true;
+            if (!empty($components)) {
+                $payload['template']['components'] = $components;
             }
 
-            $resBody = $response->body();
-            Log::error('WhatsappService (Meta Template) failed: ' . $resBody);
-            
-            $resData = $response->json();
-            $metaError = $resData['error']['message'] ?? 'Meta API template error: ' . $resBody;
-            if (isset($resData['error']['code']) && $resData['error']['code'] == 131030) {
-                $this->lastError = 'Nomor HP tujuan belum terdaftar di whitelist Sandbox Meta Anda. Silakan buka Meta for Developers -> API Setup -> bagian "To" -> pilih "Manage phone number list" dan tambahkan nomor ini agar bisa menerima pesan uji coba dari akun sandbox.';
-            } else {
+            try {
+                $response = Http::withToken($token)
+                    ->post($url, $payload);
+
+                if ($response->successful()) {
+                    return true;
+                }
+
+                $resBody = $response->body();
+                Log::error("WhatsappService (Meta Template) failed on attempt {$attempt}: " . $resBody);
+
+                $resData = $response->json();
+                $metaError = $resData['error']['message'] ?? 'Meta API template error: ' . $resBody;
                 $this->lastError = $metaError . ' | Payload: ' . json_encode($payload);
+
+                // Cek jika terjadi error ketidakcocokan parameter (error 132000)
+                $isParamMismatch = (isset($resData['error']['code']) && $resData['error']['code'] == 132000)
+                    || str_contains($metaError, '132000')
+                    || str_contains(strtolower($metaError), 'parameter');
+
+                if ($isParamMismatch) {
+                    if ($attempt === 1 && !empty($currentButtonParams)) {
+                        // Fallback 1: Coba kirim tanpa button parameter
+                        $currentButtonParams = [];
+                        $attempt = 2;
+                        continue;
+                    } elseif ($attempt <= 2 && !empty($currentHeaderParams)) {
+                        // Fallback 2: Coba kirim tanpa header parameter (kembalikan button parameter jika ada)
+                        $currentHeaderParams = [];
+                        $currentButtonParams = $buttonParams;
+                        $attempt = 3;
+                        continue;
+                    } elseif ($attempt === 3 && !empty($buttonParams) && !empty($headerParams)) {
+                        // Fallback 3: Coba kirim tanpa header AND tanpa button parameter
+                        $currentHeaderParams = [];
+                        $currentButtonParams = [];
+                        $attempt = 4;
+                        continue;
+                    }
+                }
+
+                if (isset($resData['error']['code']) && $resData['error']['code'] == 131030) {
+                    $this->lastError = 'Nomor HP tujuan belum terdaftar di whitelist Sandbox Meta Anda. Silakan buka Meta for Developers -> API Setup -> bagian "To" -> pilih "Manage phone number list" dan tambahkan nomor ini agar bisa menerima pesan uji coba dari akun sandbox.';
+                }
+
+                return false;
+            } catch (\Exception $e) {
+                $this->lastError = 'Meta API template exception: ' . $e->getMessage();
+                Log::error('WhatsappService (Meta Template) exception: ' . $e->getMessage());
+                return false;
             }
-            return false;
-        } catch (\Exception $e) {
-            $this->lastError = 'Meta API template exception: ' . $e->getMessage();
-            Log::error('WhatsappService (Meta Template) exception: ' . $e->getMessage());
-            return false;
         }
+
+        return false;
     }
 }
