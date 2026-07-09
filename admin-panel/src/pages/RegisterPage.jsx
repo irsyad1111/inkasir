@@ -376,7 +376,7 @@ export default function RegisterPage() {
           position: fixed; top: 24px; left: 24px; color: #64748B; text-decoration: none; font-size: 14px; 
           display: flex; align-items: center; gap: 6px; z-index: 10; font-weight: 600; transition: color 0.2s;
         }
-        .back-link:hover { color: #FF4F18; }
+        .back-link:hover { color: #f06209; }
         @media (max-width: 768px) {
           .back-link {
             position: absolute;
@@ -415,7 +415,7 @@ export default function RegisterPage() {
           white-space: nowrap;
         }
         .step-label.active {
-          color: #FF4F18;
+          color: #f06209;
           font-weight: 700;
         }
         @media (max-width: 480px) {
@@ -445,12 +445,12 @@ export default function RegisterPage() {
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: i < STEPS.length - 1 ? 0 : undefined }}>
                 <div style={{
                   width: 32, height: 32, borderRadius: '50%',
-                  background: i < step ? '#10B981' : i === step ? '#FF4F18' : '#F1F5F9',
+                  background: i < step ? '#10B981' : i === step ? '#f06209' : '#F1F5F9',
                   border: i === step ? 'none' : i < step ? 'none' : '1px solid #E2E8F0',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 13, fontWeight: 700, color: i <= step ? '#fff' : '#94A3B8',
                   transition: 'all 0.3s',
-                  boxShadow: i === step ? '0 0 12px rgba(255, 79, 24, 0.2)' : 'none'
+                  boxShadow: i === step ? '0 0 12px rgba(240, 98, 9, 0.2)' : 'none'
                 }}>
                   {i < step ? '✓' : i + 1}
                 </div>
@@ -507,14 +507,44 @@ export default function RegisterPage() {
 
             <div style={{ marginBottom: 20 }}>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 8 }}>Siklus Tagihan *</label>
-              <select
-                value={form.billing_cycle}
-                onChange={e => set('billing_cycle', e.target.value)}
-                style={{ width: '100%', padding: '12px 14px', background: '#FFFFFF', border: errors.billing_cycle ? '1px solid #EF4444' : '1px solid #CBD5E1', borderRadius: 10, color: '#0F172A', fontSize: 15, outline: 'none' }}
-              >
-                <option value="monthly">Bulanan</option>
-                <option value="yearly">Tahunan</option>
-              </select>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() => set('billing_cycle', 'monthly')}
+                  style={{
+                    flex: 1,
+                    height: 44,
+                    border: form.billing_cycle === 'monthly' ? '2px solid #f06209' : '1px solid #CBD5E1',
+                    borderRadius: 10,
+                    backgroundColor: form.billing_cycle === 'monthly' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                    color: form.billing_cycle === 'monthly' ? '#f06209' : '#475569',
+                    fontSize: 13,
+                    fontWeight: form.billing_cycle === 'monthly' ? '800' : '600',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  Bulanan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => set('billing_cycle', 'yearly')}
+                  style={{
+                    flex: 1,
+                    height: 44,
+                    border: form.billing_cycle === 'yearly' ? '2px solid #f06209' : '1px solid #CBD5E1',
+                    borderRadius: 10,
+                    backgroundColor: form.billing_cycle === 'yearly' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                    color: form.billing_cycle === 'yearly' ? '#f06209' : '#475569',
+                    fontSize: 13,
+                    fontWeight: form.billing_cycle === 'yearly' ? '800' : '600',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  Tahunan
+                </button>
+              </div>
               {errors.billing_cycle && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>⚠️ {errors.billing_cycle}</div>}
             </div>
 
@@ -584,7 +614,7 @@ export default function RegisterPage() {
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, color: '#0F172A', fontWeight: 800, paddingTop: 6, borderTop: '1px dashed #CBD5E1' }}>
                   <span>Total Bayar:</span>
-                  <span style={{ color: '#FF4F18' }}>
+                  <span style={{ color: '#f06209' }}>
                     Rp {Number(appliedCoupon ? appliedCoupon.final_amount : getSelectedPlanPrice()).toLocaleString('id-ID')}
                   </span>
                 </div>
@@ -608,9 +638,9 @@ export default function RegisterPage() {
                     flex: 1,
                     padding: '14px',
                     borderRadius: 12,
-                    border: otpChannel === 'whatsapp' ? '2px solid #FF4F18' : '1px solid #E2E8F0',
-                    background: otpChannel === 'whatsapp' ? 'rgba(255, 79, 24, 0.05)' : '#FFFFFF',
-                    color: otpChannel === 'whatsapp' ? '#FF4F18' : '#475569',
+                    border: otpChannel === 'whatsapp' ? '2px solid #f06209' : '1px solid #E2E8F0',
+                    background: otpChannel === 'whatsapp' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                    color: otpChannel === 'whatsapp' ? '#f06209' : '#475569',
                     fontWeight: 700,
                     cursor: 'pointer',
                     display: 'flex',
@@ -629,9 +659,9 @@ export default function RegisterPage() {
                     flex: 1,
                     padding: '14px',
                     borderRadius: 12,
-                    border: otpChannel === 'email' ? '2px solid #FF4F18' : '1px solid #E2E8F0',
-                    background: otpChannel === 'email' ? 'rgba(255, 79, 24, 0.05)' : '#FFFFFF',
-                    color: otpChannel === 'email' ? '#FF4F18' : '#475569',
+                    border: otpChannel === 'email' ? '2px solid #f06209' : '1px solid #E2E8F0',
+                    background: otpChannel === 'email' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                    color: otpChannel === 'email' ? '#f06209' : '#475569',
                     fontWeight: 700,
                     cursor: 'pointer',
                     display: 'flex',
@@ -684,7 +714,7 @@ export default function RegisterPage() {
                   disabled={loading || (otpChannel === 'email' && !form.email)}
                   style={{
                     marginTop: 12,
-                    background: '#FF4F18',
+                    background: '#f06209',
                     color: '#fff',
                     border: 'none',
                     borderRadius: 8,
@@ -692,7 +722,7 @@ export default function RegisterPage() {
                     fontWeight: 700,
                     cursor: 'pointer',
                     fontSize: 14,
-                    boxShadow: '0 4px 12px rgba(255, 79, 24, 0.15)',
+                    boxShadow: '0 4px 12px rgba(240, 98, 9, 0.15)',
                     transition: 'all 0.2s',
                   }}
                 >
@@ -743,7 +773,7 @@ export default function RegisterPage() {
                     letterSpacing: '8px',
                     textAlign: 'center',
                     background: '#FFFFFF',
-                    border: '2px solid #FF4F18',
+                    border: '2px solid #f06209',
                     borderRadius: 10,
                     color: '#0F172A',
                     fontSize: 22,
@@ -831,9 +861,9 @@ export default function RegisterPage() {
             </div>
 
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', marginBottom: 20 }}>
-              <input type="checkbox" checked={form.agree} onChange={e => set('agree', e.target.checked)} style={{ marginTop: 2, accentColor: '#FF4F18', width: 16, height: 16 }} />
+              <input type="checkbox" checked={form.agree} onChange={e => set('agree', e.target.checked)} style={{ marginTop: 2, accentColor: '#f06209', width: 16, height: 16 }} />
               <span style={{ fontSize: 13, color: '#64748B', lineHeight: 1.5 }}>
-                Saya menyetujui <a onClick={() => setHelpModalVisible(true)} style={{ color: '#FF4F18', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Syarat & Ketentuan</a> dan <a onClick={() => setPrivacyModalVisible(true)} style={{ color: '#FF4F18', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Kebijakan Privasi</a> {appName}.
+                Saya menyetujui <a onClick={() => setHelpModalVisible(true)} style={{ color: '#f06209', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Syarat & Ketentuan</a> dan <a onClick={() => setPrivacyModalVisible(true)} style={{ color: '#f06209', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Kebijakan Privasi</a> {appName}.
               </span>
             </label>
             {errors.agree && <div style={{ color: '#EF4444', fontSize: 12, marginBottom: 12 }}>⚠️ {errors.agree}</div>}
@@ -848,7 +878,7 @@ export default function RegisterPage() {
         )}
 
         <p style={{ textAlign: 'center', marginTop: 24, fontSize: 14, color: '#64748B' }}>
-          Sudah punya akun? <Link to="/login" style={{ color: '#FF4F18', fontWeight: 600, textDecoration: 'none' }}>Masuk di sini</Link>
+          Sudah punya akun? <Link to="/login" style={{ color: '#f06209', fontWeight: 600, textDecoration: 'none' }}>Masuk di sini</Link>
         </p>
       </div>
 
@@ -856,7 +886,7 @@ export default function RegisterPage() {
       {helpModalVisible && (
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
-            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#FF4F18', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#f06209', display: 'flex', alignItems: 'center', gap: 8 }}>
               ℹ️ Pusat Bantuan & FAQ
             </h3>
             <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
@@ -891,7 +921,7 @@ export default function RegisterPage() {
 
 const wrapStyle = {
   minHeight: '100vh',
-  background: '#FCFAF7',
+  background: '#FFFFFF',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -924,7 +954,7 @@ const modalContentStyle = {
 };
 
 const btnPrimary = {
-  background: '#FF4F18',
+  background: '#f06209',
   color: '#fff',
   border: 'none',
   borderRadius: 12,
@@ -932,7 +962,7 @@ const btnPrimary = {
   fontWeight: 700,
   cursor: 'pointer',
   transition: 'all 0.2s',
-  boxShadow: '0 4px 14px rgba(255, 79, 24, 0.25)',
+  boxShadow: '0 4px 14px rgba(240, 98, 9, 0.25)',
 };
 
 const btnOutline = {
@@ -964,7 +994,7 @@ const FieldInput = ({ label, name, type = 'text', placeholder, icon, value, erro
             width: '100%',
             padding: icon ? '12px 14px 12px 42px' : '12px 14px',
             background: '#FFFFFF',
-            border: `1px solid ${error ? '#EF4444' : isFocused ? '#FF4F18' : '#CBD5E1'}`,
+            border: `1px solid ${error ? '#EF4444' : isFocused ? '#f06209' : '#CBD5E1'}`,
             borderRadius: 10,
             color: '#0F172A',
             fontSize: 15,
