@@ -305,10 +305,11 @@ class WhatsappService
             Log::error('WhatsappService (Meta Template) failed: ' . $resBody);
             
             $resData = $response->json();
+            $metaError = $resData['error']['message'] ?? 'Meta API template error: ' . $resBody;
             if (isset($resData['error']['code']) && $resData['error']['code'] == 131030) {
                 $this->lastError = 'Nomor HP tujuan belum terdaftar di whitelist Sandbox Meta Anda. Silakan buka Meta for Developers -> API Setup -> bagian "To" -> pilih "Manage phone number list" dan tambahkan nomor ini agar bisa menerima pesan uji coba dari akun sandbox.';
             } else {
-                $this->lastError = $resData['error']['message'] ?? 'Meta API template error: ' . $resBody;
+                $this->lastError = $metaError . ' | Payload: ' . json_encode($payload);
             }
             return false;
         } catch (\Exception $e) {
