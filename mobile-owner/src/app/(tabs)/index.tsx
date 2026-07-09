@@ -553,9 +553,11 @@ export default function DashboardScreen() {
     handleSwapRef.current = handleSwap;
   });
 
-  const filteredMenuItemsRef = useRef<any[]>([]);
+  const filteredMenuItemsRef = useRef<any[]>(sortMenuItems(menuItems));
   useEffect(() => {
-    filteredMenuItemsRef.current = filteredMenuItems;
+    if (filteredMenuItems) {
+      filteredMenuItemsRef.current = filteredMenuItems;
+    }
   }, [filteredMenuItems]);
 
   const { width: screenWidth } = Dimensions.get('window');
@@ -575,11 +577,12 @@ export default function DashboardScreen() {
       onPanResponderGrant: (evt, gestureState) => {
         const { locationX, locationY } = evt.nativeEvent;
         const col = Math.max(0, Math.min(3, Math.floor(locationX / W)));
-        const maxRows = Math.ceil(filteredMenuItemsRef.current.length / 4);
+        const menuItemsLen = (filteredMenuItemsRef.current || []).length;
+        const maxRows = Math.ceil(menuItemsLen / 4);
         const row = Math.max(0, Math.min(maxRows - 1, Math.floor(locationY / H)));
         const startIdx = row * 4 + col;
 
-        if (startIdx < 0 || startIdx >= filteredMenuItemsRef.current.length) return;
+        if (startIdx < 0 || startIdx >= menuItemsLen) return;
 
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
         draggingIndexRef.current = startIdx;
@@ -604,11 +607,14 @@ export default function DashboardScreen() {
         const curSlotY = row * H + H/2;
         const distToCurrent = Math.sqrt(Math.pow(curSlotX - curX, 2) + Math.pow(curSlotY - curY, 2));
 
+        const menuItemsList = filteredMenuItemsRef.current || [];
+        const menuItemsLen = menuItemsList.length;
+
         // Find the closest slot using Euclidean distance
         let closestIndex = curIndex;
         let minDistance = 99999;
 
-        for (let i = 0; i < filteredMenuItemsRef.current.length; i++) {
+        for (let i = 0; i < menuItemsLen; i++) {
           const sCol = i % 4;
           const sRow = Math.floor(i / 4);
           const sX = sCol * W + W/2;
@@ -621,7 +627,7 @@ export default function DashboardScreen() {
         }
 
         // Swap only if the touch is closer to the new slot with a hysteresis threshold (e.g. 20px) to prevent jittering
-        if (closestIndex !== curIndex && closestIndex >= 0 && closestIndex < filteredMenuItemsRef.current.length && minDistance < distToCurrent - 20) {
+        if (closestIndex !== curIndex && closestIndex >= 0 && closestIndex < menuItemsLen && minDistance < distToCurrent - 20) {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
           const colA = curIndex % 4;
