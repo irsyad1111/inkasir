@@ -14,6 +14,7 @@ const STEPS = ['Informasi Toko', 'Verifikasi OTP', 'Akun Owner', 'Konfirmasi'];
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const otpInputRef = React.useRef(null);
   const [appName, setAppName] = useState('InKasir');
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -628,199 +629,269 @@ export default function RegisterPage() {
         {/* ─── Step 1: Verifikasi OTP ─── */}
         {step === 1 && (
           <>
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 12 }}>Pilih Saluran Pengiriman OTP:</label>
-              <div style={{ display: 'flex', gap: 12 }}>
-                <button
-                  type="button"
-                  onClick={() => { setOtpChannel('whatsapp'); setOtpSent(false); }}
-                  style={{
-                    flex: 1,
-                    padding: '14px',
-                    borderRadius: 12,
-                    border: otpChannel === 'whatsapp' ? '2px solid #f06209' : '1px solid #E2E8F0',
-                    background: otpChannel === 'whatsapp' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
-                    color: otpChannel === 'whatsapp' ? '#f06209' : '#475569',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  WhatsApp
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setOtpChannel('email'); setOtpSent(false); }}
-                  style={{
-                    flex: 1,
-                    padding: '14px',
-                    borderRadius: 12,
-                    border: otpChannel === 'email' ? '2px solid #f06209' : '1px solid #E2E8F0',
-                    background: otpChannel === 'email' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
-                    color: otpChannel === 'email' ? '#f06209' : '#475569',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  Email
-                </button>
-              </div>
-            </div>
-
-            {/* Form Email Input if Email is selected but empty */}
-            {otpChannel === 'email' && (
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 8 }}>Alamat Email Owner *</label>
-                <input
-                  type="email"
-                  placeholder="Masukkan email Anda"
-                  value={form.email}
-                  onChange={e => set('email', e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '12px 14px',
-                    background: '#FFFFFF',
-                    border: '1px solid #CBD5E1',
-                    borderRadius: 10,
-                    color: '#0F172A',
-                    fontSize: 15,
-                  }}
-                />
-              </div>
-            )}
-
-            {/* OTP Status Info / Box */}
-            <div style={{ background: '#FAF9F6', border: '1px solid #E2E8F0', borderRadius: 12, padding: 16, marginBottom: 20, textAlign: 'center' }}>
-              <p style={{ fontSize: 13, color: '#64748B', lineHeight: 1.5 }}>
-                OTP akan dikirimkan ke: <br />
-                <strong style={{ color: '#0F172A', fontSize: 15 }}>
-                  {otpChannel === 'whatsapp' ? form.store_phone : form.email || 'Email belum diisi'}
-                </strong>
-              </p>
-
-              {!otpSent ? (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={loading || (otpChannel === 'email' && !form.email)}
-                  style={{
-                    marginTop: 12,
-                    background: '#f06209',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '10px 20px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    fontSize: 14,
-                    boxShadow: '0 4px 12px rgba(240, 98, 9, 0.15)',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {loading ? 'Kirim OTP...' : 'Kirim Kode OTP'}
-                </button>
-              ) : (
-                <div style={{ marginTop: 12 }}>
-                  <span style={{ fontSize: 13, color: '#64748B' }}>Sudah menerima kode?</span>
-                  <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 8 }}>
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      disabled={countdown > 0 || loading}
+            {!otpSent ? (
+              // Step 1A: Choose channel and send
+              <>
+                <div style={{ marginBottom: 20 }}>
+                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#1E293B', marginBottom: 12 }}>Pilih Saluran Pengiriman OTP</label>
+                  <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+                    <div
+                      onClick={() => { setOtpChannel('whatsapp'); setOtpSent(false); }}
                       style={{
-                        background: 'transparent',
-                        border: '1px solid #CBD5E1',
-                        color: countdown > 0 ? '#94A3B8' : '#475569',
-                        borderRadius: 8,
-                        padding: '8px 14px',
-                        fontSize: 12,
-                        cursor: countdown > 0 ? 'default' : 'pointer',
+                        flex: 1,
+                        padding: '16px',
+                        borderRadius: 12,
+                        border: otpChannel === 'whatsapp' ? '2px solid #f06209' : '1px solid #E2E8F0',
+                        background: otpChannel === 'whatsapp' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                        color: otpChannel === 'whatsapp' ? '#f06209' : '#94A3B8',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        transition: 'all 0.2s',
                       }}
                     >
-                      Kirim Ulang {countdown > 0 ? `(${countdown}s)` : ''}
-                    </button>
+                      {/* WhatsApp SVG Icon */}
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: otpChannel === 'whatsapp' ? '#f06209' : '#94A3B8' }}>
+                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                      </svg>
+                      <span style={{ fontSize: 13, fontWeight: otpChannel === 'whatsapp' ? '800' : '600', color: otpChannel === 'whatsapp' ? '#f06209' : '#475569' }}>WhatsApp</span>
+                    </div>
+
+                    <div
+                      onClick={() => { setOtpChannel('email'); setOtpSent(false); }}
+                      style={{
+                        flex: 1,
+                        padding: '16px',
+                        borderRadius: 12,
+                        border: otpChannel === 'email' ? '2px solid #f06209' : '1px solid #E2E8F0',
+                        background: otpChannel === 'email' ? 'rgba(240, 98, 9, 0.05)' : '#FFFFFF',
+                        color: otpChannel === 'email' ? '#f06209' : '#94A3B8',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      {/* Email SVG Icon */}
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: otpChannel === 'email' ? '#f06209' : '#94A3B8' }}>
+                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                        <polyline points="22,6 12,13 2,6" />
+                      </svg>
+                      <span style={{ fontSize: 13, fontWeight: otpChannel === 'email' ? '800' : '600', color: otpChannel === 'email' ? '#f06209' : '#475569' }}>Email</span>
+                    </div>
                   </div>
                 </div>
-              )}
-            </div>
 
-            {errors.otp_send && (
-              <div style={{ color: '#EF4444', fontSize: 13, marginBottom: 20, textAlign: 'center' }}>⚠️ {errors.otp_send}</div>
-            )}
+                {/* Form Email Input if Email is selected */}
+                {otpChannel === 'email' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#475569', marginBottom: 8, textAlign: 'left' }}>Alamat Email Owner *</label>
+                    <input
+                      type="email"
+                      placeholder="Masukkan email Anda"
+                      value={form.email}
+                      onChange={e => set('email', e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px 14px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: 12,
+                        color: '#0F172A',
+                        fontSize: 15,
+                        outline: 'none',
+                      }}
+                    />
+                  </div>
+                )}
 
-            {/* OTP Code Entry */}
-            {otpSent && !otpVerified && (
-              <div style={{ marginBottom: 20, textAlign: 'center' }}>
-                <label style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#0F172A', marginBottom: 8 }}>Masukkan 6 Digit OTP *</label>
+                {/* OTP Status Info / Box */}
+                <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 16, padding: '20px 16px', marginBottom: 24, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  {/* Shield check SVG icon */}
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f06209" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 10 }}>
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <polyline points="9 11 11 13 15 9" />
+                  </svg>
+                  <p style={{ fontSize: 13, color: '#64748B', lineHeight: 1.6, margin: 0 }}>
+                    Kode OTP akan dikirimkan ke: <br />
+                    <strong style={{ color: '#0F172A', fontSize: 15, display: 'block', marginTop: 4 }}>
+                      {otpChannel === 'whatsapp' ? form.store_phone : form.email || 'Email belum diisi'}
+                    </strong>
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleSendOtp}
+                    disabled={loading || (otpChannel === 'email' && !form.email)}
+                    style={{
+                      marginTop: 16,
+                      background: '#f06209',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 12,
+                      padding: '12px 24px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontSize: 14,
+                      width: '100%',
+                      boxShadow: '0 4px 14px rgba(240, 98, 9, 0.2)',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    {loading ? 'Kirim OTP...' : 'Kirim Kode OTP'}
+                  </button>
+                </div>
+
+                {errors.otp_send && (
+                  <div style={{ color: '#EF4444', fontSize: 13, marginBottom: 20, textAlign: 'center' }}>⚠️ {errors.otp_send}</div>
+                )}
+
+                <div style={{ display: 'flex', gap: 12 }}>
+                  <button onClick={prev} style={{ ...btnOutline, flex: 1, padding: '13px' }}>← Kembali</button>
+                </div>
+              </>
+            ) : (
+              // Step 1B: OTP Verification Screen (Mobile UI style)
+              <div style={{ position: 'relative', paddingHorizontal: 4 }}>
+                {/* Back Arrow Header */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', width: '100%', height: 40, marginBottom: 24 }}>
+                  <div
+                    onClick={() => { setOtpSent(false); setOtpCode(''); }}
+                    style={{ position: 'absolute', left: 0, zIndex: 10, padding: 8, cursor: 'pointer' }}
+                  >
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="19" y1="12" x2="5" y2="12" />
+                      <polyline points="12 19 5 12 12 5" />
+                    </svg>
+                  </div>
+                  <h3 style={{ fontSize: 16, fontWeight: 700, color: '#0F172A', margin: 0 }}>Verification</h3>
+                </div>
+
+                {/* Title & Subtitle */}
+                <div style={{ marginBottom: 24, textAlign: 'left' }}>
+                  <h2 style={{ fontSize: 24, fontWeight: 800, color: '#0F172A', lineHeight: 1.3, margin: '0 0 8px 0' }}>Masukkan Kode<br />Verifikasi Anda</h2>
+                  <p style={{ fontSize: 13, color: '#64748B', lineHeight: 1.6, margin: 0 }}>
+                    Kami telah mengirimkan kode verifikasi ke {otpChannel === 'whatsapp' ? 'WhatsApp' : 'Email'}{" "}
+                    <strong style={{ color: '#f06209', fontWeight: 700 }}>
+                      {otpChannel === 'whatsapp'
+                        ? (form.store_phone.length > 3 ? 'XXXXXXX' + form.store_phone.replace(/\D/g, '').slice(-3) : form.store_phone)
+                        : (form.email.includes('@') ? form.email.split('@')[0].slice(0, 2) + '***@' + form.email.split('@')[1] : form.email)}
+                    </strong>. Silakan cek kotak masuk Anda.
+                  </p>
+                </div>
+
+                {/* Hidden Real Input */}
                 <input
+                  ref={otpInputRef}
                   type="text"
-                  maxLength={6}
-                  placeholder="######"
                   value={otpCode}
-                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  style={{
-                    width: '180px',
-                    padding: '12px',
-                    letterSpacing: '8px',
-                    textAlign: 'center',
-                    background: '#FFFFFF',
-                    border: '2px solid #f06209',
-                    borderRadius: 10,
-                    color: '#0F172A',
-                    fontSize: 22,
-                    fontWeight: 800,
-                  }}
+                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  maxLength={6}
+                  style={{ position: 'absolute', opacity: 0, width: 1, height: 1, zIndex: -1 }}
                 />
-                {errors.otp_code && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 8 }}>{errors.otp_code}</div>}
+
+                {/* 6 Digit Stylized Box Blocks */}
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 20 }}>
+                  {[0, 1, 2, 3, 4, 5].map((index) => {
+                    const digit = otpCode[index] || '';
+                    const isFocused = otpCode.length === index;
+                    const hasValue = digit !== '';
+                    return (
+                      <div
+                        key={index}
+                        onClick={() => otpInputRef.current && otpInputRef.current.focus()}
+                        style={{
+                          width: 44,
+                          height: 52,
+                          border: (isFocused || hasValue) ? '2px solid #f06209' : '2.5px solid #E2E8F0',
+                          borderRadius: 12,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: '#FFFFFF',
+                          cursor: 'pointer',
+                          fontSize: 20,
+                          fontWeight: 'bold',
+                          color: '#f06209',
+                          transition: 'all 0.15s',
+                          boxShadow: isFocused ? '0 0 8px rgba(240, 98, 9, 0.15)' : 'none'
+                        }}
+                      >
+                        {digit}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {errors.otp_code && <div style={{ color: '#EF4444', fontSize: 13, textAlign: 'center', marginBottom: 14 }}>⚠️ {errors.otp_code}</div>}
 
                 {devOtp && (
-                  <div style={{ background: 'rgba(251,191,36,0.06)', border: '1px dashed #fbbf24', borderRadius: 8, padding: '8px 12px', marginTop: 12, color: '#d97706', fontSize: 12, fontWeight: 700 }}>
+                  <div style={{ background: 'rgba(251,191,36,0.06)', border: '1px dashed #fbbf24', borderRadius: 8, padding: '8px 12px', marginBottom: 16, color: '#d97706', fontSize: 12, fontWeight: 700, textAlign: 'center' }}>
                     🛠️ {devOtp}
                   </div>
                 )}
 
+                {/* Countdown Timer */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+                  <span style={{ fontSize: 15, fontWeight: 800, color: '#f06209' }}>
+                    {(() => {
+                      const mins = Math.floor(countdown / 60);
+                      const secs = countdown % 60;
+                      return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                    })()}
+                  </span>
+                  <span style={{ fontSize: 13, color: '#64748B' }}>
+                    Belum menerima kode?{" "}
+                    <button
+                      type="button"
+                      disabled={countdown > 0 || loading}
+                      onClick={handleSendOtp}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: countdown > 0 ? '#94A3B8' : '#f06209',
+                        fontWeight: 700,
+                        cursor: countdown > 0 ? 'default' : 'pointer',
+                        fontSize: 13,
+                        padding: 0,
+                        textDecoration: countdown > 0 ? 'none' : 'underline',
+                      }}
+                    >
+                      Kirim Ulang
+                    </button>
+                  </span>
+                </div>
+
+                {otpMessage && (
+                  <div style={{ color: otpVerified ? '#10B981' : '#64748B', fontSize: 14, marginBottom: 20, textAlign: 'center', fontWeight: 600 }}>
+                    {otpMessage}
+                  </div>
+                )}
+
+                {/* Verify Submit Button */}
                 <button
                   type="button"
                   onClick={handleVerifyOtp}
-                  disabled={loading}
+                  disabled={loading || otpCode.length !== 6}
                   style={{
-                    marginTop: 16,
-                    background: '#10B981',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: 8,
-                    padding: '10px 24px',
-                    fontWeight: 700,
-                    fontSize: 14,
+                    ...btnPrimary,
                     width: '100%',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)',
+                    padding: '14px',
+                    fontSize: 16,
+                    opacity: (loading || otpCode.length !== 6) ? 0.6 : 1,
+                    cursor: (loading || otpCode.length !== 6) ? 'not-allowed' : 'pointer'
                   }}
                 >
-                  Verify OTP Code
+                  {loading ? 'Verifikasi...' : 'Verify'}
                 </button>
               </div>
             )}
-
-            {otpMessage && (
-              <div style={{ color: otpVerified ? '#10B981' : '#64748B', fontSize: 14, marginBottom: 20, textAlign: 'center', fontWeight: 600 }}>
-                {otpMessage}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button onClick={prev} style={{ ...btnOutline, flex: 1, padding: '13px' }}>← Kembali</button>
-              <button onClick={next} disabled={!otpVerified} style={{ ...btnPrimary, flex: 2, padding: '13px', opacity: otpVerified ? 1 : 0.5 }}>Lanjut →</button>
-            </div>
           </>
         )}
 
