@@ -474,7 +474,7 @@ class SubscriptionController extends Controller
                             'expires_at' => now()->addDays($durationDays),
                             'paid_at' => now(),
                         ]);
-                        $this->sendModuleSuccessWhatsApp($tenantModule);
+                        $this->sendModuleSuccessNotification($tenantModule);
                     } else {
                         $tenantModule->update([
                             'status' => 'inactive',
@@ -719,6 +719,26 @@ class SubscriptionController extends Controller
     }
 
     /**
+     * Send module activation success notification via WhatsApp and Email.
+     */
+    private function sendModuleSuccessNotification($tenantModule): void
+    {
+        $this->sendModuleSuccessWhatsApp($tenantModule);
+        
+        try {
+            $tenant = $tenantModule->tenant;
+            if ($tenant && !empty($tenant->email)) {
+                \Illuminate\Support\Facades\Mail::to($tenant->email)->send(
+                    new \App\Mail\ModuleSuccessMail($tenantModule)
+                );
+                \Log::info("Module activation success email sent to {$tenant->email}");
+            }
+        } catch (\Exception $e) {
+            \Log::error('Failed to send module activation success email: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * GET /api/super-admin/modules
      * List all tenant modules activation requests and status.
      */
@@ -760,7 +780,7 @@ class SubscriptionController extends Controller
             'paid_at'         => now(),
         ]);
 
-        $this->sendModuleSuccessWhatsApp($tenantModule);
+        $this->sendModuleSuccessNotification($tenantModule);
 
         return response()->json([
             'message' => 'Pembayaran modul berhasil disetujui (ACC). Modul kini aktif!',
@@ -972,7 +992,7 @@ class SubscriptionController extends Controller
                         'expires_at' => now()->addDays($durationDays),
                         'paid_at' => now(),
                     ]);
-                    $this->sendModuleSuccessWhatsApp($tenantModule);
+                    $this->sendModuleSuccessNotification($tenantModule);
                 } elseif ($isFailed) {
                     $tenantModule->update([
                         'status' => 'inactive',
@@ -1169,7 +1189,7 @@ class SubscriptionController extends Controller
                         'expires_at' => now()->addDays($durationDays),
                         'paid_at' => now(),
                     ]);
-                    $this->sendModuleSuccessWhatsApp($tenantModule);
+                    $this->sendModuleSuccessNotification($tenantModule);
                 } elseif ($isFailed) {
                     $tenantModule->update([
                         'status' => 'inactive',
