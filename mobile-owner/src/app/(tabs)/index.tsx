@@ -1101,8 +1101,9 @@ export default function DashboardScreen() {
         {
           icon: 'dots-horizontal-circle-outline',
           label: 'Selengkapnya',
-          bg: '#FFF1F2',
+          bg: 'transparent',
           color: '#F43F5E',
+          image: require('../../../assets/icons/icon-more.png'),
           onPress: () => setAllMenusOpen(true) },
       ];
 
