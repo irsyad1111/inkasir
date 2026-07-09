@@ -5,7 +5,7 @@ import axios from 'axios';
 const BUSINESS_TYPES = [
   { value: 'retail',  label: 'Toko Ritel / Minimarket' },
   { value: 'fnb',     label: 'Warung Makan / Restoran / Café' },
-  { value: 'salon',   label: 'Salon / Barbershop' },
+  { value: 'salon',   label: 'Salon' },
   { value: 'other',   label: 'Lainnya' },
 ];
 
@@ -498,7 +498,7 @@ export default function RegisterPage() {
                 <option value="">-- Silakan Pilih Paket --</option>
                 {plans.map(p => (
                   <option key={p.id} value={p.id}>
-                    {p.name} - {p.price_monthly === 0 ? 'Gratis' : `Rp {Number(p.price_monthly).toLocaleString('id-ID')}/bulan`}
+                    {p.name} - {p.price_monthly === 0 ? 'Gratis' : `Rp ${Number(p.price_monthly).toLocaleString('id-ID')}/bulan`}
                   </option>
                 ))}
               </select>
