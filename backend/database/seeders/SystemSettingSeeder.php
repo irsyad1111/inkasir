@@ -68,5 +68,37 @@ class SystemSettingSeeder extends Seeder
             "Anda memiliki hak penuh untuk mengunduh rekap data, mengubah informasi toko, dan menghapus akun jika sudah tidak berlangganan.";
 
         SystemSetting::setVal('privacy_policy_content', $privacyPolicyContent);
+
+        // 7. Firebase / FCM Credentials (google-services.json style config)
+        $fcmCredentials = '{
+  "project_info": {
+    "project_number": "279143680563",
+    "project_id": "inkasir-b1592",
+    "storage_bucket": "inkasir-b1592.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:279143680563:android:47d4a06a883c175c233146",
+        "android_client_info": {
+          "package_name": "com.inkasir"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBUiBi8tzRXFqziG-u8OidS2GRSK3YMlUo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}';
+        SystemSetting::setVal('firebase_credentials', $fcmCredentials);
     }
 }
