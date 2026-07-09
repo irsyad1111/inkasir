@@ -14,7 +14,9 @@ import {
   Modal,
   TextInput as RNTextInput,
   Animated,
-  Switch } from 'react-native';
+  Switch,
+  PanResponder,
+  Dimensions } from 'react-native';
 
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,6 +28,8 @@ import { useInventoryStore } from '../../store/inventoryStore';
 import api from '../../services/api';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Location from 'expo-location';
+import * as SecureStore from 'expo-secure-store';
+import * as Haptics from 'expo-haptics';
 import { showAlert } from '../../utils/showAlert';
 
 const BRAND = '#f06209';
@@ -464,6 +468,161 @@ export default function DashboardScreen() {
   const [selectedBlog, setSelectedBlog] = useState<any>(null);
   const [blogModalVisible, setBlogModalVisible] = useState(false);
 
+  // ─── Drag & Drop Menu States & Animations ───
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [scrollEnabled, setScrollEnabled] = useState(true);
+  const [menuOrderKeys, setMenuOrderKeys] = useState<string[]>([]);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+
+  const activeTouchIndexRef = useRef<number | null>(null);
+  const draggingIndexRef = useRef<number | null>(null);
+  const pan = useRef(new Animated.ValueXY()).current;
+  const dragOffset = useRef({ x: 0, y: 0 });
+  const wiggleAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    SecureStore.getItemAsync('dashboard_menu_order').then((val) => {
+      if (val) {
+        try {
+          setMenuOrderKeys(JSON.parse(val));
+        } catch (e) {
+          // ignore
+        }
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (isEditMode) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(wiggleAnim, { toValue: -1, duration: 90, useNativeDriver: true }),
+          Animated.timing(wiggleAnim, { toValue: 1, duration: 90, useNativeDriver: true }),
+        ])
+      ).start();
+    } else {
+      wiggleAnim.setValue(0);
+    }
+  }, [isEditMode]);
+
+  const rotateInterpolation = wiggleAnim.interpolate({
+    inputRange: [-1, 1],
+    outputRange: ['-1.5deg', '1.5deg'],
+  });
+
+  const sortMenuItems = (items: typeof menuItems) => {
+    if (!menuOrderKeys || menuOrderKeys.length === 0) return items;
+    const sorted = [...items];
+    sorted.sort((a, b) => {
+      let idxA = menuOrderKeys.indexOf(a.label);
+      let idxB = menuOrderKeys.indexOf(b.label);
+      if (idxA === -1) idxA = 999;
+      if (idxB === -1) idxB = 999;
+      return idxA - idxB;
+    });
+    return sorted;
+  };
+
+  const handleSwap = (fromIndex: number, toIndex: number) => {
+    const currentLabels = filteredMenuItems.map(m => m.label);
+    const swappedLabels = [...currentLabels];
+    const temp = swappedLabels[fromIndex];
+    swappedLabels[fromIndex] = swappedLabels[toIndex];
+    swappedLabels[toIndex] = temp;
+
+    const newOrder = [...menuOrderKeys];
+    menuItems.forEach(item => {
+      if (!newOrder.includes(item.label)) {
+        newOrder.push(item.label);
+      }
+    });
+
+    const idxA = newOrder.indexOf(currentLabels[fromIndex]);
+    const idxB = newOrder.indexOf(currentLabels[toIndex]);
+    if (idxA !== -1 && idxB !== -1) {
+      const t = newOrder[idxA];
+      newOrder[idxA] = newOrder[idxB];
+      newOrder[idxB] = t;
+    }
+
+    setMenuOrderKeys(newOrder);
+    SecureStore.setItemAsync('dashboard_menu_order', JSON.stringify(newOrder));
+  };
+
+  const handleSwapRef = useRef(handleSwap);
+  useEffect(() => {
+    handleSwapRef.current = handleSwap;
+  });
+
+  const filteredMenuItemsRef = useRef<any[]>([]);
+  useEffect(() => {
+    filteredMenuItemsRef.current = filteredMenuItems;
+  }, [filteredMenuItems]);
+
+  const { width: screenWidth } = Dimensions.get('window');
+  const GRID_WIDTH = screenWidth - 32;
+  const W = GRID_WIDTH / 4;
+  const H = 96;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => isEditMode,
+      onMoveShouldSetPanResponder: () => isEditMode,
+      onPanResponderGrant: (evt, gestureState) => {
+        const startIdx = activeTouchIndexRef.current;
+        if (startIdx === null || startIdx < 0 || startIdx >= filteredMenuItemsRef.current.length) return;
+
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        draggingIndexRef.current = startIdx;
+        setDraggingIndex(startIdx);
+        setScrollEnabled(false);
+        dragOffset.current = { x: 0, y: 0 };
+        pan.setValue({ x: 0, y: 0 });
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        const curIndex = draggingIndexRef.current;
+        if (curIndex === null) return;
+
+        pan.setValue({ x: gestureState.dx, y: gestureState.dy });
+
+        const col = curIndex % 4;
+        const row = Math.floor(curIndex / 4);
+        const curX = col * W + W/2 + gestureState.dx + dragOffset.current.x;
+        const curY = row * H + H/2 + gestureState.dy + dragOffset.current.y;
+
+        const currentCol = Math.max(0, Math.min(3, Math.floor(curX / W)));
+        const maxRows = Math.ceil(filteredMenuItemsRef.current.length / 4);
+        const currentRow = Math.max(0, Math.min(maxRows - 1, Math.floor(curY / H)));
+        const newIndex = currentRow * 4 + currentCol;
+
+        if (newIndex !== curIndex && newIndex >= 0 && newIndex < filteredMenuItemsRef.current.length) {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
+          const colA = curIndex % 4;
+          const rowA = Math.floor(curIndex / 4);
+          const colB = newIndex % 4;
+          const rowB = Math.floor(newIndex / 4);
+
+          dragOffset.current.x += (colA - colB) * W;
+          dragOffset.current.y += (rowA - rowB) * H;
+
+          draggingIndexRef.current = newIndex;
+          setDraggingIndex(newIndex);
+
+          handleSwapRef.current(curIndex, newIndex);
+        }
+      },
+      onPanResponderRelease: () => {
+        setDraggingIndex(null);
+        draggingIndexRef.current = null;
+        activeTouchIndexRef.current = null;
+        setScrollEnabled(true);
+        pan.setValue({ x: 0, y: 0 });
+        dragOffset.current = { x: 0, y: 0 };
+      }
+    })
+  ).current;
+
   // ─── Custom Staff Dashboard States ───
   const [productStats, setProductStats] = useState({ total_products: 0, total_categories: 0 });
   const [lowStocks, setLowStocks] = useState<any[]>([]);
@@ -852,7 +1011,7 @@ export default function DashboardScreen() {
   }
 
   const getFilteredMenuItems = () => {
-    if ((user as any)?.roles?.[0] === 'super_admin') return menuItems;
+    if ((user as any)?.roles?.[0] === 'super_admin') return sortMenuItems(menuItems);
     
     // Determine if current user is owner or admin (non-cashier)
     const roleName = user?.role?.toLowerCase() || '';
@@ -900,7 +1059,7 @@ export default function DashboardScreen() {
       });
     }
     
-    return filtered;
+    return sortMenuItems(filtered);
   };
 
   const filteredMenuItems = getFilteredMenuItems();
@@ -942,6 +1101,7 @@ export default function DashboardScreen() {
       </View>
 
       <ScrollView
+        scrollEnabled={scrollEnabled}
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BRAND]} tintColor={BRAND} />}
         showsVerticalScrollIndicator={false}
@@ -1189,43 +1349,141 @@ export default function DashboardScreen() {
         )}
 
         {/* ── REDESIGNED MENU ── */}
-        <Text style={styles.sectionTitle}>Menu</Text>
-        <View style={styles.actionsGrid}>
-          {displayedMenuItems.map((item: any) => (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <Text style={styles.sectionTitle}>
+            {isEditMode ? 'Atur Letak Menu (Geser Icon)' : 'Menu'}
+          </Text>
+          {isEditMode && (
             <TouchableOpacity
-              key={item.label}
-              style={styles.menuItemContainer}
               onPress={() => {
-                if (item.label === 'Absensi' && user?.role === 'employee') {
-                  setAttendanceModalVisible(true);
-                  fetchTodayAttendanceStatus();
-                } else {
-                  item.onPress();
-                }
+                setIsEditMode(false);
+                setScrollEnabled(true);
               }}
-              activeOpacity={0.8}
+              style={{
+                backgroundColor: '#F1F5F9',
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: '#E2E8F0'
+              }}
             >
-              <View style={styles.actionCard}>
-                <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
-                  {item.image ? (
-                    <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
-                  ) : (
-                    <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
-                  )}
-                  {/* Badge counter untuk PO belum diterima */}
-                  {item.label === 'Gudang \u0026 Opname' && pendingPOCount > 0 && (
-                    <View style={styles.menuBadgeWrap}>
-                      <Text style={styles.menuBadgeText}>
-                        {pendingPOCount > 99 ? '99+' : pendingPOCount}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-              <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
+              <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>Selesai</Text>
             </TouchableOpacity>
-          ))}
+          )}
         </View>
+
+        {isEditMode ? (
+          <View
+            {...panResponder.panHandlers}
+            style={[
+              styles.actionsGrid,
+              {
+                position: 'relative',
+                height: Math.ceil(filteredMenuItems.length / 4) * H,
+                marginBottom: 20
+              }
+            ]}
+          >
+            {filteredMenuItems.map((item: any, index: number) => {
+              const col = index % 4;
+              const row = Math.floor(index / 4);
+              const isDragging = index === draggingIndex;
+
+              return (
+                <Animated.View
+                  key={item.label}
+                  onTouchStart={() => {
+                    activeTouchIndexRef.current = index;
+                  }}
+                  style={[
+                    {
+                      position: 'absolute',
+                      left: col * W,
+                      top: row * H,
+                      width: W,
+                      height: H,
+                      alignItems: 'center',
+                    },
+                    isDragging
+                      ? {
+                          zIndex: 999,
+                          transform: [
+                            { translateX: Animated.add(pan.x, new Animated.Value(dragOffset.current.x)) },
+                            { translateY: Animated.add(pan.y, new Animated.Value(dragOffset.current.y)) },
+                            { scale: 1.15 }
+                          ],
+                          opacity: 0.95,
+                          shadowColor: '#000',
+                          shadowOffset: { width: 0, height: 6 },
+                          shadowOpacity: 0.25,
+                          shadowRadius: 8,
+                          elevation: 8,
+                        }
+                      : {
+                          zIndex: 1,
+                          transform: [
+                            { rotate: rotateInterpolation }
+                          ]
+                        }
+                  ]}
+                >
+                  <View style={styles.actionCard}>
+                    <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                      {item.image ? (
+                        <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                      ) : (
+                        <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+                      )}
+                    </View>
+                  </View>
+                  <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
+                </Animated.View>
+              );
+            })}
+          </View>
+        ) : (
+          <View style={styles.actionsGrid}>
+            {displayedMenuItems.map((item: any) => (
+              <TouchableOpacity
+                key={item.label}
+                style={styles.menuItemContainer}
+                onLongPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                  setIsEditMode(true);
+                  setScrollEnabled(false);
+                }}
+                onPress={() => {
+                  if (item.label === 'Absensi' && user?.role === 'employee') {
+                    setAttendanceModalVisible(true);
+                    fetchTodayAttendanceStatus();
+                  } else {
+                    item.onPress();
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                <View style={styles.actionCard}>
+                  <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                    {item.image ? (
+                      <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                    ) : (
+                      <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+                    )}
+                    {item.label === 'Gudang \u0026 Opname' && pendingPOCount > 0 && (
+                      <View style={styles.menuBadgeWrap}>
+                        <Text style={styles.menuBadgeText}>
+                          {pendingPOCount > 99 ? '99+' : pendingPOCount}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+                <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {hasReportView ? (
           <>
@@ -1991,6 +2249,21 @@ export default function DashboardScreen() {
           </SafeAreaView>
         </Modal>
       )}
+      {isEditMode && (
+        <View style={styles.editModeFloatingContainer}>
+          <TouchableOpacity
+            style={styles.editModeFloatingButton}
+            onPress={() => {
+              setIsEditMode(false);
+              setScrollEnabled(true);
+            }}
+            activeOpacity={0.9}
+          >
+            <MaterialCommunityIcons name="check" size={20} color="#FFFFFF" />
+            <Text style={styles.editModeFloatingText}>Selesai Atur Menu</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
     </SafeAreaView>
   );
@@ -2725,4 +2998,32 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#473A33',
     lineHeight: 24,
-    fontWeight: '500' } });
+    fontWeight: '500' },
+  editModeFloatingContainer: {
+    position: 'absolute',
+    bottom: 24,
+    left: 20,
+    right: 20,
+    alignItems: 'center',
+    zIndex: 9999
+  },
+  editModeFloatingButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#f06209',
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 28,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65,
+    elevation: 8
+  },
+  editModeFloatingText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 14
+  } });
