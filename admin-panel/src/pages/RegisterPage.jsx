@@ -215,7 +215,7 @@ export default function RegisterPage() {
 
       if (data.verified) {
         setOtpVerified(true);
-        setOtpMessage('✅ OTP Berhasil Diverifikasi!');
+        setOtpMessage('OTP Berhasil Diverifikasi!');
         setTimeout(() => {
           setStep(2); // Auto lanjut ke langkah berikutnya
         }, 800);
@@ -304,19 +304,19 @@ export default function RegisterPage() {
               {success.checkout_url ? (
                 <>
                   <div style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)', borderRadius: 12, padding: '12px 20px', marginBottom: 24, color: '#10B981', fontWeight: 600, fontSize: 14 }}>
-                    ⏳ Mengalihkan ke halaman pembayaran Duitku dalam 3 detik...
+                    Mengalihkan ke halaman pembayaran Duitku dalam 3 detik...
                   </div>
                   <button
                     onClick={() => window.location.href = success.checkout_url}
                     style={{ ...btnPrimary, width: '100%', padding: '14px', fontSize: 16 }}
                   >
-                    🚀 Bayar Sekarang
+                    Bayar Sekarang
                   </button>
                 </>
               ) : (
                 <>
                   <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: 12, padding: '16px 20px', marginBottom: 24, color: '#991B1B', textAlign: 'left' }}>
-                    <div style={{ fontWeight: 700, marginBottom: 6 }}>⚠️ Pembayaran Otomatis Sedang Gangguan</div>
+                    <div style={{ fontWeight: 700, marginBottom: 6 }}>Pembayaran Otomatis Sedang Gangguan</div>
                     <div style={{ fontSize: 13, lineHeight: 1.5, color: '#B91C1C' }}>
                       Metode pembayaran instan sedang dalam pemeliharaan sistem. Detail tagihan juga telah dikirim ke WhatsApp Anda. Silakan hubungi Administrator untuk mendapatkan rekening transfer atau aktivasi manual.
                     </div>
@@ -325,7 +325,7 @@ export default function RegisterPage() {
                     onClick={() => window.open(`https://wa.me/6285706396393?text=Halo%20Admin,%20saya%20baru%20saja%20mendaftar%20toko%20${encodeURIComponent(success.tenant_name)}%20dengan%20paket%20${encodeURIComponent(success.plan_name)}.%20Mohon%20info%20rekening%20pembayaran%20dan%20aktivasi.`, '_blank')}
                     style={{ ...btnPrimary, width: '100%', padding: '14px', fontSize: 16, background: '#25D366', borderColor: '#128C7E' }}
                   >
-                    💬 Hubungi Admin via WhatsApp
+                    Hubungi Admin via WhatsApp
                   </button>
                 </>
               )}
@@ -349,7 +349,7 @@ export default function RegisterPage() {
             <p style={{ color: '#64748B', lineHeight: 1.7, marginBottom: 8 }}>{success.message}</p>
             {success.trial_until && (
               <div style={{ background: 'rgba(16, 185, 129, 0.06)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: 12, padding: '12px 20px', margin: '20px 0', color: '#10B981', fontWeight: 600 }}>
-                ✅ Masa Trial aktif hingga {success.trial_until}
+                Masa Trial aktif hingga {success.trial_until}
               </div>
             )}
             <button
@@ -466,7 +466,7 @@ export default function RegisterPage() {
 
         {errors._general && (
           <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 10, padding: '12px 16px', marginBottom: 20, color: '#EF4444', fontSize: 14 }}>
-            ⚠️ {errors._general}
+            {errors._general}
           </div>
         )}
 
@@ -503,7 +503,7 @@ export default function RegisterPage() {
                   </option>
                 ))}
               </select>
-              {errors.plan_id && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>⚠️ {errors.plan_id}</div>}
+              {errors.plan_id && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>{errors.plan_id}</div>}
             </div>
 
             <div style={{ marginBottom: 20 }}>
@@ -546,7 +546,7 @@ export default function RegisterPage() {
                   Tahunan
                 </button>
               </div>
-              {errors.billing_cycle && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>⚠️ {errors.billing_cycle}</div>}
+              {errors.billing_cycle && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 4 }}>{errors.billing_cycle}</div>}
             </div>
 
             {/* Input Kupon Diskon */}
@@ -590,10 +590,10 @@ export default function RegisterPage() {
                     {checkingCoupon ? 'Cek...' : 'Pakai'}
                   </button>
                 </div>
-                {couponError && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>⚠️ {couponError}</div>}
+                {couponError && <div style={{ color: '#EF4444', fontSize: 12, marginTop: 6 }}>{couponError}</div>}
                 {appliedCoupon && (
                   <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 8, padding: '8px 12px', marginTop: 10, color: '#16A34A', fontSize: 13, fontWeight: 600 }}>
-                    🎉 {appliedCoupon.message} <br />
+                    {appliedCoupon.message} <br />
                     <span style={{ fontSize: 11, color: '#15803D', fontWeight: 500 }}>Potongan: Rp {Number(appliedCoupon.discount).toLocaleString('id-ID')}</span>
                   </div>
                 )}
@@ -749,7 +749,7 @@ export default function RegisterPage() {
                 </div>
 
                 {errors.otp_send && (
-                  <div style={{ color: '#EF4444', fontSize: 13, marginBottom: 20, textAlign: 'center' }}>⚠️ {errors.otp_send}</div>
+                  <div style={{ color: '#EF4444', fontSize: 13, marginBottom: 20, textAlign: 'center' }}>{errors.otp_send}</div>
                 )}
 
                 <div style={{ display: 'flex', gap: 12 }}>
@@ -829,11 +829,11 @@ export default function RegisterPage() {
                   })}
                 </div>
 
-                {errors.otp_code && <div style={{ color: '#EF4444', fontSize: 13, textAlign: 'center', marginBottom: 14 }}>⚠️ {errors.otp_code}</div>}
+                {errors.otp_code && <div style={{ color: '#EF4444', fontSize: 13, textAlign: 'center', marginBottom: 14 }}>{errors.otp_code}</div>}
 
                 {devOtp && (
                   <div style={{ background: 'rgba(251,191,36,0.06)', border: '1px dashed #fbbf24', borderRadius: 8, padding: '8px 12px', marginBottom: 16, color: '#d97706', fontSize: 12, fontWeight: 700, textAlign: 'center' }}>
-                    🛠️ {devOtp}
+                    Dev Mode OTP: {devOtp}
                   </div>
                 )}
 
@@ -927,7 +927,7 @@ export default function RegisterPage() {
                 </div>
               ))}
               <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #E2E8F0', background: 'rgba(16, 185, 129, 0.06)', borderRadius: 8, padding: '10px 12px', color: '#10B981', fontSize: 13, fontWeight: 600, textAlign: 'center' }}>
-                ✅ OTP telah Terverifikasi via {otpChannel === 'whatsapp' ? 'WhatsApp' : 'Email'}
+                OTP telah Terverifikasi via {otpChannel === 'whatsapp' ? 'WhatsApp' : 'Email'}
               </div>
             </div>
 
@@ -937,12 +937,12 @@ export default function RegisterPage() {
                 Saya menyetujui <a onClick={() => setHelpModalVisible(true)} style={{ color: '#f06209', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Syarat & Ketentuan</a> dan <a onClick={() => setPrivacyModalVisible(true)} style={{ color: '#f06209', textDecoration: 'none', fontWeight: 600, cursor: 'pointer' }}>Kebijakan Privasi</a> {appName}.
               </span>
             </label>
-            {errors.agree && <div style={{ color: '#EF4444', fontSize: 12, marginBottom: 12 }}>⚠️ {errors.agree}</div>}
+            {errors.agree && <div style={{ color: '#EF4444', fontSize: 12, marginBottom: 12 }}>{errors.agree}</div>}
 
             <div style={{ display: 'flex', gap: 12 }}>
               <button onClick={prev} style={{ ...btnOutline, flex: 1, padding: '13px' }} disabled={loading}>← Kembali</button>
               <button onClick={handleSubmit} style={{ ...btnPrimary, flex: 2, padding: '13px', opacity: loading ? 0.8 : 1 }} disabled={loading}>
-                {loading ? '⏳ Mendaftar...' : '🚀 Daftar Sekarang'}
+                {loading ? 'Mendaftar...' : 'Daftar Sekarang'}
               </button>
             </div>
           </>
@@ -958,7 +958,7 @@ export default function RegisterPage() {
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#f06209', display: 'flex', alignItems: 'center', gap: 8 }}>
-              ℹ️ Pusat Bantuan & FAQ
+              Pusat Bantuan & FAQ
             </h3>
             <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
               {helpContent || 'Memuat panduan bantuan...'}
@@ -975,7 +975,7 @@ export default function RegisterPage() {
         <div style={modalOverlayStyle}>
           <div style={modalContentStyle}>
             <h3 style={{ margin: '0 0 16px 0', fontSize: 18, fontWeight: 900, color: '#10B981', display: 'flex', alignItems: 'center', gap: 8 }}>
-              🛡️ Kebijakan Privasi
+              Kebijakan Privasi
             </h3>
             <div style={{ maxHeight: '320px', overflowY: 'auto', whiteSpace: 'pre-wrap', lineHeight: '22px', fontSize: 13, color: '#334155', marginBottom: 20, textAlign: 'left', border: '1px solid #F1F5F9', padding: 12, borderRadius: 8, background: '#F8FAFC' }}>
               {privacyContent || 'Memuat kebijakan privasi...'}
