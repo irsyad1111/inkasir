@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   TextInput,
   
-  StatusBar as RNStatusBar, LayoutAnimation, UIManager } from 'react-native';
+  StatusBar as RNStatusBar, LayoutAnimation, UIManager, Animated } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -110,6 +110,21 @@ export default function WarehouseScreen() {
   const canCompleteOpname = isOwnerOrAdmin || userPermissions.includes('opname_complete');
 
   const [activeTab, setActiveTab] = useState<'po' | 'opname'>('po');
+
+  const [tabProgress] = useState(new Animated.Value(activeTab === 'po' ? 0 : 1));
+
+  useEffect(() => {
+    Animated.timing(tabProgress, {
+      toValue: activeTab === 'po' ? 0 : 1,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [activeTab]);
+
+  const leftPos = tabProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['1%', '50%'],
+  });
 
   // Shared options data
   const [suppliers, setSuppliers] = useState<any[]>([]);
@@ -529,14 +544,14 @@ export default function WarehouseScreen() {
       {/* ── TAB SELECTOR (SEGMENTED CAPSULE CONTROL) ── */}
       <View style={styles.tabsWrapper}>
         <View style={styles.tabsContainer}>
-          <View style={[
+          <Animated.View style={[
             styles.tabBtnActive,
             {
               position: 'absolute',
               top: 3,
               bottom: 3,
               width: canViewOpname ? '49%' : '98%',
-              left: activeTab === 'po' ? '1%' : '50%'
+              left: leftPos
             }
           ]} />
           <TouchableOpacity

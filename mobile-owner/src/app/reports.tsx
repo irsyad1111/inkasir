@@ -79,6 +79,27 @@ export default function MasterReportScreen() {
   const [trendData, setTrendData] = useState<any[]>([]);
   const [paymentBreakdown, setPaymentBreakdown] = useState<any[]>([]);
   const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const animatedX = React.useRef(new Animated.Value(0)).current;
+  const animatedWidth = React.useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const layout = tabLayouts[activeTab];
+    if (layout) {
+      Animated.parallel([
+        Animated.timing(animatedX, {
+          toValue: layout.x,
+          duration: 200,
+          useNativeDriver: false,
+        }),
+        Animated.timing(animatedWidth, {
+          toValue: layout.width,
+          duration: 200,
+          useNativeDriver: false,
+        })
+      ]).start();
+    }
+  }, [activeTab, tabLayouts]);
+
   const [branchComparison, setBranchComparison] = useState<any[]>([]);
 
   // Purchase Order (PO) States
@@ -985,14 +1006,14 @@ export default function MasterReportScreen() {
           contentContainerStyle={styles.tabsContainer}
         >
           {tabLayouts[activeTab] && (
-            <View style={[
+            <Animated.View style={[
               styles.tabBtnActive,
               {
                 position: 'absolute',
                 top: 3,
                 bottom: 3,
-                left: tabLayouts[activeTab].x,
-                width: tabLayouts[activeTab].width
+                left: animatedX,
+                width: animatedWidth
               }
             ]} />
           )}

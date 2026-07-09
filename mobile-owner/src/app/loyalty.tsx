@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   TextInput,
   
-  StatusBar as RNStatusBar, LayoutAnimation, UIManager } from 'react-native';
+  StatusBar as RNStatusBar, LayoutAnimation, UIManager, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -74,6 +74,21 @@ export default function LoyaltyScreen() {
   const [activeTab, setActiveTab] = useState<'rules' | 'tiers'>('rules');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [tabProgress] = useState(new Animated.Value(activeTab === 'rules' ? 0 : 1));
+
+  useEffect(() => {
+    Animated.timing(tabProgress, {
+      toValue: activeTab === 'rules' ? 0 : 1,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [activeTab]);
+
+  const leftPos = tabProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['1%', '50%'],
+  });
 
   useEffect(() => {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -248,14 +263,14 @@ export default function LoyaltyScreen() {
       {/* SEGMENTED TAB CAPSULE */}
       <View style={styles.tabsWrapper}>
         <View style={styles.segmentedContainer}>
-          <View style={[
+          <Animated.View style={[
             styles.tabBtnActive,
             {
               position: 'absolute',
               top: 3,
               bottom: 3,
               width: '49%',
-              left: activeTab === 'rules' ? '1%' : '50%'
+              left: leftPos
             }
           ]} />
           <TouchableOpacity

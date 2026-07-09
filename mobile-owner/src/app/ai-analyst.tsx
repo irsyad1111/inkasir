@@ -184,6 +184,26 @@ export default function AiAnalystScreen() {
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'inventory' | 'loyalty' | 'staff' | 'supplier'>('overview');
   const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const animatedX = React.useRef(new Animated.Value(0)).current;
+  const animatedWidth = React.useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const layout = tabLayouts[activeTab];
+    if (layout) {
+      Animated.parallel([
+        Animated.timing(animatedX, {
+          toValue: layout.x,
+          duration: 200,
+          useNativeDriver: false,
+        }),
+        Animated.timing(animatedWidth, {
+          toValue: layout.width,
+          duration: 200,
+          useNativeDriver: false,
+        })
+      ]).start();
+    }
+  }, [activeTab, tabLayouts]);
 
   useEffect(() => {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -289,14 +309,14 @@ export default function AiAnalystScreen() {
       <View style={styles.tabsWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsContainer}>
           {tabLayouts[activeTab] && (
-            <View style={[
+            <Animated.View style={[
               styles.tabBtnActive,
               {
                 position: 'absolute',
                 top: 3,
                 bottom: 3,
-                left: tabLayouts[activeTab].x,
-                width: tabLayouts[activeTab].width
+                left: animatedX,
+                width: animatedWidth
               }
             ]} />
           )}

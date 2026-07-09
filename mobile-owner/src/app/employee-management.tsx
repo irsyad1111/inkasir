@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
-  StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager
+  StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager, Animated
 } from 'react-native';
 import {
   Text, Card, Button, ActivityIndicator,
@@ -133,6 +133,22 @@ export default function EmployeeManagementScreen() {
     viewModeParam === 'attendance' ? 'attendance' : 'employees'
   );
   const [activePlan, setActivePlan] = useState<any>(null);
+
+  const [tabProgress] = useState(new Animated.Value(0));
+
+  useEffect(() => {
+    const isSecondTab = activeTab === 'positions' || activeTab === 'payroll';
+    Animated.timing(tabProgress, {
+      toValue: isSecondTab ? 1 : 0,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [activeTab]);
+
+  const leftPos = tabProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['1%', '50%'],
+  });
 
   useEffect(() => {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -662,14 +678,14 @@ export default function EmployeeManagementScreen() {
         return (
           <View style={styles.tabsWrapper}>
             <View style={styles.tabsContainer}>
-              <View style={[
+              <Animated.View style={[
                 styles.tabBtnActive,
                 {
                   position: 'absolute',
                   top: 3,
                   bottom: 3,
                   width: `${tabWidthPct}%`,
-                  left: `${leftPosPct}%`
+                  left: visibleTabs.length > 1 ? leftPos : '1%'
                 }
               ]} />
               {visibleTabs.map(tab => (

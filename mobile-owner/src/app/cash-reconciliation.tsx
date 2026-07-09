@@ -2,7 +2,7 @@ import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, ScrollView, TouchableOpacity, StyleSheet,
-  RefreshControl, Platform, StatusBar as RNStatusBar, LayoutAnimation, UIManager } from 'react-native';
+  RefreshControl, Platform, StatusBar as RNStatusBar, LayoutAnimation, UIManager, Animated } from 'react-native';
 import { Text, ActivityIndicator, Divider } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -48,6 +48,21 @@ export default function CashReconciliationScreen() {
   const [detail, setDetail]           = useState<Record<number, any>>({});
   const [detailLoading, setDetailLoading] = useState<number | null>(null);
   const [activeTab, setActiveTab]     = useState<'sessions' | 'daily'>('daily');
+
+  const [tabProgress] = useState(new Animated.Value(activeTab === 'daily' ? 0 : 1));
+
+  useEffect(() => {
+    Animated.timing(tabProgress, {
+      toValue: activeTab === 'daily' ? 0 : 1,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [activeTab]);
+
+  const leftPos = tabProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['1%', '50%'],
+  });
 
   // ─── Fetch daily summary ─────────────────────────────────────────────────
   const fetchDailySummary = useCallback(async () => {
@@ -146,14 +161,14 @@ export default function CashReconciliationScreen() {
       {/* Tab Switch */}
       <View style={s.tabBar}>
         <View style={s.tabBarInner}>
-          <View style={[
+          <Animated.View style={[
             s.tabBtnActive,
             {
               position: 'absolute',
               top: 3,
               bottom: 3,
               width: '49%',
-              left: activeTab === 'daily' ? '1%' : '50%'
+              left: leftPos
             }
           ]} />
           {[

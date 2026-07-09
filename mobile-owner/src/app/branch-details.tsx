@@ -149,6 +149,23 @@ export default function BranchDetailsScreen() {
   const [loading, setLoading]         = useState(true);
   const [refreshing, setRefreshing]   = useState(false);
   const [activeTab, setActiveTab]     = useState<Tab>('info');
+
+  const [tabProgress] = useState(new Animated.Value(0));
+
+  useEffect(() => {
+    const activeIndex = TABS.findIndex(t => t.key === activeTab);
+    Animated.timing(tabProgress, {
+      toValue: activeIndex >= 0 ? activeIndex : 0,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [activeTab]);
+
+  const leftPos = tabProgress.interpolate({
+    inputRange: [0, 1, 2],
+    outputRange: ['1%', '34%', '67%'],
+  });
+
   const [editVisible, setEditVisible] = useState(false);
   const [saving, setSaving]           = useState(false);
   const [picPickerVisible, setPicPickerVisible] = useState(false);
@@ -378,23 +395,16 @@ export default function BranchDetailsScreen() {
         {/* ── Tab Bar ── */}
         <View style={styles.tabBar}>
           <View style={styles.tabBarInner}>
-            {(() => {
-              const activeIndex = TABS.findIndex(t => t.key === activeTab);
-              const tabWidthPct = 98 / 3;
-              const leftPosPct = 1 + activeIndex * tabWidthPct;
-              return (
-                <View style={[
-                  styles.tabItemActive,
-                  {
-                    position: 'absolute',
-                    top: 3,
-                    bottom: 3,
-                    width: `${tabWidthPct}%`,
-                    left: `${leftPosPct}%`
-                  }
-                ]} />
-              );
-            })()}
+            <Animated.View style={[
+              styles.tabItemActive,
+              {
+                position: 'absolute',
+                top: 3,
+                bottom: 3,
+                width: '32.6%',
+                left: leftPos
+              }
+            ]} />
             {TABS.map(t => (
               <TouchableOpacity
                 key={t.key}
