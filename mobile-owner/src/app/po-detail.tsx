@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Divider, Button, Portal, Dialog } from 'react-native-paper';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -87,6 +88,32 @@ export default function PODetailScreen() {
   const [poReceiveQtyInput, setPoReceiveQtyInput] = useState<Record<string, string>>({});
   const [poReceiveExpInput, setPoReceiveExpInput] = useState<Record<string, string>>({});
   const [poReceiveSaving, setPoReceiveSaving] = useState(false);
+
+  // DatePicker States for Batch FIFO
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [datePickerTarget, setDatePickerTarget] = useState<string | null>(null);
+
+  const triggerDatePicker = (target: string, currentVal: string) => {
+    setDatePickerTarget(target);
+    setShowDatePicker(true);
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate && datePickerTarget) {
+      const yyyy = selectedDate.getFullYear();
+      const mm = String(selectedDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(selectedDate.getDate()).padStart(2, '0');
+      const formatted = `${yyyy}-${mm}-${dd}`;
+      
+      if (datePickerTarget.startsWith('exp_')) {
+        setPoReceiveExpInput((prev) => ({
+          ...prev,
+          [datePickerTarget]: formatted
+        }));
+      }
+    }
+  };
 
   const fetchPODetail = async () => {
     setLoading(true);
@@ -303,38 +330,51 @@ export default function PODetailScreen() {
 
                 <ScrollView style={{ paddingHorizontal: 20, maxHeight: 380 }} showsVerticalScrollIndicator={false}>
                   <View>
-                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#8A7A71', marginBottom: 12 }}>
-                      Masukkan jumlah fisik yang telah sampai di toko/gudang:
+                    <Text style={{ fontSize: 12, color: '#8A7A71', marginBottom: 12, fontWeight: '600', textAlign: 'center' }}>
+                      Silakan masukkan kuantitas barang fisik yang benar-benar diterima hari ini beserta tanggal kadaluwarsa (Batch FIFO).
                     </Text>
 
                     {(poData.items || []).map((prod: any, idx: number) => {
                       const remaining = Math.max(0, Number(prod.quantity) - Number(prod.received_quantity || 0));
                       return (
-                        <View key={idx} style={{ marginBottom: 16, backgroundColor: '#FAF5F1', padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E4D5C9' }}>
-                          <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1C15' }}>{prod.product_name}</Text>
-                          <Text style={{ fontSize: 10, color: '#8A7A71', marginTop: 1, marginBottom: 8 }}>
-                            Dipesan: {prod.quantity} • Sisa: {remaining} Pcs
+                        <View key={idx} style={styles.poFormItemCard}>
+                          <Text style={styles.prodName}>{prod.product_name}</Text>
+                          <Text style={{ fontSize: 11, color: '#8A7A71', marginBottom: 6 }}>
+                            Dipesan: {prod.quantity} • Sudah Diterima: {prod.received_quantity || 0}
                           </Text>
 
-                          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                          <View style={{ flexDirection: 'row', gap: 10 }}>
                             <View style={{ flex: 1 }}>
-                              <Text style={{ fontSize: 9, fontWeight: '900', color: '#8A7A71', textTransform: 'uppercase', marginBottom: 3 }}>Jumlah Diterima</Text>
+                              <Text style={styles.inputLabel}>Terima Sekarang</Text>
                               <TextInput
-                                style={{ backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: BRAND, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 13, fontWeight: '800', color: '#2A1C15' }}
-                                keyboardType="number-pad"
+                                style={styles.textInput}
                                 value={poReceiveQtyInput[`qty_${idx}`]}
                                 onChangeText={(text) => setPoReceiveQtyInput(prev => ({ ...prev, [`qty_${idx}`]: text }))}
+                                keyboardType="number-pad"
                               />
                             </View>
-                            <View style={{ flex: 1.3 }}>
-                              <Text style={{ fontSize: 9, fontWeight: '900', color: '#8A7A71', textTransform: 'uppercase', marginBottom: 3 }}>Tgl Kedaluwarsa (Opsional)</Text>
-                              <TextInput
-                                style={{ backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#8A7A71', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, color: '#2A1C15' }}
-                                placeholder="YYYY-MM-DD"
-                                placeholderTextColor="#A39081"
-                                value={poReceiveExpInput[`exp_${idx}`]}
-                                onChangeText={(text) => setPoReceiveExpInput(prev => ({ ...prev, [`exp_${idx}`]: text }))}
-                              />
+                            <View style={{ flex: 1.5 }}>
+                              <Text style={styles.inputLabel}>Kadaluwarsa (Opsional)</Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', height: 44, marginBottom: 12 }}>
+                                <TouchableOpacity
+                                  style={[styles.dateSelectorBtn, { flex: 1, marginBottom: 0 }]}
+                                  onPress={() => triggerDatePicker(`exp_${idx}`, poReceiveExpInput[`exp_${idx}`] || '')}
+                                  activeOpacity={0.8}
+                                >
+                                  <Text style={styles.dateSelectorText} numberOfLines={1} ellipsizeMode="tail">
+                                    {poReceiveExpInput[`exp_${idx}`] || 'Pilih...'}
+                                  </Text>
+                                  <MaterialCommunityIcons name="calendar" size={16} color="#f06209" />
+                                </TouchableOpacity>
+                                {poReceiveExpInput[`exp_${idx}`] ? (
+                                  <TouchableOpacity
+                                    style={{ paddingLeft: 6, justifyContent: 'center' }}
+                                    onPress={() => setPoReceiveExpInput(prev => ({ ...prev, [`exp_${idx}`]: '' }))}
+                                  >
+                                    <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
+                                  </TouchableOpacity>
+                                ) : null}
+                              </View>
                             </View>
                           </View>
                         </View>
@@ -357,6 +397,19 @@ export default function PODetailScreen() {
               </View>
             </Dialog>
           </Portal>
+
+          {showDatePicker && (
+            <DateTimePicker
+              value={
+                datePickerTarget && datePickerTarget.startsWith('exp_') && poReceiveExpInput[datePickerTarget]
+                  ? new Date(poReceiveExpInput[datePickerTarget])
+                  : new Date()
+              }
+              mode="date"
+              display="default"
+              onChange={handleDateChange}
+            />
+          )}
         </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -519,5 +572,50 @@ const styles = StyleSheet.create({
     borderTopColor: '#F4EAE1',
     gap: 8,
     marginTop: 12
+  },
+  dateSelectorBtn: {
+    height: 44,
+    backgroundColor: '#FDFCFB',
+    borderRadius: 8,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12
+  },
+  dateSelectorText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2A1C15'
+  },
+  inputLabel: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#5C4A41',
+    marginBottom: 6,
+    marginTop: 10,
+    letterSpacing: 0.5
+  },
+  textInput: {
+    height: 44,
+    backgroundColor: '#FDFCFB',
+    borderRadius: 8,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    paddingHorizontal: 12,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2A1C15',
+    marginBottom: 12
+  },
+  poFormItemCard: {
+    backgroundColor: '#FDF8F5',
+    borderWidth: 1,
+    borderColor: '#F4EAE1',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 10
   }
 });
