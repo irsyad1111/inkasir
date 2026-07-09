@@ -5327,7 +5327,8 @@ export default function CashierScreen() {
                                 qr_string: payData.qr_string,
                                 ipaymu_id: payData.reference || payData.ipaymu_id || ord.transaction_code,
                                 transaction_id: ord.id,
-                                total: ord.total || ord.grand_total,
+                                total: payData.payment_amount || ord.total || ord.grand_total,
+                                admin_fee: payData.admin_fee || 0,
                                 is_shared: payData.is_shared || payment?.method === 'qris_shared',
                               });
                               setIpaymuStatus('pending');

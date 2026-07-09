@@ -815,7 +815,8 @@ export default function PosCashier() {
           qr_string: data.qr_string, // ← simpan qr_string di sini
           ipaymu_id: data.ipaymu_id,
           transaction_id: data.transaction?.id,
-          total: savedTotal,         // ← simpan total di sini
+          total: data.payment_amount || savedTotal,         // ← nominal dari gateway (termasuk admin)
+          admin_fee: data.admin_fee || 0,
           is_shared: payMethod === 'qris_shared',
         });
         setIpaymuStatus('pending');
@@ -3428,6 +3429,12 @@ export default function PosCashier() {
               }}>
                 <div style={{ fontSize: 11, opacity: 0.85, fontWeight: 500 }}>Total Pembayaran</div>
                 <div style={{ fontSize: 28, fontWeight: 800 }}>{fmt(ipaymuData?.total || 0)}</div>
+                {ipaymuData?.admin_fee > 0 && (
+                  <div style={{ fontSize: 11, opacity: 0.9, marginTop: 4, borderTop: '1px dashed rgba(255,255,255,0.3)', paddingTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Harga Barang: {fmt(ipaymuData.total - ipaymuData.admin_fee)}</span>
+                    <span>Biaya Layanan: {fmt(ipaymuData.admin_fee)}</span>
+                  </div>
+                )}
               </div>
 
               {ipaymuData?.ipaymu_id && (
@@ -3911,7 +3918,8 @@ export default function PosCashier() {
                               qr_string: payData.qr_string,
                               ipaymu_id: payData.reference || payData.ipaymu_id || order.transaction_code,
                               transaction_id: order.id,
-                              total: order.total,
+                              total: payData.payment_amount || order.total, // nominal dari gateway (termasuk admin)
+                              admin_fee: payData.admin_fee || 0,
                               is_shared: payData.is_shared || payment?.method === 'qris_shared',
                             });
                             setIpaymuStatus('pending');
