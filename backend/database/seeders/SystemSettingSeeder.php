@@ -69,35 +69,19 @@ class SystemSettingSeeder extends Seeder
 
         SystemSetting::setVal('privacy_policy_content', $privacyPolicyContent);
 
-        // 7. Firebase / FCM Credentials (google-services.json style config)
+        // 7. Firebase / FCM Credentials (Firebase Service Account JSON)
         $fcmCredentials = '{
-  "project_info": {
-    "project_number": "279143680563",
-    "project_id": "inkasir-b1592",
-    "storage_bucket": "inkasir-b1592.firebasestorage.app"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:279143680563:android:47d4a06a883c175c233146",
-        "android_client_info": {
-          "package_name": "com.inkasir"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyBUiBi8tzRXFqziG-u8OidS2GRSK3YMlUo"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    }
-  ],
-  "configuration_version": "1"
+  "type": "service_account",
+  "project_id": "inkasir-b1592",
+  "private_key_id": "e7696dc4f88c40f15868a8fd53c62f2dcb48dfc8",
+  "private_key": "-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDpvrNEWSWjZw9Y\\njK711qi2gP26sknuXdREx0q/1vXtx5CCA29y8YGmObz8aXpp9ds6Rj0QAWNTcmWo\\n5V/gvuHp93pZwPBXIAI1VKYLVRay+2AvxWgQ3Nd6lgmCSJneip/I+z/mw3KVqSnW\\niYS2IwItSysUhwsJpbAHg5wjB5votPZS/7uKhA5aSL3r5/wwDS4L5Kb4Ks+0Smpf\\n+7Uze444X487ns3L1JFheyhXyWvl4G4+cJHXA1CBqB95HlZLQnfvOhAIsmpE2C/4\\n6+xo5x46opmAJKVHdjWYWeUjj7icFwbmG8qLhWl7uli4BuGPVTnJ1fZaOKQQ4+x6\\nPfoo5cZxAgMBAAECggEABEgtG2gc6nY0i7MpkBk4Zl387+zs0eob/a3PMK4a25oR\\nm5EdqzvRe8KgY7kYsAzcARB49URqPfTJOBeqGslSZQVmo1LnkDgG1FRmdYwPrjQQ\\nzDU8AZ2TELTDjDSBZZhRYqaYIkWDsYpLmPmUUdwYsczYB2BtL0Y+0BdtDn744CGa\\nDyemHa+bi4ZkHnOMTOuFQkjJuDys5SlFkhasEfaQ0Agjv8KqBM9hLR986m6hg2T+\\nouctEyJn4mBd7oZrywXL63JHGPqdoJ+Y4Z0BKNwl7t7SsnoxnKjCN3LVaEGXP4Rx\\nosap4cV1En1uPMpmCNPOzqgiNvb+CXFZiqpGnbiYAQKBgQD8+4RYRSVYy0HfyHGe\\nZB7eEOvqQvM0gWX0OaR5WCjjKw6kU+tuT9nG8qsjYQjZhdmDRhvtlYWPZL89el6k\\n/cid9YIAiwwx9LHzcXuv+5ZmK6Ay3eojmhgzvL93c//CkIC1CpCH7gIfIjs15ZcZ\\nCKT3rgf4A/dh66GwGaMsy8NoAQKBgQDsiHD5ka+98Jg/totiAF8Fe8tpLoQdkpJs\\ngQvje41a7A/VuRZ0IinWmZWLkjdQfnAP3i7S97reTkJ36GrWe+AHecN1iO6MzyKf\\nsOWMq/C2/Q51+cwjpV803qT5ahob2C8D95msUB3kLpwFSDFDZMctxAS3G/wXJyKn\\nata9o3TecQKBgQC5y+9S9NWM9RqYRBpN/bI93aemES2VLkO2rm8BP6In1QOX5JpQ\\nFg0XdDoEbcuWFhu9scvpHZtNyOw7Npg0DL8+Y4Tq6TQ3rELVTE9O3DOFLh0lvp2r\\nMAz+Um08SdFZD8+3Jt8nNcIRI47g8pGaLSMbVJE9sYwKOogxUWLqD2ygAQKBgFSv\\nZQN1jZ5LjbcB/FVSHLMx51n5NYQA/juq2D7R9YIgEmtKoSdjM+eJhWk7KGLBYg3M\\nVqdh2p3NFy8nH1k7cLI8fiaOqBnx70uNYiJDTSO25n6GuPfqNXQQYrCJtF9Tv0GE\\nXJi89nbD2Uhq2HhwlH9mNun4MwF3GYknT0sGQsmBAoGAYfRMXUOzqNWjIFzE6q/G\\nyexyMFeo5h7VI/vWbELA7o7Zn2UpSV841pfBqhEA5+izxvn1kT5bBr/qPLaiD1b5\\nqCOhtq22cIg/i+U48E3FcZ1jsaKdWjhJ4i0VgNbpvPmnE3Lprk9U6DCzsc+/TPFL\\nI7jAxZPhPHbSLM7igGJ3Lxo=\\n-----END PRIVATE KEY-----\\n",
+  "client_email": "firebase-adminsdk-fbsvc@inkasir-b1592.iam.gserviceaccount.com",
+  "client_id": "101968037961577359981",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40inkasir-b1592.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
 }';
         SystemSetting::setVal('firebase_credentials', $fcmCredentials);
     }
