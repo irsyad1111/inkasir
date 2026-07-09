@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Platform, ActivityIndicator, TextInput,
-  StatusBar as RNStatusBar, Alert, Modal, Switch, LayoutAnimation, UIManager } from 'react-native';
+  StatusBar as RNStatusBar, Alert, Modal, Switch, LayoutAnimation, UIManager, Animated } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';

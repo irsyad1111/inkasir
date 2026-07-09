@@ -469,7 +469,7 @@ export default function BranchesScreen() {
                 <View style={styles.cardFooter}>
                   <TouchableOpacity
                     style={styles.detailBtn}
-                    onPress={() => router.push(`/(tabs)/branch-details?id=${branch.id}`)}
+                    onPress={() => router.push(`/branch-details?id=${branch.id}` as any)}
                     activeOpacity={0.8}
                   >
                     <MaterialCommunityIcons name="store-outline" size={14} color={BRAND} />

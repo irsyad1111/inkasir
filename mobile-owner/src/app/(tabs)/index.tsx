@@ -554,12 +554,7 @@ export default function DashboardScreen() {
     handleSwapRef.current = handleSwap;
   });
 
-  const filteredMenuItemsRef = useRef<any[]>(sortMenuItems(menuItems));
-  useEffect(() => {
-    if (filteredMenuItems) {
-      filteredMenuItemsRef.current = filteredMenuItems;
-    }
-  }, [filteredMenuItems]);
+  const filteredMenuItemsRef = useRef<any[]>([]);
 
   const { width: screenWidth } = Dimensions.get('window');
   const GRID_WIDTH = screenWidth - 32;
@@ -1093,6 +1088,12 @@ export default function DashboardScreen() {
   };
 
   const filteredMenuItems = getFilteredMenuItems();
+
+  useEffect(() => {
+    if (filteredMenuItems) {
+      filteredMenuItemsRef.current = filteredMenuItems;
+    }
+  }, [filteredMenuItems]);
 
   const displayedMenuItems = filteredMenuItems.length <= 8
     ? filteredMenuItems
