@@ -635,8 +635,15 @@ class SubscriptionController extends Controller
                     $phone,
                     $templateName,
                     $langCode,
-                    [$ownerName, $appName, $planName, $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'], // Parameter {{1}} (Owner), {{2}} (App Name), {{3}} (Plan), {{4}} (Cycle)
-                    []
+                    [
+                        $ownerName,
+                        $tenant->name,
+                        $planName,
+                        $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan',
+                        'Rp ' . number_format($subscription->final_amount, 0, ',', '.')
+                    ], // Body parameters {{1}} s/d {{5}}
+                    [], // No button parameters
+                    [$appName] // Header parameter {{1}}
                 );
             } else {
                 $template = \App\Models\SystemSetting::getVal('wa_template_payment_success');

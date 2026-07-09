@@ -206,6 +206,7 @@ class WhatsappService
      * @param string $languageCode Code of language (e.g., 'id')
      * @param array $bodyParams Ordered array of parameters for the body (e.g., [$otp_code])
      * @param array $buttonParams Ordered array of parameters for the button (e.g., [$otp_code] for copy button)
+     * @param array $headerParams Ordered array of parameters for the header (e.g., ['Title'])
      * @return bool
      */
     public function sendMetaTemplate(
@@ -213,7 +214,8 @@ class WhatsappService
         string $templateName,
         string $languageCode = 'id',
         array $bodyParams = [],
-        array $buttonParams = []
+        array $buttonParams = [],
+        array $headerParams = []
     ): bool {
         $this->lastError = null;
 
@@ -245,6 +247,20 @@ class WhatsappService
         $url = "https://graph.facebook.com/v20.0/{$phoneNumberId}/messages";
 
         $components = [];
+
+        if (!empty($headerParams)) {
+            $params = [];
+            foreach ($headerParams as $val) {
+                $params[] = [
+                    'type' => 'text',
+                    'text' => (string) $val
+                ];
+            }
+            $components[] = [
+                'type' => 'header',
+                'parameters' => $params
+            ];
+        }
 
         if (!empty($bodyParams)) {
             $params = [];
