@@ -690,6 +690,21 @@ export default function ProductManagementScreen() {
         </View>
 
         <ScrollView style={styles.formScroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+          {nameSuggestions.length > 0 && (
+            <TouchableOpacity
+              activeOpacity={1}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                zIndex: 9,
+                backgroundColor: 'transparent'
+              }}
+              onPress={() => setNameSuggestions([])}
+            />
+          )}
           {/* Info Banner on Required Fields */}
           <View style={{
             marginHorizontal: 16,
