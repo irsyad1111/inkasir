@@ -83,7 +83,7 @@ export default function EmployeeList() {
       });
     } else {
       form.resetFields();
-      form.setFieldsValue({ is_active: true, employment_type: 'permanent', salary_type: 'monthly', base_salary: 0, login_role: 'employee', permissions: ['pos_access'] });
+      form.setFieldsValue({ is_active: true, employment_type: 'permanent', salary_type: 'monthly', base_salary: 0, login_role: 'employee', permissions: ['pos_access'], login_password: '12345678' });
     }
     setIsModalOpen(true);
   };
@@ -312,15 +312,36 @@ export default function EmployeeList() {
             </p>
             <Row gutter={16}>
               <Col span={12}>
-                <Form.Item name="login_email" label="Email Login">
+                <Form.Item
+                  name="login_email"
+                  label="Email Login"
+                  rules={[
+                    { type: 'email', message: 'Format email tidak valid' },
+                  ]}
+                >
                   <Input type="email" placeholder="kasir@tokoanda.com" />
                 </Form.Item>
               </Col>
               <Col span={12}>
                 <Form.Item
-                  name="login_password"
-                  label={editingItem?.user_id ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password'}
-                >
+                    name="login_password"
+                    label={editingItem?.user_id ? 'Password Baru (kosongkan jika tidak diubah)' : 'Password'}
+                    dependencies={['login_email']}
+                    rules={[
+                      ({ getFieldValue }) => ({
+                        validator(_, value) {
+                          const email = getFieldValue('login_email');
+                          if (email && !editingItem?.user_id && !value) {
+                            return Promise.reject(new Error('Password wajib diisi saat email login diisi'));
+                          }
+                          if (value && value.length < 6) {
+                            return Promise.reject(new Error('Password minimal 6 karakter'));
+                          }
+                          return Promise.resolve();
+                        },
+                      }),
+                    ]}
+                  >
                   <Input.Password placeholder={editingItem?.user_id ? 'Isi untuk ubah password' : 'Min. 6 karakter'} />
                 </Form.Item>
               </Col>

@@ -504,7 +504,7 @@ export default function EmployeeManagementScreen() {
     setBankHolder('');
     setCreateLogin(false);
     setLoginEmail('');
-    setLoginPassword('');
+    setLoginPassword('12345678');
     setLoginPin('');
     setLoginRole('employee');
     setPermissions(['pos_access']);
@@ -575,6 +575,16 @@ export default function EmployeeManagementScreen() {
     if (!baseSalary.trim()) {
       showToast('Gaji pokok wajib diisi!');
       return;
+    }
+    if (createLogin) {
+      if (!loginEmail.trim()) {
+        showToast('Email login wajib diisi saat Akses Fitur Karyawan diaktifkan!');
+        return;
+      }
+      if (viewMode === 'add_employee' && !loginPassword.trim()) {
+        showToast('Password login wajib diisi saat Akses Fitur Karyawan diaktifkan!');
+        return;
+      }
     }
 
     setSaving(true);
@@ -1536,7 +1546,7 @@ export default function EmployeeManagementScreen() {
           {createLogin && (
             <View style={{ backgroundColor: '#FAF5F1', borderRadius: 16, padding: 16, borderWidth: 1.2, borderColor: '#E6D8CE', marginBottom: 20 }}>
               <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Email Login Kasir</Text>
+                <Text style={styles.fieldLabel}>Email Login</Text>
                 <RNTextInput
                   style={styles.fieldInput}
                   value={loginEmail}
