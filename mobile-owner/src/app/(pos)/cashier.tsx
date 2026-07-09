@@ -4067,7 +4067,11 @@ export default function CashierScreen() {
                       padding: 10,
                       backgroundColor: '#FFF' }}>
                       <Image
-                        source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M` }}
+                        source={{
+                          uri: ipaymuData.qr_string.startsWith('http')
+                            ? ipaymuData.qr_string
+                            : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M`
+                        }}
                         style={{ width: 220, height: 220, borderRadius: 8 }}
                       />
                     </View>

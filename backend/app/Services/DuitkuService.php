@@ -52,7 +52,10 @@ class DuitkuService
                 return [
                     'url'        => $mockUrl,
                     'reference'  => 'MOCK-' . $data['merchantOrderId'],
-                    'raw_result' => ['message' => 'Simulated Checkout URL due to missing credentials'],
+                    'raw_result' => [
+                        'message'  => 'Simulated Checkout URL due to missing credentials',
+                        'qrString' => '00020101021138590014ID.CO.QRIS.WWW0215ID10200277322970303UME51440014ID.CO.QRIS.WWW0215ID10200277322970303UME5204581253033605405100005802ID5915Toko InKasir POS6009KOTA DEPOK61051645063048596'
+                    ],
                 ];
             }
             throw new \RuntimeException('Duitku Merchant Code atau API Key belum dikonfigurasi.');
@@ -144,7 +147,10 @@ class DuitkuService
                 return [
                     'url'        => $mockUrl,
                     'reference'  => 'MOCK-' . $payload['merchantOrderId'],
-                    'raw_result' => ['message' => 'Simulated Checkout URL due to API HTTP error'],
+                    'raw_result' => [
+                        'message'  => 'Simulated Checkout URL due to API HTTP error',
+                        'qrString' => '00020101021138590014ID.CO.QRIS.WWW0215ID10200277322970303UME51440014ID.CO.QRIS.WWW0215ID10200277322970303UME5204581253033605405100005802ID5915Toko InKasir POS6009KOTA DEPOK61051645063048596'
+                    ],
                 ];
             }
 
@@ -174,7 +180,10 @@ class DuitkuService
                 return [
                     'url'        => $mockUrl,
                     'reference'  => 'MOCK-' . $payload['merchantOrderId'],
-                    'raw_result' => ['message' => 'Simulated Checkout URL due to Duitku error response: ' . $msg],
+                    'raw_result' => [
+                        'message'  => 'Simulated Checkout URL due to Duitku error response: ' . $msg,
+                        'qrString' => '00020101021138590014ID.CO.QRIS.WWW0215ID10200277322970303UME51440014ID.CO.QRIS.WWW0215ID10200277322970303UME5204581253033605405100005802ID5915Toko InKasir POS6009KOTA DEPOK61051645063048596'
+                    ],
                 ];
             }
 

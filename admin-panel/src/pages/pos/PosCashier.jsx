@@ -3451,7 +3451,10 @@ export default function PosCashier() {
                     boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)'
                   }}>
                     <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M`}
+                      src={ipaymuData.qr_string.startsWith('http')
+                        ? ipaymuData.qr_string
+                        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M`
+                      }
                       alt="QRIS Pembayaran Duitku"
                       width={200}
                       height={200}
