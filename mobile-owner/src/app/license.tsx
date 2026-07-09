@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
-  Modal
+  Modal,
+  Linking
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -162,8 +163,10 @@ export default function LicenseScreen() {
           'Paket baru Anda sudah aktif. Aplikasi akan keluar otomatis, silakan login kembali.'
         );
       } else if (data.checkout_url) {
-        setPaymentUrlToLoad(data.checkout_url);
-        setShowWebPaymentModal(true);
+        Linking.openURL(data.checkout_url).catch((err) => {
+          console.warn('Failed to open checkout URL:', err);
+          showAlert('Gagal', 'Tidak dapat membuka browser untuk pembayaran.');
+        });
       } else {
         showAlert('Info', 'Permintaan upgrade berhasil dikirim. Mohon selesaikan pembayaran.');
       }

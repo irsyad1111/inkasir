@@ -246,8 +246,10 @@ export default function ModulesScreen() {
         setShowPaymentQrModal(true);
         loadData();
       } else if (data.checkout_url) {
-        setPaymentUrlToLoad(data.checkout_url);
-        setShowWebPaymentModal(true);
+        Linking.openURL(data.checkout_url).catch((err) => {
+          console.warn('Failed to open checkout URL:', err);
+          showAlert('Gagal', 'Tidak dapat membuka browser untuk pembayaran.');
+        });
         loadData();
       } else {
         showAlert('Sukses', data.message || `Modul ${selectedModule.name} berhasil didaftarkan.`);
@@ -693,8 +695,12 @@ export default function ModulesScreen() {
                       <TouchableOpacity 
                         style={styles.actionBtnPending} 
                         onPress={() => {
-                          setPaymentUrlToLoad(module.checkout_url);
-                          setShowWebPaymentModal(true);
+                          if (module.checkout_url) {
+                            Linking.openURL(module.checkout_url).catch((err) => {
+                              console.warn('Failed to open checkout URL:', err);
+                              showAlert('Gagal', 'Tidak dapat membuka browser untuk pembayaran.');
+                            });
+                          }
                         }}
                       >
                         <MaterialCommunityIcons name="credit-card-outline" size={18} color="#FFFFFF" />
