@@ -158,7 +158,7 @@ class OtpService
                     $normalizedPhone,
                     $templateName,
                     $langCode,
-                    [$code], // Parameter Body {{1}}
+                    [$code, (string) $this->expiryMinutes], // Parameter Body {{1}} (OTP) dan {{2}} (Masa Berlaku)
                     [$code]  // Parameter Tombol Copy Code (jika ada)
                 );
 
@@ -168,7 +168,7 @@ class OtpService
                         $normalizedPhone,
                         $templateName,
                         $langCode,
-                        [$code], // Hanya Parameter Body {{1}}
+                        [$code, (string) $this->expiryMinutes], // Hanya Parameter Body {{1}} dan {{2}}
                         []       // Tanpa Parameter Tombol
                     );
                 }
