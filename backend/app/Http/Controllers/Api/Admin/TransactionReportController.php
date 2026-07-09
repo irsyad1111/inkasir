@@ -303,20 +303,6 @@ class TransactionReportController extends Controller
             }
         }
 
-        // 7. Public Blogs (Cached for 10 minutes)
-        $blogs = \Illuminate\Support\Facades\Cache::remember('public_blogs_aggregated', 600, function () {
-            $baseUrl = request()->schemeAndHttpHost() . '/storage/';
-            return \App\Models\Blog::where('status', 'published')
-                ->latest('created_at')
-                ->limit(5)
-                ->get()
-                ->map(function ($blog) use ($baseUrl) {
-                    $blog->image_url = $blog->image ? $baseUrl . $blog->image : null;
-                    return $blog;
-                })
-                ->toArray();
-        });
-
         // 8. Pending PO count (orders belum diterima)
         $pendingPoCount = \App\Models\PurchaseOrder::where('tenant_id', $tenantId)
             ->whereIn('status', ['draft', 'ordered', 'partial'])
@@ -336,7 +322,7 @@ class TransactionReportController extends Controller
             'unread_notifications_count' => $notifications,
             'system_settings' => $systemSettings,
             'attendance_status' => $attendanceStatus,
-            'blogs' => $blogs,
+            'blogs' => [],
         ]);
     }
 

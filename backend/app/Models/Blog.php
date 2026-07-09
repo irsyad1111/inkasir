@@ -9,5 +9,5 @@ class Blog extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['title', 'slug', 'content', 'image', 'author', 'status'];
+    protected $fillable = ['title', 'slug', 'content', 'image', 'video', 'author', 'status'];
 }

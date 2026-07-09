@@ -23,9 +23,10 @@ class BlogController extends Controller
             ->latest()
             ->paginate($request->per_page ?? 15);
 
-        // Append public image url
+        // Append public URLs
         $blogs->getCollection()->transform(function ($blog) {
             $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+            $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
             return $blog;
         });
 
@@ -42,6 +43,7 @@ class BlogController extends Controller
             'slug'    => 'required|string|max:255|unique:blogs,slug',
             'content' => 'required|string',
             'image'   => 'nullable|string|max:255',
+            'video'   => 'nullable|string|max:255',
             'author'  => 'nullable|string|max:100',
             'status'  => 'nullable|string|in:draft,published',
         ]);
@@ -55,6 +57,7 @@ class BlogController extends Controller
 
         $blog = Blog::create($data);
         $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+        $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
 
         return response()->json([
             'message' => 'Blog baru berhasil ditambahkan.',
@@ -68,6 +71,7 @@ class BlogController extends Controller
     public function show(Blog $blog)
     {
         $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+        $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
         return response()->json($blog);
     }
 
@@ -81,6 +85,7 @@ class BlogController extends Controller
             'slug'    => 'required|string|max:255|unique:blogs,slug,' . $blog->id,
             'content' => 'required|string',
             'image'   => 'nullable|string|max:255',
+            'video'   => 'nullable|string|max:255',
             'author'  => 'nullable|string|max:100',
             'status'  => 'nullable|string|in:draft,published',
         ]);
@@ -96,8 +101,16 @@ class BlogController extends Controller
             }
         }
 
+        // Delete old video if replaced or removed
+        if ($blog->video && $blog->video !== ($data['video'] ?? null)) {
+            if (!str_starts_with($blog->video, 'http') && Storage::disk('public')->exists($blog->video)) {
+                Storage::disk('public')->delete($blog->video);
+            }
+        }
+
         $blog->update($data);
         $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+        $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
 
         return response()->json([
             'message' => 'Blog berhasil diperbarui.',
@@ -112,6 +125,10 @@ class BlogController extends Controller
     {
         if ($blog->image && Storage::disk('public')->exists($blog->image)) {
             Storage::disk('public')->delete($blog->image);
+        }
+
+        if ($blog->video && !str_starts_with($blog->video, 'http') && Storage::disk('public')->exists($blog->video)) {
+            Storage::disk('public')->delete($blog->video);
         }
 
         $blog->delete();
@@ -140,6 +157,24 @@ class BlogController extends Controller
     }
 
     /**
+     * Upload video for blogs.
+     */
+    public function uploadVideo(Request $request)
+    {
+        $request->validate([
+            'video' => 'required|mimes:mp4,mov,avi,webm,mkv|max:25600', // max 25MB
+        ]);
+
+        $path = $request->file('video')->store('blogs', 'public');
+
+        return response()->json([
+            'message'       => 'Video berhasil diupload.',
+            'relative_path' => $path,
+            'video_url'     => Storage::disk('public')->url($path),
+        ]);
+    }
+
+    /**
      * Get published blogs for landing page.
      */
     public function publicIndex()
@@ -149,6 +184,7 @@ class BlogController extends Controller
             ->get()
             ->map(function ($blog) {
                 $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+                $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
                 return $blog;
             });
 
@@ -165,6 +201,7 @@ class BlogController extends Controller
             ->firstOrFail();
 
         $blog->image_url = $blog->image ? Storage::disk('public')->url($blog->image) : null;
+        $blog->video_url = $blog->video ? (str_starts_with($blog->video, 'http') ? $blog->video : Storage::disk('public')->url($blog->video)) : null;
 
         return response()->json($blog);
     }

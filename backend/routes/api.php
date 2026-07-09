@@ -93,6 +93,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
 
         // Blogs Management
         Route::post('blogs/upload-image', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'uploadImage']);
+        Route::post('blogs/upload-video', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'uploadVideo']);
         Route::apiResource('blogs', \App\Http\Controllers\Api\SuperAdmin\BlogController::class);
         Route::get('inwhatsapp/status', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'checkInwhatsappStatus']);
         Route::post('inwhatsapp/logout', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'logoutInwhatsapp']);

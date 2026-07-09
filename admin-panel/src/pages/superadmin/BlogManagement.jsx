@@ -18,6 +18,9 @@ export default function BlogManagement() {
   const [imageLoading, setImageLoading] = useState(false);
   const [imageUrl, setImageUrl] = useState(null);
   const [imagePath, setImagePath] = useState(null);
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoUrl, setVideoUrl] = useState(null);
+  const [videoPath, setVideoPath] = useState(null);
   const [isSlugManuallyEdited, setIsSlugManuallyEdited] = useState(false);
   const [form] = Form.useForm();
 
@@ -71,12 +74,16 @@ export default function BlogManagement() {
     if (blog) {
       setImageUrl(blog.image_url);
       setImagePath(blog.image);
+      setVideoUrl(blog.video_url);
+      setVideoPath(blog.video);
       form.setFieldsValue({
         ...blog,
       });
     } else {
       setImageUrl(null);
       setImagePath(null);
+      setVideoUrl(null);
+      setVideoPath(null);
       form.resetFields();
       form.setFieldsValue({
         status: 'published',
@@ -107,11 +114,33 @@ export default function BlogManagement() {
     }
   };
 
+  const handleVideoUpload = async ({ file, onSuccess, onError }) => {
+    const formData = new FormData();
+    formData.append('video', file);
+    setVideoLoading(true);
+    try {
+      const { data } = await axios.post('/super-admin/blogs/upload-video', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      message.success('Video pendukung berhasil diunggah.');
+      setVideoUrl(data.video_url);
+      setVideoPath(data.relative_path);
+      form.setFieldsValue({ video: data.relative_path });
+      onSuccess(data);
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal mengunggah video');
+      onError(error);
+    } finally {
+      setVideoLoading(false);
+    }
+  };
+
   const handleSave = async (values) => {
     try {
       const payload = {
         ...values,
         image: imagePath,
+        video: videoPath,
       };
 
       if (editingBlog) {
@@ -309,6 +338,58 @@ export default function BlogManagement() {
                   )}
                 </Upload>
                 <Form.Item name="image" noStyle>
+                  <Input type="hidden" />
+                </Form.Item>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={24}>
+              <Form.Item label="Video Pendukung Artikel (Opsional - MP4 maks 25MB atau URL YouTube/Direct Link)">
+                <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  <Upload
+                    name="video"
+                    listType="picture-card"
+                    showUploadList={false}
+                    customRequest={handleVideoUpload}
+                    beforeUpload={(file) => {
+                      const isLt25M = file.size / 1024 / 1024 < 25;
+                      if (!isLt25M) {
+                        message.error('Video harus berukuran lebih kecil dari 25MB!');
+                      }
+                      return isLt25M;
+                    }}
+                  >
+                    {videoUrl && !videoUrl.includes('youtube.com') && !videoUrl.includes('youtu.be') ? (
+                      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                        <video src={videoUrl} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }} muted />
+                        <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: '50%', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>▶</div>
+                      </div>
+                    ) : (
+                      <div>
+                        {videoLoading ? <LoadingOutlined /> : <UploadOutlined />}
+                        <div style={{ marginTop: 8 }}>Upload MP4</div>
+                      </div>
+                    )}
+                  </Upload>
+                  
+                  <div style={{ flex: 1, minWidth: 250 }}>
+                    <Form.Item label="Tautan Video URL (YouTube/Vimeo/Direct Link)" extra="Pilih file MP4 di samping, atau tempel link video streaming eksternal di bawah.">
+                      <Input 
+                        placeholder="https://www.youtube.com/watch?v=..." 
+                        value={videoPath} 
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setVideoPath(val);
+                          setVideoUrl(val);
+                          form.setFieldsValue({ video: val });
+                        }}
+                      />
+                    </Form.Item>
+                  </div>
+                </div>
+                <Form.Item name="video" noStyle>
                   <Input type="hidden" />
                 </Form.Item>
               </Form.Item>

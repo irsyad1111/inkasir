@@ -14,11 +14,73 @@ import {
   Linking } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../services/api';
+import { WebView } from 'react-native-webview';
 
 const BRAND = '#f06209';
+
+const VideoPlayer = ({ url }: { url: string }) => {
+  if (!url) return null;
+
+  let embedUrl = url;
+  let isYouTube = false;
+
+  // Check if YouTube link
+  if (url.includes('youtube.com') || url.includes('youtu.be')) {
+    isYouTube = true;
+    let videoId = '';
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const match = url.match(regExp);
+    if (match && match[2].length === 11) {
+      videoId = match[2];
+    }
+    embedUrl = `https://www.youtube.com/embed/${videoId}`;
+  }
+
+  const htmlContent = isYouTube
+    ? `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>body { margin:0; padding:0; background-color:#000; }</style>
+        </head>
+        <body>
+          <iframe width="100%" height="100%" src="${embedUrl}" frameborder="0" style="position:fixed; top:0; left:0; bottom:0; right:0; width:100%; height:100%; border:none; margin:0; padding:0; overflow:hidden; z-index:999999;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </body>
+      </html>
+    `
+    : `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>body { margin:0; padding:0; background-color:#000; display:flex; align-items:center; justify-content:center; height:100vh; }</style>
+        </head>
+        <body>
+          <video width="100%" height="100%" controls autoplay muted style="max-height:100%;" playsinline>
+            <source src="${url}" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </body>
+      </html>
+    `;
+
+  return (
+    <View style={{ width: '100%', height: 220, backgroundColor: '#000', borderRadius: 12, overflow: 'hidden', marginBottom: 20 }}>
+      <WebView
+        source={{ html: htmlContent }}
+        style={{ flex: 1 }}
+        allowsFullscreenVideo={true}
+        javaScriptEnabled={true}
+        domStorageEnabled={true}
+        mediaPlaybackRequiresUserAction={false}
+      />
+    </View>
+  );
+};
 const BG = '#FDFCFB';
 
 const formatOnlyDate = (isoString: string) => {
@@ -67,10 +129,28 @@ export default function BlogScreen() {
   const [selectedBlog, setSelectedBlog] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
 
+  const { autoOpenSlug, autoOpenId } = useLocalSearchParams();
+
   const fetchBlogs = async () => {
     try {
       const { data } = await api.get('/public/blogs');
-      setBlogs(Array.isArray(data) ? data : []);
+      const blogsList = Array.isArray(data) ? data : [];
+      setBlogs(blogsList);
+
+      // Auto-open target article if passed via search params
+      if (autoOpenSlug) {
+        const found = blogsList.find((b: any) => b.slug === autoOpenSlug);
+        if (found) {
+          setSelectedBlog(found);
+          setModalVisible(true);
+        }
+      } else if (autoOpenId) {
+        const found = blogsList.find((b: any) => String(b.id) === String(autoOpenId));
+        if (found) {
+          setSelectedBlog(found);
+          setModalVisible(true);
+        }
+      }
     } catch (error) {
       console.warn('Failed to fetch published blogs:', error);
     } finally {
@@ -80,7 +160,7 @@ export default function BlogScreen() {
 
   useEffect(() => {
     fetchBlogs();
-  }, []);
+  }, [autoOpenSlug, autoOpenId]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -234,6 +314,10 @@ export default function BlogScreen() {
                   </View>
 
                   <Divider style={styles.modalDivider} />
+
+                  {selectedBlog.video_url ? (
+                    <VideoPlayer url={selectedBlog.video_url} />
+                  ) : null}
 
                   <Text style={styles.modalContent}>
                     {renderContentWithLinks(selectedBlog.content)}

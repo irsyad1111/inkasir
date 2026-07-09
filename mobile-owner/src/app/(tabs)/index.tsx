@@ -1784,51 +1784,35 @@ export default function DashboardScreen() {
             )}
           </>
         )}
-        {/* ── REDESIGNED BLOG & EDUKASI GRID ── */}
-        {blogs && blogs.length > 0 && (
-          <View style={{ marginTop: 24 }}>
-            <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Edukasi & Blog Bisnis</Text>
-              <TouchableOpacity onPress={() => router.push('/blog')} style={styles.seeAllOutlineBtn}>
-                <Text style={styles.seeAllOutlineText}>Lihat Semua</Text>
-              </TouchableOpacity>
+        {/* ── REDESIGNED BLOG & EDUKASI BANNER ── */}
+        <View style={{ marginTop: 24, paddingHorizontal: 16 }}>
+          <TouchableOpacity 
+            onPress={() => router.push('/blog')}
+            activeOpacity={0.92}
+            style={{
+              backgroundColor: '#FFF0E6',
+              borderRadius: 16,
+              padding: 20,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderWidth: 1.2,
+              borderColor: '#FFE0CC',
+            }}
+          >
+            <View style={{ flex: 1, marginRight: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: BRAND, marginBottom: 6 }}>
+                Edukasi & Blog Bisnis
+              </Text>
+              <Text style={{ fontSize: 12, color: '#8A7A71', lineHeight: 18, fontWeight: '600' }}>
+                Temukan tips praktis bisnis, panduan operasional kasir, dan strategi marketing terbaik.
+              </Text>
             </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingRight: 16 }}
-            >
-              {blogs.slice(0, 5).map((item: any) => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={styles.blogGridCard}
-                  onPress={() => {
-                    setSelectedBlog(item);
-                    setBlogModalVisible(true);
-                  }}
-                  activeOpacity={0.9}
-                >
-                  {item.image_url ? (
-                    <RNImage source={{ uri: item.image_url }} style={styles.blogGridImage} />
-                  ) : (
-                    <View style={styles.blogGridImagePlaceholder}>
-                      <MaterialCommunityIcons name="image-outline" size={24} color="#C4B5AC" />
-                    </View>
-                  )}
-                  <View style={styles.blogGridContent}>
-                    <Text style={styles.blogGridTitle} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.blogGridSnippet} numberOfLines={2}>
-                      {item.content ? item.content.replace(/<[^>]*>/g, '') : ''}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-        )}
+            <View style={{ backgroundColor: BRAND, width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' }}>
+              <MaterialCommunityIcons name="chevron-right" size={20} color="#FFFFFF" />
+            </View>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
