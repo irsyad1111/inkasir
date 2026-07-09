@@ -1025,16 +1025,6 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
-  if (loading) {
-    return (
-      <View style={styles.loadWrap}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color={BRAND} />
-        <Text style={styles.loadText}>Memuat dashboard InKasir...</Text>
-      </View>
-    );
-  }
-
   const getFilteredMenuItems = () => {
     if ((user as any)?.roles?.[0] === 'super_admin') return sortMenuItems(menuItems);
     
@@ -1094,6 +1084,18 @@ export default function DashboardScreen() {
       filteredMenuItemsRef.current = filteredMenuItems;
     }
   }, [filteredMenuItems]);
+
+  if (loading) {
+    return (
+      <View style={styles.loadWrap}>
+        <StatusBar style="dark" />
+        <ActivityIndicator size="large" color={BRAND} />
+        <Text style={styles.loadText}>Memuat dashboard InKasir...</Text>
+      </View>
+    );
+  }
+
+
 
   const displayedMenuItems = filteredMenuItems.length <= 8
     ? filteredMenuItems
