@@ -841,7 +841,7 @@ export default function DashboardScreen() {
       setUnreadCount(aggregatedData.unread_notifications_count || 0);
 
       // 5. Public System Settings (e.g. popups)
-      if (aggregatedData.system_settings && isOwnerOrAdmin) {
+      if (aggregatedData.system_settings) {
         const enabledPopup = aggregatedData.system_settings.home_popup_enabled ?? '0';
         const imagePopup = aggregatedData.system_settings.home_popup_image ?? null;
         setPopupImage(imagePopup);
