@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
-  StatusBar as RNStatusBar, Switch
+  StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager
 } from 'react-native';
 import {
   Text, Card, Button, ActivityIndicator,
@@ -133,6 +133,12 @@ export default function EmployeeManagementScreen() {
     viewModeParam === 'attendance' ? 'attendance' : 'employees'
   );
   const [activePlan, setActivePlan] = useState<any>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (params.view === 'attendance') {
@@ -652,7 +658,10 @@ export default function EmployeeManagementScreen() {
             }).map(tab => (
               <TouchableOpacity
                 key={tab.key}
-                onPress={() => setActiveTab(tab.key as any)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setActiveTab(tab.key as any);
+                }}
                 style={[
                   styles.tabBtn,
                   activeTab === tab.key && styles.tabBtnActive
@@ -2144,31 +2153,36 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0E5DE' },
   tabsWrapper: {
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1' },
+    borderBottomColor: '#F1F5F9' },
   tabsContainer: {
     flexDirection: 'row',
-    backgroundColor: '#FDF8F5',
-    borderRadius: 10,
-    padding: 4,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    padding: 3,
     borderWidth: 1,
-    borderColor: '#F5EAE4' },
+    borderColor: '#E2E8F0' },
   tabBtn: {
     flex: 1,
     flexDirection: 'row',
-    height: 36,
-    borderRadius: 8,
+    height: 34,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB' },
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2 },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#8A7A71' },
+    color: '#64748B' },
   tabLabelActive: {
     color: '#f06209',
     fontWeight: '800' } });

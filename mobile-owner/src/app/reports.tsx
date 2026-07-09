@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
-  StatusBar as RNStatusBar, Alert, Dimensions, Modal as RNModal
+  StatusBar as RNStatusBar, Alert, Dimensions, Modal as RNModal,
+  LayoutAnimation, UIManager
 } from 'react-native';
 import {
   Text, Card, Title, Paragraph, Button, ActivityIndicator,
@@ -30,6 +31,12 @@ export default function MasterReportScreen() {
   const isOfflineMode = useOfflineStore((state) => state.isOffline);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
   
   // ─── Active Top Level Tab ───
   const { tab } = useLocalSearchParams<{ tab?: string }>();
@@ -988,7 +995,10 @@ export default function MasterReportScreen() {
               <TouchableOpacity
                 key={tab.key}
                 style={[styles.tabBtn, active && styles.tabBtnActive]}
-                onPress={() => setActiveTab(tab.key as any)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setActiveTab(tab.key as any);
+                }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name={tab.icon as any} size={16} color={active ? BRAND : '#8A7A71'} />

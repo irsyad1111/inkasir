@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   TextInput,
   
-  StatusBar as RNStatusBar } from 'react-native';
+  StatusBar as RNStatusBar, LayoutAnimation, UIManager } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -172,6 +172,12 @@ export default function WarehouseScreen() {
   const [activePoItemIdx, setActivePoItemIdx] = useState<number | null>(null);
   const [supplierSearchQuery, setSupplierSearchQuery] = useState('');
   const [productSearchQuery, setProductSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
 
   const triggerDatePicker = (target: string, currentVal: string) => {
     setDatePickerTarget(target);
@@ -525,7 +531,10 @@ export default function WarehouseScreen() {
         <View style={styles.tabsContainer}>
           <TouchableOpacity
             style={[styles.tabBtn, activeTab === 'po' && styles.tabBtnActive]}
-            onPress={() => setActiveTab('po')}
+            onPress={() => {
+              LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+              setActiveTab('po');
+            }}
             activeOpacity={0.8}
           >
             <MaterialCommunityIcons
@@ -538,7 +547,10 @@ export default function WarehouseScreen() {
           {canViewOpname && (
             <TouchableOpacity
               style={[styles.tabBtn, activeTab === 'opname' && styles.tabBtnActive]}
-              onPress={() => setActiveTab('opname')}
+              onPress={() => {
+                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                setActiveTab('opname');
+              }}
               activeOpacity={0.8}
             >
               <MaterialCommunityIcons
@@ -1192,31 +1204,36 @@ const styles = StyleSheet.create({
   // SEGMENTED TAB CAPSULES
   tabsWrapper: {
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1' },
+    borderBottomColor: '#F1F5F9' },
   tabsContainer: {
     flexDirection: 'row',
-    backgroundColor: '#FDF8F5',
-    borderRadius: 10,
-    padding: 4,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    padding: 3,
     borderWidth: 1,
-    borderColor: '#F5EAE4' },
+    borderColor: '#E2E8F0' },
   tabBtn: {
     flex: 1,
     flexDirection: 'row',
-    height: 36,
-    borderRadius: 8,
+    height: 34,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6 },
   tabBtnActive: {
-    backgroundColor: '#FFF5EB' },
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2 },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
-    color: '#8A7A71' },
+    color: '#64748B' },
   tabLabelActive: {
     color: BRAND,
     fontWeight: '800' },

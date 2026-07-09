@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TouchableOpacity, Platform, StatusBar as RNStatusBar,
-  ActivityIndicator, Animated
+  ActivityIndicator, Animated, LayoutAnimation, UIManager
 } from 'react-native';
 import { Text, Divider, Portal, Dialog, Button } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
@@ -185,6 +185,12 @@ export default function AiAnalystScreen() {
   const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'inventory' | 'loyalty' | 'staff' | 'supplier'>('overview');
 
   useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
+
+  useEffect(() => {
     fetchBranches();
     fetchAiReport();
   }, [period, selectedBranch]);
@@ -287,7 +293,10 @@ export default function AiAnalystScreen() {
               <TouchableOpacity
                 key={tab.key}
                 style={[styles.tabBtn, active && styles.tabBtnActive]}
-                onPress={() => setActiveTab(tab.key as any)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setActiveTab(tab.key as any);
+                }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name={tab.icon as any} size={15} color={active ? BRAND : '#8A7A71'} />
@@ -818,28 +827,35 @@ const styles = StyleSheet.create({
   periodTabText: { fontSize: 10, fontWeight: '700', color: '#64748B' },
   periodTabTextActive: { color: '#FFFFFF', fontWeight: '900' },
   tabsWrapper: {
-    backgroundColor: CARD_BG,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5EAE4' },
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F1F5F9' },
   tabsContainer: {
     flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     gap: 4 },
   tabBtn: {
     flexDirection: 'row',
     height: 34,
-    borderRadius: 8,
+    borderRadius: 9,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    backgroundColor: '#F8F9FA' },
+    gap: 6,
+    paddingHorizontal: 14 },
   tabBtnActive: {
-    backgroundColor: BRAND_LIGHT,
-    borderWidth: 1,
-    borderColor: '#FCDAD0' },
-  tabBtnText: { fontSize: 11, fontWeight: '700', color: '#8A7A71' },
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2 },
+  tabBtnText: { fontSize: 11.5, fontWeight: '700', color: '#64748B' },
   tabBtnTextActive: { color: BRAND, fontWeight: '900' },
   contentScroll: { flex: 1 },
   // Section title

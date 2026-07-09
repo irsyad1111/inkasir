@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, Platform, ActivityIndicator, TextInput,
-  StatusBar as RNStatusBar, Alert, Modal, Switch } from 'react-native';
+  StatusBar as RNStatusBar, Alert, Modal, Switch, LayoutAnimation, UIManager } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -133,6 +133,12 @@ function StockBadge({ qty }: { qty: number }) {
 export default function BranchDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuthStore();
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
 
   const roleName     = user?.role?.toLowerCase() || '';
   const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
@@ -375,7 +381,10 @@ export default function BranchDetailsScreen() {
             {TABS.map(t => (
               <TouchableOpacity
                 key={t.key}
-                onPress={() => setActiveTab(t.key)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setActiveTab(t.key);
+                }}
                 style={[styles.tabItem, activeTab === t.key && styles.tabItemActive]}
                 activeOpacity={0.8}
               >
@@ -687,12 +696,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F4EAE1' },
 
   // Tab Bar
-  tabBar: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1' },
-  tabBarInner: { flexDirection: 'row', backgroundColor: '#FDF8F5', borderRadius: 10, padding: 3, borderWidth: 1, borderColor: '#F5EAE4' },
-  tabItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 34, borderRadius: 8 },
-  tabItemActive: { backgroundColor: '#FFF5EB' },
-  tabLabel: { fontSize: 11, fontWeight: '700', color: '#8A7A71' },
-  tabLabelActive: { color: BRAND, fontWeight: '900' },
+  tabBar: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1.2, borderBottomColor: '#F1F5F9' },
+  tabBarInner: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 12, padding: 3, borderWidth: 1, borderColor: '#E2E8F0' },
+  tabItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 34, borderRadius: 9 },
+  tabItemActive: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 },
+  tabLabel: { fontSize: 11.5, fontWeight: '700', color: '#64748B' },
+  tabLabelActive: { color: BRAND, fontWeight: '800' },
 
   scroll: { paddingHorizontal: 16, paddingTop: 16 },
 

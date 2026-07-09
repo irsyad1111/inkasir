@@ -2,7 +2,7 @@ import { showAlert } from '../utils/showAlert';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, ScrollView, TouchableOpacity, StyleSheet,
-  RefreshControl, Platform, StatusBar as RNStatusBar } from 'react-native';
+  RefreshControl, Platform, StatusBar as RNStatusBar, LayoutAnimation, UIManager } from 'react-native';
 import { Text, ActivityIndicator, Divider } from 'react-native-paper';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -35,6 +35,12 @@ const METHOD_COLORS: Record<string, string> = {
 export default function CashReconciliationScreen() {
   const [sessions, setSessions]       = useState<any[]>([]);
   const [loading, setLoading]         = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true);
+    }
+  }, []);
   const [refreshing, setRefreshing]   = useState(false);
   const [dailySummary, setDailySummary] = useState<any>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
@@ -149,7 +155,10 @@ export default function CashReconciliationScreen() {
               <TouchableOpacity
                 key={t.key}
                 style={[s.tabBtn, active && s.tabBtnActive]}
-                onPress={() => setActiveTab(t.key as any)}
+                onPress={() => {
+                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                  setActiveTab(t.key as any);
+                }}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name={t.icon as any} size={15} color={active ? BRAND : '#8A7A71'} />
@@ -409,11 +418,11 @@ const s = StyleSheet.create({
   headerTitle:  { fontSize: 17, fontWeight: '900', color: BRAND, flex: 1, textAlign: 'center' },
   backBtn:      { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center' },
 
-  tabBar:       { backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingVertical: 12, borderBottomWidth: 1.2, borderBottomColor: '#F4EAE1' },
-  tabBarInner:  { flexDirection: 'row', backgroundColor: '#FDF8F5', borderRadius: 10, padding: 4, borderWidth: 1, borderColor: '#F5EAE4' },
-  tabBtn:       { flex: 1, flexDirection: 'row', height: 36, borderRadius: 8, justifyContent: 'center', alignItems: 'center', gap: 6 },
-  tabBtnActive: { backgroundColor: '#FFF5EB' },
-  tabBtnText:   { fontSize: 12, fontWeight: '700', color: '#8A7A71' },
+  tabBar:       { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1.2, borderBottomColor: '#F1F5F9' },
+  tabBarInner:  { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 12, padding: 3, borderWidth: 1, borderColor: '#E2E8F0' },
+  tabBtn:       { flex: 1, flexDirection: 'row', height: 34, borderRadius: 9, justifyContent: 'center', alignItems: 'center', gap: 6 },
+  tabBtnActive: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 },
+  tabBtnText:   { fontSize: 11.5, fontWeight: '700', color: '#64748B' },
   tabBtnTextActive: { color: BRAND, fontWeight: '800' },
 
   sectionLabel: { fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 12, marginTop: 4 },
