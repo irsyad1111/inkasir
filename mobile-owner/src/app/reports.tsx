@@ -325,7 +325,7 @@ export default function MasterReportScreen() {
 
   useEffect(() => {
     if (tab === 'ai') {
-      router.replace('/(tabs)/ai-analyst');
+      router.replace('/(tabs)/ai-analyst' as any);
     } else if (tab && ['sales', 'po', 'loyalty', 'finance', 'offline'].includes(tab)) {
       setActiveTab(tab as any);
     }
@@ -383,6 +383,14 @@ export default function MasterReportScreen() {
     const num = Math.round(Number(val || 0));
     const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return `Rp ${formatted}`;
+  };
+
+  const formatCurrencyShort = (val: number | string) => {
+    const num = Math.round(Number(val || 0));
+    if (num >= 1_000_000_000) return `Rp ${(num / 1_000_000_000).toFixed(1)}M`;
+    if (num >= 1_000_000) return `Rp ${(num / 1_000_000).toFixed(1)}Jt`;
+    if (num >= 1_000) return `Rp ${(num / 1_000).toFixed(0)}K`;
+    return `Rp ${num}`;
   };
 
   const formatNumber = (val: number | string) => {
@@ -1130,71 +1138,84 @@ export default function MasterReportScreen() {
             <>
               {summary && (
                 <>
-                  {/* Row 1: Revenue & Profit */}
-                  <View style={styles.summaryGrid}>
-                    <View style={[styles.summaryCard, { backgroundColor: '#FEF0ED', borderColor: '#FCDAD0', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(240,98,9,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="wallet" size={20} color={BRAND} />
+                  {/* Premium 3-Column Grid - Row 1 */}
+                  <View style={[styles.summaryGrid, { gap: 8 }]}>
+                    {/* 1. TOTAL OMSET */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#FEF0ED', borderColor: '#FCDAD0', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(240,98,9,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="wallet" size={16} color={BRAND} />
                       </View>
-                      <Text style={[styles.summaryLabel, { color: '#8A7A71' }]}>TOTAL OMSET</Text>
-                      <Text style={[styles.summaryValue, { color: BRAND, fontSize: 12 }]}>{formatCurrency(summary.total_revenue)}</Text>
-                      <Text style={{ fontSize: 9, color: '#A39081', marginTop: 2, fontWeight: '600' }}>Kasir + PPOB</Text>
+                      <Text style={[styles.summaryLabel, { color: '#8A7A71', fontSize: 8 }]}>TOTAL OMSET</Text>
+                      <Text style={[styles.summaryValue, { color: BRAND, fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(summary.total_revenue)}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#A39081', marginTop: 2, fontWeight: '500' }}>Kasir+PPOB</Text>
                     </View>
 
-                    <View style={[styles.summaryCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(16,185,129,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="trending-up" size={20} color="#10B981" />
+                    {/* 2. NET PROFIT */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,185,129,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="trending-up" size={16} color="#10B981" />
                       </View>
-                      <Text style={[styles.summaryLabel, { color: '#065F46' }]}>NET PROFIT</Text>
-                      <Text style={[styles.summaryValue, { color: '#10B981', fontSize: 12 }]}>{formatCurrency(summary.total_profit || (summary.total_revenue * 0.45))}</Text>
-                      <Text style={{ fontSize: 9, color: '#6EE7B7', marginTop: 2, fontWeight: '600' }}>Laba Bersih Produk</Text>
+                      <Text style={[styles.summaryLabel, { color: '#065F46', fontSize: 8 }]}>NET PROFIT</Text>
+                      <Text style={[styles.summaryValue, { color: '#10B981', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(summary.total_profit || (summary.total_revenue * 0.45))}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#065F46', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Laba Produk</Text>
+                    </View>
+
+                    {/* 3. TRANSAKSI */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(59,130,246,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="clipboard-text-clock" size={16} color="#3B82F6" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#1E3A8A', fontSize: 8 }]}>TRANSAKSI</Text>
+                      <Text style={[styles.summaryValue, { color: '#3B82F6', fontSize: 10.5 }]} numberOfLines={1}>
+                        {summary.total_transactions || transactions.length} Nota
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#3B82F6', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Total Periode</Text>
                     </View>
                   </View>
 
-                  {/* Row 2: Transaksi & AOV */}
-                  <View style={styles.summaryGrid}>
-                    <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(59,130,246,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="clipboard-text-clock" size={20} color="#3B82F6" />
+                  {/* Premium 3-Column Grid - Row 2 */}
+                  <View style={[styles.summaryGrid, { gap: 8 }]}>
+                    {/* 4. RATA-RATA / NOTA */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#F3E8FF', borderColor: '#E9D5FF', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(114,46,209,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="chart-bar" size={16} color="#722ED1" />
                       </View>
-                      <Text style={[styles.summaryLabel, { color: '#1E3A8A' }]}>TRANSAKSI</Text>
-                      <Text style={[styles.summaryValue, { color: '#3B82F6', fontSize: 12 }]}>{summary.total_transactions || transactions.length} Nota</Text>
-                      <Text style={{ fontSize: 9, color: '#93C5FD', marginTop: 2, fontWeight: '600' }}>Total dalam Periode</Text>
-                    </View>
-
-                    <View style={[styles.summaryCard, { backgroundColor: '#F3E8FF', borderColor: '#E9D5FF', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(114,46,209,0.12)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="chart-bar" size={20} color="#722ED1" />
-                      </View>
-                      <Text style={[styles.summaryLabel, { color: '#6B21A8' }]}>RATA-RATA/NOTA</Text>
-                      <Text style={[styles.summaryValue, { color: '#722ED1', fontSize: 12 }]}>
-                        {formatCurrency(
+                      <Text style={[styles.summaryLabel, { color: '#6B21A8', fontSize: 8 }]}>AVG/NOTA</Text>
+                      <Text style={[styles.summaryValue, { color: '#722ED1', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(
                           (summary.average_order_value) || 
                           ((summary.total_revenue || 0) / Math.max(summary.total_transactions || transactions.length, 1))
                         )}
                       </Text>
-                      <Text style={{ fontSize: 9, color: '#C4B5FD', marginTop: 2, fontWeight: '600' }}>Avg Order Value</Text>
-                    </View>
-                  </View>
-
-                  {/* Row 3: PPOB & Items Sold */}
-                  <View style={styles.summaryGrid}>
-                    <View style={[styles.summaryCard, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(234,88,12,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="cellphone" size={20} color="#EA580C" />
-                      </View>
-                      <Text style={[styles.summaryLabel, { color: '#C2410C' }]}>OMSET PPOB</Text>
-                      <Text style={[styles.summaryValue, { color: '#EA580C', fontSize: 12 }]}>{formatCurrency(summary.total_ppob_revenue || 0)}</Text>
-                      <Text style={{ fontSize: 9, color: '#FDB579', marginTop: 2, fontWeight: '600' }}>{summary.total_ppob_transactions || 0} Transaksi</Text>
+                      <Text style={{ fontSize: 8, color: '#722ED1', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Avg Order Val</Text>
                     </View>
 
-                    <View style={[styles.summaryCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', borderWidth: 1 }]}>
-                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(22,163,74,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                        <MaterialCommunityIcons name="package-variant-closed" size={20} color="#16A34A" />
+                    {/* 5. OMSET PPOB */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(234,88,12,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="cellphone" size={16} color="#EA580C" />
                       </View>
-                      <Text style={[styles.summaryLabel, { color: '#14532D' }]}>ITEM TERJUAL</Text>
-                      <Text style={[styles.summaryValue, { color: '#16A34A', fontSize: 12 }]}>{formatNumber(summary.total_items_sold || 0)}</Text>
-                      <Text style={{ fontSize: 9, color: '#86EFAC', marginTop: 2, fontWeight: '600' }}>Total Produk</Text>
+                      <Text style={[styles.summaryLabel, { color: '#C2410C', fontSize: 8 }]}>OMSET PPOB</Text>
+                      <Text style={[styles.summaryValue, { color: '#EA580C', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(summary.total_ppob_revenue || 0)}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#EA580C', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>{summary.total_ppob_transactions || 0} Trx</Text>
+                    </View>
+
+                    {/* 6. ITEM TERJUAL */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(22,163,74,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="package-variant-closed" size={16} color="#16A34A" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#14532D', fontSize: 8 }]}>ITEM TERJUAL</Text>
+                      <Text style={[styles.summaryValue, { color: '#16A34A', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatNumber(summary.total_items_sold || 0)} Pcs
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#16A34A', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Total Produk</Text>
                     </View>
                   </View>
                 </>
