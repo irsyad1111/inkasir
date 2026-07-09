@@ -623,29 +623,45 @@ class SubscriptionController extends Controller
                 $phone = '62' . $phone;
             }
 
-            $template = \App\Models\SystemSetting::getVal('wa_template_payment_success');
-            $message = \App\Models\SystemSetting::parseTemplate($template, [
-                'app_name' => $appName,
-                'owner_name' => $ownerName,
-                'store_name' => $tenant->name,
-                'plan_name' => $planName,
-                'billing_cycle' => $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan',
-                'app_url' => $appUrl,
-            ]);
-
             $whatsappService = app(\App\Services\WhatsappService::class);
-            $sent = $whatsappService->sendMessage(
-                $phone,
-                $message,
-                'text',
-                null,
-                'superadmin'
-            );
+            $gateway = \App\Models\SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp');
+
+            if ($gateway === 'meta') {
+                // Gunakan template sukses pembayaran resmi dari Meta (default nama template: 'payment_success', bahasa: 'id')
+                $templateName = \App\Models\SystemSetting::getVal('meta_wa_template_payment_success_name', 'payment_success');
+                $langCode = \App\Models\SystemSetting::getVal('meta_wa_template_payment_success_lang', 'id');
+                
+                $sent = $whatsappService->sendMetaTemplate(
+                    $phone,
+                    $templateName,
+                    $langCode,
+                    [$ownerName, $tenant->name, $planName, $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan'], // Parameter {{1}}, {{2}}, {{3}}, {{4}}
+                    []
+                );
+            } else {
+                $template = \App\Models\SystemSetting::getVal('wa_template_payment_success');
+                $message = \App\Models\SystemSetting::parseTemplate($template, [
+                    'app_name' => $appName,
+                    'owner_name' => $ownerName,
+                    'store_name' => $tenant->name,
+                    'plan_name' => $planName,
+                    'billing_cycle' => $subscription->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan',
+                    'app_url' => $appUrl,
+                ]);
+
+                $sent = $whatsappService->sendMessage(
+                    $phone,
+                    $message,
+                    'text',
+                    null,
+                    'superadmin'
+                );
+            }
 
             if ($sent) {
                 \Log::info("Payment success WA notification sent via WhatsappService to {$phone}");
             } else {
-                \Log::warning('WhatsappService payment success WA failed.');
+                \Log::warning('WhatsappService payment success WA failed. Error: ' . ($whatsappService->getLastError() ?: 'Unknown'));
             }
         } catch (\Exception $e) {
             \Log::error('WhatsappService payment success notification exception: ' . $e->getMessage());
