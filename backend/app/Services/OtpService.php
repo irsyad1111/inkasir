@@ -159,8 +159,19 @@ class OtpService
                     $templateName,
                     $langCode,
                     [$code], // Parameter Body {{1}}
-                    [$code]  // Parameter Tombol Copy Code
+                    [$code]  // Parameter Tombol Copy Code (jika ada)
                 );
+
+                if (!$sent && $whatsappService->getLastError() && (str_contains($whatsappService->getLastError(), '132000') || str_contains(strtolower($whatsappService->getLastError()), 'parameter'))) {
+                    // Jika gagal karena parameter tidak cocok, coba kirim tanpa parameter tombol (hanya body)
+                    $sent = $whatsappService->sendMetaTemplate(
+                        $normalizedPhone,
+                        $templateName,
+                        $langCode,
+                        [$code], // Hanya Parameter Body {{1}}
+                        []       // Tanpa Parameter Tombol
+                    );
+                }
             } else {
                 $template = SystemSetting::getVal('wa_template_otp', "🔐 *Kode OTP {app_name}*\n\nKode verifikasi Anda: *{otp_code}*\n\n⏱️ Berlaku selama {expiry_minutes} menit.\n\n_Jangan bagikan kode ini kepada siapapun._");
                 $message = SystemSetting::parseTemplate($template, [
