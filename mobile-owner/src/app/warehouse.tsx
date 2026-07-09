@@ -529,8 +529,18 @@ export default function WarehouseScreen() {
       {/* ── TAB SELECTOR (SEGMENTED CAPSULE CONTROL) ── */}
       <View style={styles.tabsWrapper}>
         <View style={styles.tabsContainer}>
+          <View style={[
+            styles.tabBtnActive,
+            {
+              position: 'absolute',
+              top: 3,
+              bottom: 3,
+              width: canViewOpname ? '49%' : '98%',
+              left: activeTab === 'po' ? '1%' : '50%'
+            }
+          ]} />
           <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'po' && styles.tabBtnActive]}
+            style={styles.tabBtn}
             onPress={() => {
               LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
               setActiveTab('po');
@@ -546,7 +556,7 @@ export default function WarehouseScreen() {
           </TouchableOpacity>
           {canViewOpname && (
             <TouchableOpacity
-              style={[styles.tabBtn, activeTab === 'opname' && styles.tabBtnActive]}
+              style={styles.tabBtn}
               onPress={() => {
                 LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                 setActiveTab('opname');

@@ -78,6 +78,7 @@ export default function MasterReportScreen() {
   // Chart States
   const [trendData, setTrendData] = useState<any[]>([]);
   const [paymentBreakdown, setPaymentBreakdown] = useState<any[]>([]);
+  const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
   const [branchComparison, setBranchComparison] = useState<any[]>([]);
 
   // Purchase Order (PO) States
@@ -983,6 +984,18 @@ export default function MasterReportScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tabsContainer}
         >
+          {tabLayouts[activeTab] && (
+            <View style={[
+              styles.tabBtnActive,
+              {
+                position: 'absolute',
+                top: 3,
+                bottom: 3,
+                left: tabLayouts[activeTab].x,
+                width: tabLayouts[activeTab].width
+              }
+            ]} />
+          )}
           {[
             { key: 'sales', label: 'Penjualan', icon: 'chart-line' },
             { key: 'po', label: 'Stok & PO', icon: 'package-variant-closed' },
@@ -994,7 +1007,11 @@ export default function MasterReportScreen() {
             return (
               <TouchableOpacity
                 key={tab.key}
-                style={[styles.tabBtn, active && styles.tabBtnActive]}
+                style={styles.tabBtn}
+                onLayout={(e) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  setTabLayouts(prev => ({ ...prev, [tab.key]: { x, width } }));
+                }}
                 onPress={() => {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                   setActiveTab(tab.key as any);

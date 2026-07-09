@@ -378,6 +378,23 @@ export default function BranchDetailsScreen() {
         {/* ── Tab Bar ── */}
         <View style={styles.tabBar}>
           <View style={styles.tabBarInner}>
+            {(() => {
+              const activeIndex = TABS.findIndex(t => t.key === activeTab);
+              const tabWidthPct = 98 / 3;
+              const leftPosPct = 1 + activeIndex * tabWidthPct;
+              return (
+                <View style={[
+                  styles.tabItemActive,
+                  {
+                    position: 'absolute',
+                    top: 3,
+                    bottom: 3,
+                    width: `${tabWidthPct}%`,
+                    left: `${leftPosPct}%`
+                  }
+                ]} />
+              );
+            })()}
             {TABS.map(t => (
               <TouchableOpacity
                 key={t.key}
@@ -385,7 +402,7 @@ export default function BranchDetailsScreen() {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                   setActiveTab(t.key);
                 }}
-                style={[styles.tabItem, activeTab === t.key && styles.tabItemActive]}
+                style={styles.tabItem}
                 activeOpacity={0.8}
               >
                 <MaterialCommunityIcons name={t.icon as any} size={15} color={activeTab === t.key ? BRAND : '#8A7A71'} />

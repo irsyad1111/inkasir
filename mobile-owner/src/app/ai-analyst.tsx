@@ -183,6 +183,7 @@ export default function AiAnalystScreen() {
   const [branches, setBranches] = useState<any[]>([]);
   const [branchModalVisible, setBranchModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'inventory' | 'loyalty' | 'staff' | 'supplier'>('overview');
+  const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
 
   useEffect(() => {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -287,12 +288,28 @@ export default function AiAnalystScreen() {
       {/* TAB BAR */}
       <View style={styles.tabsWrapper}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsContainer}>
+          {tabLayouts[activeTab] && (
+            <View style={[
+              styles.tabBtnActive,
+              {
+                position: 'absolute',
+                top: 3,
+                bottom: 3,
+                left: tabLayouts[activeTab].x,
+                width: tabLayouts[activeTab].width
+              }
+            ]} />
+          )}
           {TABS.map(tab => {
             const active = activeTab === tab.key;
             return (
               <TouchableOpacity
                 key={tab.key}
-                style={[styles.tabBtn, active && styles.tabBtnActive]}
+                style={styles.tabBtn}
+                onLayout={(e) => {
+                  const { x, width } = e.nativeEvent.layout;
+                  setTabLayouts(prev => ({ ...prev, [tab.key]: { x, width } }));
+                }}
                 onPress={() => {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                   setActiveTab(tab.key as any);

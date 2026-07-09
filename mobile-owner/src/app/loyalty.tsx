@@ -248,8 +248,18 @@ export default function LoyaltyScreen() {
       {/* SEGMENTED TAB CAPSULE */}
       <View style={styles.tabsWrapper}>
         <View style={styles.segmentedContainer}>
+          <View style={[
+            styles.tabBtnActive,
+            {
+              position: 'absolute',
+              top: 3,
+              bottom: 3,
+              width: '49%',
+              left: activeTab === 'rules' ? '1%' : '50%'
+            }
+          ]} />
           <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'rules' && styles.tabBtnActive]}
+            style={styles.tabBtn}
             onPress={() => {
               LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
               setActiveTab('rules');
@@ -267,7 +277,7 @@ export default function LoyaltyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.tabBtn, activeTab === 'tiers' && styles.tabBtnActive]}
+            style={styles.tabBtn}
             onPress={() => {
               LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
               setActiveTab('tiers');

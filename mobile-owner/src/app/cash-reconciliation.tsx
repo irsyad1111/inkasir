@@ -146,6 +146,16 @@ export default function CashReconciliationScreen() {
       {/* Tab Switch */}
       <View style={s.tabBar}>
         <View style={s.tabBarInner}>
+          <View style={[
+            s.tabBtnActive,
+            {
+              position: 'absolute',
+              top: 3,
+              bottom: 3,
+              width: '49%',
+              left: activeTab === 'daily' ? '1%' : '50%'
+            }
+          ]} />
           {[
             { key: 'daily',    label: 'Rekap Harian',  icon: 'calendar-today' },
             { key: 'sessions', label: 'Riwayat Sesi',  icon: 'history' },
@@ -154,7 +164,7 @@ export default function CashReconciliationScreen() {
             return (
               <TouchableOpacity
                 key={t.key}
-                style={[s.tabBtn, active && s.tabBtnActive]}
+                style={s.tabBtn}
                 onPress={() => {
                   LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                   setActiveTab(t.key as any);

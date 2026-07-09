@@ -637,51 +637,66 @@ export default function EmployeeManagementScreen() {
       </View>
 
       {/* Tab Toggle (only in list mode) */}
-      {viewMode === 'list' && (
-        <View style={styles.tabsWrapper}>
-          <View style={styles.tabsContainer}>
-            {[
-              { key: 'employees', label: 'Karyawan', icon: 'account-group-outline' },
-              { key: 'positions', label: 'Jabatan', icon: 'briefcase-outline' },
-              { key: 'attendance', label: 'Absensi', icon: 'clock-outline' },
-              { key: 'payroll', label: 'Payroll', icon: 'cash-multiple' },
-            ].filter(tab => {
-              if (viewModeParam === 'attendance') {
-                if (tab.key !== 'attendance' && tab.key !== 'payroll') return false;
-              } else {
-                if (tab.key !== 'employees' && tab.key !== 'positions') return false;
-              }
-              if (tab.key === 'attendance') {
-                return activePlan ? activePlan.has_attendance : true;
-              }
-              return true;
-            }).map(tab => (
-              <TouchableOpacity
-                key={tab.key}
-                onPress={() => {
-                  LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                  setActiveTab(tab.key as any);
-                }}
-                style={[
-                  styles.tabBtn,
-                  activeTab === tab.key && styles.tabBtnActive
-                ]}
-                activeOpacity={0.8}
-              >
-                <MaterialCommunityIcons
-                  name={tab.icon as any}
-                  size={16}
-                  color={activeTab === tab.key ? '#f06209' : '#8A7A71'}
-                />
-                <Text style={[
-                  styles.tabLabel,
-                  activeTab === tab.key && styles.tabLabelActive
-                ]}>{tab.label}</Text>
-              </TouchableOpacity>
-            ))}
+      {viewMode === 'list' && (() => {
+        const visibleTabs = [
+          { key: 'employees', label: 'Karyawan', icon: 'account-group-outline' },
+          { key: 'positions', label: 'Jabatan', icon: 'briefcase-outline' },
+          { key: 'attendance', label: 'Absensi', icon: 'clock-outline' },
+          { key: 'payroll', label: 'Payroll', icon: 'cash-multiple' },
+        ].filter(tab => {
+          if (viewModeParam === 'attendance') {
+            if (tab.key !== 'attendance' && tab.key !== 'payroll') return false;
+          } else {
+            if (tab.key !== 'employees' && tab.key !== 'positions') return false;
+          }
+          if (tab.key === 'attendance') {
+            return activePlan ? activePlan.has_attendance : true;
+          }
+          return true;
+        });
+
+        const activeIndex = Math.max(0, visibleTabs.findIndex(t => t.key === activeTab));
+        const tabWidthPct = 98 / Math.max(1, visibleTabs.length);
+        const leftPosPct = 1 + activeIndex * tabWidthPct;
+
+        return (
+          <View style={styles.tabsWrapper}>
+            <View style={styles.tabsContainer}>
+              <View style={[
+                styles.tabBtnActive,
+                {
+                  position: 'absolute',
+                  top: 3,
+                  bottom: 3,
+                  width: `${tabWidthPct}%`,
+                  left: `${leftPosPct}%`
+                }
+              ]} />
+              {visibleTabs.map(tab => (
+                <TouchableOpacity
+                  key={tab.key}
+                  onPress={() => {
+                    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                    setActiveTab(tab.key as any);
+                  }}
+                  style={styles.tabBtn}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons
+                    name={tab.icon as any}
+                    size={16}
+                    color={activeTab === tab.key ? '#f06209' : '#8A7A71'}
+                  />
+                  <Text style={[
+                    styles.tabLabel,
+                    activeTab === tab.key && styles.tabLabelActive
+                  ]}>{tab.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
-        </View>
-      )}
+        );
+      })()}
 
       {/* VIEW MODE: LIST — TAB KARYAWAN */}
       {viewMode === 'list' && activeTab === 'employees' && (
