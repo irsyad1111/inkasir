@@ -4,7 +4,7 @@ import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
   StatusBar as RNStatusBar, Alert, Dimensions, Modal as RNModal,
-  LayoutAnimation, UIManager
+  LayoutAnimation, UIManager, Animated
 } from 'react-native';
 import {
   Text, Card, Title, Paragraph, Button, ActivityIndicator,
