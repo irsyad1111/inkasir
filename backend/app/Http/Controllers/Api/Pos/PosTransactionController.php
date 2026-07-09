@@ -310,6 +310,13 @@ class PosTransactionController extends Controller
                     return response()->json(['message' => 'Gagal mendapatkan link/data pembayaran QRIS.'], 422);
                 }
 
+                // Calculate payment gateway admin fee if applicable
+                $adminFee = 0;
+                if ($gateway === 'tripay' && $rawResult) {
+                    $adminFee = (int)($rawResult['fee_customer'] ?? $rawResult['total_fee'] ?? 0);
+                }
+                $paymentAmount = (int)($grandTotal + $adminFee);
+
                 // STEP 2: Buat transaksi di DB dengan status 'pending'
                 $data['status'] = 'pending';
                 $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
@@ -319,30 +326,34 @@ class PosTransactionController extends Controller
                 if ($paymentRecord) {
                     $paymentRecord->update([
                         'payment_data' => [
-                            'url'          => $checkoutUrl,
-                            'reference'    => $reference,
-                            'temp_ref'     => $tempCode,
-                            'qr_string'    => $qrString,
-                            'raw_result'   => $rawResult,
-                            'is_shared'    => $isSharedQris,
+                            'url'            => $checkoutUrl,
+                            'reference'      => $reference,
+                            'temp_ref'       => $tempCode,
+                            'qr_string'      => $qrString,
+                            'raw_result'     => $rawResult,
+                            'is_shared'      => $isSharedQris,
+                            'admin_fee'      => $adminFee,
+                            'payment_amount' => $paymentAmount,
                             // compatibility keys
-                            'ipaymu_id'    => $reference,
-                            'session_id'   => $reference,
+                            'ipaymu_id'      => $reference,
+                            'session_id'     => $reference,
                         ],
                     ]);
                 }
 
                 return response()->json([
-                    'message'     => 'Lanjutkan pembayaran QRIS.',
-                    'transaction' => $transaction,
-                    'payment_url' => $checkoutUrl,
-                    'reference'   => $reference,
-                    'qr_string'   => $qrString,
+                    'message'        => 'Lanjutkan pembayaran QRIS.',
+                    'transaction'    => $transaction,
+                    'payment_url'    => $checkoutUrl,
+                    'reference'      => $reference,
+                    'qr_string'      => $qrString,
+                    'payment_amount' => $paymentAmount,
+                    'admin_fee'      => $adminFee,
                     // compatibility keys
-                    'ipaymu_url'  => $checkoutUrl,
-                    'ipaymu_id'   => $reference,
-                    'session_id'  => $reference,
-                    'is_ipaymu'   => true,
+                    'ipaymu_url'     => $checkoutUrl,
+                    'ipaymu_id'      => $reference,
+                    'session_id'      => $reference,
+                    'is_ipaymu'      => true,
                 ], 201);
             }
 

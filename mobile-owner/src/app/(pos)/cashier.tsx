@@ -1730,7 +1730,8 @@ export default function CashierScreen() {
           qr_string: response.data.qr_string,
           ipaymu_id: response.data.reference || response.data.ipaymu_id,
           transaction_id: createdOrder?.id,
-          total: grandTotal,
+          total: response.data.payment_amount || grandTotal,
+          admin_fee: response.data.admin_fee || 0,
           is_shared: paymentMethod === 'qris_shared'
         });
         setIpaymuStatus('pending');
@@ -4030,11 +4031,17 @@ export default function CashierScreen() {
                   paddingHorizontal: 28,
                   marginBottom: 20,
                   width: '100%',
-                  alignItems: 'center' }}>
+                  alignItems: 'center'
+                }}>
                   <Text style={{ fontSize: 11, color: '#E0F2FE', fontWeight: '600' }}>TOTAL PEMBAYARAN</Text>
                   <Text style={{ fontSize: 28, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
                     {formatCurrency(ipaymuData?.total || 0)}
                   </Text>
+                  {ipaymuData?.admin_fee > 0 && (
+                    <Text style={{ fontSize: 10, color: '#E0F2FE', fontWeight: '500', marginTop: 4, opacity: 0.9 }}>
+                      (Termasuk biaya admin {formatCurrency(ipaymuData.admin_fee)})
+                    </Text>
+                  )}
                 </View>
 
                 {ipaymuData?.ipaymu_id && (
