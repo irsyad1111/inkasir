@@ -546,39 +546,46 @@ export default function LoginScreen() {
                 </Text>
               </View>
             </View>
-            {checkoutUrl ? (
-              <Button
-                mode="contained"
-                onPress={() => {
-                  setInactiveSubVisible(false);
-                  setPaymentUrlToLoad(checkoutUrl);
-                  setShowWebPaymentModal(true);
-                }}
-                style={styles.submitButton}
-                labelStyle={styles.submitButtonLabel}
+            <View style={{
+              backgroundColor: '#FFF7ED',
+              borderRadius: 12,
+              padding: 14,
+              borderWidth: 1,
+              borderColor: '#FFEDD5',
+              width: '100%',
+              marginTop: 12,
+              marginBottom: 16
+            }}>
+              <Text style={{
+                fontSize: 12,
+                fontWeight: '700',
+                color: '#C2410C',
+                textAlign: 'center',
+                lineHeight: 18
+              }}>
+                Silakan selesaikan pembayaran tagihan lisensi Anda melalui Dashboard Web InKasir:
+              </Text>
+              <Text style={{
+                fontSize: 13,
+                fontWeight: '800',
+                color: '#f06209',
+                textAlign: 'center',
+                marginTop: 6,
+                textDecorationLine: 'underline'
+              }}
+              onPress={() => Linking.openURL('https://inkasir.com')}
               >
-                Bayar Sekarang
-              </Button>
-            ) : (
-              <Button
-                mode="contained"
-                onPress={() => {
-                  setInactiveSubVisible(false);
-                  Linking.openURL(`https://wa.me/6285706396393?text=Halo%20Admin,%20langganan%20toko%20saya%20belum%20aktif.%20Paket:%20${encodeURIComponent(planName)}%20(${billingCycle}).%20Mohon%20info%20rekening%20pembayaran%20atau%20aktivasi%20manual.`);
-                }}
-                style={[styles.submitButton, { backgroundColor: '#25D366' }]}
-                labelStyle={styles.submitButtonLabel}
-              >
-                Hubungi Admin via WhatsApp
-              </Button>
-            )}
+                https://inkasir.com
+              </Text>
+            </View>
+
             <Button
-              mode="text"
+              mode="contained"
               onPress={() => setInactiveSubVisible(false)}
-              textColor="#64748B"
-              style={{ marginTop: 8 }}
+              style={styles.submitButton}
+              labelStyle={styles.submitButtonLabel}
             >
-              Tutup
+              Saya Mengerti
             </Button>
           </View>
         </View>
