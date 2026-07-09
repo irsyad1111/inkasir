@@ -855,8 +855,7 @@ export default function DashboardScreen() {
         setAttStatus(aggregatedData.attendance_status);
       }
 
-      // 7. Public Blogs
-      setBlogs(Array.isArray(aggregatedData.blogs) ? aggregatedData.blogs : []);
+      // 7. Public Blogs (handled independently)
 
     } catch (e: any) {
       console.log('Failed loading dashboard summary:', e);
