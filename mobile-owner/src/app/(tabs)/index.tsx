@@ -474,6 +474,7 @@ export default function DashboardScreen() {
   const [menuOrderKeys, setMenuOrderKeys] = useState<string[]>([]);
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
 
+  const activeTouchIndexRef = useRef<number | null>(null);
   const draggingIndexRef = useRef<number | null>(null);
   const pan = useRef(new Animated.ValueXY()).current;
   const dragOffset = useRef({ x: 0, y: 0 });
@@ -570,19 +571,16 @@ export default function DashboardScreen() {
 
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => isEditModeRef.current,
-      onStartShouldSetPanResponderCapture: () => isEditModeRef.current,
+      onStartShouldSetPanResponder: () => false,
+      onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: () => isEditModeRef.current,
       onMoveShouldSetPanResponderCapture: () => isEditModeRef.current,
       onPanResponderGrant: (evt, gestureState) => {
-        const { locationX, locationY } = evt.nativeEvent;
-        const col = Math.max(0, Math.min(3, Math.floor(locationX / W)));
+        // Use activeTouchIndexRef set by each item's onTouchStart
+        const startIdx = activeTouchIndexRef.current;
         const menuItemsLen = (filteredMenuItemsRef.current || []).length;
-        const maxRows = Math.ceil(menuItemsLen / 4);
-        const row = Math.max(0, Math.min(maxRows - 1, Math.floor(locationY / H)));
-        const startIdx = row * 4 + col;
 
-        if (startIdx < 0 || startIdx >= menuItemsLen) return;
+        if (startIdx === null || startIdx < 0 || startIdx >= menuItemsLen) return;
 
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
         draggingIndexRef.current = startIdx;
@@ -647,6 +645,7 @@ export default function DashboardScreen() {
       onPanResponderRelease: () => {
         setDraggingIndex(null);
         draggingIndexRef.current = null;
+        activeTouchIndexRef.current = null;
         setScrollEnabled(true);
         pan.setValue({ x: 0, y: 0 });
         dragOffset.current = { x: 0, y: 0 };
@@ -1424,6 +1423,9 @@ export default function DashboardScreen() {
               return (
                 <Animated.View
                   key={item.label}
+                  onTouchStart={() => {
+                    activeTouchIndexRef.current = index;
+                  }}
                   style={[
                     {
                       position: 'absolute',
