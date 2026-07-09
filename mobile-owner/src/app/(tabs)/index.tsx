@@ -564,10 +564,15 @@ export default function DashboardScreen() {
   const W = GRID_WIDTH / 4;
   const H = 96;
 
+  const isEditModeRef = useRef(isEditMode);
+  isEditModeRef.current = isEditMode;
+
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => isEditMode,
-      onMoveShouldSetPanResponder: () => isEditMode,
+      onStartShouldSetPanResponder: () => isEditModeRef.current,
+      onStartShouldSetPanResponderCapture: () => isEditModeRef.current,
+      onMoveShouldSetPanResponder: () => isEditModeRef.current,
+      onMoveShouldSetPanResponderCapture: () => isEditModeRef.current,
       onPanResponderGrant: (evt, gestureState) => {
         const startIdx = activeTouchIndexRef.current;
         if (startIdx === null || startIdx < 0 || startIdx >= filteredMenuItemsRef.current.length) return;
