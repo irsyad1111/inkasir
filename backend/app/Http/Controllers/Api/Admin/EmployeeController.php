@@ -294,7 +294,7 @@ class EmployeeController extends Controller
         if (!$employee) {
             return response()->json(['message' => 'Data karyawan tidak ditemukan.'], 404);
         }
-        $today = now()->toDateString();
+        $today = now('Asia/Jakarta')->toDateString();
         $attendance = Attendance::where('employee_id', $employee->id)->where('date', $today)->first();
 
         $tenant = \App\Models\Tenant::find($employee->tenant_id);
@@ -322,7 +322,7 @@ class EmployeeController extends Controller
     public function clockIn(Request $request)
     {
         $employee = Employee::where('user_id', $request->user()->id)->firstOrFail();
-        $today = now()->toDateString();
+        $today = now('Asia/Jakarta')->toDateString();
 
         $tenant = \App\Models\Tenant::find($employee->tenant_id);
         $hasAttendance = $tenant && $tenant->hasModule('inabsen');
@@ -348,7 +348,7 @@ class EmployeeController extends Controller
 
         // Validasi time window
         if ($clockInEnabled) {
-            $now = now()->format('H:i');
+            $now = now('Asia/Jakarta')->format('H:i');
             if ($now < $clockInStart || $now > $clockInEnd) {
                 return response()->json([
                     'message' => "Waktu absen masuk hanya diperbolehkan antara {$clockInStart} - {$clockInEnd}. Saat ini jam {$now}."
@@ -380,7 +380,7 @@ class EmployeeController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now()->format('Y-m'), 'public');
+            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'), 'public');
         }
 
         // Cek jadwal untuk hitung keterlambatan (Simplified)
@@ -390,7 +390,7 @@ class EmployeeController extends Controller
             ['employee_id' => $employee->id, 'date' => $today],
             [
                 'branch_id'          => $employee->branch_id,
-                'clock_in'           => now()->toTimeString(),
+                'clock_in'           => now('Asia/Jakarta')->toTimeString(),
                 'clock_in_latitude'  => $data['latitude'] ?? null,
                 'clock_in_longitude' => $data['longitude'] ?? null,
                 'clock_in_photo'     => $photoPath,
@@ -405,7 +405,7 @@ class EmployeeController extends Controller
     public function clockOut(Request $request)
     {
         $employee = Employee::where('user_id', $request->user()->id)->firstOrFail();
-        $today = now()->toDateString();
+        $today = now('Asia/Jakarta')->toDateString();
 
         $tenant = \App\Models\Tenant::find($employee->tenant_id);
         $hasAttendance = $tenant && $tenant->hasModule('inabsen');
@@ -434,7 +434,7 @@ class EmployeeController extends Controller
 
         // Validasi time window
         if ($clockInEnabled) {
-            $now = now()->format('H:i');
+            $now = now('Asia/Jakarta')->format('H:i');
             if ($now < $clockOutStart || $now > $clockOutEnd) {
                 return response()->json([
                     'message' => "Waktu absen keluar hanya diperbolehkan antara {$clockOutStart} - {$clockOutEnd}. Saat ini jam {$now}."
@@ -466,15 +466,15 @@ class EmployeeController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now()->format('Y-m'), 'public');
+            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'), 'public');
         }
 
         // Hitung menit kerja
         $clockIn = \Carbon\Carbon::parse($attendance->date)->setTimeFromTimeString($attendance->clock_in);
-        $workMinutes = now()->diffInMinutes($clockIn);
+        $workMinutes = now('Asia/Jakarta')->diffInMinutes($clockIn);
 
         $updateData = [
-            'clock_out'           => now()->toTimeString(),
+            'clock_out'           => now('Asia/Jakarta')->toTimeString(),
             'work_minutes'        => $workMinutes,
         ];
         if (array_key_exists('latitude', $data)) {
