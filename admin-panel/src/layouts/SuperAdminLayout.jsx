@@ -210,6 +210,7 @@ export default function SuperAdminLayout() {
 
     // ─── Internal Tools ──────────────────────────────────
     { type: 'group', label: 'Internal Tools', children: [
+      { key: '/superadmin/competitor-analysis', icon: <LineChartOutlined />, label: 'Analisis & Rencana Lisensi' },
       { key: '/superadmin/app-review',        icon: <CheckSquareOutlined />, label: 'Review Aplikasi' },
       { key: '/superadmin/feature-guide',     icon: <BookOutlined />,        label: 'Panduan Fitur' },
       { key: '/superadmin/marketing-material',icon: <RocketOutlined />,      label: 'Bahan Marketing' },
