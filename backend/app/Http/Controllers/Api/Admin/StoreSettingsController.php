@@ -90,8 +90,16 @@ class StoreSettingsController extends Controller
             'kasir_show_cashier_name'      => true,
             'kasir_theme_mode'             => 'light',
             // ── Absensi ──────────────────────────────────
-            'attendance_require_location'  => false,
-            'attendance_require_selfie'    => false,
+            'attendance_require_location'      => false,
+            'attendance_require_selfie'        => false,
+            'attendance_location_lat'          => null,
+            'attendance_location_lng'          => null,
+            'attendance_location_radius'       => 100,
+            'attendance_clock_in_enabled'      => false,
+            'attendance_clock_in_start'        => '07:00',
+            'attendance_clock_in_end'          => '10:00',
+            'attendance_clock_out_start'       => '16:00',
+            'attendance_clock_out_end'         => '20:00',
         ];
     }
 
@@ -206,8 +214,16 @@ class StoreSettingsController extends Controller
             'settings.kasir_show_cashier_name'      => 'nullable|boolean',
             'settings.kasir_theme_mode'             => 'nullable|in:light,dark',
             // Absensi
-            'settings.attendance_require_location'  => 'nullable|boolean',
-            'settings.attendance_require_selfie'    => 'nullable|boolean',
+            'settings.attendance_require_location'      => 'nullable|boolean',
+            'settings.attendance_require_selfie'        => 'nullable|boolean',
+            'settings.attendance_location_lat'          => 'nullable|numeric|between:-90,90',
+            'settings.attendance_location_lng'          => 'nullable|numeric|between:-180,180',
+            'settings.attendance_location_radius'       => 'nullable|integer|min:10|max:5000',
+            'settings.attendance_clock_in_enabled'      => 'nullable|boolean',
+            'settings.attendance_clock_in_start'        => 'nullable|string|max:5',
+            'settings.attendance_clock_in_end'          => 'nullable|string|max:5',
+            'settings.attendance_clock_out_start'       => 'nullable|string|max:5',
+            'settings.attendance_clock_out_end'         => 'nullable|string|max:5',
         ]);
 
         // Update kolom langsung

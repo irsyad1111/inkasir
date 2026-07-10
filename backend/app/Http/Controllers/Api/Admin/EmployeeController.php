@@ -303,11 +303,19 @@ class EmployeeController extends Controller
         $hasAttendance = $tenant && $tenant->hasModule('inabsen');
 
         return response()->json([
-            'attendance'       => $attendance,
-            'require_attendance' => (bool) ($hasAttendance && $employee->require_attendance),
-            'require_location' => (bool) ($settings['attendance_require_location'] ?? false),
-            'require_selfie'   => (bool) ($settings['attendance_require_selfie'] ?? false),
-            'plan_has_attendance' => (bool) $hasAttendance,
+            'attendance'              => $attendance,
+            'require_attendance'      => (bool) ($hasAttendance && $employee->require_attendance),
+            'require_location'        => (bool) ($settings['attendance_require_location'] ?? false),
+            'require_selfie'          => (bool) ($settings['attendance_require_selfie'] ?? false),
+            'plan_has_attendance'     => (bool) $hasAttendance,
+            'location_lat'            => $settings['attendance_location_lat'] ?? null,
+            'location_lng'            => $settings['attendance_location_lng'] ?? null,
+            'location_radius'         => (int) ($settings['attendance_location_radius'] ?? 100),
+            'clock_in_enabled'        => (bool) ($settings['attendance_clock_in_enabled'] ?? false),
+            'clock_in_start'          => $settings['attendance_clock_in_start'] ?? '07:00',
+            'clock_in_end'            => $settings['attendance_clock_in_end'] ?? '10:00',
+            'clock_out_start'         => $settings['attendance_clock_out_start'] ?? '16:00',
+            'clock_out_end'           => $settings['attendance_clock_out_end'] ?? '20:00',
         ]);
     }
 
@@ -330,15 +338,45 @@ class EmployeeController extends Controller
 
         $settings = $tenant->settings ?? [];
         $requireLocation = (bool) ($settings['attendance_require_location'] ?? false);
-        $requireSelfie = (bool) ($settings['attendance_require_selfie'] ?? false);
+        $requireSelfie   = (bool) ($settings['attendance_require_selfie'] ?? false);
+        $locationLat     = $settings['attendance_location_lat'] ?? null;
+        $locationLng     = $settings['attendance_location_lng'] ?? null;
+        $locationRadius  = (int) ($settings['attendance_location_radius'] ?? 100);
+        $clockInEnabled  = (bool) ($settings['attendance_clock_in_enabled'] ?? false);
+        $clockInStart    = $settings['attendance_clock_in_start'] ?? '07:00';
+        $clockInEnd      = $settings['attendance_clock_in_end'] ?? '10:00';
+
+        // Validasi time window
+        if ($clockInEnabled) {
+            $now = now()->format('H:i');
+            if ($now < $clockInStart || $now > $clockInEnd) {
+                return response()->json([
+                    'message' => "Waktu absen masuk hanya diperbolehkan antara {$clockInStart} - {$clockInEnd}. Saat ini jam {$now}."
+                ], 422);
+            }
+        }
 
         $rules = [
             'latitude'  => $requireLocation ? 'required|numeric' : 'nullable|numeric',
             'longitude' => $requireLocation ? 'required|numeric' : 'nullable|numeric',
-            'photo'     => $requireSelfie ? 'required|image' : 'nullable|image',
+            'photo'     => $requireSelfie   ? 'required|image'   : 'nullable|image',
         ];
 
         $data = $request->validate($rules);
+
+        // Validasi geofencing jika lokasi toko sudah diset
+        if ($requireLocation && $locationLat && $locationLng) {
+            $userLat = $data['latitude'] ?? null;
+            $userLng = $data['longitude'] ?? null;
+            if ($userLat !== null && $userLng !== null) {
+                $distance = $this->haversineDistance($locationLat, $locationLng, $userLat, $userLng);
+                if ($distance > $locationRadius) {
+                    return response()->json([
+                        'message' => "Anda berada {$distance}m dari lokasi toko. Absensi hanya diizinkan dalam radius {$locationRadius} meter."
+                    ], 422);
+                }
+            }
+        }
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
@@ -386,15 +424,45 @@ class EmployeeController extends Controller
 
         $settings = $tenant->settings ?? [];
         $requireLocation = (bool) ($settings['attendance_require_location'] ?? false);
-        $requireSelfie = (bool) ($settings['attendance_require_selfie'] ?? false);
+        $requireSelfie   = (bool) ($settings['attendance_require_selfie'] ?? false);
+        $locationLat     = $settings['attendance_location_lat'] ?? null;
+        $locationLng     = $settings['attendance_location_lng'] ?? null;
+        $locationRadius  = (int) ($settings['attendance_location_radius'] ?? 100);
+        $clockInEnabled  = (bool) ($settings['attendance_clock_in_enabled'] ?? false);
+        $clockOutStart   = $settings['attendance_clock_out_start'] ?? '16:00';
+        $clockOutEnd     = $settings['attendance_clock_out_end'] ?? '20:00';
+
+        // Validasi time window
+        if ($clockInEnabled) {
+            $now = now()->format('H:i');
+            if ($now < $clockOutStart || $now > $clockOutEnd) {
+                return response()->json([
+                    'message' => "Waktu absen keluar hanya diperbolehkan antara {$clockOutStart} - {$clockOutEnd}. Saat ini jam {$now}."
+                ], 422);
+            }
+        }
 
         $rules = [
             'latitude'  => $requireLocation ? 'required|numeric' : 'nullable|numeric',
             'longitude' => $requireLocation ? 'required|numeric' : 'nullable|numeric',
-            'photo'     => $requireSelfie ? 'required|image' : 'nullable|image',
+            'photo'     => $requireSelfie   ? 'required|image'   : 'nullable|image',
         ];
 
         $data = $request->validate($rules);
+
+        // Validasi geofencing
+        if ($requireLocation && $locationLat && $locationLng) {
+            $userLat = $data['latitude'] ?? null;
+            $userLng = $data['longitude'] ?? null;
+            if ($userLat !== null && $userLng !== null) {
+                $distance = $this->haversineDistance($locationLat, $locationLng, $userLat, $userLng);
+                if ($distance > $locationRadius) {
+                    return response()->json([
+                        'message' => "Anda berada {$distance}m dari lokasi toko. Absensi hanya diizinkan dalam radius {$locationRadius} meter."
+                    ], 422);
+                }
+            }
+        }
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
@@ -464,5 +532,20 @@ class EmployeeController extends Controller
             ->latest()->paginate($request->per_page ?? 20);
 
         return response()->json($payrolls);
+    }
+
+    /**
+     * Hitung jarak dua koordinat GPS dengan rumus Haversine (dalam meter).
+     */
+    private function haversineDistance(float $lat1, float $lng1, float $lat2, float $lng2): int
+    {
+        $earthRadius = 6371000; // meter
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+           + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+           * sin($dLng / 2) * sin($dLng / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        return (int) round($earthRadius * $c);
     }
 }

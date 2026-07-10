@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import api from '../services/api';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as Location from 'expo-location';
 
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
@@ -183,6 +184,16 @@ export default function EmployeeManagementScreen() {
   // ─── Attendance Settings States ───
   const [attendanceRequireLocation, setAttendanceRequireLocation] = useState(false);
   const [attendanceRequireSelfie, setAttendanceRequireSelfie] = useState(false);
+  const [attendanceLocationLat, setAttendanceLocationLat] = useState('');
+  const [attendanceLocationLng, setAttendanceLocationLng] = useState('');
+  const [attendanceLocationRadius, setAttendanceLocationRadius] = useState('100');
+  const [attendanceClockInEnabled, setAttendanceClockInEnabled] = useState(false);
+  const [attendanceClockInStart, setAttendanceClockInStart] = useState('07:00');
+  const [attendanceClockInEnd, setAttendanceClockInEnd] = useState('10:00');
+  const [attendanceClockOutStart, setAttendanceClockOutStart] = useState('16:00');
+  const [attendanceClockOutEnd, setAttendanceClockOutEnd] = useState('20:00');
+  const [gettingLocation, setGettingLocation] = useState(false);
+
   const [loadingAttSettings, setLoadingAttSettings] = useState(false);
   const [savingAttSettings, setSavingAttSettings] = useState(false);
   const [attSettingsModalVisible, setAttSettingsModalVisible] = useState(false);
@@ -412,6 +423,26 @@ export default function EmployeeManagementScreen() {
     }
   };
 
+  const handleGetCurrentLocation = async () => {
+    setGettingLocation(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        showToast('Izin lokasi ditolak. Aktifkan izin lokasi untuk toko Anda.');
+        return;
+      }
+      const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setAttendanceLocationLat(String(loc.coords.latitude));
+      setAttendanceLocationLng(String(loc.coords.longitude));
+      showToast('Berhasil mendapatkan koordinat lokasi GPS!');
+    } catch (err) {
+      console.log('Error getting current location:', err);
+      showToast('Gagal mendapatkan lokasi GPS');
+    } finally {
+      setGettingLocation(false);
+    }
+  };
+
   const fetchAttendanceSettings = async () => {
     setLoadingAttSettings(true);
     try {
@@ -419,6 +450,14 @@ export default function EmployeeManagementScreen() {
       const s = data.settings || {};
       setAttendanceRequireLocation(s.attendance_require_location === true);
       setAttendanceRequireSelfie(s.attendance_require_selfie === true);
+      setAttendanceLocationLat(s.attendance_location_lat ? String(s.attendance_location_lat) : '');
+      setAttendanceLocationLng(s.attendance_location_lng ? String(s.attendance_location_lng) : '');
+      setAttendanceLocationRadius(s.attendance_location_radius ? String(s.attendance_location_radius) : '100');
+      setAttendanceClockInEnabled(s.attendance_clock_in_enabled === true);
+      setAttendanceClockInStart(s.attendance_clock_in_start || '07:00');
+      setAttendanceClockInEnd(s.attendance_clock_in_end || '10:00');
+      setAttendanceClockOutStart(s.attendance_clock_out_start || '16:00');
+      setAttendanceClockOutEnd(s.attendance_clock_out_end || '20:00');
     } catch (e) {
       console.log('Failed fetching attendance settings:', e);
     } finally {
@@ -440,7 +479,16 @@ export default function EmployeeManagementScreen() {
         settings: {
           ...currentSettings,
           attendance_require_location: attendanceRequireLocation,
-          attendance_require_selfie: attendanceRequireSelfie }
+          attendance_require_selfie: attendanceRequireSelfie,
+          attendance_location_lat: attendanceLocationLat ? parseFloat(attendanceLocationLat) : null,
+          attendance_location_lng: attendanceLocationLng ? parseFloat(attendanceLocationLng) : null,
+          attendance_location_radius: attendanceLocationRadius ? parseInt(attendanceLocationRadius, 10) : 100,
+          attendance_clock_in_enabled: attendanceClockInEnabled,
+          attendance_clock_in_start: attendanceClockInStart,
+          attendance_clock_in_end: attendanceClockInEnd,
+          attendance_clock_out_start: attendanceClockOutStart,
+          attendance_clock_out_end: attendanceClockOutEnd
+        }
       });
       showToast('Pengaturan absensi berhasil disimpan!');
       setAttSettingsModalVisible(false);
@@ -1900,41 +1948,174 @@ export default function EmployeeManagementScreen() {
                 <Text style={{ marginTop: 10, color: '#64748B', fontSize: 13 }}>Memuat pengaturan...</Text>
               </View>
             ) : (
-              <View style={{ paddingHorizontal: 20, gap: 16, marginVertical: 8 }}>
-                {/* GPS Requirement */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 }}>
-                  <View style={{ flex: 1, paddingRight: 16 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>Wajibkan Lokasi GPS</Text>
-                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                      Karyawan harus berada di lokasi toko dan mengizinkan akses GPS saat melakukan absensi.
-                    </Text>
+              <ScrollView style={{ maxHeight: 350, paddingHorizontal: 20 }} showsVerticalScrollIndicator={true}>
+                <View style={{ gap: 16, marginVertical: 8 }}>
+                  {/* GPS Requirement */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
+                    <View style={{ flex: 1, paddingRight: 16 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>Wajibkan Lokasi GPS</Text>
+                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        Karyawan harus berada di lokasi toko dan mengizinkan akses GPS saat melakukan absensi.
+                      </Text>
+                    </View>
+                    <Switch
+                      value={attendanceRequireLocation}
+                      onValueChange={setAttendanceRequireLocation}
+                      trackColor={{ false: '#E2E8F0', true: BRAND }}
+                      thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
+                    />
                   </View>
-                  <Switch
-                    value={attendanceRequireLocation}
-                    onValueChange={setAttendanceRequireLocation}
-                    trackColor={{ false: '#E2E8F0', true: BRAND }}
-                    thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
-                  />
-                </View>
 
-                <Divider style={{ backgroundColor: '#E2E8F0' }} />
+                  {attendanceRequireLocation && (
+                    <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2E8F0', gap: 10 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569' }}>Lokasi Koordinat Toko</Text>
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Latitude</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceLocationLat}
+                            onChangeText={setAttendanceLocationLat}
+                            placeholder="Contoh: -6.2088"
+                            keyboardType="numeric"
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Longitude</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceLocationLng}
+                            onChangeText={setAttendanceLocationLng}
+                            placeholder="Contoh: 106.8456"
+                            keyboardType="numeric"
+                          />
+                        </View>
+                      </View>
 
-                {/* Selfie Requirement */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 }}>
-                  <View style={{ flex: 1, paddingRight: 16 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>Wajibkan Foto Selfie</Text>
-                    <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                      Karyawan wajib mengambil foto wajah (selfie) sebelum dapat melakukan clock-in atau clock-out.
-                    </Text>
+                      <TouchableOpacity
+                        onPress={handleGetCurrentLocation}
+                        disabled={gettingLocation}
+                        style={{
+                          backgroundColor: '#FFF',
+                          borderWidth: 1,
+                          borderColor: BRAND,
+                          borderRadius: 8,
+                          height: 36,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexDirection: 'row',
+                          gap: 6,
+                          marginTop: 4
+                        }}
+                      >
+                        {gettingLocation ? (
+                          <ActivityIndicator size="small" color={BRAND} />
+                        ) : (
+                          <>
+                            <MaterialCommunityIcons name="map-marker-radius-outline" size={16} color={BRAND} />
+                            <Text style={{ fontSize: 11, fontWeight: 'bold', color: BRAND }}>Gunakan Lokasi GPS Saya Saat Ini</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+
+                      <View>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 4 }}>Radius Toleransi (Meter)</Text>
+                        <RNTextInput
+                          style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                          value={attendanceLocationRadius}
+                          onChangeText={setAttendanceLocationRadius}
+                          placeholder="Default: 100"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                    </View>
+                  )}
+
+                  <Divider style={{ backgroundColor: '#E2E8F0' }} />
+
+                  {/* Selfie Requirement */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
+                    <View style={{ flex: 1, paddingRight: 16 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>Wajibkan Foto Selfie</Text>
+                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        Karyawan wajib mengambil foto wajah (selfie) sebelum dapat melakukan clock-in atau clock-out.
+                      </Text>
+                    </View>
+                    <Switch
+                      value={attendanceRequireSelfie}
+                      onValueChange={setAttendanceRequireSelfie}
+                      trackColor={{ false: '#E2E8F0', true: BRAND }}
+                      thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
+                    />
                   </View>
-                  <Switch
-                    value={attendanceRequireSelfie}
-                    onValueChange={setAttendanceRequireSelfie}
-                    trackColor={{ false: '#E2E8F0', true: BRAND }}
-                    thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
-                  />
+
+                  <Divider style={{ backgroundColor: '#E2E8F0' }} />
+
+                  {/* Clock-In Time Limit Toggle */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
+                    <View style={{ flex: 1, paddingRight: 16 }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#1E293B' }}>Batasi Jam Mulai & Tutup Absen</Text>
+                      <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        Karyawan hanya diizinkan melakukan absensi masuk & keluar pada jam yang ditentukan.
+                      </Text>
+                    </View>
+                    <Switch
+                      value={attendanceClockInEnabled}
+                      onValueChange={setAttendanceClockInEnabled}
+                      trackColor={{ false: '#E2E8F0', true: BRAND }}
+                      thumbColor={Platform.OS === 'ios' ? undefined : '#FFFFFF'}
+                    />
+                  </View>
+
+                  {attendanceClockInEnabled && (
+                    <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2E8F0', gap: 10 }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569' }}>Batas Waktu Absen Masuk (Clock In)</Text>
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Jam Mulai</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceClockInStart}
+                            onChangeText={setAttendanceClockInStart}
+                            placeholder="07:00"
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Jam Tutup</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceClockInEnd}
+                            onChangeText={setAttendanceClockInEnd}
+                            placeholder="10:00"
+                          />
+                        </View>
+                      </View>
+
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginTop: 6 }}>Batas Waktu Absen Keluar (Clock Out)</Text>
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Jam Mulai</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceClockOutStart}
+                            onChangeText={setAttendanceClockOutStart}
+                            placeholder="16:00"
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={{ fontSize: 10, color: '#64748B', marginBottom: 4 }}>Jam Tutup</Text>
+                          <RNTextInput
+                            style={[styles.fieldInput, { height: 38, paddingVertical: 4, marginVertical: 0 }]}
+                            value={attendanceClockOutEnd}
+                            onChangeText={setAttendanceClockOutEnd}
+                            placeholder="20:00"
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  )}
                 </View>
-              </View>
+              </ScrollView>
             )}
 
             <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 16 }}>

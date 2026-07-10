@@ -743,7 +743,7 @@ export default function CashierScreen() {
       fetchStoreSettings();
       fetchPpobBalance();
       usePrinterStore.getState().loadSettings();
-      if (user?.role === 'employee') {
+      if (user?.role === 'employee' || user?.roles?.includes('employee')) {
         fetchTodayAttendanceStatus();
       }
     };
@@ -2764,7 +2764,7 @@ export default function CashierScreen() {
         </View>
 
         <View style={[styles.headerRight, !isTablet && { gap: 6 }]}>
-          {user?.role === 'employee' && attStatus?.require_attendance && (
+          {(user?.role === 'employee' || user?.roles?.includes('employee')) && attStatus?.require_attendance && (
             <TouchableOpacity
               onPress={() => {
                 setAttendanceModalVisible(true);

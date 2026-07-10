@@ -862,7 +862,7 @@ export default function DashboardScreen() {
       }
 
       // 6. Attendance Status
-      if (user?.role === 'employee' && aggregatedData.attendance_status) {
+      if ((user?.role === 'employee' || user?.roles?.includes('employee')) && aggregatedData.attendance_status) {
         setAttStatus(aggregatedData.attendance_status);
       }
 
@@ -883,6 +883,9 @@ export default function DashboardScreen() {
 
     setLoading(false);
     setFilterLoading(false);
+    if (user?.role === 'employee' || user?.roles?.includes('employee')) {
+      fetchTodayAttendanceStatus();
+    }
   };
 
   const fetchTodayAttendanceStatus = async () => {
@@ -1358,7 +1361,7 @@ export default function DashboardScreen() {
         )}
 
         {/* Quick Attendance Card for Employee */}
-        {user?.role === 'employee' && attStatus?.require_attendance && (
+        {(user?.role === 'employee' || user?.roles?.includes('employee')) && attStatus?.require_attendance && (
           <View style={{ marginHorizontal: 20, marginTop: 16, backgroundColor: '#FFFFFF', borderRadius: 12, borderColor: '#F0E5DE', borderWidth: 1, padding: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1510,7 +1513,7 @@ export default function DashboardScreen() {
                   setScrollEnabled(false);
                 }}
                 onPress={() => {
-                  if (item.label === 'Absensi' && user?.role === 'employee') {
+                  if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
                     setAttendanceModalVisible(true);
                     fetchTodayAttendanceStatus();
                   } else {
@@ -2048,7 +2051,7 @@ export default function DashboardScreen() {
                     style={styles.bottomSheetMenuItemContainer}
                     onPress={() => {
                       setAllMenusOpen(false);
-                      if (item.label === 'Absensi' && user?.role === 'employee') {
+                      if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
                         setAttendanceModalVisible(true);
                         fetchTodayAttendanceStatus();
                       } else {
