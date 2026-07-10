@@ -479,6 +479,8 @@ class ProductController extends Controller
                     'name'           => $p->name,
                     'sell_price'     => $p->sell_price,
                     'base_price'     => $p->base_price,
+                    'wholesale_price'=> $p->wholesale_price,
+                    'wholesale_min_qty' => $p->wholesale_min_qty,
                     'tax_rate'       => $p->tax_rate,
                     'tax_type'       => $p->tax_type,
                     'unit'           => $p->unit?->abbreviation,
