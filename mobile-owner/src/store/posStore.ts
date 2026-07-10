@@ -15,10 +15,14 @@ interface PosState {
   setRegister: (reg: RegisterSession | null) => Promise<void>;
   loadRegister: () => Promise<void>;
   clearRegister: () => Promise<void>;
+  selectedContactPhone: string | null;
+  setSelectedContactPhone: (phone: string | null) => void;
 }
 
 export const usePosStore = create<PosState>((set) => ({
   register: null,
+  selectedContactPhone: null,
+  setSelectedContactPhone: (phone) => set({ selectedContactPhone: phone }),
 
   setRegister: async (reg) => {
     if (reg) {

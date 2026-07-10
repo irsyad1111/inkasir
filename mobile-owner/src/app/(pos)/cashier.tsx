@@ -382,14 +382,15 @@ export default function CashierScreen() {
     }
   }, [cachedPointConfig]);
 
-  const params = useLocalSearchParams<{ selectedPhone?: string }>();
-  const selectedPhone = params.selectedPhone;
+  const selectedContactPhone = usePosStore(state => state.selectedContactPhone);
 
   useEffect(() => {
-    if (selectedPhone) {
-      setWaTargetPhone(selectedPhone);
+    if (selectedContactPhone) {
+      setWaTargetPhone(selectedContactPhone);
+      // Clear immediately to avoid re-triggering
+      usePosStore.getState().setSelectedContactPhone(null);
     }
-  }, [selectedPhone]);
+  }, [selectedContactPhone]);
 
   // ─── Cashier Custom Theme Options ───
   const settings = storeSettings?.settings ?? {};

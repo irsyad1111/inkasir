@@ -14,6 +14,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Contacts from 'expo-contacts';
 import { showAlert } from '../../utils/showAlert';
+import { usePosStore } from '../../store/posStore';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -103,11 +104,11 @@ export default function SelectContactScreen() {
       cleanNumber = '62' + cleanNumber.substring(3);
     }
     
-    // Navigate back to the cashier page and pass the selected phone number
-    router.push({
-      pathname: '/(pos)/cashier',
-      params: { selectedPhone: cleanNumber }
-    });
+    // Set selected contact phone in global store
+    usePosStore.getState().setSelectedContactPhone(cleanNumber);
+    
+    // Pop the select-contact screen and return to cashier seamlessly
+    router.back();
   };
 
   const renderContactItem = ({ item }: { item: any }) => {
