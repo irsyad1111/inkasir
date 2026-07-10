@@ -2,7 +2,7 @@
   "expo": {
     "name": "InKasir",
     "slug": "mobile-owner",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "inkasir",
@@ -36,7 +36,7 @@
         "android.permission.ACCESS_COARSE_LOCATION"
       ],
       "package": "com.inkasir",
-      "versionCode": 5,
+      "versionCode": 6,
       "googleServicesFile": "./google-services.json"
     },
     "web": {
