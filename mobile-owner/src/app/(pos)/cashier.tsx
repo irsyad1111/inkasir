@@ -5010,7 +5010,7 @@ export default function CashierScreen() {
                           color: '#2A1C15',
                           fontWeight: '600'
                         }}
-                        placeholder="Nomor WhatsApp (contoh: 08123456xxx)"
+                        placeholder="0812345678"
                         value={waTargetPhone}
                         onChangeText={setWaTargetPhone}
                         keyboardType="phone-pad"
@@ -5036,63 +5036,6 @@ export default function CashierScreen() {
                       </TouchableOpacity>
                     </View>
 
-                    {/* Optional Member Autocomplete */}
-                    <View style={{ position: 'relative', zIndex: 10 }}>
-                      <TextInput
-                        style={{
-                          height: 38,
-                          borderWidth: 1.2,
-                          borderColor: '#EFE6DE',
-                          borderRadius: 8,
-                          paddingHorizontal: 12,
-                          backgroundColor: '#FFFFFF',
-                          fontSize: 12,
-                          color: '#2A1C15',
-                          fontWeight: '600',
-                          marginBottom: 4
-                        }}
-                        placeholder="Cari member untuk auto-fill nomor..."
-                        value={memberSearchQuery}
-                        onChangeText={(val) => {
-                          setMemberSearchQuery(val);
-                          setShowMemberDropdown(val.length > 0);
-                        }}
-                        placeholderTextColor="#A39081"
-                      />
-                      {showMemberDropdown && (
-                        <View style={{
-                          backgroundColor: '#FFFFFF',
-                          borderWidth: 1.2,
-                          borderColor: '#EFE6DE',
-                          borderRadius: 8,
-                          maxHeight: 120,
-                          overflow: 'hidden',
-                          marginTop: 2 }}>
-                          <ScrollView nestedScrollEnabled>
-                            {allMembers
-                              .filter(m => 
-                                (m.name && m.name.toLowerCase().includes(memberSearchQuery.toLowerCase())) ||
-                                (m.phone && m.phone.includes(memberSearchQuery))
-                              )
-                              .map((m) => (
-                                <TouchableOpacity
-                                  key={m.id}
-                                  style={{ padding: 10, borderBottomWidth: 1, borderBottomColor: '#F6F0EA' }}
-                                  onPress={() => {
-                                    setWaTargetPhone(m.phone || '');
-                                    setMemberSearchQuery('');
-                                    setShowMemberDropdown(false);
-                                  }}
-                                >
-                                  <Text style={{ fontWeight: '700', fontSize: 12, color: '#2A1C15' }}>{m.name}</Text>
-                                  <Text style={{ fontSize: 10, color: '#8A7A71' }}>{m.phone}</Text>
-                                </TouchableOpacity>
-                              ))
-                            }
-                          </ScrollView>
-                        </View>
-                      )}
-                    </View>
 
                     {/* ── Tombol WA Grid 2×2 ── */}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
