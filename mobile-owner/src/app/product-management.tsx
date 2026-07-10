@@ -1046,17 +1046,19 @@ export default function ProductManagementScreen() {
 
           {prodTrackStock && (
             <View style={[styles.priceInputRow, { marginTop: 10 }]}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={styles.customLabel}>Stok Awal Cabang</Text>
-                <RNTextInput
-                  value={prodInitialStock}
-                  onChangeText={setProdInitialStock}
-                  style={styles.customInput}
-                  keyboardType="numeric"
-                  placeholder="0"
-                  placeholderTextColor="#A78B7A"
-                />
-              </View>
+              {!editingProduct && (
+                <View style={{ flex: 1, marginRight: 10 }}>
+                  <Text style={styles.customLabel}>Stok Awal Cabang</Text>
+                  <RNTextInput
+                    value={prodInitialStock}
+                    onChangeText={setProdInitialStock}
+                    style={styles.customInput}
+                    keyboardType="numeric"
+                    placeholder="0"
+                    placeholderTextColor="#A78B7A"
+                  />
+                </View>
+              )}
 
               <View style={{ flex: 1 }}>
                 <Text style={styles.customLabel}>Stok Minimum Alert</Text>
