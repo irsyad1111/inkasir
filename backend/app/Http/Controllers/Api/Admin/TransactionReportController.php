@@ -238,6 +238,9 @@ class TransactionReportController extends Controller
         $recentTransactions = [];
 
         if ($hasReportAccess) {
+            $startDate = $request->start_date ? \Carbon\Carbon::parse($request->start_date)->startOfDay() : \Carbon\Carbon::now()->subDays(30)->startOfDay();
+            $endDate = $request->end_date ? \Carbon\Carbon::parse($request->end_date)->endOfDay() : \Carbon\Carbon::now()->endOfDay();
+
             $query = Transaction::query();
             $query = $this->applyFilters($query, $request);
             $transactions = $query->with('items')->get();
