@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
-  StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager, Animated
+  StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager, Animated,
+  Image as RNImage
 } from 'react-native';
 import {
   Text, Card, Button, ActivityIndicator,
@@ -197,6 +198,13 @@ export default function EmployeeManagementScreen() {
   const [loadingAttSettings, setLoadingAttSettings] = useState(false);
   const [savingAttSettings, setSavingAttSettings] = useState(false);
   const [attSettingsModalVisible, setAttSettingsModalVisible] = useState(false);
+  const [selectedSelfieUrl, setSelectedSelfieUrl] = useState<string | null>(null);
+
+  const getPhotoUrl = (path: string) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `https://backend.inkasir.com/storage/${path}`;
+  };
 
   // ─── Payroll State ───
   const [payrolls, setPayrolls] = useState<any[]>([]);
@@ -1064,9 +1072,15 @@ export default function EmployeeManagementScreen() {
                           {item.clock_in ? item.clock_in.substring(0, 5) : '-'}
                         </Text>
                         {item.clock_in_photo && (
-                          <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginTop: 4 }}>
-                            <MaterialCommunityIcons name="camera" size={12} /> Ada Foto Selfie
-                          </Text>
+                          <TouchableOpacity
+                            onPress={() => setSelectedSelfieUrl(getPhotoUrl(item.clock_in_photo))}
+                            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
+                          >
+                            <MaterialCommunityIcons name="camera" size={12} color={BRAND} />
+                            <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginLeft: 4, textDecorationLine: 'underline' }}>
+                              Lihat Selfie In
+                            </Text>
+                          </TouchableOpacity>
                         )}
                         {item.clock_in_latitude && (
                           <Text style={{ fontSize: 11, color: '#2563EB', fontWeight: 'bold', marginTop: 2 }}>
@@ -1081,9 +1095,15 @@ export default function EmployeeManagementScreen() {
                           {item.clock_out ? item.clock_out.substring(0, 5) : '-'}
                         </Text>
                         {item.clock_out_photo && (
-                          <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginTop: 4 }}>
-                            <MaterialCommunityIcons name="camera" size={12} /> Ada Foto Selfie
-                          </Text>
+                          <TouchableOpacity
+                            onPress={() => setSelectedSelfieUrl(getPhotoUrl(item.clock_out_photo))}
+                            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}
+                          >
+                            <MaterialCommunityIcons name="camera" size={12} color={BRAND} />
+                            <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginLeft: 4, textDecorationLine: 'underline' }}>
+                              Lihat Selfie Out
+                            </Text>
+                          </TouchableOpacity>
                         )}
                         {item.clock_out_latitude && (
                           <Text style={{ fontSize: 11, color: '#2563EB', fontWeight: 'bold', marginTop: 2 }}>
@@ -2139,6 +2159,29 @@ export default function EmployeeManagementScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        </Dialog>
+
+        {/* SELFIE VIEW MODAL */}
+        <Dialog
+          visible={!!selectedSelfieUrl}
+          onDismiss={() => setSelectedSelfieUrl(null)}
+          style={{ backgroundColor: '#FFF', borderRadius: 16, maxWidth: 320, alignSelf: 'center' }}
+        >
+          <Dialog.Title style={{ fontSize: 15, fontWeight: 'bold', color: '#2A1C15', textAlign: 'center', paddingBottom: 0 }}>Foto Selfie Absensi</Dialog.Title>
+          <Dialog.Content style={{ alignItems: 'center', paddingBottom: 8, paddingTop: 12 }}>
+            {selectedSelfieUrl && (
+              <RNImage
+                source={{ uri: selectedSelfieUrl }}
+                style={{ width: 260, height: 320, borderRadius: 12, backgroundColor: '#E2E8F0' }}
+                resizeMode="cover"
+              />
+            )}
+          </Dialog.Content>
+          <Dialog.Actions style={{ justifyContent: 'center', paddingBottom: 12 }}>
+            <Button onPress={() => setSelectedSelfieUrl(null)} textColor={BRAND} labelStyle={{ fontWeight: 'bold' }}>
+              Tutup
+            </Button>
+          </Dialog.Actions>
         </Dialog>
       </Portal>
 
