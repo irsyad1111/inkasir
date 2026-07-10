@@ -1219,5 +1219,146 @@ class PosTransactionController extends Controller
             return response()->json(['message' => 'Gagal cek status: ' . $e->getMessage()], 422);
         }
     }
+    /**
+     * Generate receipt PNG and return the public URL.
+     * Does NOT require InWhatsApp module — used for manual share from device.
+     */
+    public function generateReceiptPng(Request $request, $id)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        $transaction = Transaction::with(['items.product', 'payments', 'cashier', 'member', 'branch'])
+            ->where('tenant_id', $tenantId)
+            ->findOrFail($id);
+
+        $tenant = Tenant::findOrFail($tenantId);
+        $settings = $tenant->settings ?? [];
+        $storeName = $tenant->name ?? 'Toko';
+
+        try {
+            // -- Logo --
+            $logoImage = null;
+            $logoHeight = 0;
+            $newW = 0; $newH = 0; $origW = 0; $origH = 0;
+
+            if ($tenant->logo) {
+                $logoPath = storage_path('app/public/' . $tenant->logo);
+                if (file_exists($logoPath)) {
+                    $info = @getimagesize($logoPath);
+                    if ($info) {
+                        $mime = $info['mime'];
+                        if ($mime === 'image/png')  $logoImage = @imagecreatefrompng($logoPath);
+                        elseif (in_array($mime, ['image/jpeg','image/jpg'])) $logoImage = @imagecreatefromjpeg($logoPath);
+                        elseif ($mime === 'image/webp') $logoImage = @imagecreatefromwebp($logoPath);
+                    }
+                }
+            }
+
+            if ($logoImage) {
+                $origW = imagesx($logoImage);
+                $origH = imagesy($logoImage);
+                $maxW = 120; $maxH = 50;
+                $ratio = min($maxW / $origW, $maxH / $origH);
+                $newW = (int)round($origW * $ratio);
+                $newH = (int)round($origH * $ratio);
+                $logoHeight = $newH + 10;
+            }
+
+            // -- Build lines --
+            $date = $transaction->created_at ? $transaction->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
+            $cashierName = $transaction->cashier?->name ?? 'Kasir';
+            $memberName  = $transaction->member?->name ?? 'Umum';
+            $branchName  = $transaction->branch?->name ?? '';
+            $lines = [];
+            $lines[] = ['text' => $storeName, 'bold' => true, 'center' => true];
+            if ($branchName) $lines[] = ['text' => $branchName, 'center' => true];
+            if (!empty($settings['store_address'])) $lines[] = ['text' => $settings['store_address'], 'center' => true];
+            $lines[] = ['text' => ''];
+            $lines[] = ['text' => 'Invoice : ' . ($transaction->transaction_code ?? '-')];
+            $lines[] = ['text' => 'Tanggal : ' . $date];
+            $lines[] = ['text' => 'Kasir   : ' . $cashierName];
+            $lines[] = ['text' => 'Pelanggan: ' . $memberName];
+            $lines[] = ['text' => str_repeat('-', 32)];
+            $lines[] = ['text' => 'Item Pembelian:', 'bold' => true];
+
+            foreach ($transaction->items as $item) {
+                $prodName  = $item->product_name ?? $item->product?->name ?? 'Produk';
+                $unitPrice = number_format($item->unit_price ?? 0, 0, ',', '.');
+                $subtotal  = number_format($item->subtotal ?? ($item->quantity * ($item->unit_price ?? 0)), 0, ',', '.');
+                $lines[] = ['text' => '  ' . $prodName];
+                $lines[] = ['text' => '  ' . $item->quantity . ' x Rp ' . $unitPrice . ' = Rp ' . $subtotal];
+            }
+
+            $lines[] = ['text' => str_repeat('-', 32)];
+            $lines[] = ['text' => 'Subtotal : Rp ' . number_format($transaction->subtotal ?? 0, 0, ',', '.')];
+            if (($transaction->discount_amount ?? 0) > 0) {
+                $lines[] = ['text' => 'Diskon   : -Rp ' . number_format($transaction->discount_amount, 0, ',', '.')];
+            }
+            if (($transaction->tax_amount ?? 0) > 0) {
+                $taxLabel = $settings['tax_label'] ?? 'Pajak';
+                $lines[] = ['text' => $taxLabel . '    : +Rp ' . number_format($transaction->tax_amount, 0, ',', '.')];
+            }
+            $grandTotal = $transaction->grand_total ?? $transaction->total ?? 0;
+            $lines[] = ['text' => 'TOTAL    : Rp ' . number_format($grandTotal, 0, ',', '.'), 'bold' => true];
+            $payment = $transaction->payments->first();
+            $payAmount = $payment?->amount ?? $grandTotal;
+            $method = strtoupper($payment?->method ?? $transaction->payment_method ?? 'TUNAI');
+            $lines[] = ['text' => 'Bayar    : Rp ' . number_format($payAmount, 0, ',', '.')];
+            $lines[] = ['text' => 'Metode   : ' . $method];
+            $change = max(0, $payAmount - $grandTotal);
+            if ($change > 0) $lines[] = ['text' => 'Kembali  : Rp ' . number_format($change, 0, ',', '.')];
+            $lines[] = ['text' => str_repeat('-', 32)];
+            $footer = $settings['receipt_footer'] ?? 'Terima Kasih! Selamat Berbelanja Kembali';
+            $lines[] = ['text' => $footer, 'center' => true];
+
+            // -- Canvas --
+            $font = 2; $fw = imagefontwidth($font); $fh = imagefontheight($font);
+            $canvasWidth = 280; $lineHeight = $fh + 4;
+            $canvasHeight = $logoHeight + count($lines) * $lineHeight + 40;
+            $im = imagecreatetruecolor($canvasWidth, $canvasHeight);
+            $white = imagecolorallocate($im, 255, 255, 255);
+            $black = imagecolorallocate($im, 0, 0, 0);
+            imagefill($im, 0, 0, $white);
+
+            $y = 20;
+            if ($logoImage) {
+                $resized = imagecreatetruecolor($newW, $newH);
+                imagecopyresampled($resized, $logoImage, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+                $lx = (int)(($canvasWidth - $newW) / 2);
+                imagecopy($im, $resized, $lx, $y, 0, 0, $newW, $newH);
+                $y += $logoHeight;
+                imagedestroy($resized);
+                imagedestroy($logoImage);
+            }
+
+            foreach ($lines as $line) {
+                $text   = $line['text'] ?? '';
+                $bold   = $line['bold'] ?? false;
+                $center = $line['center'] ?? false;
+                $fUsed  = $bold ? 3 : $font;
+                $twUsed = imagefontwidth($fUsed) * strlen($text);
+                $x      = $center ? max(0, (int)(($canvasWidth - $twUsed) / 2)) : 20;
+                imagestring($im, $fUsed, $x, $y, $text, $black);
+                $y += $lineHeight;
+            }
+
+            ob_start();
+            imagepng($im);
+            $pngData = ob_get_clean();
+            imagedestroy($im);
+
+            $filename = 'receipts/receipt-' . $transaction->transaction_code . '-' . time() . '.png';
+            \Illuminate\Support\Facades\Storage::disk('public')->put($filename, $pngData);
+            $imageUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($filename);
+
+            if (!str_starts_with($imageUrl, 'http')) {
+                $imageUrl = rtrim(config('app.url', 'http://localhost'), '/') . '/' . ltrim($imageUrl, '/');
+            }
+
+            return response()->json(['url' => $imageUrl, 'filename' => basename($filename)]);
+
+        } catch (\Exception $e) {
+            return response()->json(['message' => 'Gagal generate struk: ' . $e->getMessage()], 500);
+        }
+    }
 }
 
