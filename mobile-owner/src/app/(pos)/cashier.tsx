@@ -3007,6 +3007,7 @@ export default function CashierScreen() {
                           </Text>
                         </ScrollView>
                       </View>
+                    )}
                     {/* Kasbon Panel */}
                     {paymentMethod === 'kasbon' && (
                       <View style={styles.manualPayContainer}>
