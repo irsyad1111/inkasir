@@ -46,6 +46,7 @@ export default function PlanManagement() {
         has_report_po: !!plan.has_report_po,
         has_report_loyalty: !!plan.has_report_loyalty,
         has_report_finance: !!plan.has_report_finance,
+        has_manual_transaction: !!plan.has_manual_transaction,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -73,6 +74,7 @@ export default function PlanManagement() {
         has_report_po: true,
         has_report_loyalty: true,
         has_report_finance: true,
+        has_manual_transaction: true,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -162,6 +164,7 @@ export default function PlanManagement() {
           {record.has_ai_analyst && <Tag color="geekblue">Analisis AI</Tag>}
           {record.has_shared_qris && <Tag color="green">QRIS Terpusat</Tag>}
           {record.has_cash_reconciliation && <Tag color="gold">Kas/Rekonsiliasi</Tag>}
+          {record.has_manual_transaction && <Tag color="red">Transaksi Manual</Tag>}
         </Space>
       ),
     },
@@ -339,6 +342,11 @@ export default function PlanManagement() {
               </Col>
               <Col span={6}>
                 <Form.Item name="has_shared_qris" label="Fitur QRIS Terpusat" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_manual_transaction" label="Transaksi Manual" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>

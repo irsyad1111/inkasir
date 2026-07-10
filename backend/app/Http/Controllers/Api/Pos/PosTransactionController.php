@@ -139,7 +139,7 @@ class PosTransactionController extends Controller
 
         $data = $request->validate([
             'items'                   => 'required|array|min:1',
-            'items.*.product_id'      => 'required|exists:products,id',
+            'items.*.product_id'      => 'nullable|exists:products,id',
             'items.*.variant_id'      => 'nullable|exists:product_variants,id',
             'items.*.quantity'        => 'required|numeric|min:0.01',
             'items.*.unit_price'      => 'required|numeric|min:0',

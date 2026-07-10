@@ -525,6 +525,54 @@ export default function CashierScreen() {
   const [sendingWa, setSendingWa] = useState(false);
   const [sendingWaImage, setSendingWaImage] = useState(false);
 
+  // ─── Transaksi Manual States ───
+  const [hasManualTransaction, setHasManualTransaction] = useState<boolean>(
+    !!(user?.tenant as any)?.plan_features?.has_manual_transaction
+  );
+  const [manualTxModalVisible, setManualTxModalVisible] = useState(false);
+  const [manualItemName, setManualItemName] = useState('');
+  const [manualItemPrice, setManualItemPrice] = useState('');
+  const [manualItemQty, setManualItemQty] = useState('1');
+
+  const handleAddManualItem = () => {
+    if (!manualItemName.trim()) {
+      showAlert('Input Validasi', 'Nama item/keterangan tidak boleh kosong.');
+      return;
+    }
+    const priceNum = Number(manualItemPrice.replace(/\D/g, '')) || 0;
+    if (priceNum <= 0) {
+      showAlert('Input Validasi', 'Harga item harus lebih besar dari 0.');
+      return;
+    }
+    const qtyNum = Number(manualItemQty) || 1;
+    if (qtyNum <= 0) {
+      showAlert('Input Validasi', 'Jumlah item harus lebih besar dari 0.');
+      return;
+    }
+
+    const key = 'manual_' + Date.now();
+    const newItem: CartItem = {
+      key,
+      product_id: null,
+      name: manualItemName.trim(),
+      unit_price: priceNum,
+      sell_price: priceNum,
+      quantity: qtyNum,
+      subtotal: priceNum * qtyNum,
+      stock_quantity: null,
+      wholesale_price: null,
+      wholesale_min_qty: null,
+      unit: 'pcs'
+    };
+
+    setCart([...cart, newItem]);
+    setManualTxModalVisible(false);
+    setManualItemName('');
+    setManualItemPrice('');
+    setManualItemQty('1');
+    showAlert('Sukses', 'Item manual berhasil ditambahkan.');
+  };
+
   // ─── Attendance Feature States ───
   const [attendanceModalVisible, setAttendanceModalVisible] = useState(false);
   const [attStatus, setAttStatus] = useState<any>(null);
@@ -767,6 +815,7 @@ export default function CashierScreen() {
       fetchStoreSettings();
       fetchPpobBalance();
       usePrinterStore.getState().loadSettings();
+      fetchLicenseStatus();
       if (user?.role === 'employee' || user?.roles?.includes('employee')) {
         fetchTodayAttendanceStatus();
       }
@@ -871,6 +920,18 @@ export default function CashierScreen() {
       setInwhatsappDevice('');
       setIsInwhatsappActive(false);
       setHasWaLicense(planHasWa); // fail-safe: use plan_features from login
+    }
+  };
+
+  const fetchLicenseStatus = async () => {
+    try {
+      const { data } = await api.get('/admin/license');
+      if (data && data.plan) {
+        setHasManualTransaction(!!data.plan.has_manual_transaction);
+        setHasWaLicense(!!data.plan.has_wa_notification);
+      }
+    } catch (err) {
+      console.warn('Gagal memuat status lisensi dari cashier:', err);
     }
   };
 
@@ -1737,6 +1798,7 @@ export default function CashierScreen() {
       items: cart.map((item) => ({
         product_id: item.product_id,
         variant_id: item.variant_id || null,
+        product_name: item.name,
         quantity: item.quantity,
         unit_price: item.unit_price,
         discount_amount: 0 })),
@@ -4610,6 +4672,91 @@ export default function CashierScreen() {
                 </View>
               </Animated.View>
             ))}
+            {/* ── MODAL: TRANSAKSI MANUAL / CUSTOM ITEM ── */}
+            <Modal visible={manualTxModalVisible} animationType="slide" transparent>
+              <View style={styles.modalOverlay}>
+                <View style={[styles.modalSheet, { maxHeight: '90%', height: 420 }]}>
+                  <View style={styles.modalHandle} />
+                  
+                  {/* Header */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, width: '100%' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="keyboard-outline" size={24} color={BRAND} />
+                      <Text style={[styles.modalTitle, { marginBottom: 0 }]}>Transaksi Manual (Custom Item)</Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setManualTxModalVisible(false)} style={{ padding: 4 }}>
+                      <MaterialCommunityIcons name="close" size={24} color="#5C4A41" />
+                    </TouchableOpacity>
+                  </View>
+
+                  <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, width: '100%' }}>
+                    {/* Input: Nama Item / Keterangan */}
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Nama Item / Keterangan</Text>
+                    <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 16, width: '100%', height: 48 }]}>
+                      <MaterialCommunityIcons name="pencil-outline" size={20} color="#A39081" style={styles.searchIcon} />
+                      <TextInput
+                        style={styles.searchInput}
+                        placeholder="Contoh: Nasi Goreng Spesial, Jasa Service"
+                        placeholderTextColor="#CDBEB3"
+                        value={manualItemName}
+                        onChangeText={setManualItemName}
+                      />
+                    </View>
+
+                    {/* Row: Harga & Qty */}
+                    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
+                      <View style={{ flex: 1.5 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Harga Satuan (Rp)</Text>
+                        <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 0, height: 48, paddingLeft: 12 }]}>
+                          <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#5C4A41', marginRight: 4 }}>Rp</Text>
+                          <TextInput
+                            style={styles.searchInput}
+                            placeholder="0"
+                            placeholderTextColor="#CDBEB3"
+                            keyboardType="numeric"
+                            value={manualItemPrice}
+                            onChangeText={(text) => {
+                              const clean = text.replace(/\D/g, '');
+                              setManualItemPrice(clean ? Number(clean).toLocaleString('id-ID') : '');
+                            }}
+                          />
+                        </View>
+                      </View>
+
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Jumlah (Qty)</Text>
+                        <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 0, height: 48 }]}>
+                          <TextInput
+                            style={[styles.searchInput, { textAlign: 'center' }]}
+                            placeholder="1"
+                            placeholderTextColor="#CDBEB3"
+                            keyboardType="numeric"
+                            value={manualItemQty}
+                            onChangeText={(text) => setManualItemQty(text.replace(/\D/g, ''))}
+                          />
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Action Button */}
+                    <TouchableOpacity
+                      onPress={handleAddManualItem}
+                      style={{
+                        backgroundColor: BRAND,
+                        paddingVertical: 14,
+                        borderRadius: 10,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginTop: 10
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>Tambahkan ke Keranjang</Text>
+                    </TouchableOpacity>
+                  </ScrollView>
+                </View>
+              </View>
+            </Modal>
       </>
     );
   };
@@ -5395,6 +5542,50 @@ export default function CashierScreen() {
                   activeOpacity={0.8}
                 >
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
+                </TouchableOpacity>
+
+                {/* Transaksi Manual Button */}
+                <TouchableOpacity 
+                  onPress={() => {
+                    if (!hasManualTransaction) {
+                      Alert.alert(
+                        'Fitur Terkunci',
+                        'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.',
+                        [{ text: 'Mengerti' }]
+                      );
+                      return;
+                    }
+                    setManualTxModalVisible(true);
+                  }}
+                  style={{ 
+                    width: 50, 
+                    height: 50, 
+                    borderRadius: 10, 
+                    backgroundColor: hasManualTransaction ? '#10B981' : '#E2E8F0', 
+                    justifyContent: 'center', 
+                    alignItems: 'center',
+                    position: 'relative'
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="keyboard-outline" size={26} color={hasManualTransaction ? "#ffffff" : "#94A3B8"} />
+                  {!hasManualTransaction && (
+                    <View style={{
+                      position: 'absolute',
+                      top: -4,
+                      right: -4,
+                      backgroundColor: '#D97706',
+                      borderRadius: 10,
+                      width: 18,
+                      height: 18,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      borderWidth: 1.5,
+                      borderColor: '#ffffff'
+                    }}>
+                      <MaterialCommunityIcons name="lock" size={10} color="#ffffff" />
+                    </View>
+                  )}
                 </TouchableOpacity>
               </View>
 
