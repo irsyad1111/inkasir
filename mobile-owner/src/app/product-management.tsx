@@ -233,6 +233,11 @@ export default function ProductManagementScreen() {
   const [catIsActive, setCatIsActive] = useState(true);
   const [savingCategory, setSavingCategory] = useState(false);
   const [openedCategoryFromProductForm, setOpenedCategoryFromProductForm] = useState(false);
+  // Unit Dialog State
+  const [unitDialogVisible, setUnitDialogVisible] = useState(false);
+  const [newUnitName, setNewUnitName] = useState('');
+  const [newUnitAbbreviation, setNewUnitAbbreviation] = useState('');
+  const [savingUnit, setSavingUnit] = useState(false);
   // Expiry Date picker states
   const [customDatePickerOpen, setCustomDatePickerOpen] = useState(false);
   const [selDay, setSelDay] = useState('01');
@@ -591,6 +596,33 @@ export default function ProductManagementScreen() {
       showToast(e.response?.data?.message || 'Gagal menyimpan kategori ke server.');
     } finally {
       setSavingCategory(false);
+    }
+  };
+
+  const handleCreateUnit = async () => {
+    if (!newUnitName || !newUnitAbbreviation) {
+      showToast('Nama dan singkatan satuan wajib diisi!');
+      return;
+    }
+    setSavingUnit(true);
+    try {
+      const res = await api.post('/admin/units', {
+        name: newUnitName,
+        abbreviation: newUnitAbbreviation,
+        sort_order: 0
+      });
+      const newUnitId = res.data?.id;
+      showToast('Satuan berhasil ditambahkan!');
+      setUnitDialogVisible(false);
+      setNewUnitName('');
+      setNewUnitAbbreviation('');
+      await loadData();
+      if (newUnitId) setProdUnitId(newUnitId);
+    } catch (e: any) {
+      console.log('Failed saving unit:', e);
+      showToast(e.response?.data?.message || 'Gagal menyimpan satuan.');
+    } finally {
+      setSavingUnit(false);
     }
   };
 
@@ -957,7 +989,17 @@ export default function ProductManagementScreen() {
 
           {/* Satuan Horizontal Selector */}
           <View style={styles.selectorSection}>
-            <Text style={styles.customLabel}>Satuan</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <Text style={styles.customLabel}>Satuan</Text>
+              <TouchableOpacity
+                onPress={() => setUnitDialogVisible(true)}
+                style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF5EB', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: '#F4EAE1' }}
+                activeOpacity={0.8}
+              >
+                <MaterialCommunityIcons name="plus" size={14} color="#f06209" />
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#f06209', marginLeft: 3 }}>Tambah</Text>
+              </TouchableOpacity>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScrollContainer}>
               <TouchableOpacity
                 style={[styles.formChip, prodUnitId === null && styles.formChipActive]}
@@ -981,6 +1023,11 @@ export default function ProductManagementScreen() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
+            {units.length === 0 && (
+              <Text style={{ fontSize: 11, color: '#A78B7A', marginTop: 4, fontStyle: 'italic' }}>
+                Belum ada satuan. Klik "+Tambah" untuk membuat satuan baru.
+              </Text>
+            )}
           </View>
 
           {/* Lacak Stok Toggle Switch */}
@@ -1377,6 +1424,42 @@ export default function ProductManagementScreen() {
                 <Button textColor="#64748B" onPress={() => setCatDialogVisible(false)}>Batal</Button>
                 <Button loading={savingCategory} disabled={savingCategory} textColor="#10B981" onPress={handleCreateCategory}>
                   Simpan Kategori
+                </Button>
+              </View>
+            </View>
+          </Dialog>
+        </Portal>
+
+        {/* ── UNIT DIALOG ── */}
+        <Portal>
+          <Dialog visible={unitDialogVisible} onDismiss={() => setUnitDialogVisible(false)} style={styles.dialog}>
+            <View style={{ paddingVertical: 10 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+                <Text style={styles.dialogTitle}>Tambah Satuan Baru</Text>
+              </View>
+              <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+                <Text style={styles.inputLabel}>Nama Satuan * (contoh: Kilogram)</Text>
+                <RNTextInput
+                  value={newUnitName}
+                  onChangeText={setNewUnitName}
+                  style={styles.textInput}
+                  placeholder="Kilogram, Karton, Lusin..."
+                  placeholderTextColor="#CBD5E1"
+                />
+                <Text style={styles.inputLabel}>Singkatan * (contoh: kg)</Text>
+                <RNTextInput
+                  value={newUnitAbbreviation}
+                  onChangeText={setNewUnitAbbreviation}
+                  style={styles.textInput}
+                  placeholder="kg, pcs, lsn..."
+                  placeholderTextColor="#CBD5E1"
+                  autoCapitalize="none"
+                />
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
+                <Button textColor="#64748B" onPress={() => setUnitDialogVisible(false)}>Batal</Button>
+                <Button loading={savingUnit} disabled={savingUnit} textColor="#10B981" onPress={handleCreateUnit}>
+                  Simpan Satuan
                 </Button>
               </View>
             </View>
