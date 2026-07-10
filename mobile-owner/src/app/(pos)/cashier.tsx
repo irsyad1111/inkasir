@@ -9,7 +9,7 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
-  
+  Linking,
   Platform,
   Image,
   useWindowDimensions,
@@ -1038,7 +1038,29 @@ export default function CashierScreen() {
     }
   };
 
+  // Kirim nota via WA manual — buka WhatsApp langsung di HP tanpa API
+  const handleSendWaManual = async () => {
+    const msg = buildReceiptMessage(successOrder, storeSettings);
+    const encoded = encodeURIComponent(msg);
 
+    let url: string;
+    if (waTargetPhone.trim()) {
+      // Jika ada nomor → langsung buka chat kontak itu
+      let phone = waTargetPhone.replace(/[^0-9]/g, '');
+      if (phone.startsWith('0')) phone = '62' + phone.substring(1);
+      url = `whatsapp://send?phone=${phone}&text=${encoded}`;
+    } else {
+      // Tanpa nomor → buka WA, user pilih kontak sendiri di dalam WA
+      url = `https://wa.me/?text=${encoded}`;
+    }
+
+    const canOpen = await Linking.canOpenURL(url);
+    if (!canOpen) {
+      showAlert('WhatsApp Tidak Ditemukan', 'Pastikan aplikasi WhatsApp sudah terinstal di perangkat ini.');
+      return;
+    }
+    await Linking.openURL(url);
+  };
 
   const fetchPpobBalance = async () => {
     try {
@@ -5091,6 +5113,25 @@ export default function CashierScreen() {
                           </Text>
                         </>
                       )}
+                    </TouchableOpacity>
+                    {/* WhatsApp Manual (Linking) Button */}
+                    <TouchableOpacity
+                      onPress={handleSendWaManual}
+                      style={{
+                        backgroundColor: '#075E54',
+                        height: 44,
+                        borderRadius: 8,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        flexDirection: 'row',
+                        marginTop: 8
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <MaterialCommunityIcons name="whatsapp" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                      <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>
+                        Kirim Manual (Buka WA)
+                      </Text>
                     </TouchableOpacity>
                   </View>
 
