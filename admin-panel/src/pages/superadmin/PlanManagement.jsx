@@ -41,6 +41,7 @@ export default function PlanManagement() {
         has_fnb_features: !!plan.has_fnb_features,
         has_ai_analyst: !!plan.has_ai_analyst,
         has_shared_qris: !!plan.has_shared_qris,
+        has_cash_reconciliation: !!plan.has_cash_reconciliation,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -56,13 +57,14 @@ export default function PlanManagement() {
         has_ppob: true,
         has_member: true,
         has_employee: true,
-        has_attendance: false,
+        has_attendance: true,
         has_multi_branch: false,
         has_custom_layout: false,
         has_wa_notification: false,
         has_fnb_features: false,
         has_ai_analyst: false,
         has_shared_qris: false,
+        has_cash_reconciliation: true,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -74,7 +76,7 @@ export default function PlanManagement() {
 
   const handleSave = async (values) => {
     try {
-      const payload = { ...values, has_attendance: false };
+      const payload = { ...values };
       if (editingPlan) {
         await axios.put(`/super-admin/subscriptions/plans/${editingPlan.id}`, payload);
         message.success('Paket berhasil diperbarui');
@@ -142,14 +144,16 @@ export default function PlanManagement() {
       key: 'features',
       render: (_, record) => (
         <Space wrap>
-          {record.has_ppob && <Tag color="blue">PPOB</Tag>}
-          {record.has_member && <Tag color="cyan">Member & Point</Tag>}
-          {record.has_employee && <Tag color="purple">HR & Staff</Tag>}
+          {record.has_ppob && <Tag color="blue">PPOB (Pulsa/PLN)</Tag>}
+          {record.has_member && <Tag color="cyan">Member & Loyalty</Tag>}
+          {record.has_employee && <Tag color="purple">Karyawan</Tag>}
+          {record.has_attendance && <Tag color="pink">Absensi</Tag>}
           {record.has_multi_branch && <Tag color="orange">Multi Branch</Tag>}
-          {record.has_custom_layout && <Tag color="magenta">Custom Kasir</Tag>}
+          {record.has_custom_layout && <Tag color="magenta">Tampilan Kasir</Tag>}
           {record.has_fnb_features && <Tag color="volcano">FnB Resto</Tag>}
-          {record.has_ai_analyst && <Tag color="geekblue">AI Analyst</Tag>}
+          {record.has_ai_analyst && <Tag color="geekblue">Analisis AI</Tag>}
           {record.has_shared_qris && <Tag color="green">QRIS Terpusat</Tag>}
+          {record.has_cash_reconciliation && <Tag color="gold">Kas/Rekonsiliasi</Tag>}
         </Space>
       ),
     },
@@ -270,29 +274,41 @@ export default function PlanManagement() {
             <div style={{ fontWeight: 600, marginBottom: 12, color: '#52c41a' }}>🔌 Modul & Integrasi Aktif</div>
             <Row gutter={16}>
               <Col span={6}>
-                <Form.Item name="has_ppob" label="Modul PPOB (Pulsa/PLN)" valuePropName="checked">
+                <Form.Item name="has_member" label="Member & Loyalty" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="has_member" label="Modul Member & Tiers" valuePropName="checked">
+                <Form.Item name="has_employee" label="Karyawan" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="has_employee" label="Modul HR & Staff" valuePropName="checked">
+                <Form.Item name="has_attendance" label="Absensi" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
             </Row>
             <Row gutter={16} style={{ marginTop: 8 }}>
               <Col span={6}>
-                <Form.Item name="has_multi_branch" label="Mutasi Stok Cabang" valuePropName="checked">
+                <Form.Item name="has_custom_layout" label="Tampilan Kasir" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="has_custom_layout" label="Kustom Tampilan Kasir" valuePropName="checked">
+                <Form.Item name="has_ai_analyst" label="Analisis AI" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_cash_reconciliation" label="Kas/Rekonsiliasi" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 8 }}>
+              <Col span={6}>
+                <Form.Item name="has_ppob" label="PPOB (Pulsa/PLN)" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
@@ -301,13 +317,13 @@ export default function PlanManagement() {
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
-            </Row>
-            <Row gutter={16} style={{ marginTop: 8 }}>
               <Col span={6}>
-                <Form.Item name="has_ai_analyst" label="InKasir AI Analyst" valuePropName="checked">
+                <Form.Item name="has_multi_branch" label="Mutasi Stok Cabang" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 8 }}>
               <Col span={6}>
                 <Form.Item name="has_wa_notification" label="Notifikasi WhatsApp" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />

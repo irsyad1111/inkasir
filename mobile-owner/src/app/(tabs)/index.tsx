@@ -213,6 +213,7 @@ const menuItems = [
     bg: '#FFF7ED',
     color: '#C2410C',
     image: require('../../../assets/images/kas.png'),
+    planKey: 'has_cash_reconciliation',
     onPress: () => router.push('/cash-reconciliation') },
   {
     icon: 'palette-outline',

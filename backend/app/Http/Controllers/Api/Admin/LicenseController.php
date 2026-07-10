@@ -108,6 +108,7 @@ class LicenseController extends Controller
                 'has_wa_notification' => $plan->has_wa_notification,
                 'has_fnb_features' => $plan->has_fnb_features,
                 'has_ai_analyst'   => $plan->has_ai_analyst,
+                'has_cash_reconciliation' => (bool) $plan->has_cash_reconciliation,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ] : null,
         ]);
@@ -196,6 +197,7 @@ class LicenseController extends Controller
                 'has_wa_notification' => $plan->has_wa_notification,
                 'has_fnb_features' => $plan->has_fnb_features,
                 'has_ai_analyst'   => $plan->has_ai_analyst,
+                'has_cash_reconciliation' => (bool) $plan->has_cash_reconciliation,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ];
         });

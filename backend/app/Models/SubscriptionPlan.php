@@ -14,6 +14,7 @@ class SubscriptionPlan extends Model
         'max_branches', 'max_users', 'max_products', 'has_ppob',
         'has_member', 'has_employee', 'has_attendance', 'has_multi_branch',
         'has_custom_layout', 'has_wa_notification', 'has_fnb_features', 'has_ai_analyst', 'has_shared_qris',
+        'has_cash_reconciliation',
         'features', 'is_active', 'sort_order', 'has_trial', 'trial_days',
     ];
 
@@ -30,6 +31,7 @@ class SubscriptionPlan extends Model
         'has_fnb_features'  => 'boolean',
         'has_ai_analyst'    => 'boolean',
         'has_shared_qris'   => 'boolean',
+        'has_cash_reconciliation' => 'boolean',
         'has_trial'         => 'boolean',
         'trial_days'        => 'integer',
         'price_monthly'     => 'decimal:2',

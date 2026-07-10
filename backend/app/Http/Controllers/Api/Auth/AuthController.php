@@ -135,6 +135,7 @@ class AuthController extends Controller
                     'has_fnb_features'    => (bool) $p->has_fnb_features,
                     'has_ai_analyst'      => (bool) $p->has_ai_analyst,
                     'has_shared_qris'     => (bool) $p->has_shared_qris,
+                    'has_cash_reconciliation' => (bool) $p->has_cash_reconciliation,
                 ];
             }
         }
