@@ -514,7 +514,10 @@ export default function CashierScreen() {
   const [inwhatsappStatus, setInwhatsappStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
   const [inwhatsappDevice, setInwhatsappDevice] = useState('');
   const [isInwhatsappActive, setIsInwhatsappActive] = useState(false);
-  const [hasWaLicense, setHasWaLicense] = useState(true); // default true until checked
+  // Read from plan_features in user object (set at login) — reliable, no extra API call
+  const [hasWaLicense, setHasWaLicense] = useState<boolean>(
+    !!(user?.tenant as any)?.plan_features?.has_wa_notification
+  );
   const [waTargetPhone, setWaTargetPhone] = useState('');
   const [allMembers, setAllMembers] = useState<any[]>([]);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
@@ -854,17 +857,20 @@ export default function CashierScreen() {
 
   const checkInwhatsappConnection = async () => {
     setInwhatsappStatus('checking');
+    // Also re-read from plan_features stored at login (most reliable source)
+    const planHasWa = !!(user?.tenant as any)?.plan_features?.has_wa_notification;
     try {
       const { data } = await api.get('/admin/inwhatsapp/status');
       setInwhatsappStatus(data.status === 'connected' ? 'connected' : 'disconnected');
       setInwhatsappDevice(data.device || data.name || '');
       setIsInwhatsappActive(!!data.is_inwhatsapp_active);
-      setHasWaLicense(data.has_wa_license === true); // strict: only unlock if explicitly true
+      // Use plan_features as primary source; API has_wa_license as secondary
+      setHasWaLicense(planHasWa || data.has_wa_license === true);
     } catch (err) {
       setInwhatsappStatus('disconnected');
       setInwhatsappDevice('');
       setIsInwhatsappActive(false);
-      setHasWaLicense(false); // fail-safe: lock buttons if API unreachable
+      setHasWaLicense(planHasWa); // fail-safe: use plan_features from login
     }
   };
 

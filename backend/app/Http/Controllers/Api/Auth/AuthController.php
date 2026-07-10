@@ -112,6 +112,33 @@ class AuthController extends Controller
         $abilities = $user->hasRole('super_admin') ? ['*'] : ['tenant'];
         $token = $user->createToken($request->device ?? 'web', $abilities)->plainTextToken;
 
+        // Load plan features for this tenant
+        $planFeatures = null;
+        if ($user->tenant_id && !$user->hasRole('super_admin')) {
+            $activeSub = \App\Models\TenantSubscription::with('plan')
+                ->where('tenant_id', $user->tenant_id)
+                ->whereIn('status', ['active', 'trial'])
+                ->latest()->first()
+                ?? \App\Models\TenantSubscription::with('plan')
+                    ->where('tenant_id', $user->tenant_id)
+                    ->latest()->first();
+            if ($activeSub && $activeSub->plan) {
+                $p = $activeSub->plan;
+                $planFeatures = [
+                    'has_ppob'            => (bool) $p->has_ppob,
+                    'has_member'          => (bool) $p->has_member,
+                    'has_employee'        => (bool) $p->has_employee,
+                    'has_attendance'      => (bool) $p->has_attendance,
+                    'has_multi_branch'    => (bool) $p->has_multi_branch,
+                    'has_custom_layout'   => (bool) $p->has_custom_layout,
+                    'has_wa_notification' => (bool) $p->has_wa_notification,
+                    'has_fnb_features'    => (bool) $p->has_fnb_features,
+                    'has_ai_analyst'      => (bool) $p->has_ai_analyst,
+                    'has_shared_qris'     => (bool) $p->has_shared_qris,
+                ];
+            }
+        }
+
         return response()->json([
             'token' => $token,
             'user'  => [
@@ -123,11 +150,12 @@ class AuthController extends Controller
                 'roles'      => $user->getRoleNames(),
                 'permissions'=> $user->custom_permissions ?? $user->getAllPermissions()->pluck('name'),
                 'tenant'     => $user->tenant ? [
-                    'id'           => $user->tenant->id,
-                    'name'         => $user->tenant->name,
-                    'logo'         => $user->tenant->logo,
-                    'status'       => $user->tenant->status,
-                    'ppob_balance' => (float)$user->tenant->ppob_balance,
+                    'id'            => $user->tenant->id,
+                    'name'          => $user->tenant->name,
+                    'logo'          => $user->tenant->logo,
+                    'status'        => $user->tenant->status,
+                    'ppob_balance'  => (float)$user->tenant->ppob_balance,
+                    'plan_features' => $planFeatures,
                 ] : null,
                 'branch' => $user->branch ? [
                     'id'   => $user->branch->id,
