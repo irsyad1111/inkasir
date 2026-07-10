@@ -1046,7 +1046,31 @@ export default function ProductManagementScreen() {
 
           {prodTrackStock && (
             <View style={[styles.priceInputRow, { marginTop: 10 }]}>
-              {!editingProduct && (
+              {editingProduct ? (
+                <View style={{ flex: 1, marginRight: 10 }}>
+                  <Text style={styles.customLabel}>Pembaruan Stok</Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setProdDialogVisible(false);
+                      router.push('/warehouse');
+                    }}
+                    style={{
+                      height: 44,
+                      backgroundColor: '#FEF0ED',
+                      borderRadius: 8,
+                      borderWidth: 1.2,
+                      borderColor: '#F9D1C5',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      flexDirection: 'row',
+                      gap: 6
+                    }}
+                  >
+                    <MaterialCommunityIcons name="dolly" size={16} color={BRAND} />
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: BRAND }}>Kelola Stok</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
                 <View style={{ flex: 1, marginRight: 10 }}>
                   <Text style={styles.customLabel}>Stok Awal Cabang</Text>
                   <RNTextInput
