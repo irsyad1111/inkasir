@@ -117,8 +117,8 @@ export default function TabLayout() {
           backgroundColor: '#ffffff',
           borderTopWidth: 1,
           borderTopColor: '#F4EAE1',
-          height: Platform.OS === 'ios' ? (82 + insets.bottom) : (60 + insets.bottom),
-          paddingBottom: insets.bottom },
+          height: Platform.OS === 'ios' ? (82 + insets.bottom) : 60,
+          paddingBottom: Platform.OS === 'ios' ? insets.bottom : 0 },
         tabBarIconStyle: {
           justifyContent: 'center',
           alignItems: 'center',
