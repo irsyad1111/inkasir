@@ -26,8 +26,9 @@ export default function RegisterPage() {
   })();
 
   const setStep = (newStep) => {
+    const resolvedStep = typeof newStep === 'function' ? newStep(step) : newStep;
     setSearchParams(params => {
-      params.set('step', newStep.toString());
+      params.set('step', resolvedStep.toString());
       return params;
     }, { replace: false });
   };
@@ -247,8 +248,8 @@ export default function RegisterPage() {
     return Object.keys(e).length === 0;
   };
 
-  const next = () => { if (validate(step)) setStep(s => s + 1); };
-  const prev = () => setStep(s => s - 1);
+  const next = () => { if (validate(step)) setStep(step + 1); };
+  const prev = () => setStep(step - 1);
 
   // Kirim kode OTP
   const handleSendOtp = async () => {
