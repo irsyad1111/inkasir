@@ -7,6 +7,7 @@ export default function PosLayout() {
       <Stack.Screen name="register-check" />
       <Stack.Screen name="open-register" />
       <Stack.Screen name="cashier" />
+      <Stack.Screen name="select-contact" />
     </Stack>
   );
 }
