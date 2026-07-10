@@ -52,7 +52,7 @@ class DatabaseSeeder extends Seeder
 
         // Seed Subscription Plans
         // 1. Starter (InKasir Free)
-        $starterPlan = \App\Models\SubscriptionPlan::firstOrCreate(
+        $starterPlan = \App\Models\SubscriptionPlan::updateOrCreate(
             ['slug' => 'starter'],
             [
                 'name' => 'InKasir Free',
@@ -70,14 +70,14 @@ class DatabaseSeeder extends Seeder
                 'has_wa_notification' => false,
                 'has_fnb_features' => false,
                 'has_ai_analyst' => false,
-                'features' => ['1.000 Item Barang', '1 Cabang / Outlet', '1 Pengguna (Owner)', 'Transaksi POS Dasar', 'QRIS Dinamis', 'Laporan Penjualan Dasar'],
+                'features' => ['Transaksi POS Dasar', 'QRIS Dinamis', 'Laporan Penjualan Dasar'],
                 'is_active' => true,
                 'sort_order' => 1,
             ]
         );
 
         // 2. Lite (InKasir Lite)
-        $litePlan = \App\Models\SubscriptionPlan::firstOrCreate(
+        $litePlan = \App\Models\SubscriptionPlan::updateOrCreate(
             ['slug' => 'lite'],
             [
                 'name' => 'InKasir Lite',
@@ -95,14 +95,14 @@ class DatabaseSeeder extends Seeder
                 'has_wa_notification' => false,
                 'has_fnb_features' => true,
                 'has_ai_analyst' => false,
-                'features' => ['10.000 Item Barang', '1 Cabang / Outlet', '6 Akun Pengguna', 'Bebas Kustomisasi Struk', 'Laporan Keuangan Lengkap', 'Manajemen Meja & QRIS', 'Layanan PPOB & Pulsa'],
+                'features' => ['Bebas Kustomisasi Struk', 'Laporan Keuangan Lengkap', 'Manajemen Meja & QRIS', 'Layanan PPOB & Pulsa'],
                 'is_active' => true,
                 'sort_order' => 2,
             ]
         );
 
         // 3. Premium Pro (InKasir Premium Pro)
-        $premiumPlan = \App\Models\SubscriptionPlan::firstOrCreate(
+        $premiumPlan = \App\Models\SubscriptionPlan::updateOrCreate(
             ['slug' => 'premium'],
             [
                 'name' => 'InKasir Premium Pro',
@@ -120,7 +120,7 @@ class DatabaseSeeder extends Seeder
                 'has_wa_notification' => true,
                 'has_fnb_features' => true,
                 'has_ai_analyst' => true,
-                'features' => ['Kapasitas Tanpa Batas', 'Outlet Tanpa Batas', 'Staf Tanpa Batas', 'Kirim Struk via WhatsApp', 'Absensi Selfie GPS Karyawan', 'Payroll & Slip Gaji', 'Rekomendasi Bisnis AI (AI Analyst)', 'Dukungan Prioritas VIP'],
+                'features' => ['Kirim Struk via WhatsApp', 'Absensi Selfie GPS Karyawan', 'Payroll & Slip Gaji', 'Rekomendasi Bisnis AI (AI Analyst)', 'Dukungan Prioritas VIP'],
                 'is_active' => true,
                 'sort_order' => 3,
             ]
