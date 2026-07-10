@@ -136,6 +136,10 @@ class AuthController extends Controller
                     'has_ai_analyst'      => (bool) $p->has_ai_analyst,
                     'has_shared_qris'     => (bool) $p->has_shared_qris,
                     'has_cash_reconciliation' => (bool) $p->has_cash_reconciliation,
+                    'has_report_sales'    => (bool) $p->has_report_sales,
+                    'has_report_po'       => (bool) $p->has_report_po,
+                    'has_report_loyalty'  => (bool) $p->has_report_loyalty,
+                    'has_report_finance'  => (bool) $p->has_report_finance,
                 ];
             }
         }

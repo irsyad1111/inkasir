@@ -32,6 +32,39 @@ export default function MasterReportScreen() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Lisensi States
+  const [activePlan, setActivePlan] = useState<any>(null);
+  const [loadingLicense, setLoadingLicense] = useState(true);
+
+  const fetchLicenseStatus = async () => {
+    try {
+      const { data } = await api.get('/admin/license');
+      setActivePlan(data.plan || null);
+    } catch (err) {
+      console.warn('Gagal fetch status lisensi:', err);
+    } finally {
+      setLoadingLicense(false);
+    }
+  };
+
+  const isTabLocked = (tabKey: 'sales' | 'po' | 'loyalty' | 'finance' | 'offline'): boolean => {
+    if (user?.roles?.[0] === 'super_admin') return false;
+    if (tabKey === 'offline') return false; // Offline sync selalu gratis
+    if (loadingLicense) return false; // Jangan kunci dulu saat loading lisensi
+    if (!activePlan) return true; // default terkunci jika tidak ada plan aktif
+
+    if (tabKey === 'sales') return !activePlan.has_report_sales;
+    if (tabKey === 'po') return !activePlan.has_report_po;
+    if (tabKey === 'loyalty') return !activePlan.has_report_loyalty;
+    if (tabKey === 'finance') return !activePlan.has_report_finance;
+
+    return false;
+  };
+
+  useEffect(() => {
+    fetchLicenseStatus();
+  }, []);
+
   useEffect(() => {
     if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
       UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -314,9 +347,17 @@ export default function MasterReportScreen() {
 
   // Load everything
   const fetchAllData = async () => {
-    await fetchSalesReport();
-    await fetchPurchaseOrders();
-    await fetchMembersLoyalty();
+    if (loadingLicense) return;
+    const canSales = !isTabLocked('sales');
+    const canPo = !isTabLocked('po');
+    const canLoyalty = !isTabLocked('loyalty');
+
+    const promises: Promise<any>[] = [];
+    if (canSales) promises.push(fetchSalesReport());
+    if (canPo) promises.push(fetchPurchaseOrders());
+    if (canLoyalty) promises.push(fetchMembersLoyalty());
+
+    await Promise.all(promises);
   };
 
   useEffect(() => {
@@ -332,14 +373,18 @@ export default function MasterReportScreen() {
   }, [tab]);
 
   useEffect(() => {
+    if (loadingLicense) return;
+    if (isTabLocked(activeTab)) return;
+
     if (activeTab === 'offline') {
       useOfflineStore.getState().loadAllCaches();
     } else {
       fetchAllData();
     }
-  }, [period, activeTab]);
+  }, [period, activeTab, activePlan, loadingLicense]);
 
   const onRefresh = async () => {
+    if (isTabLocked(activeTab)) return;
     setRefreshing(true);
     if (activeTab === 'offline') {
       await useOfflineStore.getState().loadAllCaches();
@@ -1033,6 +1078,7 @@ export default function MasterReportScreen() {
             { key: 'offline', label: 'Offline Sync', icon: 'sync' }
           ].map((tab) => {
             const active = activeTab === tab.key;
+            const isLocked = isTabLocked(tab.key as any);
             return (
               <TouchableOpacity
                 key={tab.key}
@@ -1047,8 +1093,12 @@ export default function MasterReportScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <MaterialCommunityIcons name={tab.icon as any} size={16} color={active ? BRAND : '#8A7A71'} />
-                <Text style={[styles.tabBtnText, active && styles.tabBtnTextActive]}>
+                <MaterialCommunityIcons 
+                  name={isLocked ? "lock" : tab.icon as any} 
+                  size={16} 
+                  color={active ? BRAND : (isLocked ? '#D97706' : '#8A7A71')} 
+                />
+                <Text style={[styles.tabBtnText, active && styles.tabBtnTextActive, isLocked && !active && { color: '#B45309' }]}>
                   {tab.label}
                 </Text>
               </TouchableOpacity>
@@ -1057,7 +1107,38 @@ export default function MasterReportScreen() {
         </ScrollView>
       </View>
 
-      {/* Filter and Date Period Sub Header (Only shown for Sales/Finance tab) */}
+      {isTabLocked(activeTab) ? (
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24, paddingBottom: 120 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BRAND]} tintColor={BRAND} />}
+        >
+          <View style={{ alignItems: 'center', padding: 32, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1.2, borderColor: '#F4EAE1', width: '100%', maxWidth: 340 }}>
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: '#FEF3C7', justifyContent: 'center', alignItems: 'center', marginBottom: 18 }}>
+              <MaterialCommunityIcons name="lock" size={32} color="#D97706" />
+            </View>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: '#2A1C15', marginBottom: 8, textAlign: 'center' }}>
+              Laporan Terkunci
+            </Text>
+            <Text style={{ fontSize: 13, color: '#8A7A71', textAlign: 'center', lineHeight: 18, marginBottom: 20 }}>
+              Fitur Laporan {activeTab === 'sales' ? 'Penjualan' : activeTab === 'po' ? 'Stok & PO' : activeTab === 'loyalty' ? 'Loyalty' : 'Keuangan'} memerlukan lisensi paket aktif yang mendukung modul ini.
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                Alert.alert(
+                  'Upgrade Lisensi',
+                  'Untuk melakukan upgrade paket, silakan masuk ke halaman Pengaturan > Lisensi di Admin Panel Web atau hubungi Admin POS Anda.',
+                  [{ text: 'Mengerti' }]
+                );
+              }}
+              style={{ backgroundColor: BRAND, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '700' }}>Upgrade Lisensi</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      ) : (
+        <>
+          {/* Filter and Date Period Sub Header (Only shown for Sales/Finance tab) */}
       {activeTab === 'sales' && (
         <View style={styles.listSubHeader}>
           <View style={styles.periodRow}>
@@ -1911,6 +1992,8 @@ export default function MasterReportScreen() {
 
         </View>
       </ScrollView>
+        </>
+      )}
 
       {/* ─── MODALS & PORTALS ─── */}
       <Portal>

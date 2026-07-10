@@ -109,6 +109,10 @@ class LicenseController extends Controller
                 'has_fnb_features' => $plan->has_fnb_features,
                 'has_ai_analyst'   => $plan->has_ai_analyst,
                 'has_cash_reconciliation' => (bool) $plan->has_cash_reconciliation,
+                'has_report_sales'    => (bool) $plan->has_report_sales,
+                'has_report_po'       => (bool) $plan->has_report_po,
+                'has_report_loyalty'  => (bool) $plan->has_report_loyalty,
+                'has_report_finance'  => (bool) $plan->has_report_finance,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ] : null,
         ]);
@@ -198,6 +202,10 @@ class LicenseController extends Controller
                 'has_fnb_features' => $plan->has_fnb_features,
                 'has_ai_analyst'   => $plan->has_ai_analyst,
                 'has_cash_reconciliation' => (bool) $plan->has_cash_reconciliation,
+                'has_report_sales'    => (bool) $plan->has_report_sales,
+                'has_report_po'       => (bool) $plan->has_report_po,
+                'has_report_loyalty'  => (bool) $plan->has_report_loyalty,
+                'has_report_finance'  => (bool) $plan->has_report_finance,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ];
         });

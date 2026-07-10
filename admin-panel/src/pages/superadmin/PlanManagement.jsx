@@ -42,6 +42,10 @@ export default function PlanManagement() {
         has_ai_analyst: !!plan.has_ai_analyst,
         has_shared_qris: !!plan.has_shared_qris,
         has_cash_reconciliation: !!plan.has_cash_reconciliation,
+        has_report_sales: !!plan.has_report_sales,
+        has_report_po: !!plan.has_report_po,
+        has_report_loyalty: !!plan.has_report_loyalty,
+        has_report_finance: !!plan.has_report_finance,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -65,6 +69,10 @@ export default function PlanManagement() {
         has_ai_analyst: false,
         has_shared_qris: false,
         has_cash_reconciliation: true,
+        has_report_sales: true,
+        has_report_po: true,
+        has_report_loyalty: true,
+        has_report_finance: true,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -331,6 +339,32 @@ export default function PlanManagement() {
               </Col>
               <Col span={6}>
                 <Form.Item name="has_shared_qris" label="Fitur QRIS Terpusat" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+            </Row>
+          </div>
+
+          <div style={{ background: '#e6f7ff', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #91d5ff' }}>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>📊 Hak Akses Laporan</div>
+            <Row gutter={16}>
+              <Col span={6}>
+                <Form.Item name="has_report_sales" label="Laporan Penjualan" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_report_po" label="Laporan Stok & PO" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_report_loyalty" label="Laporan Loyalty" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_report_finance" label="Laporan Keuangan" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>

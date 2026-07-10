@@ -436,15 +436,20 @@ export default function LicensePage() {
                   </div>
                   <Divider style={{ margin: '8px 0', borderColor: 'rgba(255,255,255,0.1)' }} />
                   {[
-                    { key: 'has_ppob', label: 'PPOB & Tagihan' },
-                    { key: 'has_member', label: 'Manajemen Member & Poin' },
-                    { key: 'has_employee', label: 'Manajemen Karyawan' },
-                    { key: 'has_attendance', label: 'Absensi Kehadiran' },
+                    { key: 'has_member', label: 'Member & Loyalty' },
+                    { key: 'has_employee', label: 'Karyawan' },
+                    { key: 'has_attendance', label: 'Absensi' },
+                    { key: 'has_custom_layout', label: 'Tampilan Kasir' },
+                    { key: 'has_ai_analyst', label: 'Analisis AI' },
+                    { key: 'has_cash_reconciliation', label: 'Kas/Rekonsiliasi' },
+                    { key: 'has_report_sales', label: 'Laporan Penjualan' },
+                    { key: 'has_report_po', label: 'Laporan Stok & PO' },
+                    { key: 'has_report_loyalty', label: 'Laporan Loyalty' },
+                    { key: 'has_report_finance', label: 'Laporan Keuangan' },
+                    { key: 'has_ppob', label: 'PPOB (Pulsa/PLN)' },
                     { key: 'has_multi_branch', label: 'Multi Cabang' },
-                    { key: 'has_custom_layout', label: 'Kustomisasi Struk' },
                     { key: 'has_wa_notification', label: 'Notifikasi WhatsApp' },
                     { key: 'has_fnb_features', label: 'Fitur F&B (Meja & Menu)' },
-                    { key: 'has_ai_analyst', label: 'AI Analyst' },
                     { key: 'has_shared_qris', label: 'Fitur QRIS Terpusat' },
                   ].map((feat) => {
                     const isActive = !!plan[feat.key];
