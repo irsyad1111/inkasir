@@ -16,17 +16,16 @@ export default function RegisterPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const otpInputRef = React.useRef(null);
   const [appName, setAppName] = useState('InKasir');
-  const [step, setStepState] = useState(() => {
+  const step = (() => {
     const urlStep = searchParams.get('step');
     if (urlStep !== null) {
       return parseInt(urlStep, 10);
     }
     const saved = sessionStorage.getItem('reg_step');
     return saved !== null ? parseInt(saved, 10) : 0;
-  });
+  })();
 
   const setStep = (newStep) => {
-    setStepState(newStep);
     setSearchParams(params => {
       params.set('step', newStep.toString());
       return params;
@@ -129,22 +128,7 @@ export default function RegisterPage() {
     sessionStorage.setItem('reg_form', JSON.stringify(form));
   }, [form]);
 
-  // Sinkronisasi url query parameter 'step' dengan state (tombol Back/Forward browser)
-  useEffect(() => {
-    const urlStep = searchParams.get('step');
-    if (urlStep !== null) {
-      const parsed = parseInt(urlStep, 10);
-      if (parsed !== step) {
-        setStepState(parsed);
-      }
-    } else {
-      const saved = sessionStorage.getItem('reg_step');
-      const targetStep = saved !== null ? parseInt(saved, 10) : 0;
-      if (targetStep !== step) {
-        setStepState(targetStep);
-      }
-    }
-  }, [searchParams]);
+
 
   // Set default query parameter 'step' di awal jika kosong
   useEffect(() => {
