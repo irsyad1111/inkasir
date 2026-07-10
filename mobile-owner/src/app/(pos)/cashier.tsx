@@ -161,6 +161,7 @@ interface CartItem {
   stock_quantity: number;
   wholesale_price?: number | null;
   wholesale_min_qty?: number | null;
+  unit?: string | null;
 }
 
 interface Member {
@@ -1174,7 +1175,8 @@ export default function CashierScreen() {
         unit_price: price,
         quantity: 1,
         subtotal: price,
-        stock_quantity: variant.stock };
+        stock_quantity: variant.stock,
+        unit: product.unit };
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -1229,7 +1231,8 @@ export default function CashierScreen() {
         subtotal: basePrice,
         stock_quantity: product.stock_quantity,
         wholesale_price: wsPrice,
-        wholesale_min_qty: wsMinQty
+        wholesale_min_qty: wsMinQty,
+        unit: product.unit
       };
       // Apply wholesale if qty meets threshold
       const activePrice = getActiveUnitPrice(newItem, 1);
@@ -1272,7 +1275,8 @@ export default function CashierScreen() {
         unit_price: price,
         quantity: 1,
         subtotal: price,
-        stock_quantity: variant.stock };
+        stock_quantity: variant.stock,
+        unit: selectedVariantProduct.unit };
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -2244,7 +2248,7 @@ export default function CashierScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.cartItemName}>{item.name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                  <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)}</Text>
+                  <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
                   {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
                     <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                       <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
@@ -2256,7 +2260,7 @@ export default function CashierScreen() {
                 <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
                   <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
                 </TouchableOpacity>
-                <Text style={styles.qtyText}>{item.quantity}</Text>
+                <Text style={styles.qtyText}>{item.quantity} {item.unit || 'pcs'}</Text>
                 <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
                   <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
                 </TouchableOpacity>
@@ -3082,7 +3086,7 @@ export default function CashierScreen() {
                           {prod.name}
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
-                          <Text style={[styles.productPrice, overrideStyles.productPrice, viewMode === 'grid' && { fontSize: priceFontSize, marginTop: 0 }]}>{formatCurrency(prod.sell_price)}</Text>
+                          <Text style={[styles.productPrice, overrideStyles.productPrice, viewMode === 'grid' && { fontSize: priceFontSize, marginTop: 0 }]}>{formatCurrency(prod.sell_price)} / {prod.unit || 'pcs'}</Text>
                           {prod.wholesale_price && prod.wholesale_min_qty && (
                             <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, height: 16, justifyContent: 'center' }}>
                               <Text style={{ fontSize: 7, color: '#1890FF', fontWeight: 'bold', lineHeight: 10 }}>Grosir</Text>
@@ -3090,7 +3094,7 @@ export default function CashierScreen() {
                           )}
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                          <Text style={[styles.productStock, overrideStyles.productStock, viewMode === 'grid' && { fontSize: stockFontSize, marginTop: 0 }]}>Stok: {prod.stock_quantity ?? '∞'}</Text>
+                          <Text style={[styles.productStock, overrideStyles.productStock, viewMode === 'grid' && { fontSize: stockFontSize, marginTop: 0 }]}>Stok: {prod.stock_quantity ?? '∞'} {prod.unit || 'pcs'}</Text>
                           {prod.tiktok_product_id ? (
                             <View style={{
                               backgroundColor: '#000000',
@@ -3630,7 +3634,7 @@ export default function CashierScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={styles.cartItemName}>{item.name}</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                          <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)}</Text>
+                          <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
                           {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
                             <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                               <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
@@ -3642,7 +3646,7 @@ export default function CashierScreen() {
                         <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
                           <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
                         </TouchableOpacity>
-                        <Text style={styles.qtyText}>{item.quantity}</Text>
+                        <Text style={styles.qtyText}>{item.quantity} {item.unit || 'pcs'}</Text>
                         <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
                           <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
                         </TouchableOpacity>
@@ -3871,7 +3875,7 @@ export default function CashierScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cartItemName}>{item.name}</Text>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)}</Text>
+                      <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
                       {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
                         <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                           <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
@@ -3883,7 +3887,7 @@ export default function CashierScreen() {
                     <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
                       <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
                     </TouchableOpacity>
-                    <Text style={styles.qtyText}>{item.quantity}</Text>
+                    <Text style={styles.qtyText}>{item.quantity} {item.unit || 'pcs'}</Text>
                     <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
                       <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
                     </TouchableOpacity>

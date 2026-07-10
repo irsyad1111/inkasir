@@ -692,7 +692,8 @@ export default function PosCashier() {
         stock_quantity: maxStock,
         wholesale_price: wsPrice,
         wholesale_min_qty: wsMinQty,
-        sell_price: basePrice
+        sell_price: basePrice,
+        unit: product.unit
       };
       
       const activeUnitPrice = getCartItemUnitPrice(initialItem, initialQty);
@@ -1555,7 +1556,7 @@ export default function PosCashier() {
 
                             {/* Detail Subtitle */}
                             <div style={{ fontSize: 11, color: subText }}>
-                              {p.category?.name || 'General'} {p.sku ? `• SKU: ${p.sku}` : ''}
+                              {p.category?.name || 'General'} {p.sku ? `• SKU: ${p.sku}` : ''} {p.unit ? `• Satuan: ${p.unit}` : ''}
                               {p.tiktok_product_id && (
                                 <span style={{
                                   marginLeft: 6,
@@ -2567,7 +2568,7 @@ export default function PosCashier() {
                           {item.name}
                         </div>
                         <div style={{ fontSize: 11, color: subText, marginTop: 2, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span>{fmt(item.unit_price)}</span>
+                          <span>{fmt(item.unit_price)} / {item.unit || 'pcs'}</span>
                           {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
                             <span style={{ fontSize: 9, background: '#E6F7FF', color: '#1890FF', border: '1px solid #91D5FF', borderRadius: 4, padding: '1px 4px', fontWeight: 700 }}>
                               Grosir
@@ -2585,7 +2586,7 @@ export default function PosCashier() {
                           onClick={() => updateQty(item.key, item.quantity - 1)}
                         />
                         <span style={{ fontWeight: 700, fontSize: 13, minWidth: 20, textAlign: 'center', color: textColor }}>
-                          {Math.round(item.quantity)}
+                          {Math.round(item.quantity)} {item.unit || 'pcs'}
                         </span>
                         <Button
                           size="small"
