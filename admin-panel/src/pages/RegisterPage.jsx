@@ -786,47 +786,59 @@ export default function RegisterPage() {
                   </p>
                 </div>
 
-                {/* Hidden Real Input */}
-                <input
-                  ref={otpInputRef}
-                  type="text"
-                  value={otpCode}
-                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  maxLength={6}
-                  style={{ position: 'absolute', opacity: 0, width: 1, height: 1, zIndex: -1 }}
-                />
+                {/* Real input overlayed on top of stylized boxes */}
+                <div style={{ position: 'relative', width: '100%', maxWidth: 300, height: 52, margin: '0 auto 24px auto' }}>
+                  {/* Stylized Boxes beneath */}
+                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, display: 'flex', justifyContent: 'center', gap: 10, zIndex: 1 }}>
+                    {[0, 1, 2, 3, 4, 5].map((index) => {
+                      const digit = otpCode[index] || '';
+                      const isFocused = otpCode.length === index;
+                      const hasValue = digit !== '';
+                      return (
+                        <div
+                          key={index}
+                          style={{
+                            width: 40,
+                            height: 48,
+                            border: (isFocused || hasValue) ? '2.3px solid #f06209' : '2.3px solid #E2E8F0',
+                            borderRadius: 12,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#FFFFFF',
+                            fontSize: 20,
+                            fontWeight: 'bold',
+                            color: '#f06209',
+                            transition: 'all 0.15s',
+                            boxShadow: isFocused ? '0 0 8px rgba(240, 98, 9, 0.15)' : 'none'
+                          }}
+                        >
+                          {digit}
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                {/* 6 Digit Stylized Box Blocks */}
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 20 }}>
-                  {[0, 1, 2, 3, 4, 5].map((index) => {
-                    const digit = otpCode[index] || '';
-                    const isFocused = otpCode.length === index;
-                    const hasValue = digit !== '';
-                    return (
-                      <div
-                        key={index}
-                        onClick={() => otpInputRef.current && otpInputRef.current.focus()}
-                        style={{
-                          width: 44,
-                          height: 52,
-                          border: (isFocused || hasValue) ? '2px solid #f06209' : '2.5px solid #E2E8F0',
-                          borderRadius: 12,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: '#FFFFFF',
-                          cursor: 'pointer',
-                          fontSize: 20,
-                          fontWeight: 'bold',
-                          color: '#f06209',
-                          transition: 'all 0.15s',
-                          boxShadow: isFocused ? '0 0 8px rgba(240, 98, 9, 0.15)' : 'none'
-                        }}
-                      >
-                        {digit}
-                      </div>
-                    );
-                  })}
+                  {/* Real transparent input on top */}
+                  <input
+                    type="text"
+                    pattern="[0-9]*"
+                    inputMode="numeric"
+                    value={otpCode}
+                    onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    maxLength={6}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      opacity: 0,
+                      zIndex: 2,
+                      cursor: 'text',
+                      fontSize: 16,
+                    }}
+                  />
                 </div>
 
                 {errors.otp_code && <div style={{ color: '#EF4444', fontSize: 13, textAlign: 'center', marginBottom: 14 }}>{errors.otp_code}</div>}
