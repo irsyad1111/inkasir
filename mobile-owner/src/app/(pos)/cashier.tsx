@@ -1586,6 +1586,39 @@ export default function CashierScreen() {
     }
   };
 
+  const handleCreateMemberDirect = async () => {
+    if (!newMemberName.trim()) {
+      showAlert('Gagal', 'Masukkan nama lengkap member');
+      return;
+    }
+    if (!newMemberPhone.trim()) {
+      showAlert('Gagal', 'Masukkan nomor telepon member');
+      return;
+    }
+    setSavingMember(true);
+    try {
+      const { data } = await api.post('/pos/members', {
+        name: newMemberName,
+        phone: newMemberPhone,
+        skip_otp: true,
+        is_active: 1
+      });
+      setMember(data.member);
+      setUsePoints(false);
+      setPointsRedeemed(0);
+      showAlert('Sukses', 'Member baru berhasil didaftarkan & diterapkan!');
+      
+      // Reset state
+      setMemberModalVisible(false);
+      resetRegistrationStates();
+    } catch (err: any) {
+      console.error(err);
+      showAlert('Gagal', err.response?.data?.message || 'Gagal mendaftarkan member baru');
+    } finally {
+      setSavingMember(false);
+    }
+  };
+
   const subtotal = cart.reduce((sum, item) => sum + (Number(item.subtotal) || 0), 0);
   const memberDiscountRate = Number(member?.discount_rate || member?.tier?.discount_rate || 0);
   const memberDiscount = Math.round(subtotal * (memberDiscountRate / 100));
@@ -3079,24 +3112,61 @@ export default function CashierScreen() {
                               style={{ marginBottom: 16, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
                             />
       
-                            <View style={styles.btnRow}>
+                            <View style={{ gap: 10, marginTop: 8, width: '100%' }}>
+                              {/* Pilihan 1: Daftar Langsung */}
                               <TouchableOpacity
-                                onPress={resetRegistrationStates}
-                                style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                                onPress={handleCreateMemberDirect}
+                                disabled={savingMember}
+                                style={[styles.modalActionBtn, { backgroundColor: BRAND, width: '100%', height: 46, borderRadius: 10, justifyContent: 'center', alignItems: 'center' }]}
                               >
-                                <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                                {savingMember ? (
+                                  <ActivityIndicator color="#fff" />
+                                ) : (
+                                  <Text style={styles.modalActionText}>Daftar Langsung (Tanpa OTP)</Text>
+                                )}
                               </TouchableOpacity>
-      
+
+                              {/* Pilihan 2: Kirim OTP via WA */}
                               <TouchableOpacity
-                                onPress={handleSendRegistrationOtp}
-                                style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                                onPress={() => {
+                                  if (!isInwhatsappActive) {
+                                    showAlert('Modul Nonaktif', 'Modul InWhatsApp harus aktif untuk menggunakan verifikasi OTP.');
+                                    return;
+                                  }
+                                  handleSendRegistrationOtp();
+                                }}
                                 disabled={sendingRegOtp}
+                                style={[
+                                  styles.modalActionBtn, 
+                                  { 
+                                    backgroundColor: isInwhatsappActive ? '#128C7E' : '#CDBEB3', 
+                                    width: '100%', 
+                                    height: 46, 
+                                    borderRadius: 10, 
+                                    flexDirection: 'row',
+                                    gap: 6,
+                                    justifyContent: 'center', 
+                                    alignItems: 'center',
+                                    opacity: isInwhatsappActive ? 1 : 0.7
+                                  }
+                                ]}
                               >
                                 {sendingRegOtp ? (
                                   <ActivityIndicator color="#fff" />
                                 ) : (
-                                  <Text style={styles.modalActionText}>Kirim OTP via WA</Text>
+                                  <>
+                                    <MaterialCommunityIcons name={isInwhatsappActive ? "whatsapp" : "lock"} size={16} color="#fff" />
+                                    <Text style={styles.modalActionText}>Kirim OTP via WA</Text>
+                                  </>
                                 )}
+                              </TouchableOpacity>
+
+                              {/* Batal */}
+                              <TouchableOpacity
+                                onPress={resetRegistrationStates}
+                                style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', width: '100%', height: 46, borderRadius: 10, justifyContent: 'center', alignItems: 'center' }]}
+                              >
+                                <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
                               </TouchableOpacity>
                             </View>
                           </>

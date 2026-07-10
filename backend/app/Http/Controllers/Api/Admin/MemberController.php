@@ -51,6 +51,7 @@ class MemberController extends Controller
         }
 
         $isPos = $request->is('*pos/*');
+        $skipOtp = $request->skip_otp || !$isPos;
 
         $rules = [
             'name' => 'required|string|max:150',
@@ -62,7 +63,7 @@ class MemberController extends Controller
             'is_active' => 'boolean',
         ];
 
-        if ($isPos) {
+        if ($isPos && !$skipOtp) {
             $rules['otp_code'] = 'required|string|size:6';
         }
 
@@ -76,15 +77,17 @@ class MemberController extends Controller
                 $phone = '62' . $phone;
             }
 
-            $cachedOtp = \Illuminate\Support\Facades\Cache::get('reg_otp_' . $tenantId . '_' . $phone);
-            if (!$cachedOtp || $cachedOtp !== $data['otp_code']) {
-                return response()->json(['message' => 'Kode OTP tidak valid atau telah kedaluwarsa.'], 422);
-            }
+            if (!$skipOtp) {
+                $cachedOtp = \Illuminate\Support\Facades\Cache::get('reg_otp_' . $tenantId . '_' . $phone);
+                if (!$cachedOtp || $cachedOtp !== $data['otp_code']) {
+                    return response()->json(['message' => 'Kode OTP tidak valid atau telah kedaluwarsa.'], 422);
+                }
 
-            // Hapus dari cache
-            \Illuminate\Support\Facades\Cache::forget('reg_otp_' . $tenantId . '_' . $phone);
+                // Hapus dari cache
+                \Illuminate\Support\Facades\Cache::forget('reg_otp_' . $tenantId . '_' . $phone);
+                unset($data['otp_code']);
+            }
             $data['phone'] = $phone;
-            unset($data['otp_code']);
         }
 
         $data['tenant_id'] = $tenantId;
