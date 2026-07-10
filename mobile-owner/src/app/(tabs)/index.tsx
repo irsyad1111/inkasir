@@ -492,6 +492,7 @@ export default function DashboardScreen() {
   const wiggleAnim = useRef(new Animated.Value(0)).current;
 
   const [menuLayout, setMenuLayout] = useState<'grid' | 'list'>('grid');
+  const [isListExpanded, setIsListExpanded] = useState(false);
 
   useEffect(() => {
     SecureStore.getItemAsync('mobile_home_menu_layout').then((val) => {
@@ -1145,18 +1146,46 @@ export default function DashboardScreen() {
 
 
 
-  const displayedMenuItems = filteredMenuItems.length <= 8
-    ? filteredMenuItems
-    : [
-        ...filteredMenuItems.slice(0, 7),
-        {
-          icon: 'dots-horizontal-circle-outline',
-          label: 'Selengkapnya',
-          bg: 'transparent',
-          color: '#F43F5E',
-          image: require('../../../assets/icons/icon-more.png'),
-          onPress: () => setAllMenusOpen(true) },
-      ];
+  const displayedMenuItems = menuLayout === 'grid'
+    ? (filteredMenuItems.length <= 8
+        ? filteredMenuItems
+        : [
+            ...filteredMenuItems.slice(0, 7),
+            {
+              icon: 'dots-horizontal-circle-outline',
+              label: 'Selengkapnya',
+              bg: 'transparent',
+              color: '#F43F5E',
+              image: require('../../../assets/icons/icon-more.png'),
+              onPress: () => setAllMenusOpen(true)
+            },
+          ])
+    : (isListExpanded
+        ? [
+            ...filteredMenuItems,
+            {
+              icon: 'chevron-up',
+              label: 'Sembunyikan',
+              bg: '#FFF',
+              color: BRAND,
+              isToggleBtn: true,
+              onPress: () => setIsListExpanded(false)
+            }
+          ]
+        : (filteredMenuItems.length <= 8
+            ? filteredMenuItems
+            : [
+                ...filteredMenuItems.slice(0, 7),
+                {
+                  icon: 'chevron-down',
+                  label: 'Lihat Selengkapnya',
+                  bg: '#FFF',
+                  color: BRAND,
+                  isToggleBtn: true,
+                  onPress: () => setIsListExpanded(true)
+                }
+              ])
+      );
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
@@ -1571,17 +1600,22 @@ export default function DashboardScreen() {
               const locked = isMenuLocked(item);
               
               if (menuLayout === 'list') {
+                const isToggle = item.isToggleBtn;
                 return (
                   <TouchableOpacity
                     key={item.label}
-                    style={[styles.listItemContainer, locked && { opacity: 0.55 }]}
+                    style={[styles.listItemContainer, locked && !isToggle && { opacity: 0.55 }]}
                     onLongPress={() => {
-                      if (locked) return;
+                      if (locked || isToggle) return;
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
                       setIsEditMode(true);
                       setScrollEnabled(false);
                     }}
                     onPress={() => {
+                      if (isToggle) {
+                        item.onPress();
+                        return;
+                      }
                       if (locked) {
                         Alert.alert(
                           '🔒 Fitur Terkunci',
@@ -1597,15 +1631,15 @@ export default function DashboardScreen() {
                         item.onPress();
                       }
                     }}
-                    activeOpacity={locked ? 1 : 0.8}
+                    activeOpacity={locked && !isToggle ? 1 : 0.8}
                   >
-                    <View style={[styles.listIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
-                      {item.image ? (
+                    <View style={[styles.listIconWrap, { backgroundColor: isToggle ? '#FFF8F2' : (item.image ? 'transparent' : item.bg) }]}>
+                      {item.image && !isToggle ? (
                         <RNImage source={item.image} style={{ width: 28, height: 28, resizeMode: 'contain' }} />
                       ) : (
-                        <MaterialCommunityIcons name={item.icon as any} size={18} color={item.color} />
+                        <MaterialCommunityIcons name={item.icon as any} size={18} color={item.color || BRAND} />
                       )}
-                      {item.label === 'Gudang & Opname' && pendingPOCount > 0 && (
+                      {!isToggle && item.label === 'Gudang & Opname' && pendingPOCount > 0 && (
                         <View style={[styles.menuBadgeWrap, { top: -4, right: -4 }]}>
                           <Text style={styles.menuBadgeText}>
                             {pendingPOCount > 99 ? '99+' : pendingPOCount}
@@ -1614,29 +1648,31 @@ export default function DashboardScreen() {
                       )}
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
-                      <Text style={styles.listItemLabel}>{item.label}</Text>
-                      <Text style={styles.listItemSub}>
-                        {item.label === 'POS Kasir' && 'Buka kasir & catat transaksi penjualan'}
-                        {item.label === 'Produk' && 'Kelola produk, kategori, & harga jual'}
-                        {item.label === 'Gudang & Opname' && 'Kontrol stok, PO, & stok opname'}
-                        {item.label === 'Karyawan' && 'Kelola staf & hak akses kasir'}
-                        {item.label === 'Absensi' && 'Catat kehadiran & clock-in/out staf'}
-                        {item.label === 'Member' && 'Kelola data pelanggan & membership'}
-                        {item.label === 'Kasbon' && 'Kelola piutang & cicilan pelanggan'}
-                        {item.label === 'Loyalty' && 'Atur program poin & loyalty reward'}
-                        {item.label === 'Analisis AI' && 'Analisis AI terpadu untuk bisnis Anda'}
-                        {item.label === 'Laporan' && 'Laporan keuangan, sales, & laba rugi'}
-                        {item.label === 'PPOB' && 'Penjualan pulsa, paket data, & tagihan'}
-                        {item.label === 'Supplier' && 'Kelola pemasok & vendor PO'}
-                        {item.label === 'Kas/Rekonsiliasi' && 'Rekonsiliasi kas laci kasir'}
-                        {item.label === 'Tampilan Kasir' && 'Ubah layout antarmuka kasir'}
-                        {item.label === 'Pengaturan Toko' && 'Kelola profil, printer, & struk'}
-                      </Text>
+                      <Text style={[styles.listItemLabel, isToggle && { color: BRAND }]}>{item.label}</Text>
+                      {!isToggle && (
+                        <Text style={styles.listItemSub}>
+                          {item.label === 'POS Kasir' && 'Buka kasir & catat transaksi penjualan'}
+                          {item.label === 'Produk' && 'Kelola produk, kategori, & harga jual'}
+                          {item.label === 'Gudang & Opname' && 'Kontrol stok, PO, & stok opname'}
+                          {item.label === 'Karyawan' && 'Kelola staf & hak akses kasir'}
+                          {item.label === 'Absensi' && 'Catat kehadiran & clock-in/out staf'}
+                          {item.label === 'Member' && 'Kelola data pelanggan & membership'}
+                          {item.label === 'Kasbon' && 'Kelola piutang & cicilan pelanggan'}
+                          {item.label === 'Loyalty' && 'Atur program poin & loyalty reward'}
+                          {item.label === 'Analisis AI' && 'Analisis AI terpadu untuk bisnis Anda'}
+                          {item.label === 'Laporan' && 'Laporan keuangan, sales, & laba rugi'}
+                          {item.label === 'PPOB' && 'Penjualan pulsa, paket data, & tagihan'}
+                          {item.label === 'Supplier' && 'Kelola pemasok & vendor PO'}
+                          {item.label === 'Kas/Rekonsiliasi' && 'Rekonsiliasi kas laci kasir'}
+                          {item.label === 'Tampilan Kasir' && 'Ubah layout antarmuka kasir'}
+                          {item.label === 'Pengaturan Toko' && 'Kelola profil, printer, & struk'}
+                        </Text>
+                      )}
                     </View>
                     <MaterialCommunityIcons
-                      name={locked ? "lock" : "chevron-right"}
+                      name={isToggle ? (item.icon === 'chevron-up' ? 'chevron-up' : 'chevron-down') : (locked ? "lock" : "chevron-right")}
                       size={18}
-                      color={locked ? "#EF4444" : "#A39081"}
+                      color={isToggle ? BRAND : (locked ? "#EF4444" : "#A39081")}
                     />
                   </TouchableOpacity>
                 );
