@@ -580,17 +580,19 @@ class MemberController extends Controller
             }
 
             return response()->json([
-                'status'         => 'disconnected',
-                'has_wa_license' => (bool) $hasWaLicense,
-                'server_active'  => false,
-                'message'        => 'Gagal menghubungi server InWhatsApp.'
+                'status'              => 'disconnected',
+                'is_inwhatsapp_active'=> true,
+                'has_wa_license'      => (bool) $hasWaLicense,
+                'server_active'       => false,
+                'message'             => 'Gagal menghubungi server InWhatsApp.'
             ]);
         } catch (\Exception $e) {
             return response()->json([
-                'status'         => 'disconnected',
-                'has_wa_license' => (bool) $hasWaLicense,
-                'server_active'  => false,
-                'message'        => 'Error: ' . $e->getMessage()
+                'status'              => 'disconnected',
+                'is_inwhatsapp_active'=> true,
+                'has_wa_license'      => (bool) $hasWaLicense,
+                'server_active'       => false,
+                'message'             => 'Error: ' . $e->getMessage()
             ], 200);
         }
     }
