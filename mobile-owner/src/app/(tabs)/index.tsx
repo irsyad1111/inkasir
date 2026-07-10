@@ -8,6 +8,7 @@ import {
   RefreshControl,
   Platform,
   ActivityIndicator,
+  Alert,
   StatusBar as RNStatusBar,
   Image as RNImage,
   Linking,
@@ -158,6 +159,7 @@ const menuItems = [
     bg: '#F0FDF4',
     color: '#166534',
     image: require('../../../assets/images/karyawan.png'),
+    planKey: 'has_employee',
     onPress: () => router.push({ pathname: '/employee-management', params: { view: 'employees' } }) },
   {
     icon: 'clock-outline',
@@ -165,6 +167,7 @@ const menuItems = [
     bg: '#FEF3C7',
     color: '#D97706',
     image: require('../../../assets/images/absensi.png'),
+    planKey: 'has_attendance',
     onPress: () => router.push({ pathname: '/employee-management', params: { view: 'attendance' } }) },
   {
     icon: 'card-account-details-outline',
@@ -172,6 +175,7 @@ const menuItems = [
     bg: '#FEF2F2',
     color: '#991B1B',
     image: require('../../../assets/images/member.png'),
+    planKey: 'has_member',
     onPress: () => router.push('/crm') },
   {
     icon: 'star-circle-outline',
@@ -179,20 +183,15 @@ const menuItems = [
     bg: '#FFFBEB',
     color: '#92400E',
     image: require('../../../assets/images/loyalty.png'),
+    planKey: 'has_member',
     onPress: () => router.push('/loyalty') },
-  /* {
-    icon: 'phone-classic',
-    label: 'PPOB',
-    bg: '#ECFEFF',
-    color: '#155E75',
-    image: require('../../../assets/images/ppob.png'),
-    onPress: () => router.push('/ppob') }, */
   {
     icon: 'brain',
     label: 'Analisis AI',
     bg: '#FAF5FF',
     color: '#6B21A8',
     image: require('../../../assets/images/ai-analyst.png'),
+    planKey: 'has_ai_analyst',
     onPress: () => router.push('/ai-analyst') },
   {
     icon: 'chart-bar',
@@ -221,6 +220,7 @@ const menuItems = [
     bg: '#F5F3FF',
     color: '#7C3AED',
     image: require('../../../assets/images/tampilan-kasir.png'),
+    planKey: 'has_custom_layout',
     onPress: () => router.push('/cashier-customize') },
   {
     icon: 'storefront-outline',
@@ -1051,30 +1051,24 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
+  const isMenuLocked = (item: any): boolean => {
+    if ((user as any)?.roles?.[0] === 'super_admin') return false;
+    if (!item.planKey) return false;
+    if (!activePlan) return false;
+    // Absensi: unlocked if inabsenActive even if plan says no
+    if (item.planKey === 'has_attendance') return !(activePlan.has_attendance || inabsenActive);
+    return !activePlan[item.planKey];
+  };
+
   const getFilteredMenuItems = () => {
     if ((user as any)?.roles?.[0] === 'super_admin') return sortMenuItems(menuItems);
-    
-    // Determine if current user is owner or admin (non-cashier)
+
     const roleName = user?.role?.toLowerCase() || '';
     const isOwnerOrAdmin = roleName === 'owner' || roleName === 'admin' || (user as any)?.roles?.[0] === 'owner' || (user as any)?.roles?.[0] === 'admin';
-    
+
     let filtered = menuItems;
-    
-    // First, filter by license subscription if not super_admin
-    if (activePlan) {
-      filtered = filtered.filter(item => {
-        if (item.label === 'PPOB') return activePlan.has_ppob;
-        if (item.label === 'Karyawan') return activePlan.has_employee;
-        if (item.label === 'Member') return activePlan.has_member;
-        if (item.label === 'Loyalty') return activePlan.has_member;
-        if (item.label === 'Analisis AI') return activePlan.has_ai_analyst;
-        if (item.label === 'Absensi') return (activePlan.has_attendance || inabsenActive);
-        if (item.label === 'Tampilan Kasir') return activePlan.has_custom_layout;
-        return true;
-      });
-    }
-    
-    // Secondly, if the user is a cashier (not owner/admin), filter by user.permissions
+
+    // For cashiers: filter by permissions (still hidden if no permission)
     if (!isOwnerOrAdmin) {
       const userPermissions = user?.permissions || [];
       filtered = filtered.filter(item => {
@@ -1089,17 +1083,16 @@ export default function DashboardScreen() {
         if (item.label === 'Laporan') return userPermissions.includes('report_view');
         if (item.label === 'Supplier') return userPermissions.includes('supplier_view');
         if (item.label === 'Kas/Rekonsiliasi') return userPermissions.includes('cash_reconciliation_view');
-        
-        // These menus are owner/admin only by default
-        if (item.label === 'Analisis AI') return false; 
+        // Owner-only menus hidden from cashier
+        if (item.label === 'Analisis AI') return false;
         if (item.label === 'Modul') return false;
         if (item.label === 'Tampilan Kasir') return false;
         if (item.label === 'Pengaturan Toko') return false;
-        
         return true;
       });
     }
-    
+    // For owners/admins: show ALL items (license-locked ones still shown with lock icon)
+
     return sortMenuItems(filtered);
   };
 
@@ -1504,44 +1497,67 @@ export default function DashboardScreen() {
           </View>
         ) : (
           <View style={styles.actionsGrid}>
-            {displayedMenuItems.map((item: any) => (
-              <TouchableOpacity
-                key={item.label}
-                style={styles.menuItemContainer}
-                onLongPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-                  setIsEditMode(true);
-                  setScrollEnabled(false);
-                }}
-                onPress={() => {
-                  if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
-                    setAttendanceModalVisible(true);
-                    fetchTodayAttendanceStatus();
-                  } else {
-                    item.onPress();
-                  }
-                }}
-                activeOpacity={0.8}
-              >
-                <View style={styles.actionCard}>
-                  <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
-                    {item.image ? (
-                      <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
-                    ) : (
-                      <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
-                    )}
-                    {item.label === 'Gudang \u0026 Opname' && pendingPOCount > 0 && (
-                      <View style={styles.menuBadgeWrap}>
-                        <Text style={styles.menuBadgeText}>
-                          {pendingPOCount > 99 ? '99+' : pendingPOCount}
-                        </Text>
+            {displayedMenuItems.map((item: any) => {
+              const locked = isMenuLocked(item);
+              return (
+                <TouchableOpacity
+                  key={item.label}
+                  style={[styles.menuItemContainer, locked && { opacity: 0.55 }]}
+                  onLongPress={() => {
+                    if (locked) return;
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                    setIsEditMode(true);
+                    setScrollEnabled(false);
+                  }}
+                  onPress={() => {
+                    if (locked) {
+                      Alert.alert(
+                        '🔒 Fitur Terkunci',
+                        `Fitur "${item.label}" tidak tersedia di paket Anda saat ini.\n\nUpgrade lisensi untuk menggunakan fitur ini.`,
+                        [{ text: 'OK' }]
+                      );
+                      return;
+                    }
+                    if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                      setAttendanceModalVisible(true);
+                      fetchTodayAttendanceStatus();
+                    } else {
+                      item.onPress();
+                    }
+                  }}
+                  activeOpacity={locked ? 1 : 0.8}
+                >
+                  <View style={[styles.actionCard, locked ? { position: 'relative' } : {}]}>
+                    <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                      {item.image ? (
+                        <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                      ) : (
+                        <MaterialCommunityIcons name={item.icon as any} size={20} color={item.color} />
+                      )}
+                      {item.label === 'Gudang & Opname' && pendingPOCount > 0 && (
+                        <View style={styles.menuBadgeWrap}>
+                          <Text style={styles.menuBadgeText}>
+                            {pendingPOCount > 99 ? '99+' : pendingPOCount}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    {locked && (
+                      <View style={{
+                        position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                        borderRadius: 14, justifyContent: 'center', alignItems: 'center',
+                        backgroundColor: 'rgba(15,23,42,0.45)',
+                      }}>
+                        <MaterialCommunityIcons name="lock" size={20} color="#FBBF24" />
                       </View>
                     )}
                   </View>
-                </View>
-                <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
+                  <Text style={[styles.actionLabel, locked && { color: '#94A3B8' }]} numberOfLines={2}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         )}
 
