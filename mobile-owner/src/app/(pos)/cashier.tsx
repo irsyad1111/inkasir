@@ -2299,6 +2299,2251 @@ export default function CashierScreen() {
     );
   }
 
+  const renderModalsAndOverlays = () => {
+    return (
+      <>
+            <Modal visible={mobileCartVisible} animationType="slide" transparent>
+              <View style={styles.mobileModalOverlay}>
+                <View style={styles.mobileCartSheet}>
+                  <View style={styles.modalHeader}>
+                    <Text style={styles.sheetTitle}>Detail Pesanan</Text>
+                    <TouchableOpacity onPress={() => setMobileCartVisible(false)} style={styles.modalCloseBtn}>
+                      <MaterialCommunityIcons name="close" size={24} color="#5C4A41" />
+                    </TouchableOpacity>
+                  </View>
+      
+                  <ScrollView style={{ flex: 1, padding: 20 }}>
+                    {cart.map((item) => (
+                      <View key={item.key} style={styles.cartItemRow}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.cartItemName}>{item.name}</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                            <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
+                            {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
+                              <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
+                                <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                        <View style={styles.qtyControls}>
+                          <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
+                            <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
+                          </TouchableOpacity>
+                          <Text style={styles.qtyText}>{item.quantity} {item.unit || 'pcs'}</Text>
+                          <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
+                            <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    ))}
+      
+                    {/* FnB Order Type and Table Selection */}
+                    {storeSettings?.settings?.business_type === 'fnb' && (
+                      <View style={[styles.fnbBox, { marginTop: 12 }]}>
+                        <Text style={styles.sectionLabel}>TIPE PESANAN</Text>
+                        <View style={styles.fnbTypeRow}>
+                          <TouchableOpacity
+                            onPress={() => setOrderType('dine_in')}
+                            style={[styles.fnbTypeBtn, orderType === 'dine_in' && styles.fnbTypeBtnActive]}
+                          >
+                            <Text style={[styles.fnbTypeText, orderType === 'dine_in' && styles.fnbTypeTextActive]}>Dine In</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setOrderType('takeaway');
+                              setTableNumber('');
+                            }}
+                            style={[styles.fnbTypeBtn, orderType === 'takeaway' && styles.fnbTypeBtnActive]}
+                          >
+                            <Text style={[styles.fnbTypeText, orderType === 'takeaway' && styles.fnbTypeTextActive]}>Takeaway</Text>
+                          </TouchableOpacity>
+                        </View>
+                        {orderType === 'dine_in' && (
+                          <View style={{ marginTop: 8 }}>
+                            <Text style={styles.inputLabelSmall}>NOMOR MEJA</Text>
+                            <TouchableOpacity
+                              onPress={() => setTableModalVisible(true)}
+                              style={{
+                                height: 40,
+                                borderWidth: 1.2,
+                                borderColor: tableNumber ? BRAND : '#F4EAE1',
+                                borderRadius: 8,
+                                paddingHorizontal: 12,
+                                backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                justifyContent: 'space-between' }}
+                              activeOpacity={0.7}
+                            >
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <MaterialCommunityIcons 
+                                  name="table-chair" 
+                                  size={18} 
+                                  color={tableNumber ? BRAND : '#A39081'} 
+                                />
+                                <Text style={{ 
+                                  fontSize: 13, 
+                                  fontWeight: '700', 
+                                  color: tableNumber ? '#2A1C15' : '#A39081' 
+                                }}>
+                                  {tableNumber ? `Meja ${tableNumber}` : 'Pilih Nomor Meja'}
+                                </Text>
+                              </View>
+                              {tableNumber ? (
+                                <TouchableOpacity 
+                                  onPress={(e) => { e.stopPropagation(); setTableNumber(''); }}
+                                  style={{ padding: 4 }}
+                                >
+                                  <MaterialCommunityIcons name="close-circle" size={16} color="#A39081" />
+                                </TouchableOpacity>
+                              ) : (
+                                <MaterialCommunityIcons name="chevron-down" size={18} color="#A39081" />
+                              )}
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </View>
+                    )}
+      
+                    <View style={[styles.memberBox, { marginTop: 12 }]}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Text style={styles.sectionLabel}>MEMBER</Text>
+                        <TouchableOpacity onPress={() => setMemberModalVisible(true)}>
+                          <Text style={styles.linkText}>{member ? 'Ganti Member' : 'Cari Member'}</Text>
+                        </TouchableOpacity>
+                      </View>
+                      {member && (
+                        <View style={{ marginTop: 8 }}>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <View style={styles.memberTag}>
+                              <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
+                              <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
+                            </View>
+                            {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#5C4A41' }}>Gunakan Poin</Text>
+                                <Switch
+                                  value={usePoints}
+                                  onValueChange={(val) => handleToggleUsePoints(val)}
+                                  trackColor={{ false: '#E6D8CE', true: BRAND }}
+                                  thumbColor={usePoints ? '#fff' : '#f4f3f4'}
+                                />
+                              </View>
+                            )}
+                          </View>
+      
+                          {usePoints && maxPointsAllowed > 0 && (
+                            <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F9F6F4', padding: 8, borderRadius: 8 }}>
+                              <Text style={{ fontSize: 11, color: '#8C7A6F', fontWeight: '500' }}>Tukarkan Poin:</Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                <TouchableOpacity
+                                  onPress={() => setPointsRedeemed(Math.max(1, pointsRedeemed - 1))}
+                                  style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
+                                >
+                                  <MaterialCommunityIcons name="minus" size={16} color="#5C4A41" />
+                                </TouchableOpacity>
+                                <TextInput
+                                  keyboardType="numeric"
+                                  value={String(pointsRedeemed)}
+                                  onChangeText={(val) => {
+                                    const num = parseInt(val.replace(/[^0-9]/g, ''), 10) || 0;
+                                    setPointsRedeemed(Math.min(maxPointsAllowed, num));
+                                  }}
+                                  style={{ width: 60, height: 28, borderWidth: 1, borderColor: '#D4C3B3', borderRadius: 4, textAlign: 'center', fontSize: 12, backgroundColor: '#fff', color: '#5C4A41', padding: 0 }}
+                                />
+                                <TouchableOpacity
+                                  onPress={() => setPointsRedeemed(Math.min(maxPointsAllowed, pointsRedeemed + 1))}
+                                  style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
+                                >
+                                  <MaterialCommunityIcons name="plus" size={16} color="#5C4A41" />
+                                </TouchableOpacity>
+                              </View>
+                              <Text style={{ fontSize: 11, color: BRAND, fontWeight: '700' }}>
+                                -{formatCurrency(Math.min(pointsRedeemed, maxPointsAllowed) * (pointConfig?.redeem_rate || 1000))}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      )}
+                    </View>
+      
+                    <View style={[styles.summaryBox, { marginTop: 16, borderTopWidth: 0, paddingHorizontal: 0 }]}>
+                      <View style={styles.summaryRow}>
+                        <Text style={styles.summaryLabel}>Subtotal</Text>
+                        <Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text>
+                      </View>
+                      {totalDiscount > 0 && (
+                        <View style={styles.summaryRow}>
+                          <Text style={[styles.summaryLabel, { color: '#EF4444' }]}>Diskon</Text>
+                          <Text style={[styles.summaryValue, { color: '#EF4444' }]}>-{formatCurrency(totalDiscount)}</Text>
+                        </View>
+                      )}
+                      {taxAmount > 0 && (
+                        <View style={styles.summaryRow}>
+                          <Text style={styles.summaryLabel}>{taxLabel} ({taxRate}%)</Text>
+                          <Text style={styles.summaryValue}>+{formatCurrency(taxAmount)}</Text>
+                        </View>
+                      )}
+                      {pointValue > 0 && (
+                        <View style={styles.summaryRow}>
+                          <Text style={[styles.summaryLabel, { color: BRAND }]}>Poin Ditukar</Text>
+                          <Text style={[styles.summaryValue, { color: BRAND }]}>-{formatCurrency(pointValue)}</Text>
+                        </View>
+                      )}
+                      <View style={styles.divider} />
+                      <View style={styles.summaryRow}>
+                        <Text style={styles.grandTotalLabel}>TOTAL AKHIR</Text>
+                        <Text style={styles.grandTotalValue}>{formatCurrency(grandTotal)}</Text>
+                      </View>
+      
+                      <TouchableOpacity
+                        onPress={openPayModal}
+                        style={[styles.payBtn, { marginTop: 16 }, getThemeBtnStyle(true)]}
+                        activeOpacity={0.85}
+                      >
+                        <MaterialCommunityIcons name="credit-card-outline" size={20} color={getThemeBtnTextStyle(true).color} />
+                        <Text style={[styles.payBtnText, getThemeBtnTextStyle(true)]}>Bayar Sekarang ({formatCurrency(grandTotal)})</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </ScrollView>
+                </View>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL PEMBAYARAN ONLINE (DUITKU) ── */}
+            <Modal visible={ipaymuModalVisible} animationType="slide" transparent>
+              <View style={styles.modalOverlay}>
+                <View style={[styles.modalSheet, { maxHeight: '90%', paddingBottom: 24 }]}>
+                  <View style={styles.modalHandle} />
+                  <Text style={[styles.modalTitle, { textAlign: 'center', marginBottom: 16 }]}>
+                    {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
+                  </Text>
+      
+                  {ipaymuStatus === 'paid' ? (
+                    <View style={{ alignItems: 'center', paddingVertical: 30 }}>
+                      <MaterialCommunityIcons name="check-circle" size={80} color="#10B981" />
+                      <Text style={{ fontSize: 20, fontWeight: '700', color: '#065F46', marginTop: 16 }}>
+                        Pembayaran Berhasil!
+                      </Text>
+                      <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 6, textAlign: 'center' }}>
+                        {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
+                      </Text>
+                    </View>
+                  ) : (
+                    <ScrollView contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+                      {/* Total */}
+                      <View style={{
+                        backgroundColor: '#10B981',
+                        borderRadius: 12,
+                        paddingVertical: 14,
+                        paddingHorizontal: 28,
+                        marginBottom: 20,
+                        width: '100%',
+                        alignItems: 'center'
+                      }}>
+                        <Text style={{ fontSize: 11, color: '#E0F2FE', fontWeight: '600' }}>TOTAL PEMBAYARAN</Text>
+                        <Text style={{ fontSize: 28, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
+                          {formatCurrency(ipaymuData?.total || 0)}
+                        </Text>
+                        {ipaymuData?.admin_fee > 0 && (
+                          <Text style={{ fontSize: 10, color: '#E0F2FE', fontWeight: '500', marginTop: 4, opacity: 0.9 }}>
+                            (Termasuk biaya admin {formatCurrency(ipaymuData.admin_fee)})
+                          </Text>
+                        )}
+                      </View>
+      
+                      {ipaymuData?.ipaymu_id && (
+                        <View style={{ marginBottom: 16, alignItems: 'center', backgroundColor: '#F3F4F6', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5E7EB' }}>
+                          <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>No. Referensi Tripay/Duitku:</Text>
+                          <Text style={{ fontSize: 14, color: '#111827', fontWeight: '800', fontFamily: 'monospace', marginTop: 2 }}>{ipaymuData.ipaymu_id}</Text>
+                        </View>
+                      )}
+      
+                      {/* QR Code */}
+                      {ipaymuData?.qr_string ? (
+                        <View style={{ alignItems: 'center', marginBottom: 16 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
+                            <MaterialCommunityIcons name="qrcode-scan" size={16} color="#10B981" />
+                            <Text style={{ fontSize: 13, color: '#10B981', fontWeight: '700', textAlign: 'center' }}>
+                              SCAN QRIS DI BAWAH UNTUK MEMBAYAR
+                            </Text>
+                          </View>
+                          <View style={{
+                            borderWidth: 4,
+                            borderColor: '#10B981',
+                            borderRadius: 16,
+                            padding: 10,
+                            backgroundColor: '#FFF' }}>
+                            <Image
+                              source={{
+                                uri: ipaymuData.qr_string.startsWith('http')
+                                  ? ipaymuData.qr_string
+                                  : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M`
+                              }}
+                              style={{ width: 220, height: 220, borderRadius: 8 }}
+                            />
+                          </View>
+                          <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center', paddingHorizontal: 20 }}>
+                            Mendukung GoPay, OVO, Dana, LinkAja, BCA, Mandiri, & m-banking lainnya
+                          </Text>
+                        </View>
+                      ) : ipaymuData?.url ? (
+                        <View style={{ alignItems: 'center', marginBottom: 16 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
+                            <MaterialCommunityIcons name="cellphone-nfc" size={16} color="#B45309" />
+                            <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', textAlign: 'center' }}>
+                              Scan QR untuk membuka halaman pembayaran
+                            </Text>
+                          </View>
+                          <View style={{
+                            borderWidth: 3,
+                            borderColor: '#FCD34D',
+                            borderRadius: 16,
+                            padding: 10,
+                            backgroundColor: '#FFF' }}>
+                            <Image
+                              source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.url)}&format=png&ecc=M` }}
+                              style={{ width: 180, height: 180, borderRadius: 8 }}
+                            />
+                          </View>
+                          <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' }}>
+                            Buka link pembayaran di HP pelanggan untuk membayar
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={{
+                          padding: 16,
+                          backgroundColor: '#FEF3C7',
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: '#FCD34D',
+                          marginBottom: 16 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+                            <MaterialCommunityIcons name="alert-circle" size={16} color="#B45309" />
+                            <Text style={{ fontSize: 13, color: '#B45309', textAlign: 'center', flex: 1 }}>
+                              QR Code tidak tersedia. Silakan gunakan tombol cek status atau hubungi admin.
+                            </Text>
+                          </View>
+                        </View>
+                      )}
+      
+                      {/* Status Indicator */}
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20, marginTop: 10 }}>
+                        <ActivityIndicator size="small" color="#D97706" />
+                        <Text style={{ fontSize: 12, color: '#B45309', fontWeight: '600' }}>
+                          {ipaymuData?.is_shared ? 'Menunggu konfirmasi pembayaran QRIS...' : 'Menunggu konfirmasi pembayaran dari Duitku...'}
+                        </Text>
+                      </View>
+      
+                      {/* Actions */}
+                      <View style={{ flexDirection: 'row', width: '100%', gap: 10 }}>
+                        <TouchableOpacity
+                          onPress={() => {
+                            if ((ipaymuStatus as string) !== 'paid') {
+                              setIpaymuModalVisible(false);
+                            }
+                          }}
+                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Tutup</Text>
+                        </TouchableOpacity>
+      
+                        <TouchableOpacity
+                          onPress={handleCheckIpaymuStatus}
+                          disabled={ipaymuChecking}
+                          style={[styles.modalActionBtn, { backgroundColor: '#D97706', flex: 2 }]}
+                          activeOpacity={0.8}
+                        >
+                          {ipaymuChecking ? (
+                            <ActivityIndicator size="small" color="#FFF" />
+                          ) : (
+                            <Text style={styles.modalActionText}>Cek Status Pembayaran</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    </ScrollView>
+                  )}
+                </View>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL PEMBAYARAN (CHECKOUT) ── */}
+            <Modal visible={payModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  {/* Full-screen bottom sheet */}
+                  <View style={styles.payFullSheet}>
+                    {/* Header */}
+                    <View style={styles.payHeader}>
+                      <Text style={styles.payHeaderTitle}>Selesaikan Pembayaran</Text>
+                      <TouchableOpacity onPress={() => setPayModalVisible(false)} style={styles.payHeaderClose}>
+                        <MaterialCommunityIcons name="close" size={22} color="#5C4A41" />
+                      </TouchableOpacity>
+                    </View>
+      
+                    {/* Grand Total */}
+                    <View style={styles.payTotalBox}>
+                      <Text style={styles.payTotalLabel}>TOTAL PEMBAYARAN</Text>
+                      <Text style={styles.payTotalValue}>{formatCurrency(grandTotal)}</Text>
+                    </View>
+      
+                    {/* Payment method selector */}
+                    <View style={styles.payMethodRow}>
+                      {[
+                        { key: 'cash', label: 'Tunai', icon: 'cash', active: true },
+                        { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
+                        { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
+                        { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
+                        { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
+                      ].filter(m => m.active || m.key === 'cash').map((m) => {
+                        const isActive = paymentMethod === m.key;
+                        return (
+                          <TouchableOpacity
+                            key={m.key}
+                            onPress={() => setPaymentMethod(m.key as any)}
+                            style={[styles.payMethodBtn, isActive && styles.payMethodBtnActive]}
+                            activeOpacity={0.8}
+                          >
+                            <MaterialCommunityIcons name={m.icon as any} size={22} color={isActive ? '#fff' : '#A39081'} />
+                            <Text style={[styles.payMethodBtnText, isActive && styles.payMethodBtnTextActive]} numberOfLines={1}>{m.label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+      
+                    {/* Cash input layout */}
+                    {paymentMethod === 'cash' && (
+                      <View style={{ flex: 1 }}>
+                        {/* Cash display */}
+                        <View style={styles.payCashDisplay}>
+                          <Text style={styles.payCashLabel}>UANG DITERIMA</Text>
+                          <View style={styles.payCashRow}>
+                            <Text style={styles.payCashPrefix}>Rp</Text>
+                            <Text style={[styles.payCashAmount, { color: cashInput ? '#2A1C15' : '#CDBEB3' }]}>
+                              {cashInput ? Number(cashInput.replace(/\D/g, '')).toLocaleString('id-ID') : '0'}
+                            </Text>
+                          </View>
+                        </View>
+      
+                        {/* Quick amount chips */}
+                        <View style={styles.payQuickRow}>
+                          {[{ label: 'Pas', value: grandTotal }, { label: '20rb', value: 20000 }, { label: '50rb', value: 50000 }, { label: '100rb', value: 100000 }].map((q) => (
+                            <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} style={styles.payQuickBtn} activeOpacity={0.75}>
+                              <Text style={styles.payQuickBtnText}>{q.label}</Text>
+                            </TouchableOpacity>
+                          ))}
+                        </View>
+      
+                        {/* Kembalian — muncul segera saat ada input (tampil perubahan real-time) */}
+                        {parsedCashInput > 0 && (
+                          <View style={styles.payChangeBox}>
+                            <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
+                            <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
+                          </View>
+                        )}
+      
+                        {/* Numpad + Action buttons */}
+                        <View style={styles.payNumpadArea}>
+                          {/* Number grid */}
+                          <View style={{ flex: 3 }}>
+                            {[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','000']].map((row, ri) => (
+                              <View key={ri} style={styles.payNumpadRow}>
+                                {row.map((num) => (
+                                  <Pressable
+                                    key={num}
+                                    onPress={() => handleNumpadPress(num)}
+                                    style={({ pressed }) => [
+                                      styles.payNumpadBtn,
+                                      pressed && styles.payNumpadBtnPressed,
+                                    ]}
+                                  >
+                                    <Text style={styles.payNumpadBtnText}>{num}</Text>
+                                  </Pressable>
+                                ))}
+                              </View>
+                            ))}
+                          </View>
+      
+                          {/* Right action column */}
+                          <View style={{ flex: 1 }}>
+                            {/* DEL */}
+                            <Pressable
+                              onPress={() => handleNumpadPress('DEL')}
+                              style={({ pressed }) => [
+                                styles.payActionBtnDel,
+                                pressed && { backgroundColor: '#EAD5C8' },
+                              ]}
+                            >
+                              <MaterialCommunityIcons name="backspace-outline" size={28} color="#5C4A41" />
+                            </Pressable>
+                            {/* CLEAR */}
+                            <Pressable
+                              onPress={() => handleNumpadPress('C')}
+                              style={({ pressed }) => [
+                                styles.payActionBtnClear,
+                                pressed && { backgroundColor: '#FECACA' },
+                              ]}
+                            >
+                              <Text style={styles.payActionBtnClearText}>C</Text>
+                            </Pressable>
+                            {/* BAYAR — fills remaining */}
+                            <Pressable
+                              onPress={handleCheckout}
+                              disabled={paying}
+                              style={({ pressed }) => [
+                                styles.payActionBtnPay,
+                                { backgroundColor: themePrimary },
+                                btnStyle === 'rounded' && { borderRadius: 999 },
+                                pressed && { opacity: 0.8 },
+                              ]}
+                            >
+                              {paying ? (
+                                <ActivityIndicator color="#fff" size="large" />
+                              ) : (
+                                <Text style={styles.payActionBtnPayText}>BAYAR</Text>
+                              )}
+                            </Pressable>
+                          </View>
+                        </View>
+      
+                      </View>
+                    )}
+      
+                    {/* QRIS Manual Panel */}
+                    {paymentMethod === 'qris' && (
+                      <View style={styles.manualPayContainer}>
+                        <Text style={styles.manualPayTitle}>Scan QRIS Toko</Text>
+                        <ScrollView contentContainerStyle={{ alignItems: 'center', paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
+                          {storeSettings?.settings?.payment_qris_manual_image ? (
+                            <View style={styles.qrisImageWrapper}>
+                              <Image
+                                source={{ uri: getImageUrl(storeSettings.settings.payment_qris_manual_image) }}
+                                style={styles.manualQrisImage}
+                                resizeMode="contain"
+                              />
+                            </View>
+                          ) : (
+                            <View style={styles.noImageFallback}>
+                              <MaterialCommunityIcons name="image-off" size={48} color="#C4B4A9" />
+                              <Text style={styles.noImageText}>Gambar QRIS belum diunggah</Text>
+                              <Text style={styles.noImageSub}>Silakan atur di menu Pengaturan Toko</Text>
+                            </View>
+                          )}
+                          <Text style={styles.manualInstruction}>
+                            Minta pelanggan scan QRIS di atas dan pastikan pembayaran sukses sebelum menekan tombol bayar.
+                          </Text>
+                        </ScrollView>
+                      </View>
+                    )}
+      
+                    {/* Bank Transfer Manual Panel */}
+                    {paymentMethod === 'bank_transfer' && (
+                      <View style={styles.manualPayContainer}>
+                        <Text style={styles.manualPayTitle}>Transfer Bank Manual</Text>
+                        <ScrollView contentContainerStyle={{ paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
+                          <View style={styles.bankInfoCard}>
+                            <View style={styles.bankDetailRow}>
+                              <Text style={styles.bankLabel}>BANK</Text>
+                              <Text style={styles.bankValue}>
+                                {storeSettings?.settings?.payment_bank_name || 'Belum diatur'}
+                              </Text>
+                            </View>
+      
+                            <View style={styles.bankDetailRow}>
+                              <Text style={styles.bankLabel}>NO. REKENING</Text>
+                              <Text style={[styles.bankValue, { fontSize: 18, color: BRAND, fontWeight: '800' }]}>
+                                {storeSettings?.settings?.payment_bank_account_number || 'Belum diatur'}
+                              </Text>
+                            </View>
+      
+                            <View style={styles.bankDetailRow}>
+                              <Text style={styles.bankLabel}>ATAS NAMA</Text>
+                              <Text style={styles.bankValue}>
+                                {storeSettings?.settings?.payment_bank_account_name || 'Belum diatur'}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={styles.manualInstruction}>
+                            Minta pelanggan mentransfer nominal pas ke rekening di atas dan pastikan dana sudah masuk.
+                          </Text>
+                        </ScrollView>
+                      </View>
+                    )}
+      
+                    {/* Non-cash payment */}
+                    {paymentMethod !== 'cash' && (
+                      <View style={styles.payNonCashFooter}>
+                        <TouchableOpacity
+                          onPress={() => setPayModalVisible(false)}
+                          style={styles.payNonCashBtnCancel}
+                        >
+                          <Text style={styles.payNonCashBtnCancelText}>Batal</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={handleCheckout}
+                          style={[styles.payNonCashBtnPay, getThemeBtnStyle(true)]}
+                          disabled={paying}
+                        >
+                          {paying ? (
+                            <ActivityIndicator color={getThemeBtnTextStyle(true).color} />
+                          ) : (
+                            <Text style={[styles.payNonCashBtnPayText, getThemeBtnTextStyle(true)]}>Bayar / Checkout</Text>
+                          )}
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: VERIFIKASI OTP POIN ── */}
+            <Modal visible={otpModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalSheet}>
+                      <View style={styles.modalHandle} />
+                      <View style={{ width: '100%', alignItems: 'center' }}>
+                        <MaterialCommunityIcons name="shield-lock-outline" size={56} color={BRAND} style={{ marginBottom: 12 }} />
+                        <Text style={styles.modalTitle}>Verifikasi OTP WhatsApp</Text>
+                        
+                        <Text style={{ fontSize: 13, color: '#5C4A41', textAlign: 'center', marginHorizontal: 20, marginBottom: 20, lineHeight: 18 }}>
+                          Masukkan 6-digit kode OTP yang telah dikirim ke nomor WhatsApp member <Text style={{ fontWeight: '700' }}>{member?.name}</Text> ({member?.phone ? `${member.phone.substring(0, 4)}****` : ''}) untuk memvalidasi klaim poin.
+                        </Text>
+      
+                        <Text style={styles.inputLabel}>KODE OTP</Text>
+                        <TextInput
+                          style={[
+                            styles.textInput,
+                            {
+                              width: '100%',
+                              textAlign: 'center',
+                              fontSize: 24,
+                              letterSpacing: 8,
+                              fontWeight: '800',
+                              height: 52,
+                              marginBottom: 16
+                            }
+                          ]}
+                          value={otpInput}
+                          onChangeText={(text) => setOtpInput(text.replace(/[^0-9]/g, ''))}
+                          placeholder="------"
+                          keyboardType="number-pad"
+                          maxLength={6}
+                          placeholderTextColor="#CDBEB3"
+                        />
+      
+                        {/* Resend OTP info */}
+                        <View style={{ marginBottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          {countdown > 0 ? (
+                            <Text style={{ fontSize: 13, color: '#A39081', fontWeight: '500' }}>
+                              Kirim ulang dalam <Text style={{ color: BRAND, fontWeight: '700' }}>{countdown}s</Text>
+                            </Text>
+                          ) : (
+                            <TouchableOpacity onPress={sendPointOtp} disabled={sendingOtp}>
+                              {sendingOtp ? (
+                                <ActivityIndicator size="small" color={BRAND} />
+                              ) : (
+                                <Text style={{ fontSize: 13, color: BRAND, fontWeight: '700', textDecorationLine: 'underline' }}>
+                                  Kirim Ulang OTP
+                                </Text>
+                              )}
+                            </TouchableOpacity>
+                          )}
+                        </View>
+      
+                        <View style={styles.btnRow}>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setOtpModalVisible(false);
+                              setUsePoints(false);
+                            }}
+                            style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                          </TouchableOpacity>
+      
+                          <TouchableOpacity
+                            onPress={verifyPointOtp}
+                            disabled={verifyingOtp || otpInput.length !== 6}
+                            style={[
+                              styles.modalActionBtn,
+                              {
+                                backgroundColor: otpInput.length === 6 ? BRAND : '#CDBEB3',
+                                flex: 2,
+                                opacity: otpInput.length === 6 ? 1 : 0.7
+                              }
+                            ]}
+                            activeOpacity={0.8}
+                          >
+                            {verifyingOtp ? (
+                              <ActivityIndicator color="#fff" />
+                            ) : (
+                              <Text style={styles.modalActionText}>Verifikasi</Text>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: CARI/DAFTAR MEMBER ── */}
+            <Modal visible={memberModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalSheet}>
+                      <View style={styles.modalHandle} />
+                    {!registeringMember ? (
+                      <View style={{ width: '100%' }}>
+                        <Text style={styles.modalTitle}>Cari Pelanggan / Member</Text>
+      
+                        <Text style={styles.inputLabel}>NOMOR TELEPON / HP</Text>
+                        <TextInput
+                          style={styles.textInput}
+                          value={memberPhone}
+                          onChangeText={setMemberPhone}
+                          placeholder="Contoh: 08123456xxx"
+                          keyboardType="phone-pad"
+                          placeholderTextColor="#A39081"
+                        />
+      
+                        <View style={styles.btnRow}>
+                          <TouchableOpacity
+                            onPress={() => { setMemberModalVisible(false); resetRegistrationStates(); }}
+                            style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                          >
+                            <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                          </TouchableOpacity>
+      
+                          <TouchableOpacity
+                            onPress={handleFindMember}
+                            style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                          >
+                            <Text style={styles.modalActionText}>Temukan Member</Text>
+                          </TouchableOpacity>
+                        </View>
+      
+                        <TouchableOpacity
+                          onPress={() => {
+                            setRegisteringMember(true);
+                            setNewMemberPhone(memberPhone);
+                          }}
+                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', marginTop: 12, width: '100%', height: 46, borderRadius: 10, justifyContent: 'center', alignItems: 'center' }]}
+                        >
+                          <Text style={[styles.modalActionText, { color: BRAND, fontWeight: '700' }]}>+ Daftar Member Baru</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <View style={{ width: '100%' }}>
+                        <Text style={styles.modalTitle}>
+                          {registrationOtpSent ? 'Verifikasi Pendaftaran Member' : 'Pendaftaran Member Baru'}
+                        </Text>
+      
+                        {!registrationOtpSent ? (
+                          <>
+                            <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
+                            <TextInput
+                              value={newMemberName}
+                              onChangeText={setNewMemberName}
+                              placeholder="Contoh: Bambang Pamungkas"
+                              placeholderTextColor="#A39081"
+                              editable={!sendingRegOtp}
+                              style={{ marginBottom: 12, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                            />
+      
+                            <Text style={styles.inputLabel}>NOMOR HP / TELEPON</Text>
+                            <TextInput
+                              value={newMemberPhone}
+                              onChangeText={setNewMemberPhone}
+                              placeholder="Contoh: 08123456xxx"
+                              keyboardType="phone-pad"
+                              placeholderTextColor="#A39081"
+                              editable={!sendingRegOtp}
+                              style={{ marginBottom: 16, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
+                            />
+      
+                            <View style={styles.btnRow}>
+                              <TouchableOpacity
+                                onPress={resetRegistrationStates}
+                                style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                              >
+                                <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                              </TouchableOpacity>
+      
+                              <TouchableOpacity
+                                onPress={handleSendRegistrationOtp}
+                                style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                                disabled={sendingRegOtp}
+                              >
+                                {sendingRegOtp ? (
+                                  <ActivityIndicator color="#fff" />
+                                ) : (
+                                  <Text style={styles.modalActionText}>Kirim OTP via WA</Text>
+                                )}
+                              </TouchableOpacity>
+                            </View>
+                          </>
+                        ) : (
+                          <>
+                            <Text style={{ fontSize: 12, color: '#5C4A41', marginBottom: 16, textAlign: 'center', lineHeight: 18 }}>
+                              Masukkan 6 digit kode verifikasi OTP yang telah dikirim ke WhatsApp nomor <Text style={{ fontWeight: '700' }}>{newMemberPhone}</Text>
+                            </Text>
+      
+                            <Text style={styles.inputLabel}>KODE OTP VERIFIKASI</Text>
+                            <TextInput
+                              value={newMemberOtp}
+                              onChangeText={setNewMemberOtp}
+                              placeholder="Contoh: 123456"
+                              keyboardType="number-pad"
+                              maxLength={6}
+                              placeholderTextColor="#A39081"
+                              style={{ marginBottom: 16, textAlign: 'center', letterSpacing: 4, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 18, color: '#2A1C15', fontWeight: '700', backgroundColor: '#FDFCFB' }}
+                            />
+      
+                            <View style={styles.btnRow}>
+                              <TouchableOpacity
+                                onPress={() => setRegistrationOtpSent(false)}
+                                style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                              >
+                                <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Kembali</Text>
+                              </TouchableOpacity>
+      
+                              <TouchableOpacity
+                                onPress={handleCreateMember}
+                                style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                                disabled={savingMember}
+                              >
+                                {savingMember ? (
+                                  <ActivityIndicator color="#fff" />
+                                ) : (
+                                  <Text style={styles.modalActionText}>Verifikasi & Daftar</Text>
+                                )}
+                              </TouchableOpacity>
+                            </View>
+      
+                            {/* Resend Timer */}
+                            <View style={{ alignItems: 'center', marginTop: 16 }}>
+                              {registrationCountdown > 0 ? (
+                                <Text style={{ fontSize: 12, color: '#8A7A71' }}>
+                                  Kirim ulang kode OTP dalam <Text style={{ fontWeight: '700', color: BRAND }}>{registrationCountdown}s</Text>
+                                </Text>
+                              ) : (
+                                <TouchableOpacity onPress={handleSendRegistrationOtp}>
+                                  <Text style={{ fontSize: 12, color: BRAND, fontWeight: '800', textDecorationLine: 'underline' }}>
+                                    Kirim Ulang Kode OTP
+                                  </Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </>
+                        )}
+                      </View>
+                    )}
+                    </View>
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: PILIH MEJA (FnB) ── */}
+            <Modal visible={tableModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalSheet}>
+                      <View style={styles.modalHandle} />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
+                        <MaterialCommunityIcons name="table-chair" size={22} color={BRAND} />
+                        <Text style={styles.modalTitle}>Pilih Nomor Meja</Text>
+                      </View>
+                      
+                      <ScrollView 
+                        style={{ maxHeight: 250 }} 
+                        contentContainerStyle={{ 
+                          flexDirection: 'row', 
+                          flexWrap: 'wrap', 
+                          gap: 10, 
+                          justifyContent: 'center', 
+                          paddingVertical: 10 
+                        }}
+                        showsVerticalScrollIndicator={true}
+                      >
+                        {Array.from({ length: Number(storeSettings?.settings?.fnb_table_count || 10) }, (_, i) => i + 1).map((n) => {
+                          const numStr = String(n);
+                          const isActive = tableNumber === numStr;
+                          return (
+                            <TouchableOpacity
+                              key={n}
+                              onPress={() => {
+                                setTableNumber(numStr);
+                                setTableModalVisible(false);
+                              }}
+                              style={{
+                                width: 55,
+                                height: 48,
+                                borderRadius: 8,
+                                borderWidth: isActive ? 2 : 1.2,
+                                borderColor: isActive ? BRAND : '#F4EAE1',
+                                backgroundColor: isActive ? BRAND : '#FFF',
+                                justifyContent: 'center',
+                                alignItems: 'center' }}
+                              activeOpacity={0.7}
+                            >
+                              <Text style={{
+                                fontSize: 15,
+                                fontWeight: '800',
+                                color: isActive ? '#FFF' : '#2A1C15' }}>
+                                {n}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
+      
+                      <View style={{ borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 14, marginTop: 8 }}>
+                        <Text style={[styles.inputLabel, { marginBottom: 6 }]}>ATAU KETIK MEJA SECARA MANUAL</Text>
+                        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                          <TextInput
+                            placeholder="Nomor meja..."
+                            value={tableNumber}
+                            onChangeText={setTableNumber}
+                            placeholderTextColor="#A39081"
+                            style={{
+                              flex: 1,
+                              height: 44,
+                              borderWidth: 1.2,
+                              borderColor: '#F4EAE1',
+                              borderRadius: 8,
+                              paddingHorizontal: 12,
+                              fontSize: 14,
+                              color: '#2A1C15',
+                              fontWeight: '600',
+                              backgroundColor: '#FDFCFB' }}
+                          />
+                          <TouchableOpacity
+                            onPress={() => setTableModalVisible(false)}
+                            style={{
+                              backgroundColor: BRAND,
+                              height: 44,
+                              paddingHorizontal: 20,
+                              borderRadius: 8,
+                              justifyContent: 'center',
+                              alignItems: 'center' }}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>OK</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+      
+                      <TouchableOpacity
+                        onPress={() => setTableModalVisible(false)}
+                        style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', marginTop: 10 }]}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: TRANSAKSI SUKSES ── */}
+            <Modal visible={successModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={[styles.modalSheet, { maxHeight: '90%' }]}>
+                      <View style={styles.modalHandle} />
+                      
+                      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                        {/* Success Icon */}
+                        <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 12 }}>
+                          <MaterialCommunityIcons name="check-circle" size={64} color="#10B981" />
+                          <Text style={{ fontSize: 20, fontWeight: '900', color: '#2A1C15', marginTop: 8 }}>
+                            Transaksi Berhasil!
+                          </Text>
+                          <Text style={{ fontSize: 13, color: '#8A7A71', marginTop: 2 }}>
+                            Pembayaran telah selesai diproses
+                          </Text>
+                        </View>
+      
+                        {/* Transaction Detail Card */}
+                        <View style={{ 
+                          backgroundColor: '#FDFCFB', 
+                          borderRadius: 12, 
+                          borderWidth: 1.2, 
+                          borderColor: '#F4EAE1', 
+                          padding: 14,
+                          marginBottom: 16
+                        }}>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Nomor Invoice</Text>
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                              {successOrder?.invoice_no || successOrder?.invoice_number || successOrder?.transaction_code || '-'}
+                            </Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Metode Pembayaran</Text>
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                              {(() => {
+                                const method = (successOrder?.payment_method || successOrder?.payments?.[0]?.method || 'CASH').toLowerCase();
+                                if (method === 'cash') return 'TUNAI';
+                                if (method === 'qris_manual') return 'QRIS MANUAL';
+                                if (method === 'qris_shared') return 'QRIS TERPUSAT';
+                                if (method === 'qris_ipaymu' || method === 'ipaymu') return 'QRIS';
+                                return method.toUpperCase();
+                              })()}
+                            </Text>
+                          </View>
+                          {successOrder?.payments?.[0]?.reference && (
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                              <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>No. Referensi</Text>
+                              <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                                {successOrder.payments[0].reference}
+                              </Text>
+                            </View>
+                          )}
+                          <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
+                            <Text style={{ fontSize: 18, fontWeight: '900', color: '#f06209' }}>
+                              Rp {Math.round(successOrder?.total || successOrder?.grand_total || successOrder?.total_amount || 0).toLocaleString('id-ID')}
+                            </Text>
+                          </View>
+                        </View>
+      
+                        {/* WhatsApp Sending Area */}
+                        <View style={{ 
+                          backgroundColor: '#FAF7F2', 
+                          borderRadius: 12, 
+                          borderWidth: 1.2, 
+                          borderColor: '#EFE6DE', 
+                          padding: 12, 
+                          marginBottom: 16 
+                        }}>
+                          <Text style={{ fontWeight: '800', fontSize: 12, color: '#5C4A41', marginBottom: 8, letterSpacing: 0.5 }}>
+                            BAGIKAN STRUK VIA WHATSAPP
+                          </Text>
+      
+                          {/* InWhatsApp status check */}
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+                            <View style={{ 
+                              width: 8, 
+                              height: 8, 
+                              borderRadius: 4, 
+                              backgroundColor: inwhatsappStatus === 'connected' ? '#10B981' : inwhatsappStatus === 'disconnected' ? '#EF4444' : '#3B82F6',
+                              marginRight: 6
+                            }} />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#8A7A71' }}>
+                              InWhatsApp Gateway: {
+                                inwhatsappStatus === 'checking' ? 'Mengecek...' :
+                                inwhatsappStatus === 'connected' ? `Terhubung (${inwhatsappDevice})` : 'Tidak Terhubung'
+                              }
+                            </Text>
+                            <TouchableOpacity onPress={checkInwhatsappConnection} style={{ marginLeft: 'auto', padding: 2 }}>
+                              <MaterialCommunityIcons name="refresh" size={16} color="#f06209" />
+                            </TouchableOpacity>
+                          </View>
+      
+                          {/* Phone Number Input */}
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 }}>
+                            <TextInput
+                              style={{
+                                flex: 1,
+                                height: 44,
+                                borderWidth: 1.2,
+                                borderColor: '#EFE6DE',
+                                borderRadius: 8,
+                                paddingHorizontal: 12,
+                                backgroundColor: '#FFFFFF',
+                                fontSize: 13,
+                                color: '#2A1C15',
+                                fontWeight: '600'
+                              }}
+                              placeholder="0812345678"
+                              value={waTargetPhone}
+                              onChangeText={setWaTargetPhone}
+                              keyboardType="phone-pad"
+                              placeholderTextColor="#A39081"
+                            />
+                            <TouchableOpacity
+                              onPress={() => router.push('/(pos)/select-contact')}
+                              style={{
+                                height: 44,
+                                paddingHorizontal: 12,
+                                backgroundColor: '#F9F6F3',
+                                borderRadius: 8,
+                                borderWidth: 1.2,
+                                borderColor: '#EFE6DE',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                flexDirection: 'row',
+                                gap: 4
+                              }}
+                            >
+                              <MaterialCommunityIcons name="account-box-outline" size={16} color="#5C4A41" />
+                              <Text style={{ fontSize: 11, fontWeight: '800', color: '#5C4A41' }}>Kontak</Text>
+                            </TouchableOpacity>
+                          </View>
+      
+      
+                          {/* ── Tombol WA Grid 2×2 ── */}
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+      
+                            {/* 1. Via API - Teks | dikunci oleh modul InWhatsApp */}
+                            <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
+                              <TouchableOpacity
+                                onPress={handleSendWaReceipt}
+                                disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
+                                style={{
+                                  backgroundColor: '#128C7E',
+                                  height: 52, borderRadius: 10,
+                                  justifyContent: 'center', alignItems: 'center', gap: 4,
+                                  opacity: isInwhatsappActive ? 1 : 0.45,
+                                }}
+                                activeOpacity={0.8}
+                              >
+                                {sendingWa ? <ActivityIndicator color="#fff" size="small" /> : (
+                                  <>
+                                    <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
+                                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Teks)</Text>
+                                  </>
+                                )}
+                              </TouchableOpacity>
+                              {!isInwhatsappActive && (
+                                <View style={{
+                                  position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                                  borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                                }}>
+                                  <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                                </View>
+                              )}
+                            </View>
+      
+                            {/* 2. Via API - Gambar PNG | dikunci oleh modul InWhatsApp */}
+                            <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
+                              <TouchableOpacity
+                                onPress={handleSendWaReceiptImage}
+                                disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
+                                style={{
+                                  backgroundColor: '#25D366',
+                                  height: 52, borderRadius: 10,
+                                  justifyContent: 'center', alignItems: 'center', gap: 4,
+                                  opacity: isInwhatsappActive ? 1 : 0.45,
+                                }}
+                                activeOpacity={0.8}
+                              >
+                                {sendingWaImage ? <ActivityIndicator color="#fff" size="small" /> : (
+                                  <>
+                                    <MaterialCommunityIcons name="file-image" size={16} color="#fff" />
+                                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Gambar PNG)</Text>
+                                  </>
+                                )}
+                              </TouchableOpacity>
+                              {!isInwhatsappActive && (
+                                <View style={{
+                                  position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                                  borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                                }}>
+                                  <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                                </View>
+                              )}
+                            </View>
+      
+                            {/* 3. Manual - Buka WA + teks | dikunci oleh lisensi plan */}
+                            <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
+                              <TouchableOpacity
+                                onPress={handleSendWaManual}
+                                disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
+                                style={{
+                                  backgroundColor: '#075E54',
+                                  height: 52, borderRadius: 10,
+                                  justifyContent: 'center', alignItems: 'center', gap: 4,
+                                  opacity: hasWaLicense ? 1 : 0.45,
+                                }}
+                                activeOpacity={0.8}
+                              >
+                                <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
+                                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Manual{`\n`}(Buka WA)</Text>
+                              </TouchableOpacity>
+                              {!hasWaLicense && (
+                                <View style={{
+                                  position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                                  borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                                }}>
+                                  <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                                </View>
+                              )}
+                            </View>
+      
+                            {/* 4. Manual - Bagikan Gambar via Share Sheet | dikunci oleh lisensi plan */}
+                            <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
+                              <TouchableOpacity
+                                onPress={handleShareReceiptImageManual}
+                                disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
+                                style={{
+                                  backgroundColor: '#5B21B6',
+                                  height: 52, borderRadius: 10,
+                                  justifyContent: 'center', alignItems: 'center', gap: 4,
+                                  opacity: hasWaLicense ? 1 : 0.45,
+                                }}
+                                activeOpacity={0.8}
+                              >
+                                {sharingImage ? <ActivityIndicator color="#fff" size="small" /> : (
+                                  <>
+                                    <MaterialCommunityIcons name="share-variant" size={16} color="#fff" />
+                                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Bagikan{`\n`}Gambar Struk</Text>
+                                  </>
+                                )}
+                              </TouchableOpacity>
+                              {!hasWaLicense && (
+                                <View style={{
+                                  position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                                  borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                                }}>
+                                  <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                                </View>
+                              )}
+                            </View>
+      
+                          </View>
+                        </View>
+      
+                        {/* Manual Print Struk Button */}
+                        <TouchableOpacity
+                          onPress={async () => {
+                            try {
+                              const printerState = usePrinterStore.getState();
+                              await printReceipt(successOrder, storeSettings, printerState.paperSize);
+                              showAlert('Sukses', 'Struk sedang dicetak.');
+                            } catch (err: any) {
+                              showAlert('Gagal Cetak', err.message || 'Printer tidak terhubung.');
+                            }
+                          }}
+                          style={{
+                            borderWidth: 1.2,
+                            borderColor: '#EFE6DE',
+                            backgroundColor: '#FFFFFF',
+                            height: 46,
+                            borderRadius: 10,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            flexDirection: 'row',
+                            marginBottom: 10
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          <MaterialCommunityIcons name="printer" size={18} color="#5C4A41" style={{ marginRight: 6 }} />
+                          <Text style={{ color: '#5C4A41', fontWeight: '800', fontSize: 13 }}>
+                            Cetak Ulang Struk
+                          </Text>
+                        </TouchableOpacity>
+      
+                        {/* Back to Cashier Button */}
+                        <TouchableOpacity
+                          onPress={() => {
+                            setSuccessModalVisible(false);
+                            setSuccessOrder(null);
+                          }}
+                          style={{
+                            backgroundColor: BRAND,
+                            height: 48,
+                            borderRadius: 10,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            flexDirection: 'row',
+                            marginBottom: 8
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 14 }}>
+                            Kembali ke Kasir
+                          </Text>
+                        </TouchableOpacity>
+                      </ScrollView>
+                    </View>
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: TUTUP KASIR ── */}
+            <Modal visible={closeModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalSheet}>
+                      <View style={styles.modalHandle} />
+                    <Text style={styles.modalTitle}>Tutup Shift Kasir</Text>
+                    <Text style={styles.sectionSubtitle}>Silakan hitung total cash fisik di laci mesin kasir sebelum menutup.</Text>
+      
+                    <Text style={styles.inputLabel}>UANG CASH FISIK AKHIR</Text>
+                    <View style={styles.cashInputRow}>
+                      <Text style={styles.cashPrefix}>Rp</Text>
+                      <TextInput
+                        style={styles.cashTextInput}
+                        value={actualCash}
+                        onChangeText={(t) => setActualCash(t.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
+                        keyboardType="numeric"
+                        placeholder="0"
+                        placeholderTextColor="#CDBEB3"
+                      />
+                    </View>
+      
+                    <View style={styles.btnRow}>
+                      <TouchableOpacity
+                        onPress={() => setCloseModalVisible(false)}
+                        style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                      >
+                        <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                      </TouchableOpacity>
+      
+                      <TouchableOpacity
+                        onPress={handleCloseRegister}
+                        style={[styles.modalActionBtn, { backgroundColor: '#EF4444', flex: 2 }]}
+                        disabled={closing}
+                      >
+                        {closing ? (
+                          <ActivityIndicator color="#fff" />
+                        ) : (
+                          <Text style={styles.modalActionText}>Tutup Kasir Sekarang</Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              </KeyboardAvoidingView>
+            </View>
+          </Modal>
+      
+            {/* ── MODAL: PEMBAYARAN PPOB ── */}
+            <Modal visible={ppobPayModalVisible} animationType="slide" transparent>
+              <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+                <KeyboardAvoidingView
+                  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                  style={{ flex: 1 }}
+                >
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalSheet}>
+                      <View style={styles.modalHandle} />
+                    <Text style={styles.modalTitle}>Selesaikan Pembayaran PPOB</Text>
+                    {selectedPpobProduct && (
+                      <View style={{ width: '100%' }}>
+                        <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 300, width: '100%' }}>
+                        <View style={{ padding: 12, backgroundColor: '#FDFCFB', borderRadius: 8, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 16 }}>
+                          <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700' }}>PRODUK</Text>
+                          <Text style={{ fontSize: 15, color: '#2A1C15', fontWeight: '700', marginVertical: 2 }}>{selectedPpobProduct.name}</Text>
+                          <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NOMOR PELANGGAN</Text>
+                          <Text style={{ fontSize: 14, color: BRAND, fontWeight: '700' }}>{ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}</Text>
+                          {ppobNickname && (
+                            <>
+                              <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NICKNAME GAME</Text>
+                              <Text style={{ fontSize: 14, color: '#16A34A', fontWeight: '800' }}>{ppobNickname}</Text>
+                            </>
+                          )}
+                        </View>
+      
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
+                          <Text style={{ fontSize: 13, color: '#5C4A41', fontWeight: '600' }}>Total Tagihan</Text>
+                          <Text style={{ fontSize: 16, color: '#2A1C15', fontWeight: '800' }}>
+                            {formatCurrency(selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee)))}
+                          </Text>
+                        </View>
+      
+                        <Text style={styles.inputLabel}>UANG TUNAI DITERIMA</Text>
+                        <View style={[styles.cashInputRow, { marginBottom: 16 }]}>
+                          <Text style={styles.cashPrefix}>Rp</Text>
+                          <TextInput
+                            style={styles.cashTextInput}
+                            value={ppobCashInput}
+                            onChangeText={(t) => setPpobCashInput(t.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
+                            keyboardType="numeric"
+                            placeholder="0"
+                            placeholderTextColor="#CDBEB3"
+                          />
+                        </View>
+                        </ScrollView>
+      
+                        <View style={styles.btnRow}>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setPpobPayModalVisible(false);
+                              setPpobCashInput('');
+                            }}
+                            style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                          >
+                            <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                          </TouchableOpacity>
+      
+                          <TouchableOpacity
+                            onPress={handlePpobCheckout}
+                            style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
+                            disabled={checkingOutPpob}
+                          >
+                            {checkingOutPpob ? (
+                              <ActivityIndicator color="#fff" />
+                            ) : (
+                              <Text style={styles.modalActionText}>Bayar Sekarang</Text>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    )}
+                    </View>
+                  </View>
+                </KeyboardAvoidingView>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: RIWAYAT TRANSAKSI ── */}
+            <Modal visible={historyModalVisible} animationType="slide" transparent>
+              <View style={styles.modalOverlay}>
+                <View style={[styles.modalSheet, { maxHeight: '80%', paddingBottom: 30 }]}>
+                  <View style={styles.modalHandle} />
+                  <Text style={styles.modalTitle}>Riwayat Transaksi Hari Ini</Text>
+      
+                  {offlineQueue.length > 0 && !isOffline && (
+                    <TouchableOpacity
+                      onPress={async () => {
+                        setOrdersLoading(true);
+                        try {
+                          const res = await syncQueue();
+                          showAlert(
+                            'Hasil Sinkronisasi',
+                            `Sinkronisasi selesai. Berhasil: ${res.successCount}, Gagal: ${res.failedCount}.`
+                          );
+                          fetchOrders();
+                          fetchProducts();
+                        } catch (syncErr) {
+                          showAlert('Gagal', 'Terjadi kesalahan saat sinkronisasi.');
+                        } finally {
+                          setOrdersLoading(false);
+                        }
+                      }}
+                      style={{
+                        backgroundColor: '#10B981',
+                        paddingVertical: 10,
+                        paddingHorizontal: 16,
+                        borderRadius: 8,
+                        width: '100%',
+                        alignItems: 'center',
+                        marginBottom: 12 }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>
+                        Sync {offlineQueue.length} Transaksi Tertunda
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+      
+                  {ordersLoading ? (
+                    <ActivityIndicator color={BRAND} size="large" style={{ marginVertical: 40 }} />
+                  ) : (
+                    <ScrollView style={{ width: '100%', maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+                      {orders.length === 0 ? (
+                        <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                          <MaterialCommunityIcons name="receipt" size={48} color="#CDBEB3" />
+                          <Text style={{ fontSize: 13, color: '#A39081', marginTop: 10 }}>Belum ada transaksi hari ini</Text>
+                        </View>
+                      ) : (
+                        orders.map((ord: any) => (
+                          <View key={ord.id} style={{ padding: 12, borderBottomWidth: 1.2, borderColor: '#F4EAE1', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <View style={{ flex: 1 }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                                <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>{ord.invoice_no || ord.transaction_code}</Text>
+                                
+                                <View style={{
+                                  backgroundColor: 
+                                    ord.status === 'completed' ? '#E6F7F0' :
+                                    ord.status === 'pending' ? '#FEF3C7' :
+                                    ord.status === 'voided' ? '#FEE2E2' : '#F3F4F6',
+                                  paddingHorizontal: 6,
+                                  paddingVertical: 2,
+                                  borderRadius: 4 }}>
+                                  <Text style={{
+                                    fontSize: 9,
+                                    fontWeight: '800',
+                                    color: 
+                                      ord.status === 'completed' ? '#10B981' :
+                                      ord.status === 'pending' ? '#D97706' :
+                                      ord.status === 'voided' ? '#EF4444' : '#6B7280' }}>
+                                    {(ord.status || 'completed').toUpperCase()}
+                                  </Text>
+                                </View>
+      
+                                {ord.isOfflinePending && (
+                                  <View style={{
+                                    backgroundColor: ord.status === 'failed' ? '#FEE2E2' : '#FEF3C7',
+                                    paddingHorizontal: 6,
+                                    paddingVertical: 2,
+                                    borderRadius: 4 }}>
+                                    <Text style={{
+                                      fontSize: 9,
+                                      fontWeight: '700',
+                                      color: ord.status === 'failed' ? '#EF4444' : '#D97706' }}>
+                                      {ord.status === 'failed' ? 'Gagal Sinkron' : 'Belum Sinkron'}
+                                    </Text>
+                                  </View>
+                                )}
+                              </View>
+                              <Text style={{ fontSize: 11, color: '#A39081', marginVertical: 2 }}>
+                                {new Date(ord.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} • {(ord.payment_method || ord.payments?.[0]?.method || '-').toUpperCase()}
+                                {ord.payments?.[0]?.reference ? ` • Ref: ${ord.payments[0].reference}` : ''}
+                              </Text>
+                              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                                <Text style={{ fontSize: 11, color: '#8C7A6B' }}>
+                                  Kasir: {ord.cashier?.name || '-'}
+                                </Text>
+                                {ord.member && (
+                                  <Text style={{ fontSize: 11, color: BRAND, fontWeight: '600' }}>
+                                    {' • '}Member: {ord.member.name}
+                                  </Text>
+                                )}
+                              </View>
+                              {ord.errorMessage && (
+                                <Text style={{ fontSize: 10, color: '#EF4444', marginTop: 2, fontStyle: 'italic' }}>
+                                  Error: {ord.errorMessage}
+                                </Text>
+                              )}
+                            </View>
+                            <View style={{ alignItems: 'flex-end', marginLeft: 10 }}>
+                              <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>{formatCurrency(ord.grand_total ?? ord.total)}</Text>
+                              {ord.status === 'completed' && (
+                                <TouchableOpacity
+                                  onPress={async () => {
+                                    const printerState = usePrinterStore.getState();
+                                    if (!printerState.isEnabled || !printerState.selectedPrinter) {
+                                      showAlert('Printer Belum Siap', 'Silakan aktifkan dan hubungkan printer Bluetooth di Pengaturan terlebih dahulu.');
+                                      return;
+                                    }
+                                    try {
+                                      await printReceipt(ord, storeSettings, printerState.paperSize);
+                                      showAlert('Sukses', 'Struk berhasil dicetak ulang!');
+                                    } catch (err: any) {
+                                      showAlert('Gagal Mencetak', err.message || 'Gagal mengirim ke printer.');
+                                    }
+                                  }}
+                                  style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#ECFDF5', borderRadius: 4 }}
+                                >
+                                  <Text style={{ fontSize: 10, color: '#10B981', fontWeight: '700' }}>Cetak</Text>
+                                </TouchableOpacity>
+                              )}
+                              {ord.status === 'pending' && (
+                                <TouchableOpacity
+                                  onPress={() => {
+                                    const payment = ord.payments?.[0];
+                                    const payData = payment?.payment_data ?? {};
+                                    setIpaymuData({
+                                      url: payData.url || payData.checkout_url,
+                                      qr_string: payData.qr_string,
+                                      ipaymu_id: payData.reference || payData.ipaymu_id || ord.transaction_code,
+                                      transaction_id: ord.id,
+                                      total: payData.payment_amount || ord.total || ord.grand_total,
+                                      admin_fee: payData.admin_fee || 0,
+                                      is_shared: payData.is_shared || payment?.method === 'qris_shared',
+                                    });
+                                    setIpaymuStatus('pending');
+                                    setIpaymuModalVisible(true);
+                                    setHistoryModalVisible(false);
+                                  }}
+                                  style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#FFFBEB', borderRadius: 4, borderWidth: 1, borderColor: '#FBBF24' }}
+                                >
+                                  <Text style={{ fontSize: 10, color: '#D97706', fontWeight: '700' }}>Cek Status</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </View>
+                        ))
+                      )}
+                    </ScrollView>
+                  )}
+      
+                  <TouchableOpacity
+                    onPress={() => setHistoryModalVisible(false)}
+                    style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', width: '100%', marginTop: 16 }]}
+                  >
+                    <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Tutup</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: PILIH VARIAN ── */}
+            <Modal visible={variantModalVisible} animationType="slide" transparent>
+              <View style={styles.modalOverlay}>
+                <View style={styles.modalSheet}>
+                  <View style={styles.modalHandle} />
+                  <Text style={styles.modalTitle}>Pilih Varian</Text>
+                  <Text style={styles.sectionSubtitle}>{selectedVariantProduct?.name}</Text>
+      
+                  <ScrollView style={{ maxHeight: 280, marginVertical: 12 }} showsVerticalScrollIndicator={false}>
+                    {selectedVariantProduct?.variants?.map((v: any) => (
+                      <TouchableOpacity
+                        key={v.variant_id}
+                        style={styles.variantItemBtn}
+                        onPress={(e) => addVariantToCart(v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
+                        activeOpacity={0.8}
+                      >
+                        <View>
+                          <Text style={styles.variantLabel}>{v.label}</Text>
+                          <Text style={styles.variantPrice}>{formatCurrency(v.price)}</Text>
+                        </View>
+                        <Text style={styles.variantStock}>Stok: {v.stock ?? 0}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+      
+                  <View style={styles.btnRow}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setVariantModalVisible(false);
+                        setSelectedVariantProduct(null);
+                      }}
+                      style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
+                    >
+                      <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: CEK HARGA & STOK ── */}
+            <Modal visible={lookupModalVisible} animationType="slide" transparent>
+              <View style={styles.modalOverlay}>
+                <View style={[styles.modalSheet, { maxHeight: '90%', height: 680 }]}>
+                  <View style={styles.modalHandle} />
+                  
+                  {/* Header */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, width: '100%' }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="tag-text-outline" size={24} color={BRAND} />
+                      <Text style={[styles.modalTitle, { marginBottom: 0 }]}>Cek Harga & Stok</Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setLookupModalVisible(false)} style={{ padding: 4 }}>
+                      <MaterialCommunityIcons name="close" size={24} color="#5C4A41" />
+                    </TouchableOpacity>
+                  </View>
+      
+                  {/* Search Input */}
+                  <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 12, width: '100%' }]}>
+                    <MaterialCommunityIcons name="magnify" size={20} color="#A39081" style={styles.searchIcon} />
+                    <TextInput
+                      style={styles.searchInput}
+                      placeholder="Cari nama produk, SKU, atau barcode..."
+                      placeholderTextColor="#CDBEB3"
+                      value={lookupSearchQuery}
+                      onChangeText={(text) => {
+                        setLookupSearchQuery(text);
+                        fetchLookupProducts(text);
+                      }}
+                      autoCapitalize="none"
+                    />
+                    {lookupSearchQuery.length > 0 && (
+                      <TouchableOpacity onPress={() => { setLookupSearchQuery(''); fetchLookupProducts(''); }} style={{ marginRight: 8 }}>
+                        <MaterialCommunityIcons name="close-circle" size={18} color="#A39081" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+      
+                  {/* Results List */}
+                  <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, width: '100%' }}>
+                    {loadingLookup ? (
+                      <View style={{ paddingVertical: 40, alignItems: 'center', justifyContent: 'center' }}>
+                        <ActivityIndicator size="large" color={BRAND} />
+                      </View>
+                    ) : lookupProducts.length === 0 ? (
+                      <View style={{ paddingVertical: 40, alignItems: 'center', justifyContent: 'center' }}>
+                        <MaterialCommunityIcons name="tag-off-outline" size={48} color="#cbd5e1" style={{ marginBottom: 8 }} />
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#cbd5e1' }}>Tidak ada produk ditemukan</Text>
+                      </View>
+                    ) : (
+                      <View style={{ gap: 12, paddingBottom: 20 }}>
+                        {lookupProducts.map((p: any) => {
+                          // Determine stock status tag
+                          let stockLabel = '';
+                          let stockColor = '';
+                          let stockBg = '';
+      
+                          const hasVariants = p.has_variants || (p.variants && p.variants.length > 0);
+      
+                          if (hasVariants) {
+                            const totalVarStock = p.variants?.reduce((acc: number, v: any) => acc + (v.stock || 0), 0) || 0;
+                            if (totalVarStock > 10) {
+                              stockLabel = `Total Stok: ${totalVarStock} ${p.unit || 'pcs'}`;
+                              stockColor = '#10B981';
+                              stockBg = '#ECFDF5';
+                            } else if (totalVarStock > 0) {
+                              stockLabel = `Stok Menipis: ${totalVarStock} ${p.unit || 'pcs'}`;
+                              stockColor = '#F59E0B';
+                              stockBg = '#FFFBEB';
+                            } else {
+                              stockLabel = 'Stok Habis';
+                              stockColor = '#EF4444';
+                              stockBg = '#FEF2F2';
+                            }
+                          } else {
+                            const qty = Number(p.stock_quantity || 0);
+                            if (qty > 10) {
+                              stockLabel = `Stok: ${qty} ${p.unit || 'pcs'}`;
+                              stockColor = '#10B981';
+                              stockBg = '#ECFDF5';
+                            } else if (qty > 0) {
+                              stockLabel = `Stok Menipis: ${qty} ${p.unit || 'pcs'}`;
+                              stockColor = '#F59E0B';
+                              stockBg = '#FFFBEB';
+                            } else {
+                              stockLabel = 'Stok Habis';
+                              stockColor = '#EF4444';
+                              stockBg = '#FEF2F2';
+                            }
+                          }
+      
+                          return (
+                            <View
+                              key={p.id}
+                              style={{
+                                padding: 12,
+                                backgroundColor: '#fff',
+                                borderWidth: 1.2,
+                                borderColor: '#F4EAE1',
+                                borderRadius: 10,
+                                gap: 10
+                              }}
+                            >
+                              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <View style={{ flex: 1, marginRight: 8 }}>
+                                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>{p.name}</Text>
+                                  <Text style={{ fontSize: 11, color: '#A39081', marginTop: 2 }}>
+                                    SKU: {p.sku || '-'} • Barcode: {p.barcode || '-'}
+                                  </Text>
+                                  <View
+                                    style={{
+                                      alignSelf: 'flex-start',
+                                      marginTop: 6,
+                                      paddingVertical: 2,
+                                      paddingHorizontal: 6,
+                                      borderRadius: 4,
+                                      backgroundColor: stockBg
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>{stockLabel}</Text>
+                                  </View>
+                                </View>
+      
+                                <View style={{ alignItems: 'flex-end' }}>
+                                  {!hasVariants && (
+                                    <Text style={{ fontSize: 16, fontWeight: '900', color: GREEN, marginBottom: 8 }}>
+                                      {formatCurrency(Number(p.sell_price) || 0)}
+                                    </Text>
+                                  )}
+                                  {!hasVariants && (
+                                    <TouchableOpacity
+                                      onPress={(e) => {
+                                        addToCart(p, e.nativeEvent.pageX, e.nativeEvent.pageY);
+                                      }}
+                                      disabled={Number(p.stock_quantity || 0) <= 0}
+                                      style={{
+                                        backgroundColor: Number(p.stock_quantity || 0) <= 0 ? '#EFE6DE' : BRAND,
+                                        paddingVertical: 6,
+                                        paddingHorizontal: 10,
+                                        borderRadius: 6,
+                                        alignItems: 'center'
+                                      }}
+                                      activeOpacity={0.7}
+                                    >
+                                      <Text style={{ color: Number(p.stock_quantity || 0) <= 0 ? '#A39081' : '#fff', fontSize: 11, fontWeight: '800' }}>
+                                        + Keranjang
+                                      </Text>
+                                    </TouchableOpacity>
+                                  )}
+                                </View>
+                              </View>
+      
+                              {/* Variants section */}
+                              {hasVariants && p.variants && p.variants.length > 0 && (
+                                <View style={{ borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 8, gap: 6 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#A39081', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                    Variasi Produk:
+                                  </Text>
+                                  {p.variants.map((v: any) => {
+                                    const vQty = Number(v.stock || 0);
+                                    let vStockLabel = '';
+                                    let vStockColor = '';
+                                    if (vQty > 10) {
+                                      vStockLabel = `Stok: ${vQty}`;
+                                      vStockColor = '#10B981';
+                                    } else if (vQty > 0) {
+                                      vStockLabel = `Stok: ${vQty} (Menipis)`;
+                                      vStockColor = '#F59E0B';
+                                    } else {
+                                      vStockLabel = 'Habis';
+                                      vStockColor = '#EF4444';
+                                    }
+      
+                                    return (
+                                      <View
+                                        key={v.variant_id}
+                                        style={{
+                                          flexDirection: 'row',
+                                          justifyContent: 'space-between',
+                                          alignItems: 'center',
+                                          backgroundColor: '#FDFCFB',
+                                          padding: 8,
+                                          borderRadius: 6,
+                                          borderWidth: 1,
+                                          borderColor: '#F4EAE1'
+                                        }}
+                                      >
+                                        <View style={{ flex: 1 }}>
+                                          <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>{v.label}</Text>
+                                          <Text style={{ fontSize: 10, fontWeight: '700', color: vStockColor, marginTop: 1 }}>{vStockLabel}</Text>
+                                        </View>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                          <Text style={{ fontSize: 13, fontWeight: '800', color: GREEN }}>
+                                            {formatCurrency(Number(v.price) || 0)}
+                                          </Text>
+                                          <TouchableOpacity
+                                            onPress={(e) => addDirectVariantToCart(p, v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
+                                            disabled={vQty <= 0}
+                                            style={{
+                                              backgroundColor: vQty <= 0 ? '#EFE6DE' : '#FFF5F3',
+                                              borderWidth: 1,
+                                              borderColor: vQty <= 0 ? '#EFE6DE' : BRAND,
+                                              paddingVertical: 4,
+                                              paddingHorizontal: 8,
+                                              borderRadius: 6
+                                            }}
+                                          >
+                                            <Text style={{ fontSize: 10, fontWeight: '800', color: vQty <= 0 ? '#A39081' : BRAND }}>
+                                              Tambah
+                                            </Text>
+                                          </TouchableOpacity>
+                                        </View>
+                                      </View>
+                                    );
+                                  })}
+                                </View>
+                              )}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </ScrollView>
+      
+                  {/* Footer close btn */}
+                  <View style={{ width: '100%', borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 12, marginTop: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => setLookupModalVisible(false)}
+                      style={{
+                        backgroundColor: '#FDFCFB',
+                        borderWidth: 1.2,
+                        borderColor: '#F4EAE1',
+                        borderRadius: 8,
+                        paddingVertical: 10,
+                        alignItems: 'center'
+                      }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: '#5C4A41' }}>Tutup</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </Modal>
+      
+            {/* ── MODAL: BARCODE SCANNER ── */}
+            <Modal
+              visible={barcodeScannerOpen}
+              animationType="slide"
+              onRequestClose={() => setBarcodeScannerOpen(false)}
+            >
+              <View style={styles.scannerModalContainer}>
+                {!cameraPermission ? (
+                  <View style={styles.permissionFallback}>
+                    <ActivityIndicator size="large" color="#ffffff" />
+                  </View>
+                ) : !cameraPermission.granted ? (
+                  <View style={styles.permissionFallback}>
+                    <Text style={{ color: '#ffffff', textAlign: 'center', marginBottom: 20, paddingHorizontal: 40 }}>
+                      Aplikasi membutuhkan izin kamera untuk memindai barcode.
+                    </Text>
+                    <TouchableOpacity
+                      onPress={requestCameraPermission}
+                      style={[styles.scannerCloseButton, { marginTop: 0 }]}
+                    >
+                      <Text style={styles.scannerCloseButtonText}>Berikan Izin Kamera</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setBarcodeScannerOpen(false)}
+                      style={[styles.scannerCloseButton, { marginTop: 20 }]}
+                    >
+                      <Text style={styles.scannerCloseButtonText}>Batal</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <CameraView
+                    style={StyleSheet.absoluteFillObject}
+                    facing={barcodeCameraFacing}
+                    enableTorch={barcodeTorchEnabled}
+                    onBarcodeScanned={({ data }) => {
+                      if (data) {
+                        handleBarcodeScanned(data);
+                      }
+                    }}
+                    barcodeScannerSettings={{
+                      barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
+                  >
+                    <View style={styles.scannerOverlay}>
+                      <View style={styles.scannerTargetBox}>
+                        <View style={styles.scannerTargetLine} />
+                      </View>
+                      <Text style={styles.scannerInstructionText}>
+                        Arahkan kamera ke barcode SKU produk
+                      </Text>
+                      
+                      {/* Action buttons row */}
+                      <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20 }}>
+                        {/* Flip Camera Button */}
+                        <TouchableOpacity
+                          style={[styles.scannerFlipButton, { flex: 1, marginTop: 0 }]}
+                          onPress={() => setBarcodeCameraFacing(f => f === 'back' ? 'front' : 'back')}
+                        >
+                          <MaterialCommunityIcons name="camera-flip-outline" size={20} color="#ffffff" />
+                          <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                            {barcodeCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
+                          </Text>
+                        </TouchableOpacity>
+      
+                        {/* Toggle Flash/Torch Button */}
+                        <TouchableOpacity
+                          style={[styles.scannerFlipButton, { flex: 1, marginTop: 0, backgroundColor: barcodeTorchEnabled ? BRAND : '#374151' }]}
+                          onPress={() => setBarcodeTorchEnabled(t => !t)}
+                        >
+                          <MaterialCommunityIcons name={barcodeTorchEnabled ? "flash" : "flash-off"} size={20} color="#ffffff" />
+                          <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
+                            {barcodeTorchEnabled ? 'Flash ON' : 'Flash OFF'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+      
+                      <TouchableOpacity
+                        onPress={() => {
+                          setBarcodeScannerOpen(false);
+                          setBarcodeTorchEnabled(false); // reset
+                        }}
+                        style={styles.scannerCloseButton}
+                      >
+                        <Text style={styles.scannerCloseButtonText}>Batal</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </CameraView>
+                )}
+              </View>
+            </Modal>
+      
+            {/* ── MODAL ABSENSI KARYAWAN ── */}
+            <Modal
+              visible={attendanceModalVisible}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => {
+                if (!attCameraActive) {
+                  setAttendanceModalVisible(false);
+                }
+              }}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+                <View style={{ width: '100%', maxWidth: 450, backgroundColor: isDark ? '#1e1e1e' : '#fff', borderRadius: 16, padding: 20 }}>
+                  
+                  {/* Header Modal */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                    <Text style={{ fontSize: 18, fontWeight: 'bold', color: textColor }}>Absensi Harian Karyawan</Text>
+                    <TouchableOpacity onPress={() => { setAttendanceModalVisible(false); setAttPhoto(null); setAttCameraActive(false); }}>
+                      <MaterialCommunityIcons name="close" size={24} color={textColor} />
+                    </TouchableOpacity>
+                  </View>
+      
+                  {attLoadingStatus ? (
+                    <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                      <ActivityIndicator size="large" color={BRAND} />
+                      <Text style={{ marginTop: 10, color: subText, fontSize: 13 }}>Memeriksa status absensi...</Text>
+                    </View>
+                  ) : !attStatus ? (
+                    <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                      <Text style={{ color: '#EF4444', marginBottom: 12 }}>Gagal memuat status absensi.</Text>
+                      <TouchableOpacity onPress={fetchTodayAttendanceStatus} style={{ backgroundColor: BRAND, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 }}>
+                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Coba Lagi</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }} contentContainerStyle={{ paddingBottom: 10 }}>
+                      {/* Status Card */}
+                      <View style={{ backgroundColor: isDark ? '#2c2c2c' : '#F1F5F9', padding: 14, borderRadius: 10, marginBottom: 16 }}>
+                        <Text style={{ fontSize: 13, fontWeight: 'bold', color: textColor, marginBottom: 8 }}>
+                          Status Hari Ini ({new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })})
+                        </Text>
+                        
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                          <View>
+                            <Text style={{ fontSize: 11, color: subText }}>Clock In</Text>
+                            <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_in ? '#10B981' : subText, marginTop: 2 }}>
+                              {attStatus?.attendance?.clock_in ? attStatus.attendance.clock_in.substring(0, 5) : 'Belum Absen'}
+                            </Text>
+                          </View>
+                          <View style={{ alignItems: 'flex-end' }}>
+                            <Text style={{ fontSize: 11, color: subText }}>Clock Out</Text>
+                            <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_out ? '#EF4444' : subText, marginTop: 2 }}>
+                              {attStatus?.attendance?.clock_out ? attStatus.attendance.clock_out.substring(0, 5) : 'Belum Absen'}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+      
+                      {/* Tampilan Kondisional Berdasarkan Status Absen */}
+                      {attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? (
+                        /* SUDAH SELESAI ABSEN HARI INI */
+                        <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+                          <MaterialCommunityIcons name="check-circle" size={64} color="#10B981" />
+                          <Text style={{ fontSize: 16, fontWeight: 'bold', color: textColor, marginTop: 12 }}>Absensi Selesai</Text>
+                          <Text style={{ fontSize: 13, color: subText, textAlign: 'center', marginTop: 6 }}>
+                            Anda telah melakukan absen masuk dan keluar hari ini. Selamat beristirahat!
+                          </Text>
+                        </View>
+                      ) : (
+                        /* BUTUH CLOCK-IN ATAU CLOCK-OUT */
+                        <View>
+                          <Text style={{ fontSize: 13, color: textColor, marginBottom: 12, lineHeight: 18 }}>
+                            {attStatus?.attendance?.clock_in 
+                              ? 'Silakan lakukan absen keluar (Clock Out) untuk menyelesaikan shift kerja Anda hari ini.'
+                              : 'Silakan lakukan absen masuk (Clock In) untuk memulai shift kerja Anda hari ini.'
+                            }
+                          </Text>
+      
+                          {/* Persyaratan GPS & Selfie Labels */}
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+                            {attStatus?.require_location && (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                                <MaterialCommunityIcons name="map-marker" size={14} color="#2563EB" />
+                                <Text style={{ fontSize: 11, color: '#2563EB', fontWeight: 'bold', marginLeft: 4 }}>Wajib GPS Aktif</Text>
+                              </View>
+                            )}
+                            {attStatus?.require_selfie && (
+                              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF2F2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
+                                <MaterialCommunityIcons name="camera" size={14} color={BRAND} />
+                                <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginLeft: 4 }}>Wajib Selfie Kamera Depan</Text>
+                              </View>
+                            )}
+                          </View>
+      
+                          {/* Selfie Capture Section */}
+                          {attStatus?.require_selfie && (
+                            <View style={{ marginBottom: 16 }}>
+                              {attPhoto ? (
+                                <View style={{ alignItems: 'center' }}>
+                                  <Image source={{ uri: attPhoto }} style={{ width: '100%', height: 240, borderRadius: 12, backgroundColor: '#000' }} resizeMode="cover" />
+                                  <TouchableOpacity 
+                                    onPress={() => setAttPhoto(null)} 
+                                    style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#EF4444', borderRadius: 8 }}
+                                  >
+                                    <MaterialCommunityIcons name="refresh" size={16} color="#fff" />
+                                    <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold', marginLeft: 4 }}>Ambil Ulang</Text>
+                                  </TouchableOpacity>
+                                </View>
+                              ) : attCameraActive ? (
+                                <View style={{ height: 300, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', position: 'relative' }}>
+                                  <CameraView
+                                    style={StyleSheet.absoluteFillObject}
+                                    facing="front"
+                                    ref={attCameraRef}
+                                  />
+                                  {/* Capture Button Container overlay */}
+                                  <View style={{ position: 'absolute', bottom: 16, left: 0, right: 0, alignItems: 'center' }}>
+                                    <TouchableOpacity
+                                      onPress={async () => {
+                                        if (attCameraRef.current) {
+                                          try {
+                                            const photo = await attCameraRef.current.takePictureAsync({ quality: 0.8 });
+                                            const manipResult = await ImageManipulator.manipulateAsync(
+                                              photo.uri,
+                                              [{ resize: { width: 800 } }],
+                                              { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+                                            );
+                                            setAttPhoto(manipResult.uri);
+                                            setAttCameraActive(false);
+                                          } catch (err) {
+                                            console.log('Failed capturing photo:', err);
+                                            showAlert('Error', 'Gagal mengambil gambar.');
+                                          }
+                                        }
+                                      }}
+                                      style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: 4, borderColor: BRAND, justifyContent: 'center', alignItems: 'center' }}
+                                    >
+                                      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND }} />
+                                    </TouchableOpacity>
+                                  </View>
+                                </View>
+                              ) : (
+                                <TouchableOpacity 
+                                  onPress={() => setAttCameraActive(true)}
+                                  style={{ height: 160, borderWidth: 1.5, borderColor: borderC, borderStyle: 'dashed', borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#2c2c2c' : '#F8FAFC' }}
+                                >
+                                  <MaterialCommunityIcons name="camera-plus-outline" size={36} color={BRAND} />
+                                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: textColor, marginTop: 8 }}>Buka Kamera Selfie</Text>
+                                  <Text style={{ fontSize: 11, color: subText, marginTop: 2 }}>Ambil foto wajah Anda sekarang</Text>
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          )}
+      
+                          {/* Submit Button */}
+                          <TouchableOpacity
+                            onPress={attStatus?.attendance?.clock_in ? handleClockOut : handleClockIn}
+                            disabled={attSubmitting || (attStatus?.require_selfie && !attPhoto)}
+                            style={{
+                              backgroundColor: attStatus?.attendance?.clock_in ? '#EF4444' : '#10B981',
+                              paddingVertical: 14,
+                              borderRadius: 10,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              opacity: (attStatus?.require_selfie && !attPhoto) ? 0.6 : 1,
+                              flexDirection: 'row',
+                              gap: 6
+                            }}
+                          >
+                            {attSubmitting ? (
+                              <ActivityIndicator size="small" color="#fff" />
+                            ) : (
+                              <>
+                                <MaterialCommunityIcons name="fingerprint" size={20} color="#fff" />
+                                <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>
+                                  {attStatus?.attendance?.clock_in ? 'Clock Out (Absen Keluar)' : 'Clock In (Absen Masuk)'}
+                                </Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      )}
+                    </ScrollView>
+                  )}
+                </View>
+              </View>
+            </Modal>
+      
+            {/* Scanned product success brief alert toast */}
+            {scanSuccessVisible && (
+              <View style={{
+                position: 'absolute',
+                top: '40%',
+                left: '10%',
+                right: '10%',
+                backgroundColor: 'rgba(42, 28, 21, 0.95)',
+                borderRadius: 16,
+                paddingVertical: 20,
+                paddingHorizontal: 24,
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 9999 }}>
+                <MaterialCommunityIcons name="check-circle" size={40} color="#10B981" style={{ marginBottom: 10 }} />
+                <Text style={{ color: '#ffffff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>
+                  Berhasil Di-scan
+                </Text>
+                <Text style={{ color: '#E5E7EB', fontSize: 13, fontWeight: '600', marginTop: 6, textAlign: 'center' }}>
+                  {scannedProductName}
+                </Text>
+              </View>
+            )}
+      
+            {/* ── CUSTOM ADDED TO CART TOAST ── */}
+            {toastVisible && (
+              <Animated.View style={{
+                position: 'absolute',
+                top: Platform.OS === 'ios' ? 100 : 80,
+                alignSelf: 'center',
+                backgroundColor: 'rgba(42, 28, 21, 0.95)',
+                borderRadius: 30,
+                paddingVertical: 10,
+                paddingHorizontal: 20,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                zIndex: 99999,
+                opacity: toastOpacity,
+                transform: [
+                  { translateY: toastOpacity.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-20, 0]
+                    })
+                  }
+                ] }}>
+                <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
+                <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
+              </Animated.View>
+            )}
+      
+      
+      
+            {/* ── FLYING ITEMS ANIMATION LAYER ── */}
+            {flyingItems.map(item => (
+              <Animated.View
+                key={item.id}
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  zIndex: 999999,
+                  opacity: item.opacity,
+                  transform: [
+                    { translateX: item.x },
+                    { translateY: item.y },
+                    { scale: item.scale }
+                  ]
+                }}
+                pointerEvents="none"
+              >
+                <View style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: '#f06209',
+                  justifyContent: 'center',
+                  alignItems: 'center' }}>
+                  <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
+                </View>
+              </Animated.View>
+            ))}
+      </>
+    );
+  };
+
   if (!isTablet && activeMobileView === 'cart') {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: isDark ? '#1C1917' : '#FDFCFB' }}>
@@ -2573,6 +4818,7 @@ export default function CashierScreen() {
             </View>
           </Animated.View>
         ))}
+        {renderModalsAndOverlays()}
       </SafeAreaView>
     );
   }
@@ -2816,6 +5062,7 @@ export default function CashierScreen() {
             </View>
           </Animated.View>
         ))}
+        {renderModalsAndOverlays()}
       </SafeAreaView>
     );
   }
@@ -3936,2245 +6183,8 @@ export default function CashierScreen() {
       )}
 
       {/* ── MOBILE CART MODAL SHEET ── */}
-      <Modal visible={mobileCartVisible} animationType="slide" transparent>
-        <View style={styles.mobileModalOverlay}>
-          <View style={styles.mobileCartSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.sheetTitle}>Detail Pesanan</Text>
-              <TouchableOpacity onPress={() => setMobileCartVisible(false)} style={styles.modalCloseBtn}>
-                <MaterialCommunityIcons name="close" size={24} color="#5C4A41" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={{ flex: 1, padding: 20 }}>
-              {cart.map((item) => (
-                <View key={item.key} style={styles.cartItemRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cartItemName}>{item.name}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                      <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
-                      {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
-                        <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
-                          <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-                  <View style={styles.qtyControls}>
-                    <TouchableOpacity onPress={() => updateQty(item.key, item.quantity - 1)} style={styles.qtyBtn}>
-                      <MaterialCommunityIcons name="minus" size={16} color={themePrimary} />
-                    </TouchableOpacity>
-                    <Text style={styles.qtyText}>{item.quantity} {item.unit || 'pcs'}</Text>
-                    <TouchableOpacity onPress={() => updateQty(item.key, item.quantity + 1)} style={styles.qtyBtn}>
-                      <MaterialCommunityIcons name="plus" size={16} color={themePrimary} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))}
-
-              {/* FnB Order Type and Table Selection */}
-              {storeSettings?.settings?.business_type === 'fnb' && (
-                <View style={[styles.fnbBox, { marginTop: 12 }]}>
-                  <Text style={styles.sectionLabel}>TIPE PESANAN</Text>
-                  <View style={styles.fnbTypeRow}>
-                    <TouchableOpacity
-                      onPress={() => setOrderType('dine_in')}
-                      style={[styles.fnbTypeBtn, orderType === 'dine_in' && styles.fnbTypeBtnActive]}
-                    >
-                      <Text style={[styles.fnbTypeText, orderType === 'dine_in' && styles.fnbTypeTextActive]}>Dine In</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => {
-                        setOrderType('takeaway');
-                        setTableNumber('');
-                      }}
-                      style={[styles.fnbTypeBtn, orderType === 'takeaway' && styles.fnbTypeBtnActive]}
-                    >
-                      <Text style={[styles.fnbTypeText, orderType === 'takeaway' && styles.fnbTypeTextActive]}>Takeaway</Text>
-                    </TouchableOpacity>
-                  </View>
-                  {orderType === 'dine_in' && (
-                    <View style={{ marginTop: 8 }}>
-                      <Text style={styles.inputLabelSmall}>NOMOR MEJA</Text>
-                      <TouchableOpacity
-                        onPress={() => setTableModalVisible(true)}
-                        style={{
-                          height: 40,
-                          borderWidth: 1.2,
-                          borderColor: tableNumber ? BRAND : '#F4EAE1',
-                          borderRadius: 8,
-                          paddingHorizontal: 12,
-                          backgroundColor: tableNumber ? '#FDF6F0' : '#FFF',
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between' }}
-                        activeOpacity={0.7}
-                      >
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <MaterialCommunityIcons 
-                            name="table-chair" 
-                            size={18} 
-                            color={tableNumber ? BRAND : '#A39081'} 
-                          />
-                          <Text style={{ 
-                            fontSize: 13, 
-                            fontWeight: '700', 
-                            color: tableNumber ? '#2A1C15' : '#A39081' 
-                          }}>
-                            {tableNumber ? `Meja ${tableNumber}` : 'Pilih Nomor Meja'}
-                          </Text>
-                        </View>
-                        {tableNumber ? (
-                          <TouchableOpacity 
-                            onPress={(e) => { e.stopPropagation(); setTableNumber(''); }}
-                            style={{ padding: 4 }}
-                          >
-                            <MaterialCommunityIcons name="close-circle" size={16} color="#A39081" />
-                          </TouchableOpacity>
-                        ) : (
-                          <MaterialCommunityIcons name="chevron-down" size={18} color="#A39081" />
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              <View style={[styles.memberBox, { marginTop: 12 }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={styles.sectionLabel}>MEMBER</Text>
-                  <TouchableOpacity onPress={() => setMemberModalVisible(true)}>
-                    <Text style={styles.linkText}>{member ? 'Ganti Member' : 'Cari Member'}</Text>
-                  </TouchableOpacity>
-                </View>
-                {member && (
-                  <View style={{ marginTop: 8 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={styles.memberTag}>
-                        <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
-                        <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
-                      </View>
-                      {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#5C4A41' }}>Gunakan Poin</Text>
-                          <Switch
-                            value={usePoints}
-                            onValueChange={(val) => handleToggleUsePoints(val)}
-                            trackColor={{ false: '#E6D8CE', true: BRAND }}
-                            thumbColor={usePoints ? '#fff' : '#f4f3f4'}
-                          />
-                        </View>
-                      )}
-                    </View>
-
-                    {usePoints && maxPointsAllowed > 0 && (
-                      <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F9F6F4', padding: 8, borderRadius: 8 }}>
-                        <Text style={{ fontSize: 11, color: '#8C7A6F', fontWeight: '500' }}>Tukarkan Poin:</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <TouchableOpacity
-                            onPress={() => setPointsRedeemed(Math.max(1, pointsRedeemed - 1))}
-                            style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
-                          >
-                            <MaterialCommunityIcons name="minus" size={16} color="#5C4A41" />
-                          </TouchableOpacity>
-                          <TextInput
-                            keyboardType="numeric"
-                            value={String(pointsRedeemed)}
-                            onChangeText={(val) => {
-                              const num = parseInt(val.replace(/[^0-9]/g, ''), 10) || 0;
-                              setPointsRedeemed(Math.min(maxPointsAllowed, num));
-                            }}
-                            style={{ width: 60, height: 28, borderWidth: 1, borderColor: '#D4C3B3', borderRadius: 4, textAlign: 'center', fontSize: 12, backgroundColor: '#fff', color: '#5C4A41', padding: 0 }}
-                          />
-                          <TouchableOpacity
-                            onPress={() => setPointsRedeemed(Math.min(maxPointsAllowed, pointsRedeemed + 1))}
-                            style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#E6D8CE', justifyContent: 'center', alignItems: 'center' }}
-                          >
-                            <MaterialCommunityIcons name="plus" size={16} color="#5C4A41" />
-                          </TouchableOpacity>
-                        </View>
-                        <Text style={{ fontSize: 11, color: BRAND, fontWeight: '700' }}>
-                          -{formatCurrency(Math.min(pointsRedeemed, maxPointsAllowed) * (pointConfig?.redeem_rate || 1000))}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                )}
-              </View>
-
-              <View style={[styles.summaryBox, { marginTop: 16, borderTopWidth: 0, paddingHorizontal: 0 }]}>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Subtotal</Text>
-                  <Text style={styles.summaryValue}>{formatCurrency(subtotal)}</Text>
-                </View>
-                {totalDiscount > 0 && (
-                  <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: '#EF4444' }]}>Diskon</Text>
-                    <Text style={[styles.summaryValue, { color: '#EF4444' }]}>-{formatCurrency(totalDiscount)}</Text>
-                  </View>
-                )}
-                {taxAmount > 0 && (
-                  <View style={styles.summaryRow}>
-                    <Text style={styles.summaryLabel}>{taxLabel} ({taxRate}%)</Text>
-                    <Text style={styles.summaryValue}>+{formatCurrency(taxAmount)}</Text>
-                  </View>
-                )}
-                {pointValue > 0 && (
-                  <View style={styles.summaryRow}>
-                    <Text style={[styles.summaryLabel, { color: BRAND }]}>Poin Ditukar</Text>
-                    <Text style={[styles.summaryValue, { color: BRAND }]}>-{formatCurrency(pointValue)}</Text>
-                  </View>
-                )}
-                <View style={styles.divider} />
-                <View style={styles.summaryRow}>
-                  <Text style={styles.grandTotalLabel}>TOTAL AKHIR</Text>
-                  <Text style={styles.grandTotalValue}>{formatCurrency(grandTotal)}</Text>
-                </View>
-
-                <TouchableOpacity
-                  onPress={openPayModal}
-                  style={[styles.payBtn, { marginTop: 16 }, getThemeBtnStyle(true)]}
-                  activeOpacity={0.85}
-                >
-                  <MaterialCommunityIcons name="credit-card-outline" size={20} color={getThemeBtnTextStyle(true).color} />
-                  <Text style={[styles.payBtnText, getThemeBtnTextStyle(true)]}>Bayar Sekarang ({formatCurrency(grandTotal)})</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL PEMBAYARAN ONLINE (DUITKU) ── */}
-      <Modal visible={ipaymuModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { maxHeight: '90%', paddingBottom: 24 }]}>
-            <View style={styles.modalHandle} />
-            <Text style={[styles.modalTitle, { textAlign: 'center', marginBottom: 16 }]}>
-              {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
-            </Text>
-
-            {ipaymuStatus === 'paid' ? (
-              <View style={{ alignItems: 'center', paddingVertical: 30 }}>
-                <MaterialCommunityIcons name="check-circle" size={80} color="#10B981" />
-                <Text style={{ fontSize: 20, fontWeight: '700', color: '#065F46', marginTop: 16 }}>
-                  Pembayaran Berhasil!
-                </Text>
-                <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 6, textAlign: 'center' }}>
-                  {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
-                </Text>
-              </View>
-            ) : (
-              <ScrollView contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-                {/* Total */}
-                <View style={{
-                  backgroundColor: '#10B981',
-                  borderRadius: 12,
-                  paddingVertical: 14,
-                  paddingHorizontal: 28,
-                  marginBottom: 20,
-                  width: '100%',
-                  alignItems: 'center'
-                }}>
-                  <Text style={{ fontSize: 11, color: '#E0F2FE', fontWeight: '600' }}>TOTAL PEMBAYARAN</Text>
-                  <Text style={{ fontSize: 28, color: '#FFF', fontWeight: '800', marginTop: 4 }}>
-                    {formatCurrency(ipaymuData?.total || 0)}
-                  </Text>
-                  {ipaymuData?.admin_fee > 0 && (
-                    <Text style={{ fontSize: 10, color: '#E0F2FE', fontWeight: '500', marginTop: 4, opacity: 0.9 }}>
-                      (Termasuk biaya admin {formatCurrency(ipaymuData.admin_fee)})
-                    </Text>
-                  )}
-                </View>
-
-                {ipaymuData?.ipaymu_id && (
-                  <View style={{ marginBottom: 16, alignItems: 'center', backgroundColor: '#F3F4F6', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                    <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>No. Referensi Tripay/Duitku:</Text>
-                    <Text style={{ fontSize: 14, color: '#111827', fontWeight: '800', fontFamily: 'monospace', marginTop: 2 }}>{ipaymuData.ipaymu_id}</Text>
-                  </View>
-                )}
-
-                {/* QR Code */}
-                {ipaymuData?.qr_string ? (
-                  <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
-                      <MaterialCommunityIcons name="qrcode-scan" size={16} color="#10B981" />
-                      <Text style={{ fontSize: 13, color: '#10B981', fontWeight: '700', textAlign: 'center' }}>
-                        SCAN QRIS DI BAWAH UNTUK MEMBAYAR
-                      </Text>
-                    </View>
-                    <View style={{
-                      borderWidth: 4,
-                      borderColor: '#10B981',
-                      borderRadius: 16,
-                      padding: 10,
-                      backgroundColor: '#FFF' }}>
-                      <Image
-                        source={{
-                          uri: ipaymuData.qr_string.startsWith('http')
-                            ? ipaymuData.qr_string
-                            : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(ipaymuData.qr_string)}&format=png&ecc=M`
-                        }}
-                        style={{ width: 220, height: 220, borderRadius: 8 }}
-                      />
-                    </View>
-                    <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center', paddingHorizontal: 20 }}>
-                      Mendukung GoPay, OVO, Dana, LinkAja, BCA, Mandiri, & m-banking lainnya
-                    </Text>
-                  </View>
-                ) : ipaymuData?.url ? (
-                  <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
-                      <MaterialCommunityIcons name="cellphone-nfc" size={16} color="#B45309" />
-                      <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', textAlign: 'center' }}>
-                        Scan QR untuk membuka halaman pembayaran
-                      </Text>
-                    </View>
-                    <View style={{
-                      borderWidth: 3,
-                      borderColor: '#FCD34D',
-                      borderRadius: 16,
-                      padding: 10,
-                      backgroundColor: '#FFF' }}>
-                      <Image
-                        source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.url)}&format=png&ecc=M` }}
-                        style={{ width: 180, height: 180, borderRadius: 8 }}
-                      />
-                    </View>
-                    <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' }}>
-                      Buka link pembayaran di HP pelanggan untuk membayar
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={{
-                    padding: 16,
-                    backgroundColor: '#FEF3C7',
-                    borderRadius: 10,
-                    borderWidth: 1,
-                    borderColor: '#FCD34D',
-                    marginBottom: 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
-                      <MaterialCommunityIcons name="alert-circle" size={16} color="#B45309" />
-                      <Text style={{ fontSize: 13, color: '#B45309', textAlign: 'center', flex: 1 }}>
-                        QR Code tidak tersedia. Silakan gunakan tombol cek status atau hubungi admin.
-                      </Text>
-                    </View>
-                  </View>
-                )}
-
-                {/* Status Indicator */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 20, marginTop: 10 }}>
-                  <ActivityIndicator size="small" color="#D97706" />
-                  <Text style={{ fontSize: 12, color: '#B45309', fontWeight: '600' }}>
-                    {ipaymuData?.is_shared ? 'Menunggu konfirmasi pembayaran QRIS...' : 'Menunggu konfirmasi pembayaran dari Duitku...'}
-                  </Text>
-                </View>
-
-                {/* Actions */}
-                <View style={{ flexDirection: 'row', width: '100%', gap: 10 }}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      if ((ipaymuStatus as string) !== 'paid') {
-                        setIpaymuModalVisible(false);
-                      }
-                    }}
-                    style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Tutup</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={handleCheckIpaymuStatus}
-                    disabled={ipaymuChecking}
-                    style={[styles.modalActionBtn, { backgroundColor: '#D97706', flex: 2 }]}
-                    activeOpacity={0.8}
-                  >
-                    {ipaymuChecking ? (
-                      <ActivityIndicator size="small" color="#FFF" />
-                    ) : (
-                      <Text style={styles.modalActionText}>Cek Status Pembayaran</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL PEMBAYARAN (CHECKOUT) ── */}
-      <Modal visible={payModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            {/* Full-screen bottom sheet */}
-            <View style={styles.payFullSheet}>
-              {/* Header */}
-              <View style={styles.payHeader}>
-                <Text style={styles.payHeaderTitle}>Selesaikan Pembayaran</Text>
-                <TouchableOpacity onPress={() => setPayModalVisible(false)} style={styles.payHeaderClose}>
-                  <MaterialCommunityIcons name="close" size={22} color="#5C4A41" />
-                </TouchableOpacity>
-              </View>
-
-              {/* Grand Total */}
-              <View style={styles.payTotalBox}>
-                <Text style={styles.payTotalLabel}>TOTAL PEMBAYARAN</Text>
-                <Text style={styles.payTotalValue}>{formatCurrency(grandTotal)}</Text>
-              </View>
-
-              {/* Payment method selector */}
-              <View style={styles.payMethodRow}>
-                {[
-                  { key: 'cash', label: 'Tunai', icon: 'cash', active: true },
-                  { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
-                  { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
-                  { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
-                  { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
-                ].filter(m => m.active || m.key === 'cash').map((m) => {
-                  const isActive = paymentMethod === m.key;
-                  return (
-                    <TouchableOpacity
-                      key={m.key}
-                      onPress={() => setPaymentMethod(m.key as any)}
-                      style={[styles.payMethodBtn, isActive && styles.payMethodBtnActive]}
-                      activeOpacity={0.8}
-                    >
-                      <MaterialCommunityIcons name={m.icon as any} size={22} color={isActive ? '#fff' : '#A39081'} />
-                      <Text style={[styles.payMethodBtnText, isActive && styles.payMethodBtnTextActive]} numberOfLines={1}>{m.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              {/* Cash input layout */}
-              {paymentMethod === 'cash' && (
-                <View style={{ flex: 1 }}>
-                  {/* Cash display */}
-                  <View style={styles.payCashDisplay}>
-                    <Text style={styles.payCashLabel}>UANG DITERIMA</Text>
-                    <View style={styles.payCashRow}>
-                      <Text style={styles.payCashPrefix}>Rp</Text>
-                      <Text style={[styles.payCashAmount, { color: cashInput ? '#2A1C15' : '#CDBEB3' }]}>
-                        {cashInput ? Number(cashInput.replace(/\D/g, '')).toLocaleString('id-ID') : '0'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Quick amount chips */}
-                  <View style={styles.payQuickRow}>
-                    {[{ label: 'Pas', value: grandTotal }, { label: '20rb', value: 20000 }, { label: '50rb', value: 50000 }, { label: '100rb', value: 100000 }].map((q) => (
-                      <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} style={styles.payQuickBtn} activeOpacity={0.75}>
-                        <Text style={styles.payQuickBtnText}>{q.label}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-
-                  {/* Kembalian — muncul segera saat ada input (tampil perubahan real-time) */}
-                  {parsedCashInput > 0 && (
-                    <View style={styles.payChangeBox}>
-                      <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
-                      <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
-                    </View>
-                  )}
-
-                  {/* Numpad + Action buttons */}
-                  <View style={styles.payNumpadArea}>
-                    {/* Number grid */}
-                    <View style={{ flex: 3 }}>
-                      {[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','000']].map((row, ri) => (
-                        <View key={ri} style={styles.payNumpadRow}>
-                          {row.map((num) => (
-                            <Pressable
-                              key={num}
-                              onPress={() => handleNumpadPress(num)}
-                              style={({ pressed }) => [
-                                styles.payNumpadBtn,
-                                pressed && styles.payNumpadBtnPressed,
-                              ]}
-                            >
-                              <Text style={styles.payNumpadBtnText}>{num}</Text>
-                            </Pressable>
-                          ))}
-                        </View>
-                      ))}
-                    </View>
-
-                    {/* Right action column */}
-                    <View style={{ flex: 1 }}>
-                      {/* DEL */}
-                      <Pressable
-                        onPress={() => handleNumpadPress('DEL')}
-                        style={({ pressed }) => [
-                          styles.payActionBtnDel,
-                          pressed && { backgroundColor: '#EAD5C8' },
-                        ]}
-                      >
-                        <MaterialCommunityIcons name="backspace-outline" size={28} color="#5C4A41" />
-                      </Pressable>
-                      {/* CLEAR */}
-                      <Pressable
-                        onPress={() => handleNumpadPress('C')}
-                        style={({ pressed }) => [
-                          styles.payActionBtnClear,
-                          pressed && { backgroundColor: '#FECACA' },
-                        ]}
-                      >
-                        <Text style={styles.payActionBtnClearText}>C</Text>
-                      </Pressable>
-                      {/* BAYAR — fills remaining */}
-                      <Pressable
-                        onPress={handleCheckout}
-                        disabled={paying}
-                        style={({ pressed }) => [
-                          styles.payActionBtnPay,
-                          { backgroundColor: themePrimary },
-                          btnStyle === 'rounded' && { borderRadius: 999 },
-                          pressed && { opacity: 0.8 },
-                        ]}
-                      >
-                        {paying ? (
-                          <ActivityIndicator color="#fff" size="large" />
-                        ) : (
-                          <Text style={styles.payActionBtnPayText}>BAYAR</Text>
-                        )}
-                      </Pressable>
-                    </View>
-                  </View>
-
-                </View>
-              )}
-
-              {/* QRIS Manual Panel */}
-              {paymentMethod === 'qris' && (
-                <View style={styles.manualPayContainer}>
-                  <Text style={styles.manualPayTitle}>Scan QRIS Toko</Text>
-                  <ScrollView contentContainerStyle={{ alignItems: 'center', paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
-                    {storeSettings?.settings?.payment_qris_manual_image ? (
-                      <View style={styles.qrisImageWrapper}>
-                        <Image
-                          source={{ uri: getImageUrl(storeSettings.settings.payment_qris_manual_image) }}
-                          style={styles.manualQrisImage}
-                          resizeMode="contain"
-                        />
-                      </View>
-                    ) : (
-                      <View style={styles.noImageFallback}>
-                        <MaterialCommunityIcons name="image-off" size={48} color="#C4B4A9" />
-                        <Text style={styles.noImageText}>Gambar QRIS belum diunggah</Text>
-                        <Text style={styles.noImageSub}>Silakan atur di menu Pengaturan Toko</Text>
-                      </View>
-                    )}
-                    <Text style={styles.manualInstruction}>
-                      Minta pelanggan scan QRIS di atas dan pastikan pembayaran sukses sebelum menekan tombol bayar.
-                    </Text>
-                  </ScrollView>
-                </View>
-              )}
-
-              {/* Bank Transfer Manual Panel */}
-              {paymentMethod === 'bank_transfer' && (
-                <View style={styles.manualPayContainer}>
-                  <Text style={styles.manualPayTitle}>Transfer Bank Manual</Text>
-                  <ScrollView contentContainerStyle={{ paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
-                    <View style={styles.bankInfoCard}>
-                      <View style={styles.bankDetailRow}>
-                        <Text style={styles.bankLabel}>BANK</Text>
-                        <Text style={styles.bankValue}>
-                          {storeSettings?.settings?.payment_bank_name || 'Belum diatur'}
-                        </Text>
-                      </View>
-
-                      <View style={styles.bankDetailRow}>
-                        <Text style={styles.bankLabel}>NO. REKENING</Text>
-                        <Text style={[styles.bankValue, { fontSize: 18, color: BRAND, fontWeight: '800' }]}>
-                          {storeSettings?.settings?.payment_bank_account_number || 'Belum diatur'}
-                        </Text>
-                      </View>
-
-                      <View style={styles.bankDetailRow}>
-                        <Text style={styles.bankLabel}>ATAS NAMA</Text>
-                        <Text style={styles.bankValue}>
-                          {storeSettings?.settings?.payment_bank_account_name || 'Belum diatur'}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.manualInstruction}>
-                      Minta pelanggan mentransfer nominal pas ke rekening di atas dan pastikan dana sudah masuk.
-                    </Text>
-                  </ScrollView>
-                </View>
-              )}
-
-              {/* Non-cash payment */}
-              {paymentMethod !== 'cash' && (
-                <View style={styles.payNonCashFooter}>
-                  <TouchableOpacity
-                    onPress={() => setPayModalVisible(false)}
-                    style={styles.payNonCashBtnCancel}
-                  >
-                    <Text style={styles.payNonCashBtnCancelText}>Batal</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={handleCheckout}
-                    style={[styles.payNonCashBtnPay, getThemeBtnStyle(true)]}
-                    disabled={paying}
-                  >
-                    {paying ? (
-                      <ActivityIndicator color={getThemeBtnTextStyle(true).color} />
-                    ) : (
-                      <Text style={[styles.payNonCashBtnPayText, getThemeBtnTextStyle(true)]}>Bayar / Checkout</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              )}
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: VERIFIKASI OTP POIN ── */}
-      <Modal visible={otpModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-                <View style={{ width: '100%', alignItems: 'center' }}>
-                  <MaterialCommunityIcons name="shield-lock-outline" size={56} color={BRAND} style={{ marginBottom: 12 }} />
-                  <Text style={styles.modalTitle}>Verifikasi OTP WhatsApp</Text>
-                  
-                  <Text style={{ fontSize: 13, color: '#5C4A41', textAlign: 'center', marginHorizontal: 20, marginBottom: 20, lineHeight: 18 }}>
-                    Masukkan 6-digit kode OTP yang telah dikirim ke nomor WhatsApp member <Text style={{ fontWeight: '700' }}>{member?.name}</Text> ({member?.phone ? `${member.phone.substring(0, 4)}****` : ''}) untuk memvalidasi klaim poin.
-                  </Text>
-
-                  <Text style={styles.inputLabel}>KODE OTP</Text>
-                  <TextInput
-                    style={[
-                      styles.textInput,
-                      {
-                        width: '100%',
-                        textAlign: 'center',
-                        fontSize: 24,
-                        letterSpacing: 8,
-                        fontWeight: '800',
-                        height: 52,
-                        marginBottom: 16
-                      }
-                    ]}
-                    value={otpInput}
-                    onChangeText={(text) => setOtpInput(text.replace(/[^0-9]/g, ''))}
-                    placeholder="------"
-                    keyboardType="number-pad"
-                    maxLength={6}
-                    placeholderTextColor="#CDBEB3"
-                  />
-
-                  {/* Resend OTP info */}
-                  <View style={{ marginBottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    {countdown > 0 ? (
-                      <Text style={{ fontSize: 13, color: '#A39081', fontWeight: '500' }}>
-                        Kirim ulang dalam <Text style={{ color: BRAND, fontWeight: '700' }}>{countdown}s</Text>
-                      </Text>
-                    ) : (
-                      <TouchableOpacity onPress={sendPointOtp} disabled={sendingOtp}>
-                        {sendingOtp ? (
-                          <ActivityIndicator size="small" color={BRAND} />
-                        ) : (
-                          <Text style={{ fontSize: 13, color: BRAND, fontWeight: '700', textDecorationLine: 'underline' }}>
-                            Kirim Ulang OTP
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    )}
-                  </View>
-
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        setOtpModalVisible(false);
-                        setUsePoints(false);
-                      }}
-                      style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={verifyPointOtp}
-                      disabled={verifyingOtp || otpInput.length !== 6}
-                      style={[
-                        styles.modalActionBtn,
-                        {
-                          backgroundColor: otpInput.length === 6 ? BRAND : '#CDBEB3',
-                          flex: 2,
-                          opacity: otpInput.length === 6 ? 1 : 0.7
-                        }
-                      ]}
-                      activeOpacity={0.8}
-                    >
-                      {verifyingOtp ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text style={styles.modalActionText}>Verifikasi</Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: CARI/DAFTAR MEMBER ── */}
-      <Modal visible={memberModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-              {!registeringMember ? (
-                <View style={{ width: '100%' }}>
-                  <Text style={styles.modalTitle}>Cari Pelanggan / Member</Text>
-
-                  <Text style={styles.inputLabel}>NOMOR TELEPON / HP</Text>
-                  <TextInput
-                    style={styles.textInput}
-                    value={memberPhone}
-                    onChangeText={setMemberPhone}
-                    placeholder="Contoh: 08123456xxx"
-                    keyboardType="phone-pad"
-                    placeholderTextColor="#A39081"
-                  />
-
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity
-                      onPress={() => { setMemberModalVisible(false); resetRegistrationStates(); }}
-                      style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                    >
-                      <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={handleFindMember}
-                      style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
-                    >
-                      <Text style={styles.modalActionText}>Temukan Member</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  <TouchableOpacity
-                    onPress={() => {
-                      setRegisteringMember(true);
-                      setNewMemberPhone(memberPhone);
-                    }}
-                    style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', marginTop: 12, width: '100%', height: 46, borderRadius: 10, justifyContent: 'center', alignItems: 'center' }]}
-                  >
-                    <Text style={[styles.modalActionText, { color: BRAND, fontWeight: '700' }]}>+ Daftar Member Baru</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <View style={{ width: '100%' }}>
-                  <Text style={styles.modalTitle}>
-                    {registrationOtpSent ? 'Verifikasi Pendaftaran Member' : 'Pendaftaran Member Baru'}
-                  </Text>
-
-                  {!registrationOtpSent ? (
-                    <>
-                      <Text style={styles.inputLabel}>NAMA LENGKAP</Text>
-                      <TextInput
-                        value={newMemberName}
-                        onChangeText={setNewMemberName}
-                        placeholder="Contoh: Bambang Pamungkas"
-                        placeholderTextColor="#A39081"
-                        editable={!sendingRegOtp}
-                        style={{ marginBottom: 12, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                      />
-
-                      <Text style={styles.inputLabel}>NOMOR HP / TELEPON</Text>
-                      <TextInput
-                        value={newMemberPhone}
-                        onChangeText={setNewMemberPhone}
-                        placeholder="Contoh: 08123456xxx"
-                        keyboardType="phone-pad"
-                        placeholderTextColor="#A39081"
-                        editable={!sendingRegOtp}
-                        style={{ marginBottom: 16, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: '#2A1C15', fontWeight: '600', backgroundColor: '#FDFCFB' }}
-                      />
-
-                      <View style={styles.btnRow}>
-                        <TouchableOpacity
-                          onPress={resetRegistrationStates}
-                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                        >
-                          <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          onPress={handleSendRegistrationOtp}
-                          style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
-                          disabled={sendingRegOtp}
-                        >
-                          {sendingRegOtp ? (
-                            <ActivityIndicator color="#fff" />
-                          ) : (
-                            <Text style={styles.modalActionText}>Kirim OTP via WA</Text>
-                          )}
-                        </TouchableOpacity>
-                      </View>
-                    </>
-                  ) : (
-                    <>
-                      <Text style={{ fontSize: 12, color: '#5C4A41', marginBottom: 16, textAlign: 'center', lineHeight: 18 }}>
-                        Masukkan 6 digit kode verifikasi OTP yang telah dikirim ke WhatsApp nomor <Text style={{ fontWeight: '700' }}>{newMemberPhone}</Text>
-                      </Text>
-
-                      <Text style={styles.inputLabel}>KODE OTP VERIFIKASI</Text>
-                      <TextInput
-                        value={newMemberOtp}
-                        onChangeText={setNewMemberOtp}
-                        placeholder="Contoh: 123456"
-                        keyboardType="number-pad"
-                        maxLength={6}
-                        placeholderTextColor="#A39081"
-                        style={{ marginBottom: 16, textAlign: 'center', letterSpacing: 4, height: 46, borderWidth: 1.2, borderColor: '#F4EAE1', borderRadius: 8, paddingHorizontal: 12, fontSize: 18, color: '#2A1C15', fontWeight: '700', backgroundColor: '#FDFCFB' }}
-                      />
-
-                      <View style={styles.btnRow}>
-                        <TouchableOpacity
-                          onPress={() => setRegistrationOtpSent(false)}
-                          style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                        >
-                          <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Kembali</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          onPress={handleCreateMember}
-                          style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
-                          disabled={savingMember}
-                        >
-                          {savingMember ? (
-                            <ActivityIndicator color="#fff" />
-                          ) : (
-                            <Text style={styles.modalActionText}>Verifikasi & Daftar</Text>
-                          )}
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Resend Timer */}
-                      <View style={{ alignItems: 'center', marginTop: 16 }}>
-                        {registrationCountdown > 0 ? (
-                          <Text style={{ fontSize: 12, color: '#8A7A71' }}>
-                            Kirim ulang kode OTP dalam <Text style={{ fontWeight: '700', color: BRAND }}>{registrationCountdown}s</Text>
-                          </Text>
-                        ) : (
-                          <TouchableOpacity onPress={handleSendRegistrationOtp}>
-                            <Text style={{ fontSize: 12, color: BRAND, fontWeight: '800', textDecorationLine: 'underline' }}>
-                              Kirim Ulang Kode OTP
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </>
-                  )}
-                </View>
-              )}
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: PILIH MEJA (FnB) ── */}
-      <Modal visible={tableModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 8 }}>
-                  <MaterialCommunityIcons name="table-chair" size={22} color={BRAND} />
-                  <Text style={styles.modalTitle}>Pilih Nomor Meja</Text>
-                </View>
-                
-                <ScrollView 
-                  style={{ maxHeight: 250 }} 
-                  contentContainerStyle={{ 
-                    flexDirection: 'row', 
-                    flexWrap: 'wrap', 
-                    gap: 10, 
-                    justifyContent: 'center', 
-                    paddingVertical: 10 
-                  }}
-                  showsVerticalScrollIndicator={true}
-                >
-                  {Array.from({ length: Number(storeSettings?.settings?.fnb_table_count || 10) }, (_, i) => i + 1).map((n) => {
-                    const numStr = String(n);
-                    const isActive = tableNumber === numStr;
-                    return (
-                      <TouchableOpacity
-                        key={n}
-                        onPress={() => {
-                          setTableNumber(numStr);
-                          setTableModalVisible(false);
-                        }}
-                        style={{
-                          width: 55,
-                          height: 48,
-                          borderRadius: 8,
-                          borderWidth: isActive ? 2 : 1.2,
-                          borderColor: isActive ? BRAND : '#F4EAE1',
-                          backgroundColor: isActive ? BRAND : '#FFF',
-                          justifyContent: 'center',
-                          alignItems: 'center' }}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={{
-                          fontSize: 15,
-                          fontWeight: '800',
-                          color: isActive ? '#FFF' : '#2A1C15' }}>
-                          {n}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                <View style={{ borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 14, marginTop: 8 }}>
-                  <Text style={[styles.inputLabel, { marginBottom: 6 }]}>ATAU KETIK MEJA SECARA MANUAL</Text>
-                  <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                    <TextInput
-                      placeholder="Nomor meja..."
-                      value={tableNumber}
-                      onChangeText={setTableNumber}
-                      placeholderTextColor="#A39081"
-                      style={{
-                        flex: 1,
-                        height: 44,
-                        borderWidth: 1.2,
-                        borderColor: '#F4EAE1',
-                        borderRadius: 8,
-                        paddingHorizontal: 12,
-                        fontSize: 14,
-                        color: '#2A1C15',
-                        fontWeight: '600',
-                        backgroundColor: '#FDFCFB' }}
-                    />
-                    <TouchableOpacity
-                      onPress={() => setTableModalVisible(false)}
-                      style={{
-                        backgroundColor: BRAND,
-                        height: 44,
-                        paddingHorizontal: 20,
-                        borderRadius: 8,
-                        justifyContent: 'center',
-                        alignItems: 'center' }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 14 }}>OK</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  onPress={() => setTableModalVisible(false)}
-                  style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', marginTop: 10 }]}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: TRANSAKSI SUKSES ── */}
-      <Modal visible={successModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={[styles.modalSheet, { maxHeight: '90%' }]}>
-                <View style={styles.modalHandle} />
-                
-                <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                  {/* Success Icon */}
-                  <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 12 }}>
-                    <MaterialCommunityIcons name="check-circle" size={64} color="#10B981" />
-                    <Text style={{ fontSize: 20, fontWeight: '900', color: '#2A1C15', marginTop: 8 }}>
-                      Transaksi Berhasil!
-                    </Text>
-                    <Text style={{ fontSize: 13, color: '#8A7A71', marginTop: 2 }}>
-                      Pembayaran telah selesai diproses
-                    </Text>
-                  </View>
-
-                  {/* Transaction Detail Card */}
-                  <View style={{ 
-                    backgroundColor: '#FDFCFB', 
-                    borderRadius: 12, 
-                    borderWidth: 1.2, 
-                    borderColor: '#F4EAE1', 
-                    padding: 14,
-                    marginBottom: 16
-                  }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Nomor Invoice</Text>
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
-                        {successOrder?.invoice_no || successOrder?.invoice_number || successOrder?.transaction_code || '-'}
-                      </Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Metode Pembayaran</Text>
-                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
-                        {(() => {
-                          const method = (successOrder?.payment_method || successOrder?.payments?.[0]?.method || 'CASH').toLowerCase();
-                          if (method === 'cash') return 'TUNAI';
-                          if (method === 'qris_manual') return 'QRIS MANUAL';
-                          if (method === 'qris_shared') return 'QRIS TERPUSAT';
-                          if (method === 'qris_ipaymu' || method === 'ipaymu') return 'QRIS';
-                          return method.toUpperCase();
-                        })()}
-                      </Text>
-                    </View>
-                    {successOrder?.payments?.[0]?.reference && (
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>No. Referensi</Text>
-                        <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
-                          {successOrder.payments[0].reference}
-                        </Text>
-                      </View>
-                    )}
-                    <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
-                      <Text style={{ fontSize: 18, fontWeight: '900', color: '#f06209' }}>
-                        Rp {Math.round(successOrder?.total || successOrder?.grand_total || successOrder?.total_amount || 0).toLocaleString('id-ID')}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* WhatsApp Sending Area */}
-                  <View style={{ 
-                    backgroundColor: '#FAF7F2', 
-                    borderRadius: 12, 
-                    borderWidth: 1.2, 
-                    borderColor: '#EFE6DE', 
-                    padding: 12, 
-                    marginBottom: 16 
-                  }}>
-                    <Text style={{ fontWeight: '800', fontSize: 12, color: '#5C4A41', marginBottom: 8, letterSpacing: 0.5 }}>
-                      BAGIKAN STRUK VIA WHATSAPP
-                    </Text>
-
-                    {/* InWhatsApp status check */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-                      <View style={{ 
-                        width: 8, 
-                        height: 8, 
-                        borderRadius: 4, 
-                        backgroundColor: inwhatsappStatus === 'connected' ? '#10B981' : inwhatsappStatus === 'disconnected' ? '#EF4444' : '#3B82F6',
-                        marginRight: 6
-                      }} />
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#8A7A71' }}>
-                        InWhatsApp Gateway: {
-                          inwhatsappStatus === 'checking' ? 'Mengecek...' :
-                          inwhatsappStatus === 'connected' ? `Terhubung (${inwhatsappDevice})` : 'Tidak Terhubung'
-                        }
-                      </Text>
-                      <TouchableOpacity onPress={checkInwhatsappConnection} style={{ marginLeft: 'auto', padding: 2 }}>
-                        <MaterialCommunityIcons name="refresh" size={16} color="#f06209" />
-                      </TouchableOpacity>
-                    </View>
-
-                    {/* Phone Number Input */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-                      <TextInput
-                        style={{
-                          flex: 1,
-                          height: 44,
-                          borderWidth: 1.2,
-                          borderColor: '#EFE6DE',
-                          borderRadius: 8,
-                          paddingHorizontal: 12,
-                          backgroundColor: '#FFFFFF',
-                          fontSize: 13,
-                          color: '#2A1C15',
-                          fontWeight: '600'
-                        }}
-                        placeholder="0812345678"
-                        value={waTargetPhone}
-                        onChangeText={setWaTargetPhone}
-                        keyboardType="phone-pad"
-                        placeholderTextColor="#A39081"
-                      />
-                      <TouchableOpacity
-                        onPress={() => router.push('/(pos)/select-contact')}
-                        style={{
-                          height: 44,
-                          paddingHorizontal: 12,
-                          backgroundColor: '#F9F6F3',
-                          borderRadius: 8,
-                          borderWidth: 1.2,
-                          borderColor: '#EFE6DE',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          flexDirection: 'row',
-                          gap: 4
-                        }}
-                      >
-                        <MaterialCommunityIcons name="account-box-outline" size={16} color="#5C4A41" />
-                        <Text style={{ fontSize: 11, fontWeight: '800', color: '#5C4A41' }}>Kontak</Text>
-                      </TouchableOpacity>
-                    </View>
-
-
-                    {/* ── Tombol WA Grid 2×2 ── */}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-
-                      {/* 1. Via API - Teks | dikunci oleh modul InWhatsApp */}
-                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
-                        <TouchableOpacity
-                          onPress={handleSendWaReceipt}
-                          disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
-                          style={{
-                            backgroundColor: '#128C7E',
-                            height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4,
-                            opacity: isInwhatsappActive ? 1 : 0.45,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          {sendingWa ? <ActivityIndicator color="#fff" size="small" /> : (
-                            <>
-                              <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
-                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Teks)</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                        {!isInwhatsappActive && (
-                          <View style={{
-                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-                          }}>
-                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
-                          </View>
-                        )}
-                      </View>
-
-                      {/* 2. Via API - Gambar PNG | dikunci oleh modul InWhatsApp */}
-                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
-                        <TouchableOpacity
-                          onPress={handleSendWaReceiptImage}
-                          disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
-                          style={{
-                            backgroundColor: '#25D366',
-                            height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4,
-                            opacity: isInwhatsappActive ? 1 : 0.45,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          {sendingWaImage ? <ActivityIndicator color="#fff" size="small" /> : (
-                            <>
-                              <MaterialCommunityIcons name="file-image" size={16} color="#fff" />
-                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Gambar PNG)</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                        {!isInwhatsappActive && (
-                          <View style={{
-                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-                          }}>
-                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
-                          </View>
-                        )}
-                      </View>
-
-                      {/* 3. Manual - Buka WA + teks | dikunci oleh lisensi plan */}
-                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
-                        <TouchableOpacity
-                          onPress={handleSendWaManual}
-                          disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
-                          style={{
-                            backgroundColor: '#075E54',
-                            height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4,
-                            opacity: hasWaLicense ? 1 : 0.45,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
-                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Manual{`\n`}(Buka WA)</Text>
-                        </TouchableOpacity>
-                        {!hasWaLicense && (
-                          <View style={{
-                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-                          }}>
-                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
-                          </View>
-                        )}
-                      </View>
-
-                      {/* 4. Manual - Bagikan Gambar via Share Sheet | dikunci oleh lisensi plan */}
-                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
-                        <TouchableOpacity
-                          onPress={handleShareReceiptImageManual}
-                          disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
-                          style={{
-                            backgroundColor: '#5B21B6',
-                            height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4,
-                            opacity: hasWaLicense ? 1 : 0.45,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          {sharingImage ? <ActivityIndicator color="#fff" size="small" /> : (
-                            <>
-                              <MaterialCommunityIcons name="share-variant" size={16} color="#fff" />
-                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Bagikan{`\n`}Gambar Struk</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                        {!hasWaLicense && (
-                          <View style={{
-                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
-                          }}>
-                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
-                          </View>
-                        )}
-                      </View>
-
-                    </View>
-                  </View>
-
-                  {/* Manual Print Struk Button */}
-                  <TouchableOpacity
-                    onPress={async () => {
-                      try {
-                        const printerState = usePrinterStore.getState();
-                        await printReceipt(successOrder, storeSettings, printerState.paperSize);
-                        showAlert('Sukses', 'Struk sedang dicetak.');
-                      } catch (err: any) {
-                        showAlert('Gagal Cetak', err.message || 'Printer tidak terhubung.');
-                      }
-                    }}
-                    style={{
-                      borderWidth: 1.2,
-                      borderColor: '#EFE6DE',
-                      backgroundColor: '#FFFFFF',
-                      height: 46,
-                      borderRadius: 10,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      flexDirection: 'row',
-                      marginBottom: 10
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <MaterialCommunityIcons name="printer" size={18} color="#5C4A41" style={{ marginRight: 6 }} />
-                    <Text style={{ color: '#5C4A41', fontWeight: '800', fontSize: 13 }}>
-                      Cetak Ulang Struk
-                    </Text>
-                  </TouchableOpacity>
-
-                  {/* Back to Cashier Button */}
-                  <TouchableOpacity
-                    onPress={() => {
-                      setSuccessModalVisible(false);
-                      setSuccessOrder(null);
-                    }}
-                    style={{
-                      backgroundColor: BRAND,
-                      height: 48,
-                      borderRadius: 10,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      flexDirection: 'row',
-                      marginBottom: 8
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 14 }}>
-                      Kembali ke Kasir
-                    </Text>
-                  </TouchableOpacity>
-                </ScrollView>
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: TUTUP KASIR ── */}
-      <Modal visible={closeModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>Tutup Shift Kasir</Text>
-              <Text style={styles.sectionSubtitle}>Silakan hitung total cash fisik di laci mesin kasir sebelum menutup.</Text>
-
-              <Text style={styles.inputLabel}>UANG CASH FISIK AKHIR</Text>
-              <View style={styles.cashInputRow}>
-                <Text style={styles.cashPrefix}>Rp</Text>
-                <TextInput
-                  style={styles.cashTextInput}
-                  value={actualCash}
-                  onChangeText={(t) => setActualCash(t.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
-                  keyboardType="numeric"
-                  placeholder="0"
-                  placeholderTextColor="#CDBEB3"
-                />
-              </View>
-
-              <View style={styles.btnRow}>
-                <TouchableOpacity
-                  onPress={() => setCloseModalVisible(false)}
-                  style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                >
-                  <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleCloseRegister}
-                  style={[styles.modalActionBtn, { backgroundColor: '#EF4444', flex: 2 }]}
-                  disabled={closing}
-                >
-                  {closing ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.modalActionText}>Tutup Kasir Sekarang</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
-
-      {/* ── MODAL: PEMBAYARAN PPOB ── */}
-      <Modal visible={ppobPayModalVisible} animationType="slide" transparent>
-        <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={{ flex: 1 }}
-          >
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalSheet}>
-                <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>Selesaikan Pembayaran PPOB</Text>
-              {selectedPpobProduct && (
-                <View style={{ width: '100%' }}>
-                  <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 300, width: '100%' }}>
-                  <View style={{ padding: 12, backgroundColor: '#FDFCFB', borderRadius: 8, borderWidth: 1.2, borderColor: '#F4EAE1', marginBottom: 16 }}>
-                    <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700' }}>PRODUK</Text>
-                    <Text style={{ fontSize: 15, color: '#2A1C15', fontWeight: '700', marginVertical: 2 }}>{selectedPpobProduct.name}</Text>
-                    <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NOMOR PELANGGAN</Text>
-                    <Text style={{ fontSize: 14, color: BRAND, fontWeight: '700' }}>{ppobZoneId ? `${ppobCustomerNo} (Zone: ${ppobZoneId})` : ppobCustomerNo}</Text>
-                    {ppobNickname && (
-                      <>
-                        <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '700', marginTop: 6 }}>NICKNAME GAME</Text>
-                        <Text style={{ fontSize: 14, color: '#16A34A', fontWeight: '800' }}>{ppobNickname}</Text>
-                      </>
-                    )}
-                  </View>
-
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ fontSize: 13, color: '#5C4A41', fontWeight: '600' }}>Total Tagihan</Text>
-                    <Text style={{ fontSize: 16, color: '#2A1C15', fontWeight: '800' }}>
-                      {formatCurrency(selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee)))}
-                    </Text>
-                  </View>
-
-                  <Text style={styles.inputLabel}>UANG TUNAI DITERIMA</Text>
-                  <View style={[styles.cashInputRow, { marginBottom: 16 }]}>
-                    <Text style={styles.cashPrefix}>Rp</Text>
-                    <TextInput
-                      style={styles.cashTextInput}
-                      value={ppobCashInput}
-                      onChangeText={(t) => setPpobCashInput(t.replace(/\D/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
-                      keyboardType="numeric"
-                      placeholder="0"
-                      placeholderTextColor="#CDBEB3"
-                    />
-                  </View>
-                  </ScrollView>
-
-                  <View style={styles.btnRow}>
-                    <TouchableOpacity
-                      onPress={() => {
-                        setPpobPayModalVisible(false);
-                        setPpobCashInput('');
-                      }}
-                      style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-                    >
-                      <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      onPress={handlePpobCheckout}
-                      style={[styles.modalActionBtn, { backgroundColor: BRAND, flex: 2 }]}
-                      disabled={checkingOutPpob}
-                    >
-                      {checkingOutPpob ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text style={styles.modalActionText}>Bayar Sekarang</Text>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              )}
-              </View>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: RIWAYAT TRANSAKSI ── */}
-      <Modal visible={historyModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { maxHeight: '80%', paddingBottom: 30 }]}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Riwayat Transaksi Hari Ini</Text>
-
-            {offlineQueue.length > 0 && !isOffline && (
-              <TouchableOpacity
-                onPress={async () => {
-                  setOrdersLoading(true);
-                  try {
-                    const res = await syncQueue();
-                    showAlert(
-                      'Hasil Sinkronisasi',
-                      `Sinkronisasi selesai. Berhasil: ${res.successCount}, Gagal: ${res.failedCount}.`
-                    );
-                    fetchOrders();
-                    fetchProducts();
-                  } catch (syncErr) {
-                    showAlert('Gagal', 'Terjadi kesalahan saat sinkronisasi.');
-                  } finally {
-                    setOrdersLoading(false);
-                  }
-                }}
-                style={{
-                  backgroundColor: '#10B981',
-                  paddingVertical: 10,
-                  paddingHorizontal: 16,
-                  borderRadius: 8,
-                  width: '100%',
-                  alignItems: 'center',
-                  marginBottom: 12 }}
-                activeOpacity={0.8}
-              >
-                <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>
-                  Sync {offlineQueue.length} Transaksi Tertunda
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {ordersLoading ? (
-              <ActivityIndicator color={BRAND} size="large" style={{ marginVertical: 40 }} />
-            ) : (
-              <ScrollView style={{ width: '100%', maxHeight: 400 }} showsVerticalScrollIndicator={false}>
-                {orders.length === 0 ? (
-                  <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                    <MaterialCommunityIcons name="receipt" size={48} color="#CDBEB3" />
-                    <Text style={{ fontSize: 13, color: '#A39081', marginTop: 10 }}>Belum ada transaksi hari ini</Text>
-                  </View>
-                ) : (
-                  orders.map((ord: any) => (
-                    <View key={ord.id} style={{ padding: 12, borderBottomWidth: 1.2, borderColor: '#F4EAE1', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                          <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>{ord.invoice_no || ord.transaction_code}</Text>
-                          
-                          <View style={{
-                            backgroundColor: 
-                              ord.status === 'completed' ? '#E6F7F0' :
-                              ord.status === 'pending' ? '#FEF3C7' :
-                              ord.status === 'voided' ? '#FEE2E2' : '#F3F4F6',
-                            paddingHorizontal: 6,
-                            paddingVertical: 2,
-                            borderRadius: 4 }}>
-                            <Text style={{
-                              fontSize: 9,
-                              fontWeight: '800',
-                              color: 
-                                ord.status === 'completed' ? '#10B981' :
-                                ord.status === 'pending' ? '#D97706' :
-                                ord.status === 'voided' ? '#EF4444' : '#6B7280' }}>
-                              {(ord.status || 'completed').toUpperCase()}
-                            </Text>
-                          </View>
-
-                          {ord.isOfflinePending && (
-                            <View style={{
-                              backgroundColor: ord.status === 'failed' ? '#FEE2E2' : '#FEF3C7',
-                              paddingHorizontal: 6,
-                              paddingVertical: 2,
-                              borderRadius: 4 }}>
-                              <Text style={{
-                                fontSize: 9,
-                                fontWeight: '700',
-                                color: ord.status === 'failed' ? '#EF4444' : '#D97706' }}>
-                                {ord.status === 'failed' ? 'Gagal Sinkron' : 'Belum Sinkron'}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                        <Text style={{ fontSize: 11, color: '#A39081', marginVertical: 2 }}>
-                          {new Date(ord.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} • {(ord.payment_method || ord.payments?.[0]?.method || '-').toUpperCase()}
-                          {ord.payments?.[0]?.reference ? ` • Ref: ${ord.payments[0].reference}` : ''}
-                        </Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                          <Text style={{ fontSize: 11, color: '#8C7A6B' }}>
-                            Kasir: {ord.cashier?.name || '-'}
-                          </Text>
-                          {ord.member && (
-                            <Text style={{ fontSize: 11, color: BRAND, fontWeight: '600' }}>
-                              {' • '}Member: {ord.member.name}
-                            </Text>
-                          )}
-                        </View>
-                        {ord.errorMessage && (
-                          <Text style={{ fontSize: 10, color: '#EF4444', marginTop: 2, fontStyle: 'italic' }}>
-                            Error: {ord.errorMessage}
-                          </Text>
-                        )}
-                      </View>
-                      <View style={{ alignItems: 'flex-end', marginLeft: 10 }}>
-                        <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>{formatCurrency(ord.grand_total ?? ord.total)}</Text>
-                        {ord.status === 'completed' && (
-                          <TouchableOpacity
-                            onPress={async () => {
-                              const printerState = usePrinterStore.getState();
-                              if (!printerState.isEnabled || !printerState.selectedPrinter) {
-                                showAlert('Printer Belum Siap', 'Silakan aktifkan dan hubungkan printer Bluetooth di Pengaturan terlebih dahulu.');
-                                return;
-                              }
-                              try {
-                                await printReceipt(ord, storeSettings, printerState.paperSize);
-                                showAlert('Sukses', 'Struk berhasil dicetak ulang!');
-                              } catch (err: any) {
-                                showAlert('Gagal Mencetak', err.message || 'Gagal mengirim ke printer.');
-                              }
-                            }}
-                            style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#ECFDF5', borderRadius: 4 }}
-                          >
-                            <Text style={{ fontSize: 10, color: '#10B981', fontWeight: '700' }}>Cetak</Text>
-                          </TouchableOpacity>
-                        )}
-                        {ord.status === 'pending' && (
-                          <TouchableOpacity
-                            onPress={() => {
-                              const payment = ord.payments?.[0];
-                              const payData = payment?.payment_data ?? {};
-                              setIpaymuData({
-                                url: payData.url || payData.checkout_url,
-                                qr_string: payData.qr_string,
-                                ipaymu_id: payData.reference || payData.ipaymu_id || ord.transaction_code,
-                                transaction_id: ord.id,
-                                total: payData.payment_amount || ord.total || ord.grand_total,
-                                admin_fee: payData.admin_fee || 0,
-                                is_shared: payData.is_shared || payment?.method === 'qris_shared',
-                              });
-                              setIpaymuStatus('pending');
-                              setIpaymuModalVisible(true);
-                              setHistoryModalVisible(false);
-                            }}
-                            style={{ marginTop: 4, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: '#FFFBEB', borderRadius: 4, borderWidth: 1, borderColor: '#FBBF24' }}
-                          >
-                            <Text style={{ fontSize: 10, color: '#D97706', fontWeight: '700' }}>Cek Status</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-                  ))
-                )}
-              </ScrollView>
-            )}
-
-            <TouchableOpacity
-              onPress={() => setHistoryModalVisible(false)}
-              style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', width: '100%', marginTop: 16 }]}
-            >
-              <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Tutup</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: PILIH VARIAN ── */}
-      <Modal visible={variantModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Pilih Varian</Text>
-            <Text style={styles.sectionSubtitle}>{selectedVariantProduct?.name}</Text>
-
-            <ScrollView style={{ maxHeight: 280, marginVertical: 12 }} showsVerticalScrollIndicator={false}>
-              {selectedVariantProduct?.variants?.map((v: any) => (
-                <TouchableOpacity
-                  key={v.variant_id}
-                  style={styles.variantItemBtn}
-                  onPress={(e) => addVariantToCart(v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
-                  activeOpacity={0.8}
-                >
-                  <View>
-                    <Text style={styles.variantLabel}>{v.label}</Text>
-                    <Text style={styles.variantPrice}>{formatCurrency(v.price)}</Text>
-                  </View>
-                  <Text style={styles.variantStock}>Stok: {v.stock ?? 0}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            <View style={styles.btnRow}>
-              <TouchableOpacity
-                onPress={() => {
-                  setVariantModalVisible(false);
-                  setSelectedVariantProduct(null);
-                }}
-                style={[styles.modalActionBtn, { backgroundColor: '#FDFCFB', borderWidth: 1.2, borderColor: '#F4EAE1', flex: 1 }]}
-              >
-                <Text style={[styles.modalActionText, { color: '#5C4A41' }]}>Batal</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: CEK HARGA & STOK ── */}
-      <Modal visible={lookupModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalSheet, { maxHeight: '90%', height: 680 }]}>
-            <View style={styles.modalHandle} />
-            
-            {/* Header */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, width: '100%' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <MaterialCommunityIcons name="tag-text-outline" size={24} color={BRAND} />
-                <Text style={[styles.modalTitle, { marginBottom: 0 }]}>Cek Harga & Stok</Text>
-              </View>
-              <TouchableOpacity onPress={() => setLookupModalVisible(false)} style={{ padding: 4 }}>
-                <MaterialCommunityIcons name="close" size={24} color="#5C4A41" />
-              </TouchableOpacity>
-            </View>
-
-            {/* Search Input */}
-            <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 12, width: '100%' }]}>
-              <MaterialCommunityIcons name="magnify" size={20} color="#A39081" style={styles.searchIcon} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Cari nama produk, SKU, atau barcode..."
-                placeholderTextColor="#CDBEB3"
-                value={lookupSearchQuery}
-                onChangeText={(text) => {
-                  setLookupSearchQuery(text);
-                  fetchLookupProducts(text);
-                }}
-                autoCapitalize="none"
-              />
-              {lookupSearchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => { setLookupSearchQuery(''); fetchLookupProducts(''); }} style={{ marginRight: 8 }}>
-                  <MaterialCommunityIcons name="close-circle" size={18} color="#A39081" />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* Results List */}
-            <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1, width: '100%' }}>
-              {loadingLookup ? (
-                <View style={{ paddingVertical: 40, alignItems: 'center', justifyContent: 'center' }}>
-                  <ActivityIndicator size="large" color={BRAND} />
-                </View>
-              ) : lookupProducts.length === 0 ? (
-                <View style={{ paddingVertical: 40, alignItems: 'center', justifyContent: 'center' }}>
-                  <MaterialCommunityIcons name="tag-off-outline" size={48} color="#cbd5e1" style={{ marginBottom: 8 }} />
-                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#cbd5e1' }}>Tidak ada produk ditemukan</Text>
-                </View>
-              ) : (
-                <View style={{ gap: 12, paddingBottom: 20 }}>
-                  {lookupProducts.map((p: any) => {
-                    // Determine stock status tag
-                    let stockLabel = '';
-                    let stockColor = '';
-                    let stockBg = '';
-
-                    const hasVariants = p.has_variants || (p.variants && p.variants.length > 0);
-
-                    if (hasVariants) {
-                      const totalVarStock = p.variants?.reduce((acc: number, v: any) => acc + (v.stock || 0), 0) || 0;
-                      if (totalVarStock > 10) {
-                        stockLabel = `Total Stok: ${totalVarStock} ${p.unit || 'pcs'}`;
-                        stockColor = '#10B981';
-                        stockBg = '#ECFDF5';
-                      } else if (totalVarStock > 0) {
-                        stockLabel = `Stok Menipis: ${totalVarStock} ${p.unit || 'pcs'}`;
-                        stockColor = '#F59E0B';
-                        stockBg = '#FFFBEB';
-                      } else {
-                        stockLabel = 'Stok Habis';
-                        stockColor = '#EF4444';
-                        stockBg = '#FEF2F2';
-                      }
-                    } else {
-                      const qty = Number(p.stock_quantity || 0);
-                      if (qty > 10) {
-                        stockLabel = `Stok: ${qty} ${p.unit || 'pcs'}`;
-                        stockColor = '#10B981';
-                        stockBg = '#ECFDF5';
-                      } else if (qty > 0) {
-                        stockLabel = `Stok Menipis: ${qty} ${p.unit || 'pcs'}`;
-                        stockColor = '#F59E0B';
-                        stockBg = '#FFFBEB';
-                      } else {
-                        stockLabel = 'Stok Habis';
-                        stockColor = '#EF4444';
-                        stockBg = '#FEF2F2';
-                      }
-                    }
-
-                    return (
-                      <View
-                        key={p.id}
-                        style={{
-                          padding: 12,
-                          backgroundColor: '#fff',
-                          borderWidth: 1.2,
-                          borderColor: '#F4EAE1',
-                          borderRadius: 10,
-                          gap: 10
-                        }}
-                      >
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <View style={{ flex: 1, marginRight: 8 }}>
-                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>{p.name}</Text>
-                            <Text style={{ fontSize: 11, color: '#A39081', marginTop: 2 }}>
-                              SKU: {p.sku || '-'} • Barcode: {p.barcode || '-'}
-                            </Text>
-                            <View
-                              style={{
-                                alignSelf: 'flex-start',
-                                marginTop: 6,
-                                paddingVertical: 2,
-                                paddingHorizontal: 6,
-                                borderRadius: 4,
-                                backgroundColor: stockBg
-                              }}
-                            >
-                              <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>{stockLabel}</Text>
-                            </View>
-                          </View>
-
-                          <View style={{ alignItems: 'flex-end' }}>
-                            {!hasVariants && (
-                              <Text style={{ fontSize: 16, fontWeight: '900', color: GREEN, marginBottom: 8 }}>
-                                {formatCurrency(Number(p.sell_price) || 0)}
-                              </Text>
-                            )}
-                            {!hasVariants && (
-                              <TouchableOpacity
-                                onPress={(e) => {
-                                  addToCart(p, e.nativeEvent.pageX, e.nativeEvent.pageY);
-                                }}
-                                disabled={Number(p.stock_quantity || 0) <= 0}
-                                style={{
-                                  backgroundColor: Number(p.stock_quantity || 0) <= 0 ? '#EFE6DE' : BRAND,
-                                  paddingVertical: 6,
-                                  paddingHorizontal: 10,
-                                  borderRadius: 6,
-                                  alignItems: 'center'
-                                }}
-                                activeOpacity={0.7}
-                              >
-                                <Text style={{ color: Number(p.stock_quantity || 0) <= 0 ? '#A39081' : '#fff', fontSize: 11, fontWeight: '800' }}>
-                                  + Keranjang
-                                </Text>
-                              </TouchableOpacity>
-                            )}
-                          </View>
-                        </View>
-
-                        {/* Variants section */}
-                        {hasVariants && p.variants && p.variants.length > 0 && (
-                          <View style={{ borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 8, gap: 6 }}>
-                            <Text style={{ fontSize: 10, fontWeight: '800', color: '#A39081', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                              Variasi Produk:
-                            </Text>
-                            {p.variants.map((v: any) => {
-                              const vQty = Number(v.stock || 0);
-                              let vStockLabel = '';
-                              let vStockColor = '';
-                              if (vQty > 10) {
-                                vStockLabel = `Stok: ${vQty}`;
-                                vStockColor = '#10B981';
-                              } else if (vQty > 0) {
-                                vStockLabel = `Stok: ${vQty} (Menipis)`;
-                                vStockColor = '#F59E0B';
-                              } else {
-                                vStockLabel = 'Habis';
-                                vStockColor = '#EF4444';
-                              }
-
-                              return (
-                                <View
-                                  key={v.variant_id}
-                                  style={{
-                                    flexDirection: 'row',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    backgroundColor: '#FDFCFB',
-                                    padding: 8,
-                                    borderRadius: 6,
-                                    borderWidth: 1,
-                                    borderColor: '#F4EAE1'
-                                  }}
-                                >
-                                  <View style={{ flex: 1 }}>
-                                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#5C4A41' }}>{v.label}</Text>
-                                    <Text style={{ fontSize: 10, fontWeight: '700', color: vStockColor, marginTop: 1 }}>{vStockLabel}</Text>
-                                  </View>
-                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                    <Text style={{ fontSize: 13, fontWeight: '800', color: GREEN }}>
-                                      {formatCurrency(Number(v.price) || 0)}
-                                    </Text>
-                                    <TouchableOpacity
-                                      onPress={(e) => addDirectVariantToCart(p, v, e.nativeEvent.pageX, e.nativeEvent.pageY)}
-                                      disabled={vQty <= 0}
-                                      style={{
-                                        backgroundColor: vQty <= 0 ? '#EFE6DE' : '#FFF5F3',
-                                        borderWidth: 1,
-                                        borderColor: vQty <= 0 ? '#EFE6DE' : BRAND,
-                                        paddingVertical: 4,
-                                        paddingHorizontal: 8,
-                                        borderRadius: 6
-                                      }}
-                                    >
-                                      <Text style={{ fontSize: 10, fontWeight: '800', color: vQty <= 0 ? '#A39081' : BRAND }}>
-                                        Tambah
-                                      </Text>
-                                    </TouchableOpacity>
-                                  </View>
-                                </View>
-                              );
-                            })}
-                          </View>
-                        )}
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </ScrollView>
-
-            {/* Footer close btn */}
-            <View style={{ width: '100%', borderTopWidth: 1, borderTopColor: '#F4EAE1', paddingTop: 12, marginTop: 8 }}>
-              <TouchableOpacity
-                onPress={() => setLookupModalVisible(false)}
-                style={{
-                  backgroundColor: '#FDFCFB',
-                  borderWidth: 1.2,
-                  borderColor: '#F4EAE1',
-                  borderRadius: 8,
-                  paddingVertical: 10,
-                  alignItems: 'center'
-                }}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: '#5C4A41' }}>Tutup</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* ── MODAL: BARCODE SCANNER ── */}
-      <Modal
-        visible={barcodeScannerOpen}
-        animationType="slide"
-        onRequestClose={() => setBarcodeScannerOpen(false)}
-      >
-        <View style={styles.scannerModalContainer}>
-          {!cameraPermission ? (
-            <View style={styles.permissionFallback}>
-              <ActivityIndicator size="large" color="#ffffff" />
-            </View>
-          ) : !cameraPermission.granted ? (
-            <View style={styles.permissionFallback}>
-              <Text style={{ color: '#ffffff', textAlign: 'center', marginBottom: 20, paddingHorizontal: 40 }}>
-                Aplikasi membutuhkan izin kamera untuk memindai barcode.
-              </Text>
-              <TouchableOpacity
-                onPress={requestCameraPermission}
-                style={[styles.scannerCloseButton, { marginTop: 0 }]}
-              >
-                <Text style={styles.scannerCloseButtonText}>Berikan Izin Kamera</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setBarcodeScannerOpen(false)}
-                style={[styles.scannerCloseButton, { marginTop: 20 }]}
-              >
-                <Text style={styles.scannerCloseButtonText}>Batal</Text>
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <CameraView
-              style={StyleSheet.absoluteFillObject}
-              facing={barcodeCameraFacing}
-              enableTorch={barcodeTorchEnabled}
-              onBarcodeScanned={({ data }) => {
-                if (data) {
-                  handleBarcodeScanned(data);
-                }
-              }}
-              barcodeScannerSettings={{
-                barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
-            >
-              <View style={styles.scannerOverlay}>
-                <View style={styles.scannerTargetBox}>
-                  <View style={styles.scannerTargetLine} />
-                </View>
-                <Text style={styles.scannerInstructionText}>
-                  Arahkan kamera ke barcode SKU produk
-                </Text>
-                
-                {/* Action buttons row */}
-                <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 20 }}>
-                  {/* Flip Camera Button */}
-                  <TouchableOpacity
-                    style={[styles.scannerFlipButton, { flex: 1, marginTop: 0 }]}
-                    onPress={() => setBarcodeCameraFacing(f => f === 'back' ? 'front' : 'back')}
-                  >
-                    <MaterialCommunityIcons name="camera-flip-outline" size={20} color="#ffffff" />
-                    <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
-                      {barcodeCameraFacing === 'back' ? 'Kamera Depan' : 'Kamera Belakang'}
-                    </Text>
-                  </TouchableOpacity>
-
-                  {/* Toggle Flash/Torch Button */}
-                  <TouchableOpacity
-                    style={[styles.scannerFlipButton, { flex: 1, marginTop: 0, backgroundColor: barcodeTorchEnabled ? BRAND : '#374151' }]}
-                    onPress={() => setBarcodeTorchEnabled(t => !t)}
-                  >
-                    <MaterialCommunityIcons name={barcodeTorchEnabled ? "flash" : "flash-off"} size={20} color="#ffffff" />
-                    <Text style={[styles.scannerFlipButtonText, { fontSize: 11 }]}>
-                      {barcodeTorchEnabled ? 'Flash ON' : 'Flash OFF'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                <TouchableOpacity
-                  onPress={() => {
-                    setBarcodeScannerOpen(false);
-                    setBarcodeTorchEnabled(false); // reset
-                  }}
-                  style={styles.scannerCloseButton}
-                >
-                  <Text style={styles.scannerCloseButtonText}>Batal</Text>
-                </TouchableOpacity>
-              </View>
-            </CameraView>
-          )}
-        </View>
-      </Modal>
-
-      {/* ── MODAL ABSENSI KARYAWAN ── */}
-      <Modal
-        visible={attendanceModalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => {
-          if (!attCameraActive) {
-            setAttendanceModalVisible(false);
-          }
-        }}
-      >
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <View style={{ width: '100%', maxWidth: 450, backgroundColor: isDark ? '#1e1e1e' : '#fff', borderRadius: 16, padding: 20 }}>
-            
-            {/* Header Modal */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: textColor }}>Absensi Harian Karyawan</Text>
-              <TouchableOpacity onPress={() => { setAttendanceModalVisible(false); setAttPhoto(null); setAttCameraActive(false); }}>
-                <MaterialCommunityIcons name="close" size={24} color={textColor} />
-              </TouchableOpacity>
-            </View>
-
-            {attLoadingStatus ? (
-              <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-                <ActivityIndicator size="large" color={BRAND} />
-                <Text style={{ marginTop: 10, color: subText, fontSize: 13 }}>Memeriksa status absensi...</Text>
-              </View>
-            ) : !attStatus ? (
-              <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-                <Text style={{ color: '#EF4444', marginBottom: 12 }}>Gagal memuat status absensi.</Text>
-                <TouchableOpacity onPress={fetchTodayAttendanceStatus} style={{ backgroundColor: BRAND, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 }}>
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Coba Lagi</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 500 }} contentContainerStyle={{ paddingBottom: 10 }}>
-                {/* Status Card */}
-                <View style={{ backgroundColor: isDark ? '#2c2c2c' : '#F1F5F9', padding: 14, borderRadius: 10, marginBottom: 16 }}>
-                  <Text style={{ fontSize: 13, fontWeight: 'bold', color: textColor, marginBottom: 8 }}>
-                    Status Hari Ini ({new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })})
-                  </Text>
-                  
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                    <View>
-                      <Text style={{ fontSize: 11, color: subText }}>Clock In</Text>
-                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_in ? '#10B981' : subText, marginTop: 2 }}>
-                        {attStatus?.attendance?.clock_in ? attStatus.attendance.clock_in.substring(0, 5) : 'Belum Absen'}
-                      </Text>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={{ fontSize: 11, color: subText }}>Clock Out</Text>
-                      <Text style={{ fontSize: 14, fontWeight: 'bold', color: attStatus?.attendance?.clock_out ? '#EF4444' : subText, marginTop: 2 }}>
-                        {attStatus?.attendance?.clock_out ? attStatus.attendance.clock_out.substring(0, 5) : 'Belum Absen'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                {/* Tampilan Kondisional Berdasarkan Status Absen */}
-                {attStatus?.attendance?.clock_in && attStatus?.attendance?.clock_out ? (
-                  /* SUDAH SELESAI ABSEN HARI INI */
-                  <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-                    <MaterialCommunityIcons name="check-circle" size={64} color="#10B981" />
-                    <Text style={{ fontSize: 16, fontWeight: 'bold', color: textColor, marginTop: 12 }}>Absensi Selesai</Text>
-                    <Text style={{ fontSize: 13, color: subText, textAlign: 'center', marginTop: 6 }}>
-                      Anda telah melakukan absen masuk dan keluar hari ini. Selamat beristirahat!
-                    </Text>
-                  </View>
-                ) : (
-                  /* BUTUH CLOCK-IN ATAU CLOCK-OUT */
-                  <View>
-                    <Text style={{ fontSize: 13, color: textColor, marginBottom: 12, lineHeight: 18 }}>
-                      {attStatus?.attendance?.clock_in 
-                        ? 'Silakan lakukan absen keluar (Clock Out) untuk menyelesaikan shift kerja Anda hari ini.'
-                        : 'Silakan lakukan absen masuk (Clock In) untuk memulai shift kerja Anda hari ini.'
-                      }
-                    </Text>
-
-                    {/* Persyaratan GPS & Selfie Labels */}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-                      {attStatus?.require_location && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
-                          <MaterialCommunityIcons name="map-marker" size={14} color="#2563EB" />
-                          <Text style={{ fontSize: 11, color: '#2563EB', fontWeight: 'bold', marginLeft: 4 }}>Wajib GPS Aktif</Text>
-                        </View>
-                      )}
-                      {attStatus?.require_selfie && (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEF2F2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 }}>
-                          <MaterialCommunityIcons name="camera" size={14} color={BRAND} />
-                          <Text style={{ fontSize: 11, color: BRAND, fontWeight: 'bold', marginLeft: 4 }}>Wajib Selfie Kamera Depan</Text>
-                        </View>
-                      )}
-                    </View>
-
-                    {/* Selfie Capture Section */}
-                    {attStatus?.require_selfie && (
-                      <View style={{ marginBottom: 16 }}>
-                        {attPhoto ? (
-                          <View style={{ alignItems: 'center' }}>
-                            <Image source={{ uri: attPhoto }} style={{ width: '100%', height: 240, borderRadius: 12, backgroundColor: '#000' }} resizeMode="cover" />
-                            <TouchableOpacity 
-                              onPress={() => setAttPhoto(null)} 
-                              style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#EF4444', borderRadius: 8 }}
-                            >
-                              <MaterialCommunityIcons name="refresh" size={16} color="#fff" />
-                              <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold', marginLeft: 4 }}>Ambil Ulang</Text>
-                            </TouchableOpacity>
-                          </View>
-                        ) : attCameraActive ? (
-                          <View style={{ height: 300, borderRadius: 12, overflow: 'hidden', backgroundColor: '#000', position: 'relative' }}>
-                            <CameraView
-                              style={StyleSheet.absoluteFillObject}
-                              facing="front"
-                              ref={attCameraRef}
-                            />
-                            {/* Capture Button Container overlay */}
-                            <View style={{ position: 'absolute', bottom: 16, left: 0, right: 0, alignItems: 'center' }}>
-                              <TouchableOpacity
-                                onPress={async () => {
-                                  if (attCameraRef.current) {
-                                    try {
-                                      const photo = await attCameraRef.current.takePictureAsync({ quality: 0.8 });
-                                      const manipResult = await ImageManipulator.manipulateAsync(
-                                        photo.uri,
-                                        [{ resize: { width: 800 } }],
-                                        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-                                      );
-                                      setAttPhoto(manipResult.uri);
-                                      setAttCameraActive(false);
-                                    } catch (err) {
-                                      console.log('Failed capturing photo:', err);
-                                      showAlert('Error', 'Gagal mengambil gambar.');
-                                    }
-                                  }
-                                }}
-                                style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', borderWidth: 4, borderColor: BRAND, justifyContent: 'center', alignItems: 'center' }}
-                              >
-                                <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: BRAND }} />
-                              </TouchableOpacity>
-                            </View>
-                          </View>
-                        ) : (
-                          <TouchableOpacity 
-                            onPress={() => setAttCameraActive(true)}
-                            style={{ height: 160, borderWidth: 1.5, borderColor: borderC, borderStyle: 'dashed', borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#2c2c2c' : '#F8FAFC' }}
-                          >
-                            <MaterialCommunityIcons name="camera-plus-outline" size={36} color={BRAND} />
-                            <Text style={{ fontSize: 13, fontWeight: 'bold', color: textColor, marginTop: 8 }}>Buka Kamera Selfie</Text>
-                            <Text style={{ fontSize: 11, color: subText, marginTop: 2 }}>Ambil foto wajah Anda sekarang</Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    )}
-
-                    {/* Submit Button */}
-                    <TouchableOpacity
-                      onPress={attStatus?.attendance?.clock_in ? handleClockOut : handleClockIn}
-                      disabled={attSubmitting || (attStatus?.require_selfie && !attPhoto)}
-                      style={{
-                        backgroundColor: attStatus?.attendance?.clock_in ? '#EF4444' : '#10B981',
-                        paddingVertical: 14,
-                        borderRadius: 10,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: (attStatus?.require_selfie && !attPhoto) ? 0.6 : 1,
-                        flexDirection: 'row',
-                        gap: 6
-                      }}
-                    >
-                      {attSubmitting ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <>
-                          <MaterialCommunityIcons name="fingerprint" size={20} color="#fff" />
-                          <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 15 }}>
-                            {attStatus?.attendance?.clock_in ? 'Clock Out (Absen Keluar)' : 'Clock In (Absen Masuk)'}
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      {/* Scanned product success brief alert toast */}
-      {scanSuccessVisible && (
-        <View style={{
-          position: 'absolute',
-          top: '40%',
-          left: '10%',
-          right: '10%',
-          backgroundColor: 'rgba(42, 28, 21, 0.95)',
-          borderRadius: 16,
-          paddingVertical: 20,
-          paddingHorizontal: 24,
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999 }}>
-          <MaterialCommunityIcons name="check-circle" size={40} color="#10B981" style={{ marginBottom: 10 }} />
-          <Text style={{ color: '#ffffff', fontSize: 16, fontWeight: '800', textAlign: 'center' }}>
-            Berhasil Di-scan
-          </Text>
-          <Text style={{ color: '#E5E7EB', fontSize: 13, fontWeight: '600', marginTop: 6, textAlign: 'center' }}>
-            {scannedProductName}
-          </Text>
-        </View>
-      )}
-
-      {/* ── CUSTOM ADDED TO CART TOAST ── */}
-      {toastVisible && (
-        <Animated.View style={{
-          position: 'absolute',
-          top: Platform.OS === 'ios' ? 100 : 80,
-          alignSelf: 'center',
-          backgroundColor: 'rgba(42, 28, 21, 0.95)',
-          borderRadius: 30,
-          paddingVertical: 10,
-          paddingHorizontal: 20,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 8,
-          zIndex: 99999,
-          opacity: toastOpacity,
-          transform: [
-            { translateY: toastOpacity.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-20, 0]
-              })
-            }
-          ] }}>
-          <MaterialCommunityIcons name="check-circle" size={18} color="#10B981" />
-          <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
-        </Animated.View>
-      )}
-
-
-
-      {/* ── FLYING ITEMS ANIMATION LAYER ── */}
-      {flyingItems.map(item => (
-        <Animated.View
-          key={item.id}
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            zIndex: 999999,
-            opacity: item.opacity,
-            transform: [
-              { translateX: item.x },
-              { translateY: item.y },
-              { scale: item.scale }
-            ]
-          }}
-          pointerEvents="none"
-        >
-          <View style={{
-            width: 36,
-            height: 36,
-            borderRadius: 18,
-            backgroundColor: '#f06209',
-            justifyContent: 'center',
-            alignItems: 'center' }}>
-            <MaterialCommunityIcons name="cart-plus" size={18} color="#FFF" />
-          </View>
-        </Animated.View>
-      ))}
     </View>
+      {renderModalsAndOverlays()}
     </SafeAreaView>
   );
 }
