@@ -5572,10 +5572,9 @@ export default function CashierScreen() {
                 <TouchableOpacity 
                   onPress={() => {
                     if (!hasManualTransaction) {
-                      Alert.alert(
+                      showAlert(
                         'Fitur Terkunci',
-                        'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.',
-                        [{ text: 'Mengerti' }]
+                        'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.'
                       );
                       return;
                     }
