@@ -84,6 +84,8 @@ interface Product {
   unit?: string;
   tiktok_product_id?: string;
   tiktok_sku_id?: string;
+  wholesale_price?: number | null;
+  wholesale_min_qty?: number | null;
 }
 
 interface Category {
@@ -153,9 +155,12 @@ interface CartItem {
   variant_id?: number;
   name: string;
   unit_price: number;
+  sell_price: number;
   quantity: number;
   subtotal: number;
   stock_quantity: number;
+  wholesale_price?: number | null;
+  wholesale_min_qty?: number | null;
 }
 
 interface Member {
@@ -1176,6 +1181,13 @@ export default function CashierScreen() {
     showToast(`"${product.name} - ${variant.label}" ditambahkan`);
   };
 
+  const getActiveUnitPrice = (item: CartItem, qty: number): number => {
+    if (item.wholesale_price && item.wholesale_min_qty && qty >= item.wholesale_min_qty) {
+      return item.wholesale_price;
+    }
+    return item.sell_price;
+  };
+
   const addToCart = (product: Product, pageX?: number, pageY?: number) => {
     if (product.has_variants || (product.variants && product.variants.length > 0)) {
       setSelectedVariantProduct(product);
@@ -1186,7 +1198,9 @@ export default function CashierScreen() {
     const key = String(product.id);
     const existingIndex = cart.findIndex((item) => item.key === key);
 
-    const price = Number(product.sell_price) || 0;
+    const basePrice = Number(product.sell_price) || 0;
+    const wsPrice = product.wholesale_price ? Number(product.wholesale_price) : null;
+    const wsMinQty = product.wholesale_min_qty ? Number(product.wholesale_min_qty) : null;
 
     if (existingIndex > -1) {
       const newQty = cart[existingIndex].quantity + 1;
@@ -1196,7 +1210,9 @@ export default function CashierScreen() {
       }
       const updated = [...cart];
       updated[existingIndex].quantity = newQty;
-      updated[existingIndex].subtotal = newQty * Number(updated[existingIndex].unit_price);
+      const activePrice = getActiveUnitPrice(updated[existingIndex], newQty);
+      updated[existingIndex].unit_price = activePrice;
+      updated[existingIndex].subtotal = newQty * activePrice;
       setCart(updated);
     } else {
       if (product.stock_quantity <= 0) {
@@ -1207,10 +1223,18 @@ export default function CashierScreen() {
         key,
         product_id: product.id,
         name: product.name,
-        unit_price: price,
+        unit_price: basePrice,
+        sell_price: basePrice,
         quantity: 1,
-        subtotal: price,
-        stock_quantity: product.stock_quantity };
+        subtotal: basePrice,
+        stock_quantity: product.stock_quantity,
+        wholesale_price: wsPrice,
+        wholesale_min_qty: wsMinQty
+      };
+      // Apply wholesale if qty meets threshold
+      const activePrice = getActiveUnitPrice(newItem, 1);
+      newItem.unit_price = activePrice;
+      newItem.subtotal = activePrice;
       setCart([...cart, newItem]);
     }
     triggerAddAnimation(pageX, pageY);
@@ -1271,9 +1295,18 @@ export default function CashierScreen() {
       return;
     }
 
+    const getActiveUnitPrice = (it: CartItem, q: number): number => {
+      if (it.wholesale_price && it.wholesale_min_qty && q >= it.wholesale_min_qty) {
+        return it.wholesale_price;
+      }
+      return it.sell_price;
+    };
+
     const updated = [...cart];
     updated[idx].quantity = qty;
-    updated[idx].subtotal = qty * Number(item.unit_price);
+    const activePrice = getActiveUnitPrice(item, qty);
+    updated[idx].unit_price = activePrice;
+    updated[idx].subtotal = qty * activePrice;
     setCart(updated);
   };
 

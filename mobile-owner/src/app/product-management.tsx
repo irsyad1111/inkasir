@@ -100,6 +100,8 @@ export default function ProductManagementScreen() {
   const [prodBarcode, setProdBarcode] = useState('');
   const [prodBasePrice, setProdBasePrice] = useState('');
   const [prodSellPrice, setProdSellPrice] = useState('');
+  const [prodWholesalePrice, setProdWholesalePrice] = useState('');
+  const [prodWholesaleMinQty, setProdWholesaleMinQty] = useState('');
   const [prodCategoryId, setProdCategoryId] = useState<number | null>(null);
   const [prodUnitId, setProdUnitId] = useState<number | null>(null);
   const [prodTrackStock, setProdTrackStock] = useState(true);
@@ -160,6 +162,8 @@ export default function ProductManagementScreen() {
     if (item.barcode) setProdBarcode(item.barcode);
     if (item.base_price) setProdBasePrice(String(Math.round(parseFloat(item.base_price))));
     if (item.sell_price) setProdSellPrice(String(Math.round(parseFloat(item.sell_price))));
+    if (item.wholesale_price) setProdWholesalePrice(String(Math.round(parseFloat(item.wholesale_price))));
+    if (item.wholesale_min_qty) setProdWholesaleMinQty(String(item.wholesale_min_qty));
 
     // Match category by name
     if (item.category && item.category.name) {
@@ -325,6 +329,8 @@ export default function ProductManagementScreen() {
     setProdBarcode(prod.barcode || '');
     setProdBasePrice(String(prod.base_price || ''));
     setProdSellPrice(String(prod.sell_price || ''));
+    setProdWholesalePrice(prod.wholesale_price ? String(Math.round(parseFloat(prod.wholesale_price))) : '');
+    setProdWholesaleMinQty(prod.wholesale_min_qty ? String(prod.wholesale_min_qty) : '');
     setProdCategoryId(prod.category_id || prod.category?.id || null);
     setProdUnitId(prod.unit_id || prod.unit?.id || null);
     setProdTrackStock(!!prod.track_stock);
@@ -470,6 +476,8 @@ export default function ProductManagementScreen() {
       if (prodUnitId) formData.append('unit_id', String(prodUnitId));
       formData.append('base_price', String(prodBasePrice));
       formData.append('sell_price', String(prodSellPrice));
+      if (prodWholesalePrice) formData.append('wholesale_price', String(prodWholesalePrice));
+      if (prodWholesaleMinQty) formData.append('wholesale_min_qty', String(prodWholesaleMinQty));
       formData.append('track_stock', prodTrackStock ? '1' : '0');
       formData.append('initial_stock', String(prodInitialStock));
       formData.append('min_stock_alert', String(prodMinStockAlert));
@@ -517,6 +525,8 @@ export default function ProductManagementScreen() {
       setProdBarcode('');
       setProdBasePrice('');
       setProdSellPrice('');
+      setProdWholesalePrice('');
+      setProdWholesaleMinQty('');
       setProdCategoryId(null);
       setProdUnitId(null);
       setProdTrackStock(true);
@@ -870,6 +880,37 @@ export default function ProductManagementScreen() {
                   value={formatInputMoney(prodSellPrice)}
                   onChangeText={(val) => setProdSellPrice(parseInputMoney(val))}
                   style={styles.currencyInput}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  placeholderTextColor="#A78B7A"
+                />
+              </View>
+            </View>
+          </View>
+
+          {/* Harga Grosir */}
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 4 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.customLabel}>Harga Grosir (Opsional)</Text>
+              <View style={styles.currencyInputWrapper}>
+                <Text style={styles.currencyPrefix}>Rp</Text>
+                <RNTextInput
+                  value={formatInputMoney(prodWholesalePrice)}
+                  onChangeText={(val) => setProdWholesalePrice(parseInputMoney(val))}
+                  style={styles.currencyInput}
+                  keyboardType="numeric"
+                  placeholder="0"
+                  placeholderTextColor="#A78B7A"
+                />
+              </View>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.customLabel}>Min. Qty Grosir (Opsional)</Text>
+              <View style={styles.currencyInputWrapper}>
+                <RNTextInput
+                  value={prodWholesaleMinQty}
+                  onChangeText={(val) => setProdWholesaleMinQty(val.replace(/[^0-9]/g, ''))}
+                  style={[styles.currencyInput, { paddingLeft: 12 }]}
                   keyboardType="numeric"
                   placeholder="0"
                   placeholderTextColor="#A78B7A"

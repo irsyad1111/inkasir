@@ -124,6 +124,8 @@ export default function ProductList() {
       sku: p.sku || undefined,
       base_price: p.base_price ? parseFloat(p.base_price) : undefined,
       sell_price: p.sell_price ? parseFloat(p.sell_price) : undefined,
+      wholesale_price: p.wholesale_price ? parseFloat(p.wholesale_price) : undefined,
+      wholesale_min_qty: p.wholesale_min_qty ? parseInt(p.wholesale_min_qty, 10) : undefined,
       category_id: matchedCatId,
       unit_id: matchedUnitId,
       description: p.description || undefined,
@@ -904,6 +906,19 @@ export default function ProductList() {
             <Col xs={24} md={12}>
               <Form.Item name="sell_price" label="Harga Jual *" rules={[{ required: true, message: 'Harga jual wajib diisi' }]}>
                 <InputNumber placeholder="15000" style={{ width: '100%' }} formatter={value => `Rp ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={value => value.replace(/Rp\s?|(,*)/g, '')} />
+              </Form.Item>
+            </Col>
+          </Row>
+
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item name="wholesale_price" label="Harga Grosir (Opsional)" tooltip="Harga khusus untuk pembelian kuantitas grosir.">
+                <InputNumber placeholder="13000" style={{ width: '100%' }} formatter={value => `Rp ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={value => value.replace(/Rp\s?|(,*)/g, '')} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="wholesale_min_qty" label="Min. Pembelian Grosir (Pcs) (Opsional)" tooltip="Kuantitas minimal pembelian untuk mendapatkan harga grosir.">
+                <InputNumber min={0} placeholder="12" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
           </Row>

@@ -647,9 +647,18 @@ export default function PosCashier() {
     const variantId = variant ? variant.variant_id : null;
     const key = product.id + (variantId ? '-' + variantId : '');
     const existingIndex = cart.findIndex(item => item.key === key);
-    const price = variant ? Number(variant.price) : Number(product.sell_price);
+    const basePrice = variant ? Number(variant.price) : Number(product.sell_price);
+    const wsPrice = product.wholesale_price ? Number(product.wholesale_price) : null;
+    const wsMinQty = product.wholesale_min_qty ? Number(product.wholesale_min_qty) : null;
     const name = variant ? `${product.name} (${variant.label})` : product.name;
     const maxStock = variant ? variant.stock : product.stock_quantity;
+
+    const getCartItemUnitPrice = (item, qty) => {
+      if (item.wholesale_price && item.wholesale_min_qty && qty >= item.wholesale_min_qty) {
+        return item.wholesale_price;
+      }
+      return item.sell_price;
+    };
 
     if (existingIndex > -1) {
       const newQty = cart[existingIndex].quantity + 1;
@@ -659,24 +668,38 @@ export default function PosCashier() {
       }
       const updatedCart = [...cart];
       updatedCart[existingIndex].quantity = newQty;
-      updatedCart[existingIndex].subtotal = newQty * updatedCart[existingIndex].unit_price;
+      
+      const currentItem = updatedCart[existingIndex];
+      const activeUnitPrice = getCartItemUnitPrice(currentItem, newQty);
+      updatedCart[existingIndex].unit_price = activeUnitPrice;
+      updatedCart[existingIndex].subtotal = newQty * activeUnitPrice;
+      
       setCart(updatedCart);
     } else {
       if (maxStock !== null && maxStock <= 0) {
         message.warning('Stok habis');
         return;
       }
-      const newItem = {
+      const initialQty = 1;
+      const initialItem = {
         key,
         product_id: product.id,
         variant_id: variantId,
         name,
-        unit_price: price,
-        quantity: 1,
-        subtotal: price,
-        stock_quantity: maxStock
+        unit_price: basePrice,
+        quantity: initialQty,
+        subtotal: basePrice,
+        stock_quantity: maxStock,
+        wholesale_price: wsPrice,
+        wholesale_min_qty: wsMinQty,
+        sell_price: basePrice
       };
-      setCart([...cart, newItem]);
+      
+      const activeUnitPrice = getCartItemUnitPrice(initialItem, initialQty);
+      initialItem.unit_price = activeUnitPrice;
+      initialItem.subtotal = initialQty * activeUnitPrice;
+
+      setCart([...cart, initialItem]);
     }
   };
 
@@ -697,9 +720,20 @@ export default function PosCashier() {
       return;
     }
 
+    const getCartItemUnitPrice = (item, qty) => {
+      if (item.wholesale_price && item.wholesale_min_qty && qty >= item.wholesale_min_qty) {
+        return item.wholesale_price;
+      }
+      return item.sell_price;
+    };
+
     const updatedCart = [...cart];
     updatedCart[index].quantity = quantity;
-    updatedCart[index].subtotal = quantity * item.unit_price;
+    
+    const activeUnitPrice = getCartItemUnitPrice(item, quantity);
+    updatedCart[index].unit_price = activeUnitPrice;
+    updatedCart[index].subtotal = quantity * activeUnitPrice;
+    
     setCart(updatedCart);
   };
 
@@ -2519,8 +2553,13 @@ export default function PosCashier() {
                         }}>
                           {item.name}
                         </div>
-                        <div style={{ fontSize: 11, color: subText, marginTop: 2, fontWeight: 500 }}>
-                          {fmt(item.unit_price)}
+                        <div style={{ fontSize: 11, color: subText, marginTop: 2, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span>{fmt(item.unit_price)}</span>
+                          {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
+                            <span style={{ fontSize: 9, background: '#E6F7FF', color: '#1890FF', border: '1px solid #91D5FF', borderRadius: 4, padding: '1px 4px', fontWeight: 700 }}>
+                              Grosir
+                            </span>
+                          )}
                         </div>
                       </div>
 
