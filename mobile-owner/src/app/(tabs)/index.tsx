@@ -491,6 +491,25 @@ export default function DashboardScreen() {
   const dragOffset = useRef({ x: 0, y: 0 });
   const wiggleAnim = useRef(new Animated.Value(0)).current;
 
+  const [menuLayout, setMenuLayout] = useState<'grid' | 'list'>('grid');
+
+  useEffect(() => {
+    SecureStore.getItemAsync('mobile_home_menu_layout').then((val) => {
+      if (val === 'grid' || val === 'list') {
+        setMenuLayout(val);
+      }
+    }).catch((e) => console.warn('Failed to load menu layout:', e));
+  }, []);
+
+  const toggleMenuLayout = async (layout: 'grid' | 'list') => {
+    setMenuLayout(layout);
+    try {
+      await SecureStore.setItemAsync('mobile_home_menu_layout', layout);
+    } catch (e) {
+      console.warn('Failed to save menu layout:', e);
+    }
+  };
+
   useEffect(() => {
     SecureStore.getItemAsync('dashboard_menu_order').then((val) => {
       if (val) {
@@ -1416,7 +1435,7 @@ export default function DashboardScreen() {
           <Text style={styles.sectionTitle}>
             {isEditMode ? 'Atur Letak Menu (Geser Icon)' : 'Menu'}
           </Text>
-          {isEditMode && (
+          {isEditMode ? (
             <TouchableOpacity
               onPress={() => {
                 setIsEditMode(false);
@@ -1433,6 +1452,47 @@ export default function DashboardScreen() {
             >
               <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>Selesai</Text>
             </TouchableOpacity>
+          ) : (
+            <View style={{ flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 2, gap: 2 }}>
+              <TouchableOpacity
+                onPress={() => toggleMenuLayout('grid')}
+                style={{
+                  padding: 6,
+                  borderRadius: 6,
+                  backgroundColor: menuLayout === 'grid' ? '#FFF' : 'transparent',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: menuLayout === 'grid' ? 0.1 : 0,
+                  shadowRadius: 1,
+                  elevation: menuLayout === 'grid' ? 1 : 0,
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="view-grid-outline"
+                  size={16}
+                  color={menuLayout === 'grid' ? BRAND : '#64748B'}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => toggleMenuLayout('list')}
+                style={{
+                  padding: 6,
+                  borderRadius: 6,
+                  backgroundColor: menuLayout === 'list' ? '#FFF' : 'transparent',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: menuLayout === 'list' ? 0.1 : 0,
+                  shadowRadius: 1,
+                  elevation: menuLayout === 'list' ? 1 : 0,
+                }}
+              >
+                <MaterialCommunityIcons
+                  name="view-list"
+                  size={16}
+                  color={menuLayout === 'list' ? BRAND : '#64748B'}
+                />
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
@@ -1506,9 +1566,83 @@ export default function DashboardScreen() {
             })}
           </View>
         ) : (
-          <View style={styles.actionsGrid}>
+          <View style={menuLayout === 'grid' ? styles.actionsGrid : styles.actionsList}>
             {displayedMenuItems.map((item: any) => {
               const locked = isMenuLocked(item);
+              
+              if (menuLayout === 'list') {
+                return (
+                  <TouchableOpacity
+                    key={item.label}
+                    style={[styles.listItemContainer, locked && { opacity: 0.55 }]}
+                    onLongPress={() => {
+                      if (locked) return;
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                      setIsEditMode(true);
+                      setScrollEnabled(false);
+                    }}
+                    onPress={() => {
+                      if (locked) {
+                        Alert.alert(
+                          '🔒 Fitur Terkunci',
+                          `Fitur "${item.label}" tidak tersedia di paket Anda saat ini.\n\nUpgrade lisensi untuk menggunakan fitur ini.`,
+                          [{ text: 'OK' }]
+                        );
+                        return;
+                      }
+                      if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                        setAttendanceModalVisible(true);
+                        fetchTodayAttendanceStatus();
+                      } else {
+                        item.onPress();
+                      }
+                    }}
+                    activeOpacity={locked ? 1 : 0.8}
+                  >
+                    <View style={[styles.listIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                      {item.image ? (
+                        <RNImage source={item.image} style={{ width: 28, height: 28, resizeMode: 'contain' }} />
+                      ) : (
+                        <MaterialCommunityIcons name={item.icon as any} size={18} color={item.color} />
+                      )}
+                      {item.label === 'Gudang & Opname' && pendingPOCount > 0 && (
+                        <View style={[styles.menuBadgeWrap, { top: -4, right: -4 }]}>
+                          <Text style={styles.menuBadgeText}>
+                            {pendingPOCount > 99 ? '99+' : pendingPOCount}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={styles.listItemLabel}>{item.label}</Text>
+                      <Text style={styles.listItemSub}>
+                        {item.label === 'POS Kasir' && 'Buka kasir & catat transaksi penjualan'}
+                        {item.label === 'Produk' && 'Kelola produk, kategori, & harga jual'}
+                        {item.label === 'Gudang & Opname' && 'Kontrol stok, PO, & stok opname'}
+                        {item.label === 'Karyawan' && 'Kelola staf & hak akses kasir'}
+                        {item.label === 'Absensi' && 'Catat kehadiran & clock-in/out staf'}
+                        {item.label === 'Member' && 'Kelola data pelanggan & membership'}
+                        {item.label === 'Kasbon' && 'Kelola piutang & cicilan pelanggan'}
+                        {item.label === 'Loyalty' && 'Atur program poin & loyalty reward'}
+                        {item.label === 'Analisis AI' && 'Analisis AI terpadu untuk bisnis Anda'}
+                        {item.label === 'Laporan' && 'Laporan keuangan, sales, & laba rugi'}
+                        {item.label === 'PPOB' && 'Penjualan pulsa, paket data, & tagihan'}
+                        {item.label === 'Supplier' && 'Kelola pemasok & vendor PO'}
+                        {item.label === 'Kas/Rekonsiliasi' && 'Rekonsiliasi kas laci kasir'}
+                        {item.label === 'Tampilan Kasir' && 'Ubah layout antarmuka kasir'}
+                        {item.label === 'Pengaturan Toko' && 'Kelola profil, printer, & struk'}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons
+                      name={locked ? "lock" : "chevron-right"}
+                      size={18}
+                      color={locked ? "#EF4444" : "#A39081"}
+                    />
+                  </TouchableOpacity>
+                );
+              }
+
+              // Default Grid View
               return (
                 <TouchableOpacity
                   key={item.label}
@@ -2477,6 +2611,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 10,
     marginBottom: 26 },
+  actionsList: {
+    flexDirection: 'column',
+    gap: 10,
+    marginBottom: 26 },
+  listItemContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1' },
+  listIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center' },
+  listItemLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2A1C15' },
+  listItemSub: {
+    fontSize: 11,
+    color: '#8A7A71',
+    marginTop: 2 },
   menuItemContainer: {
     width: '23%',
     alignItems: 'center',
