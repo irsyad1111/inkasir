@@ -182,7 +182,7 @@ export default function AiAnalystScreen() {
   const [selectedBranch, setSelectedBranch] = useState<string>('all');
   const [branches, setBranches] = useState<any[]>([]);
   const [branchModalVisible, setBranchModalVisible] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'inventory' | 'loyalty' | 'staff' | 'supplier'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'sales' | 'finance' | 'inventory' | 'loyalty' | 'staff' | 'supplier'>('overview');
   const [tabLayouts, setTabLayouts] = useState<Record<string, { x: number; width: number }>>({});
   const animatedX = React.useRef(new Animated.Value(0)).current;
   const animatedWidth = React.useRef(new Animated.Value(0)).current;
@@ -260,6 +260,7 @@ export default function AiAnalystScreen() {
   const TABS = [
     { key: 'overview', label: 'Ringkasan', icon: 'brain' },
     { key: 'sales', label: 'Penjualan', icon: 'chart-bar' },
+    { key: 'finance', label: 'Keuangan', icon: 'cash' },
     { key: 'inventory', label: 'Stok', icon: 'package-variant' },
     { key: 'loyalty', label: 'Pelanggan', icon: 'account-heart' },
     { key: 'staff', label: 'Karyawan', icon: 'account-group' },
@@ -366,6 +367,9 @@ export default function AiAnalystScreen() {
 
             {/* ───── TAB: SALES ───── */}
             {activeTab === 'sales' && <TabSales aiData={aiData} />}
+
+            {/* ───── TAB: FINANCE ───── */}
+            {activeTab === 'finance' && <TabFinance aiData={aiData} />}
 
             {/* ───── TAB: INVENTORY ───── */}
             {activeTab === 'inventory' && <TabInventory aiData={aiData} />}
@@ -737,6 +741,26 @@ function TabStaff({ aiData }: { aiData: any }) {
           );
         })}
       </View>
+    </>
+  );
+}
+
+function TabFinance({ aiData }: { aiData: any }) {
+  const m = aiData.finance?.metrics || {};
+
+  return (
+    <>
+      <View style={styles.statsGrid}>
+        <StatCard label="Piutang Kasbon" value={formatCurrencyShort(m.total_kasbon_outstanding ?? 0)} color="#EA580C" icon="account-clock" bg="#FFF7ED" />
+        <StatCard label="Cicilan Masuk" value={formatCurrencyShort(m.total_kasbon_repayments ?? 0)} color="#10B981" icon="check-circle-outline" bg="#ECFDF5" />
+        <StatCard label="Arus Kas Riil" value={formatCurrencyShort(m.realized_cash_flow ?? 0)} color="#2563EB" icon="cash-multiple" bg="#EFF6FF" />
+      </View>
+
+      <SectionTitle title="Analisis Keuangan & Piutang" />
+      <InsightList items={aiData.finance?.insights ?? []} />
+
+      <SectionTitle title="Saran Kesehatan Kas & Kredit" />
+      <InsightList items={aiData.finance?.recommendations ?? []} isRecommendation />
     </>
   );
 }
