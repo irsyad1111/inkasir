@@ -2062,33 +2062,55 @@ export default function DashboardScreen() {
 
               {/* Grid of all menu items */}
               <View style={styles.bottomSheetGrid}>
-                {filteredMenuItems.map((item: any) => (
-                  <TouchableOpacity
-                    key={item.label}
-                    style={styles.bottomSheetMenuItemContainer}
-                    onPress={() => {
-                      setAllMenusOpen(false);
-                      if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
-                        setAttendanceModalVisible(true);
-                        fetchTodayAttendanceStatus();
-                      } else {
-                        item.onPress();
-                      }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <View style={styles.bottomSheetActionCard}>
-                      <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
-                        {item.image ? (
-                          <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
-                        ) : (
-                          <MaterialCommunityIcons name={item.icon as any} size={22} color={item.color} />
+                {filteredMenuItems.map((item: any) => {
+                  const locked = isMenuLocked(item);
+                  return (
+                    <TouchableOpacity
+                      key={item.label}
+                      style={[styles.bottomSheetMenuItemContainer, locked && { opacity: 0.55 }]}
+                      onPress={() => {
+                        if (locked) {
+                          Alert.alert(
+                            '🔒 Fitur Terkunci',
+                            `Fitur "${item.label}" tidak tersedia di paket Anda saat ini.\n\nUpgrade lisensi untuk menggunakan fitur ini.`,
+                            [{ text: 'OK' }]
+                          );
+                          return;
+                        }
+                        setAllMenusOpen(false);
+                        if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                          setAttendanceModalVisible(true);
+                          fetchTodayAttendanceStatus();
+                        } else {
+                          item.onPress();
+                        }
+                      }}
+                      activeOpacity={locked ? 1 : 0.8}
+                    >
+                      <View style={[styles.bottomSheetActionCard, locked ? { position: 'relative' } : {}]}>
+                        <View style={[styles.actionIconWrap, { backgroundColor: item.image ? 'transparent' : item.bg }]}>
+                          {item.image ? (
+                            <RNImage source={item.image} style={{ width: 46, height: 46, resizeMode: 'contain' }} />
+                          ) : (
+                            <MaterialCommunityIcons name={item.icon as any} size={22} color={item.color} />
+                          )}
+                        </View>
+                        {locked && (
+                          <View style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            borderRadius: 14, justifyContent: 'center', alignItems: 'center',
+                            backgroundColor: 'rgba(15,23,42,0.45)',
+                          }}>
+                            <MaterialCommunityIcons name="lock" size={20} color="#FBBF24" />
+                          </View>
                         )}
                       </View>
-                    </View>
-                    <Text style={styles.actionLabel} numberOfLines={2}>{item.label}</Text>
-                  </TouchableOpacity>
-                ))}
+                      <Text style={[styles.actionLabel, locked && { color: '#94A3B8' }]} numberOfLines={2}>
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             </TouchableOpacity>
           </View>
