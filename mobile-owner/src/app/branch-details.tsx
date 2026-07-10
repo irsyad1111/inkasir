@@ -129,6 +129,12 @@ function StockBadge({ qty }: { qty: number }) {
   );
 }
 
+const TABS: { key: Tab; label: string; icon: string }[] = [
+  { key: 'info',      label: 'Informasi',  icon: 'information-outline' },
+  { key: 'products',  label: 'Produk',     icon: 'package-variant'    },
+  { key: 'employees', label: 'Karyawan',   icon: 'account-group-outline' },
+];
+
 // ─── Main Screen ──────────────────────────────────────────
 export default function BranchDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -335,11 +341,7 @@ export default function BranchDetailsScreen() {
     );
   }
 
-  const TABS: { key: Tab; label: string; icon: string }[] = [
-    { key: 'info',      label: 'Informasi',  icon: 'information-outline' },
-    { key: 'products',  label: 'Produk',     icon: 'package-variant'    },
-    { key: 'employees', label: 'Karyawan',   icon: 'account-group-outline' },
-  ];
+
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
