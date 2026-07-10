@@ -783,6 +783,30 @@ class PosTransactionController extends Controller
             return response()->json(['message' => 'Modul WhatsApp (InWhatsApp) belum diaktifkan untuk toko Anda. Silakan aktifkan modul terlebih dahulu.'], 403);
         }
 
+        // Verify that the WhatsApp gateway session is active/connected
+        $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
+        try {
+            $statusResponse = \Illuminate\Support\Facades\Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
+                'sessionId' => 'tenant_' . $tenantId,
+            ]);
+            if ($statusResponse->successful()) {
+                $statusData = $statusResponse->json();
+                if (($statusData['status'] ?? 'disconnected') !== 'connected') {
+                    return response()->json([
+                        'message' => 'WhatsApp belum terhubung (belum scan QR code). Silakan buka menu Pengaturan Modul -> InWhatsApp Gateway untuk menautkan akun WhatsApp Anda.'
+                    ], 422);
+                }
+            } else {
+                return response()->json([
+                    'message' => 'Gagal menghubungi server WhatsApp Gateway. Silakan periksa status server gateway Anda.'
+                ], 422);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Gagal menghubungi server WhatsApp Gateway: ' . $e->getMessage()
+            ], 422);
+        }
+
         $settings = $tenant->settings ?? [];
 
         $phone = preg_replace('/\D/', '', $request->phone);
@@ -859,7 +883,7 @@ class PosTransactionController extends Controller
                 if ($sent) {
                     return response()->json(['message' => 'Struk berupa teks berhasil ditambahkan ke antrean WhatsApp untuk ' . $phone]);
                 } else {
-                    return response()->json(['message' => 'Gagal mengirim teks via WhatsApp.'], 422);
+                    return response()->json(['message' => $whatsappService->getLastError() ?: 'Gagal mengirim teks via WhatsApp.'], 422);
                 }
             }
 
@@ -1144,7 +1168,7 @@ class PosTransactionController extends Controller
             if ($sent) {
                 return response()->json(['message' => 'Struk berupa gambar PNG berhasil dikirim/ditambahkan ke antrean WhatsApp untuk ' . $phone]);
             } else {
-                return response()->json(['message' => 'Gagal mengirim gambar via WhatsApp.'], 422);
+                return response()->json(['message' => $whatsappService->getLastError() ?: 'Gagal mengirim gambar via WhatsApp.'], 422);
             }
         } catch (\Exception $e) {
             return response()->json(['message' => 'Error: ' . $e->getMessage()], 500);
