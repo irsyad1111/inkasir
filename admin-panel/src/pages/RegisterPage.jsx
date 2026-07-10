@@ -63,7 +63,23 @@ export default function RegisterPage() {
   const [couponCode, setCouponCode] = useState('');
   const [checkingCoupon, setCheckingCoupon] = useState(false);
   const [couponError, setCouponError] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discount, final_amount, message }
+  const [appliedCoupon, setAppliedCoupon] = useState(() => {
+    const saved = sessionStorage.getItem('reg_appliedCoupon');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {}
+    }
+    return null;
+  }); // { code, discount, final_amount, message }
+
+  useEffect(() => {
+    if (appliedCoupon) {
+      sessionStorage.setItem('reg_appliedCoupon', JSON.stringify(appliedCoupon));
+    } else {
+      sessionStorage.removeItem('reg_appliedCoupon');
+    }
+  }, [appliedCoupon]);
 
   const [form, setForm] = useState(() => {
     const saved = sessionStorage.getItem('reg_form');
@@ -182,8 +198,18 @@ export default function RegisterPage() {
     return form.billing_cycle === 'yearly' ? selectedPlan.price_yearly : selectedPlan.price_monthly;
   };
 
+  // Keep track of the initial values on mount to prevent wiping coupon code
+  const prevPlanId = React.useRef(form.plan_id);
+  const prevBillingCycle = React.useRef(form.billing_cycle);
+
   // Reset coupon if plan or billing cycle changes
   useEffect(() => {
+    if (prevPlanId.current === form.plan_id && prevBillingCycle.current === form.billing_cycle) {
+      return;
+    }
+    prevPlanId.current = form.plan_id;
+    prevBillingCycle.current = form.billing_cycle;
+
     setAppliedCoupon(null);
     setCouponError('');
     set('coupon_code', '');
@@ -346,6 +372,7 @@ export default function RegisterPage() {
       sessionStorage.removeItem('reg_countdown');
       sessionStorage.removeItem('reg_devOtp');
       sessionStorage.removeItem('reg_form');
+      sessionStorage.removeItem('reg_appliedCoupon');
 
       // Jika paket berbayar → redirect ke Duitku (jika checkout_url tersedia)
       if (data.requires_payment) {

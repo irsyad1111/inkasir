@@ -962,6 +962,7 @@ class RegistrationController extends Controller
         $request->validate([
             'email' => 'required|email',
             'payment_method' => 'required|string',
+            'ref' => 'nullable|string',
         ]);
 
         $user = \App\Models\User::where('email', $request->email)->first();
@@ -970,10 +971,16 @@ class RegistrationController extends Controller
         }
 
         $tenant = $user->tenant;
-        $sub = \App\Models\TenantSubscription::where('tenant_id', $tenant->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
+        if ($request->filled('ref')) {
+            $sub = \App\Models\TenantSubscription::where('payment_ref', $request->ref)
+                ->where('tenant_id', $tenant->id)
+                ->first();
+        } else {
+            $sub = \App\Models\TenantSubscription::where('tenant_id', $tenant->id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+        }
 
         if (!$sub) {
             return response()->json(['message' => 'Tidak ada tagihan tertunda untuk toko Anda.'], 400);

@@ -66,7 +66,8 @@ export default function ChoosePaymentPage() {
       const targetEmail = email || paymentInfo.email;
       const res = await axios.post('/public/payment/regenerate', {
         email: targetEmail,
-        payment_method: selectedChannel
+        payment_method: selectedChannel,
+        ref: ref
       });
 
       if (res.data?.checkout_url) {
