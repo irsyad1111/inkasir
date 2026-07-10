@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { Platform, View, Text, Image, StyleSheet } from 'react-native';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useAuthStore } from '../../store/authStore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const BRAND = '#f06209';
 const GRAY = '#8A7A71';
@@ -89,6 +90,7 @@ export default function TabLayout() {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const { lowStockCount, fetchLowStockCount } = useInventoryStore();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (token) {
@@ -115,7 +117,8 @@ export default function TabLayout() {
           backgroundColor: '#ffffff',
           borderTopWidth: 1,
           borderTopColor: '#F4EAE1',
-          height: Platform.OS === 'ios' ? 92 : 74 },
+          height: Platform.OS === 'ios' ? (82 + insets.bottom) : (60 + insets.bottom),
+          paddingBottom: insets.bottom },
         tabBarIconStyle: {
           justifyContent: 'center',
           alignItems: 'center',
