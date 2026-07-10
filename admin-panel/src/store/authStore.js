@@ -30,6 +30,22 @@ export const getStorageURL = (path) => {
 axios.defaults.baseURL = getApiBaseURL();
 axios.defaults.headers.common['Accept'] = 'application/json';
 
+// Interceptor untuk menangani token kadaluarsa / tidak sah (401 Unauthorized)
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      // Abaikan jika user memang sedang berada di halaman login
+      if (!window.location.pathname.includes('/login')) {
+        // Reset auth state agar ProtectedRoute di React Router mendeteksi perubahan
+        delete axios.defaults.headers.common['Authorization'];
+        useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const useAuthStore = create(
   persist(
     (set, get) => ({
