@@ -747,6 +747,49 @@ class TransactionReportController extends Controller
             $salesRecommendations[] = "Mulai catat transaksi penjualan untuk menghasilkan wawasan penjualan.";
         }
 
+        // 1b. DOMAIN: KASBON & KEUANGAN (FINANCE)
+        $debtQuery = \App\Models\Debt::where('tenant_id', $tenantId)
+            ->whereBetween('created_at', [$startDate, $endDate]);
+
+        if ($request->filled('branch_id')) {
+            $debtQuery->whereHas('transaction', function ($q) use ($request) {
+                $q->where('branch_id', $request->branch_id);
+            });
+        }
+
+        $totalKasbonOutstanding = (float) $debtQuery->where('status', '!=', 'paid')->get()->sum(function($d) {
+            return (float)$d->amount - (float)$d->paid_amount;
+        });
+
+        $repaymentQuery = \App\Models\DebtPayment::whereHas('debt', function($q) use ($tenantId, $request) {
+            $q->where('tenant_id', $tenantId);
+            if ($request->filled('branch_id')) {
+                $q->whereHas('transaction', function ($tq) use ($request) {
+                    $tq->where('branch_id', $request->branch_id);
+                });
+            }
+        })->whereBetween('payment_date', [$startDate, $endDate]);
+
+        $totalKasbonRepayments = (float) $repaymentQuery->sum('amount');
+        $realizedCashFlow = $totalRevenue - $totalKasbonOutstanding + $totalKasbonRepayments;
+
+        $financeInsights = [];
+        $financeRecommendations = [];
+
+        $financeInsights[] = "Total piutang kasbon berjalan pelanggan senilai **Rp " . number_format($totalKasbonOutstanding, 0, ',', '.') . "** yang belum dilunasi.";
+        $financeInsights[] = "Total penerimaan kas dari cicilan kasbon masuk periode ini senilai **Rp " . number_format($totalKasbonRepayments, 0, ',', '.') . "**.";
+        $financeInsights[] = "Estimasi arus kas bersih riil (cash inflow) Anda adalah **Rp " . number_format($realizedCashFlow, 0, ',', '.') . "**.";
+
+        $kasbonRatio = $totalRevenue > 0 ? ($totalKasbonOutstanding / $totalRevenue) * 100 : 0;
+        if ($kasbonRatio > 20) {
+            $financeInsights[] = "⚠️ Risiko Likuiditas: Rasio piutang kasbon terhadap omset Anda mencapai **" . number_format($kasbonRatio, 1) . "%**. Terlalu banyak uang mandek di luar.";
+            $financeRecommendations[] = "Rasio piutang kasbon Anda cukup tinggi (" . number_format($kasbonRatio, 1) . "%). Batasi plafon kasbon untuk pelanggan tertentu dan hubungi pelanggan yang memiliki tagihan overdue.";
+        } else {
+            $financeRecommendations[] = "Rasio piutang kasbon aman (" . number_format($kasbonRatio, 1) . "% dari total omset). Tetap pantau jatuh tempo secara berkala.";
+        }
+        $financeRecommendations[] = "Gunakan data estimasi arus kas bersih riil (Rp " . number_format($realizedCashFlow, 0, ',', '.') . ") sebagai patokan belanja modal barang (PO) agar tidak mengganggu operasional kas harian.";
+
+
         // 2. DOMAIN: STOK & INVENTARIS (INVENTORY)
         $totalProducts = Product::where('tenant_id', $tenantId)->where('is_active', true)->count();
         $trackedProducts = Product::where('tenant_id', $tenantId)->where('is_active', true)->where('track_stock', true)->count();
@@ -956,6 +999,7 @@ class TransactionReportController extends Controller
         if ($totalTransactions === 0) {
             $globalExecutiveSummary = "Sistem belum mendeteksi transaksi selesai pada periode ini. Silakan catat transaksi penjualan di aplikasi kasir InKasir POS terlebih dahulu untuk mengaktifkan kecerdasan buatan lokal.";
         } else {
+            $kasbonPart = " Total piutang kasbon aktif tercatat sebesar Rp " . number_format($totalKasbonOutstanding, 0, ',', '.') . " dengan kas masuk cicilan sebesar Rp " . number_format($totalKasbonRepayments, 0, ',', '.') . ".";
             $crmPart = $hasMember ? " CRM mencatatkan kontribusi member loyal sebesar {$memberRevenuePercent}%." : "";
             $stokPart = " Stok produk terpantau memiliki " . ($lowStockCount > 0 ? "{$lowStockCount} item kritis" : "level aman") . ".";
             $qrisPart = "";
@@ -967,12 +1011,12 @@ class TransactionReportController extends Controller
                 $qrisPart = " Toko Anda menggunakan QRIS Terpusat InKasir untuk penerimaan pembayaran digital.";
             }
             $globalPeakPart = $peakHourRange !== '-' ? " Dari sisi operasional, jam puncak terjadi pukul {$peakHourRange} (WIB)." : "";
-            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}).{$globalPeakPart}{$stokPart}{$crmPart}{$qrisPart} Platform InKasir kini mendukung fitur lengkap: POS Kasir multi-kasir, manajemen stok & opname digital, Purchase Order pemasok, absensi karyawan dengan selfie, loyalty member & poin reward, PPOB tagihan, multi-cabang, serta QRIS Terpusat. Seluruh data analitik diproses lokal secara aman.";
+            $globalExecutiveSummary = "Analisis terpadu InKasir AI menunjukkan performa bisnis yang stabil dengan total omset {$formattedRevenue} dan laba kotor {$formattedProfit} (margin {$formattedMargin}).{$kasbonPart}{$globalPeakPart}{$stokPart}{$crmPart}{$qrisPart} Platform InKasir kini mendukung fitur lengkap: POS Kasir multi-kasir, manajemen stok & opname digital, Purchase Order pemasok, absensi karyawan dengan selfie, loyalty member & poin reward, PPOB tagihan, multi-cabang, serta QRIS Terpusat. Seluruh data analitik diproses lokal secara aman.";
         }
 
         // Global list for old UI compatibility
-        $globalInsights = array_merge($salesInsights, array_slice($inventoryInsights, 0, 2), array_slice($loyaltyInsights, 0, 1));
-        $globalRecommendations = array_merge($salesRecommendations, array_slice($inventoryRecommendations, 0, 2), array_slice($loyaltyRecommendations, 0, 1));
+        $globalInsights = array_merge($salesInsights, array_slice($financeInsights, 0, 2), array_slice($inventoryInsights, 0, 2), array_slice($loyaltyInsights, 0, 1));
+        $globalRecommendations = array_merge($salesRecommendations, array_slice($financeRecommendations, 0, 2), array_slice($inventoryRecommendations, 0, 2), array_slice($loyaltyRecommendations, 0, 1));
 
         // ── AI HEALTH SCORE CALCULATION (0-100) ──
         // Formula: margin (0-40pts) + stok sehat (0-20pts) + member aktif (0-20pts) + transaksi ada (0-20pts)
@@ -1090,6 +1134,15 @@ class TransactionReportController extends Controller
                     ],
                     'insights' => $supplierInsights,
                     'recommendations' => $supplierRecommendations
+                ],
+                'finance' => [
+                    'metrics' => [
+                        'total_kasbon_outstanding' => $totalKasbonOutstanding,
+                        'total_kasbon_repayments'  => $totalKasbonRepayments,
+                        'realized_cash_flow'       => $realizedCashFlow
+                    ],
+                    'insights' => $financeInsights,
+                    'recommendations' => $financeRecommendations
                 ]
             ]
         ]);

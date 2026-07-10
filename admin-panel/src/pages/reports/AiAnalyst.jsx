@@ -337,6 +337,40 @@ export default function AiAnalyst() {
                 )
               },
               {
+                key: 'finance',
+                label: <span><DollarOutlined /> Keuangan & Kasbon</span>,
+                children: aiData.finance ? (
+                  <Row gutter={[20, 20]}>
+                    <Col xs={24} lg={12}>
+                      <Card title={<span style={{ fontWeight: 800 }}>Tinjauan Keuangan & Arus Kas</span>} bordered={false} style={{ borderRadius: 16, height: '100%' }}>
+                        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+                          <Col span={12}>
+                            <Statistic title="Piutang Kasbon (Outstanding)" value={formatIDR(aiData.finance.metrics.total_kasbon_outstanding)} valueStyle={{ fontWeight: 800, color: '#ea580c' }} />
+                          </Col>
+                          <Col span={12}>
+                            <Statistic title="Cicilan Kasbon Diterima" value={formatIDR(aiData.finance.metrics.total_kasbon_repayments)} valueStyle={{ color: '#059669', fontWeight: 800 }} />
+                          </Col>
+                        </Row>
+                        <div style={{ marginBottom: 20 }}>
+                          <Text type="secondary">Estimasi Arus Kas Bersih Riil (Cash Inflow):</Text>
+                          <Title level={4} style={{ margin: '4px 0 0 0', fontWeight: 800, color: '#2563eb' }}>
+                            {formatIDR(aiData.finance.metrics.realized_cash_flow)}
+                          </Title>
+                        </div>
+                        <NarrativeList items={aiData.finance.insights} type="insight" />
+                      </Card>
+                    </Col>
+                    <Col xs={24} lg={12}>
+                      <Card title={<span style={{ fontWeight: 800 }}>Rekomendasi Manajemen Kas & Kredit</span>} bordered={false} style={{ borderRadius: 16, height: '100%' }}>
+                        <NarrativeList items={aiData.finance.recommendations} type="recommendation" />
+                      </Card>
+                    </Col>
+                  </Row>
+                ) : (
+                  <Empty description="Data keuangan belum terintegrasi." />
+                )
+              },
+              {
                 key: 'inventory',
                 label: <span><InboxOutlined /> Stok & Inventaris</span>,
                 children: (
