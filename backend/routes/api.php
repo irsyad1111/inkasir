@@ -353,7 +353,9 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('ppob/balance', [\App\Http\Controllers\Api\Admin\TenantPpobController::class, 'getBalance']);
         Route::post('sync-offline', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'syncOffline']);
         Route::get('orders', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'orders']);
-        Route::get('ipaymu/check-status/{id}', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkIpaymuStatus']);
+        // Debts / Kasbon
+        Route::get('debts', [\App\Http\Controllers\Api\Pos\PosDebtController::class, 'index']);
+        Route::post('debts/{id}/pay', [\App\Http\Controllers\Api\Pos\PosDebtController::class, 'pay']);
 
         Route::post('members/find', [\App\Http\Controllers\Api\Admin\MemberController::class, 'findByPhone']);
         Route::post('members/send-registration-otp', [\App\Http\Controllers\Api\Admin\MemberController::class, 'sendRegistrationOtp']);

@@ -17,6 +17,7 @@ class SubscriptionPlan extends Model
         'has_cash_reconciliation',
         'has_report_sales', 'has_report_po', 'has_report_loyalty', 'has_report_finance',
         'has_manual_transaction',
+        'has_kasbon',
         'features', 'is_active', 'sort_order', 'has_trial', 'trial_days',
     ];
 
@@ -39,6 +40,7 @@ class SubscriptionPlan extends Model
         'has_report_loyalty'=> 'boolean',
         'has_report_finance'=> 'boolean',
         'has_manual_transaction' => 'boolean',
+        'has_kasbon'        => 'boolean',
         'has_trial'         => 'boolean',
         'trial_days'        => 'integer',
         'price_monthly'     => 'decimal:2',

@@ -121,10 +121,29 @@ class PosService
             }
 
             // Simpan payments
+            $kasbonAmount = 0;
             foreach (($data['payments'] ?? []) as $payment) {
                 TransactionPayment::create(array_merge($payment, [
                     'transaction_id' => $transaction->id,
                 ]));
+                if ($payment['method'] === 'kasbon') {
+                    $kasbonAmount += (float) $payment['amount'];
+                }
+            }
+
+            // Jika ada pembayaran kasbon, buat record Debt
+            if ($kasbonAmount > 0 && ($data['member_id'] ?? null)) {
+                \App\Models\Debt::create([
+                    'tenant_id'      => $tenantId,
+                    'member_id'      => $data['member_id'],
+                    'transaction_id' => $transaction->id,
+                    'debt_code'      => 'KB-' . now()->format('YmdHis') . '-' . strtoupper(\Illuminate\Support\Str::random(4)),
+                    'amount'         => $kasbonAmount,
+                    'paid_amount'    => 0,
+                    'status'         => 'unpaid',
+                    'due_date'       => isset($data['due_date']) ? $data['due_date'] : null,
+                    'notes'          => $data['notes'] ?? null,
+                ]);
             }
 
             // Kurangi stok & akumulasikan saldo hutang konsinyasi hanya jika status adalah 'completed'

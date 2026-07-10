@@ -178,6 +178,14 @@ const menuItems = [
     planKey: 'has_member',
     onPress: () => router.push('/crm') },
   {
+    icon: 'account-clock',
+    label: 'Kasbon',
+    bg: '#FFF7ED',
+    color: '#EA580C',
+    image: require('../../../assets/images/member.png'),
+    planKey: 'has_kasbon',
+    onPress: () => router.push('/debts') },
+  {
     icon: 'star-circle-outline',
     label: 'Loyalty',
     bg: '#FFFBEB',
@@ -1084,6 +1092,7 @@ export default function DashboardScreen() {
         if (item.label === 'Laporan') return userPermissions.includes('report_view');
         if (item.label === 'Supplier') return userPermissions.includes('supplier_view');
         if (item.label === 'Kas/Rekonsiliasi') return userPermissions.includes('cash_reconciliation_view');
+        if (item.label === 'Kasbon') return userPermissions.includes('crm_view') || userPermissions.includes('pos_access');
         // Owner-only menus hidden from cashier
         if (item.label === 'Analisis AI') return false;
         if (item.label === 'Modul') return false;

@@ -180,6 +180,22 @@ class PosTransactionController extends Controller
             }
         }
 
+        // Cek lisensi Kasbon jika metode pembayaran adalah kasbon
+        $hasKasbonPayment = collect($data['payments'])->contains('method', 'kasbon');
+        if ($hasKasbonPayment) {
+            if (!$tenant) {
+                return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+            }
+            $activeSub = $tenant->activeSubscription()->with('plan')->first();
+            $featuresKasbon = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_kasbon : false;
+            if (!$featuresKasbon) {
+                return response()->json(['message' => 'Paket lisensi Anda tidak mendukung fitur Kasbon.'], 403);
+            }
+            if (empty($data['member_id'])) {
+                return response()->json(['message' => 'Metode pembayaran Kasbon hanya dapat digunakan jika member terpilih.'], 422);
+            }
+        }
+
         try {
             // ─── Duitku / QRIS Terpusat: buat link pembayaran online ───
             $isSharedQris = (($data['payments'][0]['method'] ?? '') === 'qris_shared');

@@ -334,7 +334,7 @@ export default function CashierScreen() {
   const [selectedVariantProduct, setSelectedVariantProduct] = useState<Product | null>(null);
 
   // Payment states
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qris' | 'bank_transfer' | 'qris_ipaymu' | 'qris_shared'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'qris' | 'bank_transfer' | 'qris_ipaymu' | 'qris_shared' | 'kasbon'>('cash');
   const [cashInput, setCashInput] = useState('');
   const [paying, setPaying] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -529,6 +529,9 @@ export default function CashierScreen() {
   // ─── Transaksi Manual States ───
   const [hasManualTransaction, setHasManualTransaction] = useState<boolean>(
     !!(user?.tenant as any)?.plan_features?.has_manual_transaction
+  );
+  const [hasKasbon, setHasKasbon] = useState<boolean>(
+    !!(user?.tenant as any)?.plan_features?.has_kasbon
   );
   const [manualTxModalVisible, setManualTxModalVisible] = useState(false);
   const [manualItemName, setManualItemName] = useState('');
@@ -2801,12 +2804,31 @@ export default function CashierScreen() {
                         { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
                         { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
                         { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
+                        { key: 'kasbon', label: 'Kasbon', icon: 'account-clock', active: true },
                       ].filter(m => m.active || m.key === 'cash').map((m) => {
                         const isActive = paymentMethod === m.key;
                         return (
                           <TouchableOpacity
                             key={m.key}
-                            onPress={() => setPaymentMethod(m.key as any)}
+                            onPress={() => {
+                              if (m.key === 'kasbon') {
+                                if (!hasKasbon) {
+                                  showAlert(
+                                    'Fitur Terkunci',
+                                    'Fitur Kasbon (Piutang Customer) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.'
+                                  );
+                                  return;
+                                }
+                                if (!member) {
+                                  showAlert(
+                                    'Pilih Member',
+                                    'Metode pembayaran Kasbon hanya dapat digunakan jika member terpilih.'
+                                  );
+                                  return;
+                                }
+                              }
+                              setPaymentMethod(m.key as any);
+                            }}
                             style={[styles.payMethodBtn, isActive && styles.payMethodBtnActive]}
                             activeOpacity={0.8}
                           >
@@ -5096,12 +5118,31 @@ export default function CashierScreen() {
               { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
               { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
               { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.has_shared_qris && storeSettings?.settings?.payment_qris_shared_active },
+              { key: 'kasbon', label: 'Kasbon', icon: 'account-clock', active: true },
             ].filter(m => m.active || m.key === 'cash').map((m) => {
               const isActive = paymentMethod === m.key;
               return (
                 <TouchableOpacity
                   key={m.key}
-                  onPress={() => setPaymentMethod(m.key as any)}
+                  onPress={() => {
+                    if (m.key === 'kasbon') {
+                      if (!hasKasbon) {
+                        showAlert(
+                          'Fitur Terkunci',
+                          'Fitur Kasbon (Piutang Customer) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.'
+                        );
+                        return;
+                      }
+                      if (!member) {
+                        showAlert(
+                          'Pilih Member',
+                          'Metode pembayaran Kasbon hanya dapat digunakan jika member terpilih.'
+                        );
+                        return;
+                      }
+                    }
+                    setPaymentMethod(m.key as any);
+                  }}
                   style={[styles.payMethodBtn, isActive && styles.payMethodBtnActive]}
                   activeOpacity={0.8}
                 >

@@ -141,6 +141,7 @@ class AuthController extends Controller
                     'has_report_loyalty'  => (bool) $p->has_report_loyalty,
                     'has_report_finance'  => (bool) $p->has_report_finance,
                     'has_manual_transaction' => (bool) $p->has_manual_transaction,
+                    'has_kasbon'          => (bool) $p->has_kasbon,
                 ];
             }
         }

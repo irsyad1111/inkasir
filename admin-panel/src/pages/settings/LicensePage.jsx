@@ -443,6 +443,7 @@ export default function LicensePage() {
                     { key: 'has_ai_analyst', label: 'Analisis AI' },
                     { key: 'has_cash_reconciliation', label: 'Kas/Rekonsiliasi' },
                     { key: 'has_manual_transaction', label: 'Transaksi Manual' },
+                    { key: 'has_kasbon', label: 'Fitur Kasbon' },
                     { key: 'has_report_sales', label: 'Laporan Penjualan' },
                     { key: 'has_report_po', label: 'Laporan Stok & PO' },
                     { key: 'has_report_loyalty', label: 'Laporan Loyalty' },
