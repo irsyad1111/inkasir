@@ -5047,23 +5047,18 @@ export default function CashierScreen() {
 
 
                     {/* ── Tombol WA Grid 2×2 ── */}
-                    <View style={{ position: 'relative' }}>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
 
-                      {/* Grid tombol */}
-                      <View style={{
-                        flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8,
-                        opacity: hasWaLicense ? 1 : 0.35,
-                      }}>
-
-                        {/* 1. Via API - Teks */}
+                      {/* 1. Via API - Teks | dikunci oleh modul InWhatsApp */}
+                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
                         <TouchableOpacity
                           onPress={handleSendWaReceipt}
-                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
                           style={{
-                            flex: 1, minWidth: '45%',
                             backgroundColor: '#128C7E',
                             height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4
+                            justifyContent: 'center', alignItems: 'center', gap: 4,
+                            opacity: isInwhatsappActive ? 1 : 0.45,
                           }}
                           activeOpacity={0.8}
                         >
@@ -5074,16 +5069,26 @@ export default function CashierScreen() {
                             </>
                           )}
                         </TouchableOpacity>
+                        {!isInwhatsappActive && (
+                          <View style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                          }}>
+                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                          </View>
+                        )}
+                      </View>
 
-                        {/* 2. Via API - Gambar PNG */}
+                      {/* 2. Via API - Gambar PNG | dikunci oleh modul InWhatsApp */}
+                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
                         <TouchableOpacity
                           onPress={handleSendWaReceiptImage}
-                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          disabled={sendingWa || sendingWaImage || sharingImage || !isInwhatsappActive}
                           style={{
-                            flex: 1, minWidth: '45%',
                             backgroundColor: '#25D366',
                             height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4
+                            justifyContent: 'center', alignItems: 'center', gap: 4,
+                            opacity: isInwhatsappActive ? 1 : 0.45,
                           }}
                           activeOpacity={0.8}
                         >
@@ -5094,32 +5099,52 @@ export default function CashierScreen() {
                             </>
                           )}
                         </TouchableOpacity>
+                        {!isInwhatsappActive && (
+                          <View style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                          }}>
+                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                          </View>
+                        )}
+                      </View>
 
-                        {/* 3. Manual - Buka WA + teks */}
+                      {/* 3. Manual - Buka WA + teks | dikunci oleh lisensi plan */}
+                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
                         <TouchableOpacity
                           onPress={handleSendWaManual}
-                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
                           style={{
-                            flex: 1, minWidth: '45%',
                             backgroundColor: '#075E54',
                             height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4
+                            justifyContent: 'center', alignItems: 'center', gap: 4,
+                            opacity: hasWaLicense ? 1 : 0.45,
                           }}
                           activeOpacity={0.8}
                         >
                           <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
                           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Manual{`\n`}(Buka WA)</Text>
                         </TouchableOpacity>
+                        {!hasWaLicense && (
+                          <View style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
+                          }}>
+                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
+                          </View>
+                        )}
+                      </View>
 
-                        {/* 4. Manual - Bagikan Gambar via Share Sheet */}
+                      {/* 4. Manual - Bagikan Gambar via Share Sheet | dikunci oleh lisensi plan */}
+                      <View style={{ flex: 1, minWidth: '45%', position: 'relative' }}>
                         <TouchableOpacity
                           onPress={handleShareReceiptImageManual}
-                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          disabled={sendingWa || sendingWaImage || sharingImage || !hasWaLicense}
                           style={{
-                            flex: 1, minWidth: '45%',
                             backgroundColor: '#5B21B6',
                             height: 52, borderRadius: 10,
-                            justifyContent: 'center', alignItems: 'center', gap: 4
+                            justifyContent: 'center', alignItems: 'center', gap: 4,
+                            opacity: hasWaLicense ? 1 : 0.45,
                           }}
                           activeOpacity={0.8}
                         >
@@ -5130,31 +5155,15 @@ export default function CashierScreen() {
                             </>
                           )}
                         </TouchableOpacity>
-
-                      </View>
-
-                      {/* Overlay gembok jika tidak ada lisensi */}
-                      {!hasWaLicense && (
-                        <View style={{
-                          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                          justifyContent: 'center', alignItems: 'center',
-                          borderRadius: 10, marginTop: 8,
-                        }}>
+                        {!hasWaLicense && (
                           <View style={{
-                            backgroundColor: 'rgba(15,23,42,0.82)',
-                            borderRadius: 12, paddingVertical: 10, paddingHorizontal: 16,
-                            alignItems: 'center', gap: 4,
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            borderRadius: 10, justifyContent: 'center', alignItems: 'center',
                           }}>
-                            <MaterialCommunityIcons name="lock" size={22} color="#FBBF24" />
-                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11, textAlign: 'center' }}>
-                              Fitur WhatsApp
-                            </Text>
-                            <Text style={{ color: '#CBD5E1', fontSize: 9.5, textAlign: 'center' }}>
-                              Tidak tersedia di paket Anda.{`\n`}Upgrade lisensi untuk menggunakan fitur ini.
-                            </Text>
+                            <MaterialCommunityIcons name="lock" size={18} color="#FBBF24" />
                           </View>
-                        </View>
-                      )}
+                        )}
+                      </View>
 
                     </View>
                   </View>
