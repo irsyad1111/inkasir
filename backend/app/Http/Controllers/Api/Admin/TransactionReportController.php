@@ -148,14 +148,45 @@ class TransactionReportController extends Controller
         $totalPpobRevenue = $ppobTransactions->sum('total');
         $totalPpobTransactions = $ppobTransactions->count();
 
+        // Kasbon calculations
+        $tenantId = $this->getTenantId($request);
+        $startDate = $request->start_date ? \Carbon\Carbon::parse($request->start_date)->startOfDay() : \Carbon\Carbon::now()->subDays(30)->startOfDay();
+        $endDate = $request->end_date ? \Carbon\Carbon::parse($request->end_date)->endOfDay() : \Carbon\Carbon::now()->endOfDay();
+
+        $debtQuery = \App\Models\Debt::where('tenant_id', $tenantId)
+            ->whereBetween('created_at', [$startDate, $endDate]);
+
+        if ($request->filled('branch_id')) {
+            $debtQuery->whereHas('transaction', function ($q) use ($request) {
+                $q->where('branch_id', $request->branch_id);
+            });
+        }
+
+        $totalKasbonOutstanding = (float) $debtQuery->where('status', '!=', 'paid')->get()->sum(function($d) {
+            return (float)$d->amount - (float)$d->paid_amount;
+        });
+
+        $repaymentQuery = \App\Models\DebtPayment::whereHas('debt', function($q) use ($tenantId, $request) {
+            $q->where('tenant_id', $tenantId);
+            if ($request->filled('branch_id')) {
+                $q->whereHas('transaction', function ($tq) use ($request) {
+                    $tq->where('branch_id', $request->branch_id);
+                });
+            }
+        })->whereBetween('payment_date', [$startDate, $endDate]);
+
+        $totalKasbonRepayments = (float) $repaymentQuery->sum('amount');
+
         return response()->json([
-            'total_revenue'           => (float) $totalRevenue,
-            'total_transactions'      => $totalTransactions,
-            'total_items_sold'        => (float) $totalItemsSold,
-            'average_order_value'     => (float) $averageOrderValue,
-            'total_profit'            => (float) $totalProfit,
-            'total_ppob_revenue'      => (float) $totalPpobRevenue,
-            'total_ppob_transactions' => $totalPpobTransactions,
+            'total_revenue'            => (float) $totalRevenue,
+            'total_transactions'       => $totalTransactions,
+            'total_items_sold'         => (float) $totalItemsSold,
+            'average_order_value'      => (float) $averageOrderValue,
+            'total_profit'             => (float) $totalProfit,
+            'total_ppob_revenue'       => (float) $totalPpobRevenue,
+            'total_ppob_transactions'  => $totalPpobTransactions,
+            'total_kasbon_outstanding' => $totalKasbonOutstanding,
+            'total_kasbon_repayments'  => $totalKasbonRepayments,
         ]);
     }
 
@@ -229,14 +260,41 @@ class TransactionReportController extends Controller
             $totalPpobRevenue = $ppobTransactions->sum('total');
             $totalPpobTransactions = $ppobTransactions->count();
 
+            // Kasbon calculations
+            $debtQuery = \App\Models\Debt::where('tenant_id', $tenantId)
+                ->whereBetween('created_at', [$startDate, $endDate]);
+
+            if ($request->filled('branch_id')) {
+                $debtQuery->whereHas('transaction', function ($q) use ($request) {
+                    $q->where('branch_id', $request->branch_id);
+                });
+            }
+
+            $totalKasbonOutstanding = (float) $debtQuery->where('status', '!=', 'paid')->get()->sum(function($d) {
+                return (float)$d->amount - (float)$d->paid_amount;
+            });
+
+            $repaymentQuery = \App\Models\DebtPayment::whereHas('debt', function($q) use ($tenantId, $request) {
+                $q->where('tenant_id', $tenantId);
+                if ($request->filled('branch_id')) {
+                    $q->whereHas('transaction', function ($tq) use ($request) {
+                        $tq->where('branch_id', $request->branch_id);
+                    });
+                }
+            })->whereBetween('payment_date', [$startDate, $endDate]);
+
+            $totalKasbonRepayments = (float) $repaymentQuery->sum('amount');
+
             $summary = [
-                'total_revenue'           => (float) $totalRevenue,
-                'total_transactions'      => $totalTransactions,
-                'total_items_sold'        => (float) $totalItemsSold,
-                'average_order_value'     => (float) $averageOrderValue,
-                'total_profit'            => (float) $totalProfit,
-                'total_ppob_revenue'      => (float) $totalPpobRevenue,
-                'total_ppob_transactions' => $totalPpobTransactions,
+                'total_revenue'            => (float) $totalRevenue,
+                'total_transactions'       => $totalTransactions,
+                'total_items_sold'         => (float) $totalItemsSold,
+                'average_order_value'      => (float) $averageOrderValue,
+                'total_profit'             => (float) $totalProfit,
+                'total_ppob_revenue'       => (float) $totalPpobRevenue,
+                'total_ppob_transactions'  => $totalPpobTransactions,
+                'total_kasbon_outstanding' => $totalKasbonOutstanding,
+                'total_kasbon_repayments'  => $totalKasbonRepayments,
             ];
 
             // Recent 3 completed transactions

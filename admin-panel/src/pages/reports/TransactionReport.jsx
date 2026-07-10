@@ -10,6 +10,7 @@ import {
   TeamOutlined,
   ShopOutlined,
   SearchOutlined,
+  FileTextOutlined,
   FileExcelOutlined,
   PrinterOutlined,
   LineChartOutlined,
@@ -321,7 +322,9 @@ export default function TransactionReport() {
     average_order_value: 0,
     total_profit: 0,
     total_ppob_revenue: 0,
-    total_ppob_transactions: 0
+    total_ppob_transactions: 0,
+    total_kasbon_outstanding: 0,
+    total_kasbon_repayments: 0
   };
 
   // ─── CHARTS CONFIGURATIONS ───
@@ -506,9 +509,15 @@ export default function TransactionReport() {
       const totalExpense = poSummary.total_po_cost;
       const grossProfit = safeSummary.total_profit;
       const netOperatingProfit = grossProfit - totalExpense;
+      const kasbonOutstanding = safeSummary.total_kasbon_outstanding;
+      const kasbonRepayments = safeSummary.total_kasbon_repayments;
+      const realizedCashFlow = grossRevenue - kasbonOutstanding + kasbonRepayments;
 
       rows = [
-        ['PENDAPATAN', 'Omset Kotor Penjualan POS', grossRevenue, 'Total penerimaan kasir'],
+        ['PENDAPATAN', 'Omset Kotor Penjualan POS', grossRevenue, 'Total penjualan kotor akrual'],
+        ['PIUTANG KASBON', 'Piutang Kasbon Berjalan', kasbonOutstanding, 'Sisa kasbon yang belum dilunasi'],
+        ['CICILAN KASBON', 'Cicilan Kasbon Diterima', kasbonRepayments, 'Total uang cicilan kasbon yang sudah masuk'],
+        ['ARUS KAS MASUK', 'Estimasi Cash Inflow Riil', realizedCashFlow, 'Total uang tunai masuk (Omset - Sisa Kasbon + Cicilan)'],
         ['HPP', 'Harga Pokok Penjualan (Modal)', grossRevenue - grossProfit, 'Modal dasar barang keluar'],
         ['KEUNTUNGAN', 'Laba Kotor Produk (Gross Profit)', grossProfit, 'Selisih harga jual dan modal produk'],
         ['PENGELUARAN', 'Biaya Pengadaan Barang (Modal PO)', totalExpense, 'Total belanja barang masuk dari PO'],
@@ -998,6 +1007,30 @@ export default function TransactionReport() {
               </Col>
             </Row>
 
+            {/* KASBON & CASHFLOW METRICS */}
+            <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+              <Col xs={24} sm={12} lg={12}>
+                <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: '#fff', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                  <div style={{ color: '#ea580c', fontSize: 11, fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Piutang Kasbon Berjalan (Outstanding)</div>
+                  <div style={{ color: '#ea580c', fontSize: 20, fontWeight: 800 }}>
+                    <FileTextOutlined style={{ marginRight: 6 }} />
+                    {formatIDRCompact(safeSummary.total_kasbon_outstanding)}
+                  </div>
+                  <div style={{ marginTop: 6, color: token.colorTextSecondary, fontSize: 11 }}>Total tagihan customer berjalan yang belum dilunasi</div>
+                </Card>
+              </Col>
+              <Col xs={24} sm={12} lg={12}>
+                <Card bordered={false} style={{ borderRadius: 14, height: '100%', background: '#fff', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
+                  <div style={{ color: '#059669', fontSize: 11, fontWeight: 700, marginBottom: 8, textTransform: 'uppercase' }}>Cicilan Kasbon Diterima (Repayments)</div>
+                  <div style={{ color: '#059669', fontSize: 20, fontWeight: 800 }}>
+                    <CheckCircleOutlined style={{ marginRight: 6 }} />
+                    {formatIDRCompact(safeSummary.total_kasbon_repayments)}
+                  </div>
+                  <div style={{ marginTop: 6, color: token.colorTextSecondary, fontSize: 11 }}>Total uang kas masuk dari pelunasan kasbon dalam periode filter</div>
+                </Card>
+              </Col>
+            </Row>
+
             {/* CHARTS */}
             <Row gutter={[20, 20]} style={{ marginBottom: 24 }} className="no-print">
               <Col xs={24} lg={16}>
@@ -1287,6 +1320,22 @@ export default function TransactionReport() {
             <Col span={12}>
               <Text type="secondary" block style={{ fontSize: 10 }}>Rata-rata Transaksi Belanja (AOV)</Text>
               <Text strong>{formatIDR(safeSummary.average_order_value)}</Text>
+            </Col>
+          </Row>
+          <Row gutter={[16, 16]} style={{ marginTop: 14, borderTop: '1px dashed #ccc', paddingTop: 10 }}>
+            <Col span={6}>
+              <Text type="secondary" block style={{ fontSize: 10 }}>Total Piutang Kasbon (Berjalan)</Text>
+              <Text strong style={{ color: '#ea580c' }}>{formatIDR(safeSummary.total_kasbon_outstanding)}</Text>
+            </Col>
+            <Col span={6}>
+              <Text type="secondary" block style={{ fontSize: 10 }}>Cicilan Kasbon Diterima</Text>
+              <Text strong style={{ color: '#059669' }}>{formatIDR(safeSummary.total_kasbon_repayments)}</Text>
+            </Col>
+            <Col span={12}>
+              <Text type="secondary" block style={{ fontSize: 10 }}>Arus Kas Bersih Riil (Estimasi Cash Inflow)</Text>
+              <Text strong style={{ color: '#2563eb' }}>
+                {formatIDR(safeSummary.total_revenue - safeSummary.total_kasbon_outstanding + safeSummary.total_kasbon_repayments)}
+              </Text>
             </Col>
           </Row>
         </div>
