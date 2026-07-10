@@ -16,19 +16,35 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams();
   const otpInputRef = React.useRef(null);
   const [appName, setAppName] = useState('InKasir');
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    const saved = sessionStorage.getItem('reg_step');
+    return saved !== null ? parseInt(saved, 10) : 0;
+  });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(null);
   const [errors, setErrors] = useState({});
 
   // State untuk OTP
-  const [otpChannel, setOtpChannel] = useState('whatsapp'); // default whatsapp
+  const [otpChannel, setOtpChannel] = useState(() => {
+    return sessionStorage.getItem('reg_otpChannel') || 'whatsapp';
+  });
   const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpMessage, setOtpMessage] = useState('');
-  const [countdown, setCountdown] = useState(0);
-  const [devOtp, setDevOtp] = useState(''); // Untuk debugging/dev mode info
+  const [otpSent, setOtpSent] = useState(() => {
+    return sessionStorage.getItem('reg_otpSent') === 'true';
+  });
+  const [otpVerified, setOtpVerified] = useState(() => {
+    return sessionStorage.getItem('reg_otpVerified') === 'true';
+  });
+  const [otpMessage, setOtpMessage] = useState(() => {
+    return sessionStorage.getItem('reg_otpMessage') || '';
+  });
+  const [countdown, setCountdown] = useState(() => {
+    const saved = sessionStorage.getItem('reg_countdown');
+    return saved !== null ? parseInt(saved, 10) : 0;
+  });
+  const [devOtp, setDevOtp] = useState(() => {
+    return sessionStorage.getItem('reg_devOtp') || '';
+  });
 
   // State untuk Kupon
   const [couponCode, setCouponCode] = useState('');
@@ -36,21 +52,69 @@ export default function RegisterPage() {
   const [couponError, setCouponError] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discount, final_amount, message }
 
-  const [form, setForm] = useState({
-    store_name: '',
-    store_phone: '',
-    store_address: '',
-    business_type: 'retail',
-    owner_name: '',
-    email: '',
-    password: '',
-    password_confirmation: '',
-    plan_id: searchParams.get('plan') || '',
-    billing_cycle: searchParams.get('billing') || 'monthly',
-    referral_code: searchParams.get('ref') || '',
-    coupon_code: '',
-    agree: false,
+  const [form, setForm] = useState(() => {
+    const saved = sessionStorage.getItem('reg_form');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Tetap timpa plan_id, billing_cycle, dan referral_code jika ada parameter baru di URL
+        if (searchParams.get('plan')) parsed.plan_id = searchParams.get('plan');
+        if (searchParams.get('billing')) parsed.billing_cycle = searchParams.get('billing');
+        if (searchParams.get('ref')) parsed.referral_code = searchParams.get('ref');
+        return parsed;
+      } catch (e) {
+        // fallback
+      }
+    }
+    return {
+      store_name: '',
+      store_phone: '',
+      store_address: '',
+      business_type: 'retail',
+      owner_name: '',
+      email: '',
+      password: '',
+      password_confirmation: '',
+      plan_id: searchParams.get('plan') || '',
+      billing_cycle: searchParams.get('billing') || 'monthly',
+      referral_code: searchParams.get('ref') || '',
+      coupon_code: '',
+      agree: false,
+    };
   });
+
+  // Sinkronisasi state ke sessionStorage untuk pencegahan hilang saat refresh
+  useEffect(() => {
+    sessionStorage.setItem('reg_step', step.toString());
+  }, [step]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_otpChannel', otpChannel);
+  }, [otpChannel]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_otpSent', otpSent.toString());
+  }, [otpSent]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_otpVerified', otpVerified.toString());
+  }, [otpVerified]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_otpMessage', otpMessage);
+  }, [otpMessage]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_countdown', countdown.toString());
+  }, [countdown]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_devOtp', devOtp);
+  }, [devOtp]);
+
+  useEffect(() => {
+    sessionStorage.setItem('reg_form', JSON.stringify(form));
+  }, [form]);
 
   const [plans, setPlans] = useState([]);
 
@@ -244,6 +308,16 @@ export default function RegisterPage() {
       delete payload.agree;
 
       const { data } = await axios.post('/public/register', payload);
+
+      // Clear registration sessionStorage upon success
+      sessionStorage.removeItem('reg_step');
+      sessionStorage.removeItem('reg_otpChannel');
+      sessionStorage.removeItem('reg_otpSent');
+      sessionStorage.removeItem('reg_otpVerified');
+      sessionStorage.removeItem('reg_otpMessage');
+      sessionStorage.removeItem('reg_countdown');
+      sessionStorage.removeItem('reg_devOtp');
+      sessionStorage.removeItem('reg_form');
 
       // Jika paket berbayar → redirect ke Duitku (jika checkout_url tersedia)
       if (data.requires_payment) {
