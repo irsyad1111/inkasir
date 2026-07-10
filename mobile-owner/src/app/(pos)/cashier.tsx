@@ -154,14 +154,15 @@ const getProviderDisplayName = (provider: string): string => {
 
 interface CartItem {
   key: string;
-  product_id: number;
+  product_id: number | null;
   variant_id?: number;
   name: string;
   unit_price: number;
   sell_price: number;
+  base_price?: number | null;
   quantity: number;
   subtotal: number;
-  stock_quantity: number;
+  stock_quantity: number | null;
   wholesale_price?: number | null;
   wholesale_min_qty?: number | null;
   unit?: string | null;
@@ -532,6 +533,7 @@ export default function CashierScreen() {
   const [manualTxModalVisible, setManualTxModalVisible] = useState(false);
   const [manualItemName, setManualItemName] = useState('');
   const [manualItemPrice, setManualItemPrice] = useState('');
+  const [manualItemBasePrice, setManualItemBasePrice] = useState('');
   const [manualItemQty, setManualItemQty] = useState('1');
 
   const handleAddManualItem = () => {
@@ -541,9 +543,10 @@ export default function CashierScreen() {
     }
     const priceNum = Number(manualItemPrice.replace(/\D/g, '')) || 0;
     if (priceNum <= 0) {
-      showAlert('Input Validasi', 'Harga item harus lebih besar dari 0.');
+      showAlert('Input Validasi', 'Harga jual item harus lebih besar dari 0.');
       return;
     }
+    const basePriceNum = Number(manualItemBasePrice.replace(/\D/g, '')) || 0;
     const qtyNum = Number(manualItemQty) || 1;
     if (qtyNum <= 0) {
       showAlert('Input Validasi', 'Jumlah item harus lebih besar dari 0.');
@@ -557,6 +560,7 @@ export default function CashierScreen() {
       name: manualItemName.trim(),
       unit_price: priceNum,
       sell_price: priceNum,
+      base_price: basePriceNum,
       quantity: qtyNum,
       subtotal: priceNum * qtyNum,
       stock_quantity: null,
@@ -569,6 +573,7 @@ export default function CashierScreen() {
     setManualTxModalVisible(false);
     setManualItemName('');
     setManualItemPrice('');
+    setManualItemBasePrice('');
     setManualItemQty('1');
     showAlert('Sukses', 'Item manual berhasil ditambahkan.');
   };
@@ -1799,6 +1804,7 @@ export default function CashierScreen() {
         product_id: item.product_id,
         variant_id: item.variant_id || null,
         product_name: item.name,
+        base_price: item.base_price || 0,
         quantity: item.quantity,
         unit_price: item.unit_price,
         discount_amount: 0 })),
@@ -4675,7 +4681,7 @@ export default function CashierScreen() {
             {/* ── MODAL: TRANSAKSI MANUAL / CUSTOM ITEM ── */}
             <Modal visible={manualTxModalVisible} animationType="slide" transparent>
               <View style={styles.modalOverlay}>
-                <View style={[styles.modalSheet, { maxHeight: '90%', height: 420 }]}>
+                <View style={[styles.modalSheet, { maxHeight: '90%', height: 460 }]}>
                   <View style={styles.modalHandle} />
                   
                   {/* Header */}
@@ -4703,10 +4709,10 @@ export default function CashierScreen() {
                       />
                     </View>
 
-                    {/* Row: Harga & Qty */}
-                    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
-                      <View style={{ flex: 1.5 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Harga Satuan (Rp)</Text>
+                    {/* Row: Harga Jual & Harga Modal */}
+                    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Harga Jual Satuan (Rp)</Text>
                         <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 0, height: 48, paddingLeft: 12 }]}>
                           <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#5C4A41', marginRight: 4 }}>Rp</Text>
                           <TextInput
@@ -4724,18 +4730,36 @@ export default function CashierScreen() {
                       </View>
 
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Jumlah (Qty)</Text>
-                        <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 0, height: 48 }]}>
+                        <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Harga Modal Satuan (Rp)</Text>
+                        <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 0, height: 48, paddingLeft: 12 }]}>
+                          <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#5C4A41', marginRight: 4 }}>Rp</Text>
                           <TextInput
-                            style={[styles.searchInput, { textAlign: 'center' }]}
-                            placeholder="1"
+                            style={styles.searchInput}
+                            placeholder="0 (opsional)"
                             placeholderTextColor="#CDBEB3"
                             keyboardType="numeric"
-                            value={manualItemQty}
-                            onChangeText={(text) => setManualItemQty(text.replace(/\D/g, ''))}
+                            value={manualItemBasePrice}
+                            onChangeText={(text) => {
+                              const clean = text.replace(/\D/g, '');
+                              setManualItemBasePrice(clean ? Number(clean).toLocaleString('id-ID') : '');
+                            }}
                           />
                         </View>
                       </View>
+                    </View>
+
+                    {/* Input: Qty */}
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#5C4A41', marginBottom: 6 }}>Jumlah (Qty)</Text>
+                    <View style={[styles.searchWrap, { marginHorizontal: 0, marginBottom: 20, width: '100%', height: 48 }]}>
+                      <MaterialCommunityIcons name="numeric" size={20} color="#A39081" style={styles.searchIcon} />
+                      <TextInput
+                        style={styles.searchInput}
+                        placeholder="1"
+                        placeholderTextColor="#CDBEB3"
+                        keyboardType="numeric"
+                        value={manualItemQty}
+                        onChangeText={(text) => setManualItemQty(text.replace(/\D/g, ''))}
+                      />
                     </View>
 
                     {/* Action Button */}

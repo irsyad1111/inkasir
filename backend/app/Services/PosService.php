@@ -52,6 +52,8 @@ class PosService
                     } else {
                         $basePrice = (float)$product->base_price;
                     }
+                } else {
+                    $basePrice = isset($item['base_price']) ? (float)$item['base_price'] : 0;
                 }
 
                 $processedItems[] = array_merge($item, [
