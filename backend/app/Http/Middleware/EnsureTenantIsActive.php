@@ -39,11 +39,30 @@ class EnsureTenantIsActive
                 ->first();
 
             if (!$activeSub) {
-                return response()->json([
-                    'message' => 'Anda belum memiliki langganan aktif.',
-                    'code'    => 'TENANT_INACTIVE',
-                    'status'  => 'expired',
-                ], 403);
+                // Self-healing: jika tidak ada langganan aktif sama sekali, berikan starter plan gratis selamanya
+                $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+                if ($starterPlan) {
+                    $activeSub = \App\Models\TenantSubscription::create([
+                        'tenant_id' => $tenant->id,
+                        'plan_id' => $starterPlan->id,
+                        'status' => 'active',
+                        'billing_cycle' => 'monthly',
+                        'amount' => 0,
+                        'discount_amount' => 0,
+                        'final_amount' => 0,
+                        'start_date' => now(),
+                        'end_date' => now()->addYears(100),
+                        'payment_status' => 'paid',
+                    ]);
+                    $tenant->status = 'active';
+                    $tenant->save();
+                } else {
+                    return response()->json([
+                        'message' => 'Anda belum memiliki langganan aktif.',
+                        'code'    => 'TENANT_INACTIVE',
+                        'status'  => 'expired',
+                    ], 403);
+                }
             }
 
             $endDate = \Carbon\Carbon::parse($activeSub->end_date)->endOfDay();
@@ -51,11 +70,58 @@ class EnsureTenantIsActive
             $daysRemaining = max(0, $today->diffInDays($endDate, false));
 
             if ($daysRemaining <= 0) {
-                return response()->json([
-                    'message' => 'Langganan toko Anda sudah berakhir atau kedaluwarsa.',
-                    'code'    => 'TENANT_INACTIVE',
-                    'status'  => 'expired',
-                ], 403);
+                // Langganan habis. Cek apakah ini trial paket Lite
+                $currentPlan = $activeSub->plan;
+                $isLiteTrial = $currentPlan && $currentPlan->slug === 'lite' && $tenant->status === 'trial';
+
+                if ($isLiteTrial) {
+                    // Update subscription sebelumnya menjadi expired
+                    $activeSub->status = 'expired';
+                    $activeSub->save();
+
+                    // Buat subscription baru untuk starter plan (Free) gratis selamanya
+                    $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+                    if ($starterPlan) {
+                        $newSub = \App\Models\TenantSubscription::create([
+                            'tenant_id' => $tenant->id,
+                            'plan_id' => $starterPlan->id,
+                            'status' => 'active',
+                            'billing_cycle' => 'monthly',
+                            'amount' => 0,
+                            'discount_amount' => 0,
+                            'final_amount' => 0,
+                            'start_date' => now(),
+                            'end_date' => now()->addYears(100),
+                            'payment_status' => 'paid',
+                        ]);
+
+                        // Ubah status tenant menjadi active
+                        $tenant->status = 'active';
+                        $tenant->save();
+
+                        // Lanjutkan request dengan subscription baru
+                        $activeSub = $newSub;
+                        $endDate = \Carbon\Carbon::parse($activeSub->end_date)->endOfDay();
+                        $daysRemaining = max(0, $today->diffInDays($endDate, false));
+                    } else {
+                        return response()->json([
+                            'message' => 'Langganan toko Anda sudah berakhir atau kedaluwarsa.',
+                            'code'    => 'TENANT_INACTIVE',
+                            'status'  => 'expired',
+                        ], 403);
+                    }
+                } else {
+                    // Jika memang paket berbayar biasa / starter yang habis, kunci akses ke expired
+                    if ($tenant->status !== 'expired') {
+                        $tenant->status = 'expired';
+                        $tenant->save();
+                    }
+                    return response()->json([
+                        'message' => 'Langganan toko Anda sudah berakhir atau kedaluwarsa.',
+                        'code'    => 'TENANT_INACTIVE',
+                        'status'  => 'expired',
+                    ], 403);
+                }
             }
         }
 

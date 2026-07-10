@@ -216,6 +216,18 @@ class RegistrationController extends Controller
                 $tenantStatus = 'active';
             }
 
+            // --- REVERSE FREEMIUM TRIAL LITE ---
+            $targetPlanId = $plan->id;
+            $endDate = now()->addDays($hasTrial ? $trialDays : 30);
+            if ($plan->slug === 'starter') {
+                $litePlan = SubscriptionPlan::where('slug', 'lite')->first();
+                if ($litePlan) {
+                    $targetPlanId = $litePlan->id;
+                    $endDate = now()->addDays(14);
+                    $tenantStatus = 'trial';
+                }
+            }
+
             // Cari sales dari referral_code jika diinput
             $referredBySalesId = null;
             $usedReferralCode = null;
@@ -326,15 +338,9 @@ class RegistrationController extends Controller
 
             } else {
                 // ── MEMILIKI TRIAL ATAU PAKET GRATIS (TIDAK PERLU BAYAR SEKARANG ATAU KUPON 100%) ───────────
-                $endDate = now()->addDays($hasTrial ? $trialDays : 30);
-
-                // Jika hasTrial = true → status tenant = 'trial'
-                // Jika hasTrial = false (paket gratis/diskon 100%) → status tenant = 'active'
-                $tenantStatus = $hasTrial ? 'trial' : 'active';
-
                 if ($plan) {
                     $tenant->subscriptions()->create([
-                        'plan_id'         => $plan->id,
+                        'plan_id'         => $targetPlanId,
                         'billing_cycle'   => 'monthly',
                         'amount'          => $planPrice,
                         'discount_amount' => $discountAmount > 0 ? $discountAmount : ($hasTrial ? $planPrice : 0),
