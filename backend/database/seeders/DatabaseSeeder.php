@@ -51,13 +51,64 @@ class DatabaseSeeder extends Seeder
         $superAdmin->assignRole('super_admin');
 
         // Seed Subscription Plans
+        // 1. Starter (InKasir Free)
+        $starterPlan = \App\Models\SubscriptionPlan::firstOrCreate(
+            ['slug' => 'starter'],
+            [
+                'name' => 'InKasir Free',
+                'description' => 'Paket dasar gratis selamanya untuk UMKM pemula.',
+                'price_monthly' => 0,
+                'price_yearly' => 0,
+                'max_branches' => 1,
+                'max_users' => 1,
+                'max_products' => 1000,
+                'has_ppob' => false,
+                'has_member' => false,
+                'has_employee' => false,
+                'has_multi_branch' => false,
+                'has_custom_layout' => false,
+                'has_wa_notification' => false,
+                'has_fnb_features' => false,
+                'has_ai_analyst' => false,
+                'features' => ['1.000 Item Barang', '1 Cabang / Outlet', '1 Pengguna (Owner)', 'Transaksi POS Dasar', 'QRIS Dinamis', 'Laporan Penjualan Dasar'],
+                'is_active' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        // 2. Lite (InKasir Lite)
+        $litePlan = \App\Models\SubscriptionPlan::firstOrCreate(
+            ['slug' => 'lite'],
+            [
+                'name' => 'InKasir Lite',
+                'description' => 'Paket ideal untuk toko mandiri dengan kapasitas barang menengah.',
+                'price_monthly' => 49000,
+                'price_yearly' => 490000,
+                'max_branches' => 1,
+                'max_users' => 6,
+                'max_products' => 10000,
+                'has_ppob' => true,
+                'has_member' => true,
+                'has_employee' => false,
+                'has_multi_branch' => false,
+                'has_custom_layout' => true,
+                'has_wa_notification' => false,
+                'has_fnb_features' => true,
+                'has_ai_analyst' => false,
+                'features' => ['10.000 Item Barang', '1 Cabang / Outlet', '6 Akun Pengguna', 'Bebas Kustomisasi Struk', 'Laporan Keuangan Lengkap', 'Manajemen Meja & QRIS', 'Layanan PPOB & Pulsa'],
+                'is_active' => true,
+                'sort_order' => 2,
+            ]
+        );
+
+        // 3. Premium Pro (InKasir Premium Pro)
         $premiumPlan = \App\Models\SubscriptionPlan::firstOrCreate(
             ['slug' => 'premium'],
             [
-                'name' => 'Premium Pro',
-                'description' => 'Akses penuh tanpa batas untuk seluruh fitur kasir, manajemen cabang, absensi, dan PPOB.',
-                'price_monthly' => 150000,
-                'price_yearly' => 1500000,
+                'name' => 'InKasir Premium Pro',
+                'description' => 'Akses penuh tanpa batas untuk seluruh fitur kasir, cabang, absensi, gaji, dan analisis AI.',
+                'price_monthly' => 149000,
+                'price_yearly' => 1490000,
                 'max_branches' => 999,
                 'max_users' => 999,
                 'max_products' => 99999,
@@ -69,9 +120,9 @@ class DatabaseSeeder extends Seeder
                 'has_wa_notification' => true,
                 'has_fnb_features' => true,
                 'has_ai_analyst' => true,
-                'features' => ['Outlet Tanpa Batas', 'Kasir Tanpa Batas', 'Daftar Produk Tanpa Batas', 'Laporan Keuangan Terpadu', 'Absensi & POS Karyawan', 'Layanan Whatsapp & PPOB', 'Dukungan Prioritas VIP'],
+                'features' => ['Kapasitas Tanpa Batas', 'Outlet Tanpa Batas', 'Staf Tanpa Batas', 'Kirim Struk via WhatsApp', 'Absensi Selfie GPS Karyawan', 'Payroll & Slip Gaji', 'Rekomendasi Bisnis AI (AI Analyst)', 'Dukungan Prioritas VIP'],
                 'is_active' => true,
-                'sort_order' => 1,
+                'sort_order' => 3,
             ]
         );
 
