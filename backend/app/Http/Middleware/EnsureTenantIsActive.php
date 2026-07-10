@@ -70,11 +70,11 @@ class EnsureTenantIsActive
             $daysRemaining = max(0, $today->diffInDays($endDate, false));
 
             if ($daysRemaining <= 0) {
-                // Langganan habis. Cek apakah ini trial paket Lite
+                // Langganan habis. Cek apakah ini trial paket non-starter (Lite / Premium)
                 $currentPlan = $activeSub->plan;
-                $isLiteTrial = $currentPlan && $currentPlan->slug === 'lite' && $tenant->status === 'trial';
+                $isTrial = $currentPlan && $currentPlan->slug !== 'starter' && $tenant->status === 'trial';
 
-                if ($isLiteTrial) {
+                if ($isTrial) {
                     // Update subscription sebelumnya menjadi expired
                     $activeSub->status = 'expired';
                     $activeSub->save();
