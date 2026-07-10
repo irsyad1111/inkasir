@@ -35,6 +35,7 @@ import { printReceipt, printQueueTicket, printKitchenSlip } from '../../utils/pr
 import axios from 'axios';
 import * as Location from 'expo-location';
 import * as ImageManipulator from 'expo-image-manipulator';
+import * as Contacts from 'expo-contacts';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -507,6 +508,13 @@ export default function CashierScreen() {
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [sendingWa, setSendingWa] = useState(false);
   const [sendingWaImage, setSendingWaImage] = useState(false);
+
+  // --- Contact Picker States ---
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [filteredContacts, setFilteredContacts] = useState<any[]>([]);
+  const [showContactsModal, setShowContactsModal] = useState(false);
+  const [contactsSearchQuery, setContactsSearchQuery] = useState('');
+  const [loadingContacts, setLoadingContacts] = useState(false);
 
   // ─── Attendance Feature States ───
   const [attendanceModalVisible, setAttendanceModalVisible] = useState(false);
@@ -1025,6 +1033,70 @@ export default function CashierScreen() {
     } finally {
       setSendingWaImage(false);
     }
+  };
+
+  const handleSelectContact = async () => {
+    setLoadingContacts(true);
+    try {
+      const { status } = await Contacts.requestPermissionsAsync();
+      if (status !== 'granted') {
+        showAlert('Izin Ditolak', 'Aplikasi memerlukan izin membaca kontak Anda untuk memilih nomor WhatsApp secara langsung.');
+        setLoadingContacts(false);
+        return;
+      }
+
+      setShowContactsModal(true);
+      const { data } = await Contacts.getContactsAsync({
+        fields: [Contacts.Fields.PhoneNumbers, Contacts.Fields.Emails],
+      });
+
+      // Filter contacts that have at least one phone number
+      const validContacts = data.filter(c => c.phoneNumbers && c.phoneNumbers.length > 0);
+      
+      // Sort contacts by name
+      validContacts.sort((a, b) => {
+        const nameA = a.name ? a.name.toLowerCase() : '';
+        const nameB = b.name ? b.name.toLowerCase() : '';
+        return nameA.localeCompare(nameB);
+      });
+
+      setContacts(validContacts);
+      setFilteredContacts(validContacts);
+    } catch (err: any) {
+      console.warn('Gagal memuat kontak:', err);
+      showAlert('Gagal', 'Terjadi kesalahan saat membaca daftar kontak: ' + err.message);
+    } finally {
+      setLoadingContacts(false);
+    }
+  };
+
+  const handleSearchContacts = (text: string) => {
+    setContactsSearchQuery(text);
+    if (!text.trim()) {
+      setFilteredContacts(contacts);
+      return;
+    }
+    const query = text.toLowerCase();
+    const filtered = contacts.filter(c => {
+      const name = c.name ? c.name.toLowerCase() : '';
+      const phoneNum = c.phoneNumbers ? c.phoneNumbers.map((p: any) => p.number.replace(/\D/g, '')).join(' ') : '';
+      return name.includes(query) || phoneNum.includes(query);
+    });
+    setFilteredContacts(filtered);
+  };
+
+  const handlePickContactNumber = (number: string) => {
+    let cleanNumber = number.replace(/[^0-9]/g, '');
+    if (cleanNumber.startsWith('0')) {
+      cleanNumber = '62' + cleanNumber.substring(1);
+    }
+    // Normalize format
+    if (cleanNumber.startsWith('620')) {
+      cleanNumber = '62' + cleanNumber.substring(3);
+    }
+    setWaTargetPhone(cleanNumber);
+    setShowContactsModal(false);
+    setContactsSearchQuery('');
   };
 
   const fetchPpobBalance = async () => {
@@ -4928,25 +5000,45 @@ export default function CashierScreen() {
                     </View>
 
                     {/* Phone Number Input */}
-                    <TextInput
-                      style={{
-                        height: 44,
-                        borderWidth: 1.2,
-                        borderColor: '#EFE6DE',
-                        borderRadius: 8,
-                        paddingHorizontal: 12,
-                        backgroundColor: '#FFFFFF',
-                        fontSize: 13,
-                        color: '#2A1C15',
-                        fontWeight: '600',
-                        marginBottom: 8
-                      }}
-                      placeholder="Nomor WhatsApp (contoh: 08123456xxx)"
-                      value={waTargetPhone}
-                      onChangeText={setWaTargetPhone}
-                      keyboardType="phone-pad"
-                      placeholderTextColor="#A39081"
-                    />
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 }}>
+                      <TextInput
+                        style={{
+                          flex: 1,
+                          height: 44,
+                          borderWidth: 1.2,
+                          borderColor: '#EFE6DE',
+                          borderRadius: 8,
+                          paddingHorizontal: 12,
+                          backgroundColor: '#FFFFFF',
+                          fontSize: 13,
+                          color: '#2A1C15',
+                          fontWeight: '600'
+                        }}
+                        placeholder="Nomor WhatsApp (contoh: 08123456xxx)"
+                        value={waTargetPhone}
+                        onChangeText={setWaTargetPhone}
+                        keyboardType="phone-pad"
+                        placeholderTextColor="#A39081"
+                      />
+                      <TouchableOpacity
+                        onPress={handleSelectContact}
+                        style={{
+                          height: 44,
+                          paddingHorizontal: 12,
+                          backgroundColor: '#F9F6F3',
+                          borderRadius: 8,
+                          borderWidth: 1.2,
+                          borderColor: '#EFE6DE',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          flexDirection: 'row',
+                          gap: 4
+                        }}
+                      >
+                        <MaterialCommunityIcons name="account-box-outline" size={16} color="#5C4A41" />
+                        <Text style={{ fontSize: 11, fontWeight: '800', color: '#5C4A41' }}>Kontak</Text>
+                      </TouchableOpacity>
+                    </View>
 
                     {/* Optional Member Autocomplete */}
                     <View style={{ position: 'relative', zIndex: 10 }}>
@@ -6035,6 +6127,130 @@ export default function CashierScreen() {
           <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }}>{toastMessage}</Text>
         </Animated.View>
       )}
+
+      {/* Contact Picker Modal */}
+      <Modal
+        visible={showContactsModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => {
+          setShowContactsModal(false);
+          setContactsSearchQuery('');
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <View style={{ 
+            height: '75%', 
+            backgroundColor: '#FFFFFF', 
+            borderTopLeftRadius: 20, 
+            borderTopRightRadius: 20,
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            {/* Header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Pilih Kontak WhatsApp</Text>
+              <TouchableOpacity 
+                onPress={() => {
+                  setShowContactsModal(false);
+                  setContactsSearchQuery('');
+                }}
+                style={{ padding: 4 }}
+              >
+                <MaterialCommunityIcons name="close" size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Search Input */}
+            <View style={{ 
+              flexDirection: 'row', 
+              alignItems: 'center', 
+              borderWidth: 1.2, 
+              borderColor: '#EFE6DE', 
+              borderRadius: 8, 
+              paddingHorizontal: 10,
+              height: 40,
+              backgroundColor: '#FDFCFB',
+              marginBottom: 12
+            }}>
+              <MaterialCommunityIcons name="magnify" size={20} color="#A39081" style={{ marginRight: 6 }} />
+              <TextInput
+                style={{ flex: 1, height: '100%', fontSize: 13, color: '#2A1C15', fontWeight: '600' }}
+                placeholder="Cari nama atau nomor..."
+                value={contactsSearchQuery}
+                onChangeText={handleSearchContacts}
+                placeholderTextColor="#A39081"
+              />
+              {contactsSearchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => handleSearchContacts('')}>
+                  <MaterialCommunityIcons name="close-circle" size={16} color="#A39081" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Contacts List */}
+            {loadingContacts ? (
+              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" color={BRAND} />
+                <Text style={{ marginTop: 10, fontSize: 12, color: '#A39081', fontWeight: '500' }}>Memuat kontak...</Text>
+              </View>
+            ) : filteredContacts.length === 0 ? (
+              <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <MaterialCommunityIcons name="account-search-outline" size={48} color="#D1D5DB" />
+                <Text style={{ marginTop: 8, fontSize: 13, color: '#A39081', fontWeight: '600' }}>Kontak tidak ditemukan</Text>
+              </View>
+            ) : (
+              <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+                {filteredContacts.map((contact, index) => (
+                  <View key={contact.id || index} style={{ 
+                    borderBottomWidth: 1, 
+                    borderBottomColor: '#F3F4F6', 
+                    paddingVertical: 12,
+                    paddingHorizontal: 4
+                  }}>
+                    <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', marginBottom: 4 }}>
+                      {contact.name || 'Tanpa Nama'}
+                    </Text>
+                    {contact.phoneNumbers && contact.phoneNumbers.map((phone: any, pIdx: number) => (
+                      <TouchableOpacity 
+                        key={phone.id || pIdx}
+                        onPress={() => handlePickContactNumber(phone.number)}
+                        activeOpacity={0.7}
+                        style={{ 
+                          flexDirection: 'row', 
+                          alignItems: 'center', 
+                          justifyContent: 'space-between',
+                          paddingVertical: 8,
+                          paddingHorizontal: 10,
+                          backgroundColor: '#FDFCFB',
+                          borderRadius: 6,
+                          borderWidth: 1.2,
+                          borderColor: '#F4EAE1',
+                          marginTop: 6
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <MaterialCommunityIcons name="phone" size={14} color="#A39081" />
+                          <Text style={{ fontSize: 12, color: '#5C4A41', fontWeight: '600' }}>
+                            {phone.number}
+                          </Text>
+                          {phone.label && (
+                            <Text style={{ fontSize: 9, color: '#A39081', backgroundColor: '#F4EAE1', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, textTransform: 'capitalize', fontWeight: '700' }}>
+                              {phone.label}
+                            </Text>
+                          )}
+                        </View>
+                        <MaterialCommunityIcons name="chevron-right" size={16} color="#A39081" />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       {/* ── FLYING ITEMS ANIMATION LAYER ── */}
       {flyingItems.map(item => (
