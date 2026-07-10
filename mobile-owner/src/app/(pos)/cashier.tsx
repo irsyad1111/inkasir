@@ -1040,7 +1040,7 @@ export default function CashierScreen() {
 
   // Kirim nota via WA manual — buka WhatsApp langsung di HP tanpa API
   const handleSendWaManual = async () => {
-    const msg = buildReceiptMessage(successOrder, storeSettings);
+    const msg = buildReceiptWaText(successOrder, storeSettings);
     const encoded = encodeURIComponent(msg);
 
     let url: string;
