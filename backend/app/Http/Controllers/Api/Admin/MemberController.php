@@ -521,10 +521,12 @@ class MemberController extends Controller
         if (\App\Models\SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
             return response()->json([
                 'status' => 'connected',
+                'gateway_type' => 'meta',
                 'is_inwhatsapp_active' => true,
                 'server_active' => true,
                 'queue_length' => 0,
                 'qr_available' => false,
+                'qr_image' => null,
                 'message' => 'Terhubung dengan Meta API Resmi.'
             ]);
         }
@@ -534,6 +536,7 @@ class MemberController extends Controller
         try {
             $response = Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
                 'sessionId' => 'tenant_' . $tenantId,
+                'init' => 'true',
             ]);
 
             if ($response->successful()) {
@@ -541,6 +544,7 @@ class MemberController extends Controller
                 $status = $resData['status'] ?? 'disconnected';
                 return response()->json([
                     'status' => $status,
+                    'gateway_type' => 'inwhatsapp',
                     'is_inwhatsapp_active' => true,
                     'server_active' => true,
                     'queue_length' => $resData['queue_length'] ?? 0,

@@ -549,6 +549,7 @@ class SystemSettingsController extends Controller
         if (SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
             return response()->json([
                 'status' => 'connected',
+                'gateway_type' => 'meta',
                 'server_active' => true,
                 'queue_length' => 0,
                 'qr_available' => false,
@@ -561,6 +562,7 @@ class SystemSettingsController extends Controller
         try {
             $response = \Illuminate\Support\Facades\Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
                 'sessionId' => 'superadmin',
+                'init' => 'true',
             ]);
 
             if ($response->successful()) {
@@ -568,6 +570,7 @@ class SystemSettingsController extends Controller
                 $status = $resData['status'] ?? 'disconnected';
                 return response()->json([
                     'status' => $status,
+                    'gateway_type' => 'inwhatsapp',
                     'server_active' => true,
                     'queue_length' => $resData['queue_length'] ?? 0,
                     'qr_available' => $resData['qr_available'] ?? false,

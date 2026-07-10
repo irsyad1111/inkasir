@@ -435,7 +435,11 @@ export default function ModulesScreen() {
                       connectionInfo.status === 'connected' ? (
                         <View style={styles.connectionActive}>
                           <MaterialCommunityIcons name="check-circle" size={18} color="#15803D" />
-                          <Text style={styles.connectionActiveText}>Terhubung Natively (Aktif)</Text>
+                          <Text style={styles.connectionActiveText}>
+                            {connectionInfo.gateway_type === 'meta' 
+                              ? 'Terhubung Meta Cloud API (Aktif)' 
+                              : 'Terhubung Natively (Aktif)'}
+                          </Text>
                         </View>
                       ) : (
                         <View style={styles.connectionInactive}>
@@ -473,7 +477,7 @@ export default function ModulesScreen() {
                     <View style={styles.statCard}>
                       <Text style={styles.statTitle}>Tipe Gateway</Text>
                       <Text style={[styles.statValue, { color: '#f06209' }]}>
-                        InWhatsApp
+                        {connectionInfo?.gateway_type === 'meta' ? 'Meta Cloud API' : 'InWhatsApp'}
                       </Text>
                     </View>
                   </View>

@@ -278,8 +278,11 @@ export default function ModuleSettings() {
                   <div>
                     {connectionInfo.status === 'connected' ? (
                       <Alert
-                        message="Terhubung Natively"
-                        description="InWhatsApp Gateway lokal Anda aktif dan terhubung dengan akun WhatsApp Anda. Antrean pesan siap mengirim struk kasir dan kode OTP secara real-time."
+                        message={connectionInfo.gateway_type === 'meta' ? "Terhubung Meta Cloud API" : "Terhubung Natively"}
+                        description={connectionInfo.gateway_type === 'meta'
+                          ? "Sistem terhubung menggunakan API resmi Meta Cloud. Notifikasi, OTP, dan struk kasir akan terkirim secara instan melalui nomor terverifikasi Meta."
+                          : "InWhatsApp Gateway lokal Anda aktif dan terhubung dengan akun WhatsApp Anda. Antrean pesan siap mengirim struk kasir dan kode OTP secara real-time."
+                        }
                         type="success"
                         showIcon
                         icon={<CheckCircleOutlined />}
@@ -297,7 +300,7 @@ export default function ModuleSettings() {
                     )}
 
                     <Row gutter={24} style={{ marginBottom: '20px' }}>
-                      <Col span={8}>
+                       <Col span={8}>
                         <Card size="small" style={{ borderRadius: '8px', textAlign: 'center', background: '#F9FAFB' }}>
                           <Statistic 
                             title="Status Koneksi" 
@@ -320,7 +323,7 @@ export default function ModuleSettings() {
                         <Card size="small" style={{ borderRadius: '8px', textAlign: 'center', background: '#F9FAFB' }}>
                           <Statistic 
                             title="Tipe Gateway" 
-                            value="InWhatsApp" 
+                            value={connectionInfo.gateway_type === 'meta' ? 'Meta Cloud API' : 'InWhatsApp'} 
                             valueStyle={{ color: '#C23A00', fontWeight: '800', fontSize: '18px' }}
                           />
                         </Card>
