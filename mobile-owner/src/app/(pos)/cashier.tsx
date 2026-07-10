@@ -34,6 +34,7 @@ import { usePrinterStore } from '../../store/printerStore';
 import { printReceipt, printQueueTicket, printKitchenSlip } from '../../utils/printer-utility';
 import axios from 'axios';
 import * as Location from 'expo-location';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -5852,8 +5853,13 @@ export default function CashierScreen() {
                                 onPress={async () => {
                                   if (attCameraRef.current) {
                                     try {
-                                      const photo = await attCameraRef.current.takePictureAsync({ quality: 0.7 });
-                                      setAttPhoto(photo.uri);
+                                      const photo = await attCameraRef.current.takePictureAsync({ quality: 0.8 });
+                                      const manipResult = await ImageManipulator.manipulateAsync(
+                                        photo.uri,
+                                        [{ resize: { width: 800 } }],
+                                        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+                                      );
+                                      setAttPhoto(manipResult.uri);
                                       setAttCameraActive(false);
                                     } catch (err) {
                                       console.log('Failed capturing photo:', err);
