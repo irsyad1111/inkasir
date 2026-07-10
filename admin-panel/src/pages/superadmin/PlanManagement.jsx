@@ -309,6 +309,11 @@ export default function PlanManagement() {
                 </Form.Item>
               </Col>
               <Col span={6}>
+                <Form.Item name="has_wa_notification" label="Notifikasi WhatsApp" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
                 <Form.Item name="has_shared_qris" label="Fitur QRIS Terpusat" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
