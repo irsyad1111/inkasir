@@ -3007,6 +3007,22 @@ export default function CashierScreen() {
                           </Text>
                         </ScrollView>
                       </View>
+                    {/* Kasbon Panel */}
+                    {paymentMethod === 'kasbon' && (
+                      <View style={styles.manualPayContainer}>
+                        <Text style={styles.manualPayTitle}>Kasbon (Piutang Member)</Text>
+                        <ScrollView contentContainerStyle={{ paddingVertical: 10 }} showsVerticalScrollIndicator={false}>
+                          <View style={{ backgroundColor: '#FFF5F0', padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#FFD3B6', gap: 6 }}>
+                            <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#B24500' }}>KASBON ATAS NAMA MEMBER:</Text>
+                            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#2A1C15' }}>{member?.name}</Text>
+                            <Text style={{ fontSize: 13, color: '#5C4A41' }}>No. Telepon: {member?.phone || '-'}</Text>
+                            <Text style={{ fontSize: 13, color: '#5C4A41' }}>Poin Saat Ini: {member?.total_points || 0}</Text>
+                            <Text style={{ fontSize: 12, color: '#8C7A6B', marginTop: 8, fontStyle: 'italic' }}>
+                              * Transaksi ini akan tercatat sebagai hutang/piutang member dan dapat dicicil atau dilunasi di menu Manajemen Kasbon.
+                            </Text>
+                          </View>
+                        </ScrollView>
+                      </View>
                     )}
       
                     {/* Non-cash payment */}
@@ -5264,6 +5280,8 @@ export default function CashierScreen() {
                     ? 'qrcode'
                     : paymentMethod === 'qris_ipaymu' || paymentMethod === 'qris_shared'
                     ? 'qrcode-scan'
+                    : paymentMethod === 'kasbon'
+                    ? 'account-clock-outline'
                     : 'bank'
                 }
                 size={72}
@@ -5275,12 +5293,23 @@ export default function CashierScreen() {
                     ? 'QRIS Manual'
                     : paymentMethod === 'qris_ipaymu' || paymentMethod === 'qris_shared'
                     ? 'QRIS Otomatis'
+                    : paymentMethod === 'kasbon'
+                    ? 'Kasbon (Piutang)'
                     : 'Transfer Bank'
                 }
               </Text>
-              <Text style={{ fontSize: 13, color: '#8A7A71', textAlign: 'center', marginHorizontal: 20 }}>
-                Pastikan pembayaran pelanggan telah diterima sebelum menyelesaikan transaksi.
-              </Text>
+              {paymentMethod === 'kasbon' ? (
+                <View style={{ backgroundColor: '#FFF5F0', padding: 12, borderRadius: 8, width: '100%', borderWidth: 1, borderColor: '#FFD3B6', gap: 4 }}>
+                  <Text style={{ fontSize: 12, fontWeight: 'bold', color: '#B24500' }}>KASBON ATAS NAMA MEMBER:</Text>
+                  <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#2A1C15' }}>{member?.name}</Text>
+                  <Text style={{ fontSize: 12, color: '#5C4A41' }}>Telp: {member?.phone || '-'}</Text>
+                  <Text style={{ fontSize: 12, color: '#5C4A41' }}>Poin Saat Ini: {member?.total_points || 0}</Text>
+                </View>
+              ) : (
+                <Text style={{ fontSize: 13, color: '#8A7A71', textAlign: 'center', marginHorizontal: 20 }}>
+                  Pastikan pembayaran pelanggan telah diterima sebelum menyelesaikan transaksi.
+                </Text>
+              )}
               <TouchableOpacity
                 onPress={handleCheckout}
                 disabled={paying}
