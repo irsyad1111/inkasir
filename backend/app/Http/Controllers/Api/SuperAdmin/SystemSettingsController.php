@@ -568,12 +568,33 @@ class SystemSettingsController extends Controller
             if ($response->successful()) {
                 $resData = $response->json();
                 $status = $resData['status'] ?? 'disconnected';
+                
+                // If the session is disconnected and has no QR image, force the gateway to initialize it by hitting /qr
+                if ($status === 'disconnected' && empty($resData['qr_image'])) {
+                    try {
+                        \Illuminate\Support\Facades\Http::timeout(3)->get(rtrim($inwhatsappUrl, '/') . '/qr', [
+                            'sessionId' => 'superadmin',
+                        ]);
+                        // Query status again to fetch the newly generated QR Code
+                        $response = \Illuminate\Support\Facades\Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
+                            'sessionId' => 'superadmin',
+                        ]);
+                        if ($response->successful()) {
+                            $resData = $response->json();
+                            $status = $resData['status'] ?? 'disconnected';
+                        }
+                    } catch (\Exception $ex) {
+                        // ignore
+                    }
+                }
+
                 return response()->json([
                     'status' => $status,
                     'gateway_type' => 'inwhatsapp',
                     'server_active' => true,
                     'queue_length' => $resData['queue_length'] ?? 0,
                     'qr_available' => $resData['qr_available'] ?? false,
+                    'qr_image' => $resData['qr_image'] ?? null,
                     'message' => $status === 'connected' ? 'Terhubung dengan InWhatsApp Sistem.' : 'InWhatsApp Sistem belum terhubung.'
                 ]);
             }

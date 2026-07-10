@@ -529,6 +529,26 @@ class MemberController extends Controller
             if ($response->successful()) {
                 $resData = $response->json();
                 $status = $resData['status'] ?? 'disconnected';
+                
+                // If the session is disconnected and has no QR image, force the gateway to initialize it by hitting /qr
+                if ($status === 'disconnected' && empty($resData['qr_image'])) {
+                    try {
+                        Http::timeout(3)->get(rtrim($inwhatsappUrl, '/') . '/qr', [
+                            'sessionId' => 'tenant_' . $tenantId,
+                        ]);
+                        // Query status again to fetch the newly generated QR Code
+                        $response = Http::get(rtrim($inwhatsappUrl, '/') . '/status', [
+                            'sessionId' => 'tenant_' . $tenantId,
+                        ]);
+                        if ($response->successful()) {
+                            $resData = $response->json();
+                            $status = $resData['status'] ?? 'disconnected';
+                        }
+                    } catch (\Exception $ex) {
+                        Log::warning('Failed to force WhatsApp session init: ' . $ex->getMessage());
+                    }
+                }
+
                 return response()->json([
                     'status' => $status,
                     'gateway_type' => 'inwhatsapp',
