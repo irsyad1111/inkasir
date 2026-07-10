@@ -1052,7 +1052,10 @@ export default function ProductManagementScreen() {
                   <TouchableOpacity
                     onPress={() => {
                       setProdDialogVisible(false);
-                      router.push('/warehouse');
+                      router.push({
+                        pathname: '/(tabs)/inventory',
+                        params: { adjustProductId: String(editingProduct?.id ?? '') }
+                      });
                     }}
                     style={{
                       height: 44,

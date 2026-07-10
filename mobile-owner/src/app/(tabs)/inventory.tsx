@@ -1,6 +1,7 @@
 import { showAlert } from '../../utils/showAlert';
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
+import { useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -141,6 +142,23 @@ export default function InventoryScreen() {
   }, [setLowStockCount, formBranchId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // Buka modal penyesuaian stok secara otomatis jika ada adjustProductId dari navigasi
+  const { adjustProductId } = useLocalSearchParams<{ adjustProductId?: string }>();
+  useEffect(() => {
+    if (!adjustProductId || !allProducts.length) return;
+    const pId = parseInt(adjustProductId, 10);
+    if (isNaN(pId)) return;
+    const found = allProducts.find((p: any) => p.id === pId);
+    if (found) {
+      setFormProductId(pId);
+      setFormVariantId(null);
+      setFormQty('');
+      setFormReason('Koreksi');
+      setFormNotes('');
+      setAdjustModalVisible(true);
+    }
+  }, [adjustProductId, allProducts]);
 
   const onRefresh = async () => {
     setRefreshing(true);
