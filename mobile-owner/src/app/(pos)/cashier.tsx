@@ -3081,7 +3081,14 @@ export default function CashierScreen() {
                         >
                           {prod.name}
                         </Text>
-                        <Text style={[styles.productPrice, overrideStyles.productPrice, viewMode === 'grid' && { fontSize: priceFontSize }]}>{formatCurrency(prod.sell_price)}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                          <Text style={[styles.productPrice, overrideStyles.productPrice, viewMode === 'grid' && { fontSize: priceFontSize, marginTop: 0 }]}>{formatCurrency(prod.sell_price)}</Text>
+                          {prod.wholesale_price && prod.wholesale_min_qty && (
+                            <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, height: 16, justifyContent: 'center' }}>
+                              <Text style={{ fontSize: 7, color: '#1890FF', fontWeight: 'bold', lineHeight: 10 }}>Grosir</Text>
+                            </View>
+                          )}
+                        </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                           <Text style={[styles.productStock, overrideStyles.productStock, viewMode === 'grid' && { fontSize: stockFontSize, marginTop: 0 }]}>Stok: {prod.stock_quantity ?? '∞'}</Text>
                           {prod.tiktok_product_id ? (

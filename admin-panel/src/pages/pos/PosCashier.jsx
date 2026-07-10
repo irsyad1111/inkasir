@@ -1596,14 +1596,27 @@ export default function PosCashier() {
                           gap: 12,
                           marginTop: layout === 'list' ? 0 : 6
                         }}>
-                          <span style={{
-                            color: textColor,
-                            fontSize: layout === 'list' ? cardFont + 1 : 15,
-                            fontWeight: 800,
-                            whiteSpace: 'nowrap'
-                          }}>
-                            {fmt(p.sell_price || p.price)}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <span style={{
+                              color: textColor,
+                              fontSize: layout === 'list' ? cardFont + 1 : 15,
+                              fontWeight: 800,
+                              whiteSpace: 'nowrap'
+                            }}>
+                              {fmt(p.sell_price || p.price)}
+                            </span>
+                            {p.wholesale_price && p.wholesale_min_qty && (
+                              <span style={{
+                                fontSize: 9,
+                                color: '#1890FF',
+                                fontWeight: 700,
+                                marginTop: 2,
+                                alignSelf: 'flex-start'
+                              }}>
+                                Grosir ≥{p.wholesale_min_qty}
+                              </span>
+                            )}
+                          </div>
                           
                           <button
                             disabled={isOutOfStock}
