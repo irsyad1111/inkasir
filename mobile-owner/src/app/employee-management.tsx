@@ -3,7 +3,7 @@ import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
   StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager, Animated,
-  Image as RNImage
+  Image as RNImage, Modal
 } from 'react-native';
 import {
   Text, Card, Button, ActivityIndicator,
@@ -2162,27 +2162,77 @@ export default function EmployeeManagementScreen() {
         </Dialog>
 
         {/* SELFIE VIEW MODAL */}
-        <Dialog
+        <Modal
           visible={!!selectedSelfieUrl}
-          onDismiss={() => setSelectedSelfieUrl(null)}
-          style={{ backgroundColor: '#FFF', borderRadius: 16, maxWidth: 320, alignSelf: 'center' }}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setSelectedSelfieUrl(null)}
         >
-          <Dialog.Title style={{ fontSize: 15, fontWeight: 'bold', color: '#2A1C15', textAlign: 'center', paddingBottom: 0 }}>Foto Selfie Absensi</Dialog.Title>
-          <Dialog.Content style={{ alignItems: 'center', paddingBottom: 8, paddingTop: 12 }}>
-            {selectedSelfieUrl && (
-              <RNImage
-                source={{ uri: selectedSelfieUrl }}
-                style={{ width: 260, height: 320, borderRadius: 12, backgroundColor: '#E2E8F0' }}
-                resizeMode="cover"
-              />
-            )}
-          </Dialog.Content>
-          <Dialog.Actions style={{ justifyContent: 'center', paddingBottom: 12 }}>
-            <Button onPress={() => setSelectedSelfieUrl(null)} textColor={BRAND} labelStyle={{ fontWeight: 'bold' }}>
-              Tutup
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
+          <View style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.6)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 20
+          }}>
+            <View style={{
+              width: '100%',
+              maxWidth: 320,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 24,
+              overflow: 'hidden',
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: 10 },
+              shadowOpacity: 0.25,
+              shadowRadius: 10,
+              elevation: 10
+            }}>
+              {/* Header */}
+              <View style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingHorizontal: 20,
+                paddingTop: 18,
+                paddingBottom: 12
+              }}>
+                <Text style={{ fontSize: 15, fontWeight: '800', color: '#2A1C15' }}>Foto Selfie Absensi</Text>
+                <TouchableOpacity
+                  onPress={() => setSelectedSelfieUrl(null)}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 15,
+                    backgroundColor: '#F3F4F6',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <MaterialCommunityIcons name="close" size={16} color="#8A7A71" />
+                </TouchableOpacity>
+              </View>
+
+              {/* Photo Area */}
+              <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
+                <View style={{
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  backgroundColor: '#F3F4F6',
+                  borderWidth: 1.5,
+                  borderColor: '#E6D8CE'
+                }}>
+                  {selectedSelfieUrl && (
+                    <RNImage
+                      source={{ uri: selectedSelfieUrl }}
+                      style={{ width: '100%', height: 340 }}
+                      resizeMode="cover"
+                    />
+                  )}
+                </View>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </Portal>
 
       {/* SNACKBAR */}
