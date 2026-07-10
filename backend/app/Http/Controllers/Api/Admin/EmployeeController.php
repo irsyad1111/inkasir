@@ -380,7 +380,7 @@ class EmployeeController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'), 'public');
+            $photoPath = $this->compressAndStoreImage($request->file('photo'), "attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'));
         }
 
         // Cek jadwal untuk hitung keterlambatan (Simplified)
@@ -466,7 +466,7 @@ class EmployeeController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store("attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'), 'public');
+            $photoPath = $this->compressAndStoreImage($request->file('photo'), "attendances/{$employee->tenant_id}/" . now('Asia/Jakarta')->format('Y-m'));
         }
 
         // Hitung menit kerja
@@ -547,5 +547,90 @@ class EmployeeController extends Controller
            * sin($dLng / 2) * sin($dLng / 2);
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
         return (int) round($earthRadius * $c);
+    }
+
+    /**
+     * Kompres dan resize gambar sebelum disimpan (max width/height 800px, quality 70%).
+     */
+    private function compressAndStoreImage($uploadedFile, $folder)
+    {
+        $tempPath = $uploadedFile->getRealPath();
+        
+        // Dapatkan informasi gambar
+        $info = getimagesize($tempPath);
+        if (!$info) {
+            // Jika bukan gambar yang valid, simpan secara normal
+            return $uploadedFile->store($folder, 'public');
+        }
+
+        $mime = $info['mime'];
+        switch ($mime) {
+            case 'image/jpeg':
+            case 'image/jpg':
+                $srcImg = imagecreatefromjpeg($tempPath);
+                break;
+            case 'image/png':
+                $srcImg = imagecreatefrompng($tempPath);
+                break;
+            case 'image/webp':
+                $srcImg = imagecreatefromwebp($tempPath);
+                break;
+            default:
+                // Format lain, simpan secara normal
+                return $uploadedFile->store($folder, 'public');
+        }
+
+        if (!$srcImg) {
+            return $uploadedFile->store($folder, 'public');
+        }
+
+        // Resolusi target maksimal 800px
+        $maxDimension = 800;
+        $width = $info[0];
+        $height = $info[1];
+
+        if ($width > $maxDimension || $height > $maxDimension) {
+            if ($width > $height) {
+                $newWidth = $maxDimension;
+                $newHeight = (int) round(($height / $width) * $maxDimension);
+            } else {
+                $newHeight = $maxDimension;
+                $newWidth = (int) round(($width / $height) * $maxDimension);
+            }
+        } else {
+            $newWidth = $width;
+            $newHeight = $height;
+        }
+
+        // Buat canvas gambar baru
+        $dstImg = imagecreatetruecolor($newWidth, $newHeight);
+        
+        // Menjaga transparansi untuk PNG
+        if ($mime == 'image/png') {
+            imagealphablending($dstImg, false);
+            imagesavealpha($dstImg, true);
+        }
+
+        // Resample/Resize gambar
+        imagecopyresampled($dstImg, $srcImg, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+
+        // Buat nama file unik
+        $fileName = uniqid() . '.jpg';
+        $relativeFolder = "public/{$folder}";
+        
+        // Buat folder jika belum ada
+        if (!\Illuminate\Support\Facades\Storage::exists($relativeFolder)) {
+            \Illuminate\Support\Facades\Storage::makeDirectory($relativeFolder);
+        }
+
+        // Simpan sebagai JPEG berkualitas 70% ke storage disk 'public'
+        $fullPath = storage_path("app/public/{$folder}/" . $fileName);
+        imagejpeg($dstImg, $fullPath, 70);
+
+        // Bebaskan memori
+        imagedestroy($srcImg);
+        imagedestroy($dstImg);
+
+        return "{$folder}/" . $fileName;
     }
 }
