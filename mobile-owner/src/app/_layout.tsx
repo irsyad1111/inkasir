@@ -11,7 +11,7 @@ import Constants from 'expo-constants';
 import CustomAlert from '../components/CustomAlert';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const isExpoGo = Constants.appOwnership === 'expo';
 
@@ -445,11 +445,20 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PaperProvider theme={customTheme}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false }} />
-        <CustomAlert />
+        <MainAppWrapper />
       </PaperProvider>
     </SafeAreaProvider>
+  );
+}
+
+function MainAppWrapper() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingBottom: Platform.OS === 'android' ? insets.bottom : 0 }}>
+      <StatusBar style="auto" />
+      <Stack screenOptions={{ headerShown: false }} />
+      <CustomAlert />
+    </View>
   );
 }
 
