@@ -1449,7 +1449,7 @@ export default function LandingPage() {
                         {displayPrice}
                       </div>
                       <div style={{ color: '#64748B', fontSize: 13, marginBottom: 28, textAlign: 'left', fontWeight: 500 }}>
-                        per {duration} {discountText && <span style={{ color: '#10B981', fontWeight: 700, marginLeft: 4 }}>({discountText})</span>}
+                        {price === 0 ? 'Gratis Selamanya' : `per ${duration}`} {discountText && <span style={{ color: '#10B981', fontWeight: 700, marginLeft: 4 }}>({discountText})</span>}
                       </div>
 
                       <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 20, marginBottom: 28, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1477,7 +1477,7 @@ export default function LandingPage() {
                     </div>
                     <Link to={`/daftar?plan=${p.id}&billing=${billingCycle}`} style={{ width: '100%', display: 'block', marginTop: 'auto' }}>
                       <button className={isPopular ? 'btn-primary' : 'btn-outline'} style={{ width: '100%', padding: '12px 0' }}>
-                        {p.price_monthly === 0 ? 'Mulai Gratis 30 Hari' : 'Pilih Paket Ini'}
+                        {p.price_monthly === 0 ? 'Daftar Gratis Selamanya' : 'Pilih Paket Ini'}
                       </button>
                     </Link>
                   </div>
