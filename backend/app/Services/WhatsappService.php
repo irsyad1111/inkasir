@@ -58,6 +58,11 @@ class WhatsappService
 
         $gateway = SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp');
 
+        // Tenant-level messages (identified by sessionId prefix 'tenant_') must always use InWhatsApp gateway
+        if ($sessionId && str_starts_with($sessionId, 'tenant_')) {
+            $gateway = 'inwhatsapp';
+        }
+
         if ($gateway === 'meta') {
             return $this->sendViaMeta($to, $message, $type, $mediaUrl);
         }

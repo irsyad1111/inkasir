@@ -518,19 +518,6 @@ class MemberController extends Controller
             ]);
         }
 
-        if (\App\Models\SystemSetting::getVal('whatsapp_gateway', 'inwhatsapp') === 'meta') {
-            return response()->json([
-                'status' => 'connected',
-                'gateway_type' => 'meta',
-                'is_inwhatsapp_active' => true,
-                'server_active' => true,
-                'queue_length' => 0,
-                'qr_available' => false,
-                'qr_image' => null,
-                'message' => 'Terhubung dengan Meta API Resmi.'
-            ]);
-        }
-
         $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
 
         try {
