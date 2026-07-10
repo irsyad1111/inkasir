@@ -385,6 +385,17 @@ export default function CashierScreen() {
     }
   }, [cachedPointConfig]);
 
+  useEffect(() => {
+    if (storeSettings?.plan_features) {
+      if (typeof storeSettings.plan_features.has_manual_transaction !== 'undefined') {
+        setHasManualTransaction(!!storeSettings.plan_features.has_manual_transaction);
+      }
+      if (typeof storeSettings.plan_features.has_kasbon !== 'undefined') {
+        setHasKasbon(!!storeSettings.plan_features.has_kasbon);
+      }
+    }
+  }, [storeSettings]);
+
   const selectedContactPhone = usePosStore(state => state.selectedContactPhone);
 
   useEffect(() => {

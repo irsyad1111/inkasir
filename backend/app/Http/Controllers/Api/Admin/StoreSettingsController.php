@@ -120,6 +120,18 @@ class StoreSettingsController extends Controller
         $activeSub = $tenant->activeSubscription()->with('plan')->first();
         $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
 
+        $planFeatures = $activeSub && $activeSub->plan ? [
+            'has_manual_transaction' => (bool)$activeSub->plan->has_manual_transaction,
+            'has_kasbon'             => (bool)$activeSub->plan->has_kasbon,
+            'has_fnb_features'       => (bool)$activeSub->plan->has_fnb_features,
+            'has_cash_reconciliation'=> (bool)$activeSub->plan->has_cash_reconciliation,
+        ] : [
+            'has_manual_transaction' => true,
+            'has_kasbon'             => true,
+            'has_fnb_features'       => true,
+            'has_cash_reconciliation'=> true,
+        ];
+
         return response()->json([
             'tenant_id' => (int) $tenantId,
             'name'     => $tenant->name,
@@ -131,6 +143,7 @@ class StoreSettingsController extends Controller
             'ppob_enabled' => false,
             'qris_status' => $tenant->qris_status ?? 'unverified',
             'has_shared_qris' => $hasSharedQris,
+            'plan_features' => $planFeatures,
             // Merge defaults + data tersimpan (tersimpan menang)
             'settings' => array_merge($this->getDefaults(), $settings),
         ]);
