@@ -511,12 +511,20 @@ class MemberController extends Controller
         }
 
         if (!$tenant->hasModule('inwhatsapp')) {
+            // Still check plan license even when module is not active
+            $sub = $tenant->activeSubscription()->with('plan')->first();
+            $hasWaLicense = $sub && $sub->plan && $sub->plan->has_wa_notification;
             return response()->json([
-                'status' => 'disconnected',
-                'is_inwhatsapp_active' => false,
-                'message' => 'Modul WhatsApp belum diaktifkan.'
+                'status'              => 'disconnected',
+                'is_inwhatsapp_active'=> false,
+                'has_wa_license'      => (bool) $hasWaLicense,
+                'message'             => 'Modul WhatsApp belum diaktifkan.'
             ]);
         }
+
+        // Check plan license
+        $sub = $tenant->activeSubscription()->with('plan')->first();
+        $hasWaLicense = $sub && $sub->plan && $sub->plan->has_wa_notification;
 
         $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
 
@@ -550,28 +558,31 @@ class MemberController extends Controller
                 }
 
                 return response()->json([
-                    'status' => $status,
-                    'gateway_type' => 'inwhatsapp',
-                    'is_inwhatsapp_active' => true,
-                    'server_active' => true,
-                    'queue_length' => $resData['queue_length'] ?? 0,
-                    'qr_available' => $resData['qr_available'] ?? false,
-                    'qr_image' => $resData['qr_image'] ?? null,
-                    'message' => $status === 'connected' ? 'Terhubung dengan InWhatsApp.' : 'InWhatsApp belum terhubung (disconnected).'
+                    'status'              => $status,
+                    'gateway_type'        => 'inwhatsapp',
+                    'is_inwhatsapp_active'=> true,
+                    'has_wa_license'      => (bool) $hasWaLicense,
+                    'server_active'       => true,
+                    'queue_length'        => $resData['queue_length'] ?? 0,
+                    'qr_available'        => $resData['qr_available'] ?? false,
+                    'qr_image'            => $resData['qr_image'] ?? null,
+                    'message'             => $status === 'connected' ? 'Terhubung dengan InWhatsApp.' : 'InWhatsApp belum terhubung (disconnected).'
                 ]);
             }
 
             return response()->json([
-                'status' => 'disconnected',
-                'server_active' => false,
-                'message' => 'Gagal menghubungi server InWhatsApp.'
+                'status'         => 'disconnected',
+                'has_wa_license' => (bool) $hasWaLicense,
+                'server_active'  => false,
+                'message'        => 'Gagal menghubungi server InWhatsApp.'
             ]);
         } catch (\Exception $e) {
             return response()->json([
-                'status' => 'disconnected',
-                'server_active' => false,
-                'message' => 'Error: ' . $e->getMessage()
-            ], 200); // return 200 so frontend doesn't throw unhandled error and can read the status payload
+                'status'         => 'disconnected',
+                'has_wa_license' => (bool) $hasWaLicense,
+                'server_active'  => false,
+                'message'        => 'Error: ' . $e->getMessage()
+            ], 200);
         }
     }
 

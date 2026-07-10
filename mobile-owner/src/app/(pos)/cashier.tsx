@@ -514,6 +514,7 @@ export default function CashierScreen() {
   const [inwhatsappStatus, setInwhatsappStatus] = useState<'idle' | 'checking' | 'connected' | 'disconnected'>('idle');
   const [inwhatsappDevice, setInwhatsappDevice] = useState('');
   const [isInwhatsappActive, setIsInwhatsappActive] = useState(false);
+  const [hasWaLicense, setHasWaLicense] = useState(true); // default true until checked
   const [waTargetPhone, setWaTargetPhone] = useState('');
   const [allMembers, setAllMembers] = useState<any[]>([]);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
@@ -858,6 +859,7 @@ export default function CashierScreen() {
       setInwhatsappStatus(data.status === 'connected' ? 'connected' : 'disconnected');
       setInwhatsappDevice(data.device || data.name || '');
       setIsInwhatsappActive(!!data.is_inwhatsapp_active);
+      setHasWaLicense(data.has_wa_license !== false); // false only when explicitly false
     } catch (err) {
       setInwhatsappStatus('disconnected');
       setInwhatsappDevice('');
@@ -5038,83 +5040,114 @@ export default function CashierScreen() {
 
 
                     {/* ── Tombol WA Grid 2×2 ── */}
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                    <View style={{ position: 'relative' }}>
 
-                      {/* 1. Via API - Teks */}
-                      <TouchableOpacity
-                        onPress={handleSendWaReceipt}
-                        disabled={sendingWa || sendingWaImage || sharingImage}
-                        style={{
-                          flex: 1, minWidth: '45%',
-                          backgroundColor: '#128C7E',
-                          height: 52, borderRadius: 10,
-                          justifyContent: 'center', alignItems: 'center', gap: 4
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        {sendingWa ? <ActivityIndicator color="#fff" size="small" /> : (
-                          <>
-                            <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
-                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Teks)</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                      {/* Grid tombol */}
+                      <View style={{
+                        flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8,
+                        opacity: hasWaLicense ? 1 : 0.35,
+                      }}>
 
-                      {/* 2. Via API - Gambar PNG */}
-                      <TouchableOpacity
-                        onPress={handleSendWaReceiptImage}
-                        disabled={sendingWa || sendingWaImage || sharingImage}
-                        style={{
-                          flex: 1, minWidth: '45%',
-                          backgroundColor: '#25D366',
-                          height: 52, borderRadius: 10,
-                          justifyContent: 'center', alignItems: 'center', gap: 4
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        {sendingWaImage ? <ActivityIndicator color="#fff" size="small" /> : (
-                          <>
-                            <MaterialCommunityIcons name="file-image" size={16} color="#fff" />
-                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Gambar PNG)</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                        {/* 1. Via API - Teks */}
+                        <TouchableOpacity
+                          onPress={handleSendWaReceipt}
+                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          style={{
+                            flex: 1, minWidth: '45%',
+                            backgroundColor: '#128C7E',
+                            height: 52, borderRadius: 10,
+                            justifyContent: 'center', alignItems: 'center', gap: 4
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          {sendingWa ? <ActivityIndicator color="#fff" size="small" /> : (
+                            <>
+                              <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
+                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Teks)</Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
 
-                      {/* 3. Manual - Buka WA + teks */}
-                      <TouchableOpacity
-                        onPress={handleSendWaManual}
-                        disabled={sendingWa || sendingWaImage || sharingImage}
-                        style={{
-                          flex: 1, minWidth: '45%',
-                          backgroundColor: '#075E54',
-                          height: 52, borderRadius: 10,
-                          justifyContent: 'center', alignItems: 'center', gap: 4
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
-                        <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Manual{`\n`}(Buka WA)</Text>
-                      </TouchableOpacity>
+                        {/* 2. Via API - Gambar PNG */}
+                        <TouchableOpacity
+                          onPress={handleSendWaReceiptImage}
+                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          style={{
+                            flex: 1, minWidth: '45%',
+                            backgroundColor: '#25D366',
+                            height: 52, borderRadius: 10,
+                            justifyContent: 'center', alignItems: 'center', gap: 4
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          {sendingWaImage ? <ActivityIndicator color="#fff" size="small" /> : (
+                            <>
+                              <MaterialCommunityIcons name="file-image" size={16} color="#fff" />
+                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>API WA{`\n`}(Gambar PNG)</Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
 
-                      {/* 4. Manual - Bagikan Gambar via Share Sheet */}
-                      <TouchableOpacity
-                        onPress={handleShareReceiptImageManual}
-                        disabled={sendingWa || sendingWaImage || sharingImage}
-                        style={{
-                          flex: 1, minWidth: '45%',
-                          backgroundColor: '#5B21B6',
-                          height: 52, borderRadius: 10,
-                          justifyContent: 'center', alignItems: 'center', gap: 4
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        {sharingImage ? <ActivityIndicator color="#fff" size="small" /> : (
-                          <>
-                            <MaterialCommunityIcons name="share-variant" size={16} color="#fff" />
-                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Bagikan{`\n`}Gambar Struk</Text>
-                          </>
-                        )}
-                      </TouchableOpacity>
+                        {/* 3. Manual - Buka WA + teks */}
+                        <TouchableOpacity
+                          onPress={handleSendWaManual}
+                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          style={{
+                            flex: 1, minWidth: '45%',
+                            backgroundColor: '#075E54',
+                            height: 52, borderRadius: 10,
+                            justifyContent: 'center', alignItems: 'center', gap: 4
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <MaterialCommunityIcons name="whatsapp" size={16} color="#fff" />
+                          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Manual{`\n`}(Buka WA)</Text>
+                        </TouchableOpacity>
+
+                        {/* 4. Manual - Bagikan Gambar via Share Sheet */}
+                        <TouchableOpacity
+                          onPress={handleShareReceiptImageManual}
+                          disabled={!hasWaLicense || sendingWa || sendingWaImage || sharingImage}
+                          style={{
+                            flex: 1, minWidth: '45%',
+                            backgroundColor: '#5B21B6',
+                            height: 52, borderRadius: 10,
+                            justifyContent: 'center', alignItems: 'center', gap: 4
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          {sharingImage ? <ActivityIndicator color="#fff" size="small" /> : (
+                            <>
+                              <MaterialCommunityIcons name="share-variant" size={16} color="#fff" />
+                              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 10, textAlign: 'center' }}>Bagikan{`\n`}Gambar Struk</Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+
+                      </View>
+
+                      {/* Overlay gembok jika tidak ada lisensi */}
+                      {!hasWaLicense && (
+                        <View style={{
+                          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                          justifyContent: 'center', alignItems: 'center',
+                          borderRadius: 10, marginTop: 8,
+                        }}>
+                          <View style={{
+                            backgroundColor: 'rgba(15,23,42,0.82)',
+                            borderRadius: 12, paddingVertical: 10, paddingHorizontal: 16,
+                            alignItems: 'center', gap: 4,
+                          }}>
+                            <MaterialCommunityIcons name="lock" size={22} color="#FBBF24" />
+                            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11, textAlign: 'center' }}>
+                              Fitur WhatsApp
+                            </Text>
+                            <Text style={{ color: '#CBD5E1', fontSize: 9.5, textAlign: 'center' }}>
+                              Tidak tersedia di paket Anda.{`\n`}Upgrade lisensi untuk menggunakan fitur ini.
+                            </Text>
+                          </View>
+                        </View>
+                      )}
 
                     </View>
                   </View>
