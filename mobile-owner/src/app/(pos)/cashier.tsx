@@ -859,11 +859,12 @@ export default function CashierScreen() {
       setInwhatsappStatus(data.status === 'connected' ? 'connected' : 'disconnected');
       setInwhatsappDevice(data.device || data.name || '');
       setIsInwhatsappActive(!!data.is_inwhatsapp_active);
-      setHasWaLicense(data.has_wa_license !== false); // false only when explicitly false
+      setHasWaLicense(data.has_wa_license === true); // strict: only unlock if explicitly true
     } catch (err) {
       setInwhatsappStatus('disconnected');
       setInwhatsappDevice('');
       setIsInwhatsappActive(false);
+      setHasWaLicense(false); // fail-safe: lock buttons if API unreachable
     }
   };
 

@@ -512,7 +512,10 @@ class MemberController extends Controller
 
         if (!$tenant->hasModule('inwhatsapp')) {
             // Still check plan license even when module is not active
-            $sub = $tenant->activeSubscription()->with('plan')->first();
+            $sub = $tenant->subscriptions()->with('plan')
+                ->whereIn('status', ['active', 'trial'])
+                ->latest()->first()
+                ?? $tenant->subscriptions()->with('plan')->latest()->first();
             $hasWaLicense = $sub && $sub->plan && $sub->plan->has_wa_notification;
             return response()->json([
                 'status'              => 'disconnected',
@@ -522,8 +525,11 @@ class MemberController extends Controller
             ]);
         }
 
-        // Check plan license
-        $sub = $tenant->activeSubscription()->with('plan')->first();
+        // Check plan license (include trial status)
+        $sub = $tenant->subscriptions()->with('plan')
+            ->whereIn('status', ['active', 'trial'])
+            ->latest()->first()
+            ?? $tenant->subscriptions()->with('plan')->latest()->first();
         $hasWaLicense = $sub && $sub->plan && $sub->plan->has_wa_notification;
 
         $inwhatsappUrl = \App\Models\SystemSetting::getVal('inwhatsapp_url') ?? env('INWHATSAPP_URL', 'http://localhost:5001');
