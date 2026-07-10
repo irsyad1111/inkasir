@@ -616,15 +616,15 @@ class EmployeeController extends Controller
 
         // Buat nama file unik
         $fileName = uniqid() . '.jpg';
-        $relativeFolder = "public/{$folder}";
-        
-        // Buat folder jika belum ada
-        if (!\Illuminate\Support\Facades\Storage::exists($relativeFolder)) {
-            \Illuminate\Support\Facades\Storage::makeDirectory($relativeFolder);
-        }
-
         // Simpan sebagai JPEG berkualitas 70% ke storage disk 'public'
         $fullPath = storage_path("app/public/{$folder}/" . $fileName);
+        
+        // Buat folder jika belum ada di server fisik
+        $dir = dirname($fullPath);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        
         imagejpeg($dstImg, $fullPath, 70);
 
         // Bebaskan memori
