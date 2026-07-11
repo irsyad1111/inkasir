@@ -867,4 +867,100 @@ class SystemSettingsController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * POST /super-admin/system-settings/cleanup/delete-selected-tenants
+     * Delete selected tenants and their users & data.
+     */
+    public function deleteSelectedTenants(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer'
+        ]);
+
+        $ids = $request->input('ids');
+
+        try {
+            DB::transaction(function () use ($ids) {
+                Schema::disableForeignKeyConstraints();
+
+                // Delete users first
+                User::whereIn('tenant_id', $ids)->delete();
+
+                // Delete tenants (force delete soft deleted ones)
+                Tenant::whereIn('id', $ids)->forceDelete();
+
+                // Delete branches, employees, products, transactions, subs
+                DB::table('branches')->whereIn('tenant_id', $ids)->delete();
+                DB::table('employees')->whereIn('tenant_id', $ids)->delete();
+                DB::table('products')->whereIn('tenant_id', $ids)->delete();
+                DB::table('transactions')->whereIn('tenant_id', $ids)->delete();
+                DB::table('tenant_subscriptions')->whereIn('tenant_id', $ids)->delete();
+                DB::table('tenant_qris_requests')->whereIn('tenant_id', $ids)->delete();
+                DB::table('tenant_qris_withdrawals')->whereIn('tenant_id', $ids)->delete();
+                DB::table('tenant_modules')->whereIn('tenant_id', $ids)->delete();
+                DB::table('tenant_ppob_mutations')->whereIn('tenant_id', $ids)->delete();
+                DB::table('sales_commissions')->whereIn('tenant_id', $ids)->delete();
+
+                Schema::enableForeignKeyConstraints();
+            });
+
+            return response()->json(['success' => true, 'message' => 'Toko terpilih berhasil dihapus beserta seluruh datanya!']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menghapus toko terpilih: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST /super-admin/system-settings/cleanup/delete-selected-products
+     * Delete selected products.
+     */
+    public function deleteSelectedProducts(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer'
+        ]);
+
+        $ids = $request->input('ids');
+
+        try {
+            DB::transaction(function () use ($ids) {
+                Schema::disableForeignKeyConstraints();
+
+                DB::table('products')->whereIn('id', $ids)->delete();
+                DB::table('product_variants')->whereIn('product_id', $ids)->delete();
+                DB::table('stocks')->whereIn('product_id', $ids)->delete();
+                DB::table('stock_mutations')->whereIn('product_id', $ids)->delete();
+
+                Schema::enableForeignKeyConstraints();
+            });
+
+            return response()->json(['success' => true, 'message' => 'Produk terpilih berhasil dihapus dari sistem!']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menghapus produk: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * POST /super-admin/system-settings/cleanup/delete-selected-licenses
+     * Delete selected subscriptions / license transactions.
+     */
+    public function deleteSelectedLicenses(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'integer'
+        ]);
+
+        $ids = $request->input('ids');
+
+        try {
+            DB::table('tenant_subscriptions')->whereIn('id', $ids)->delete();
+            return response()->json(['success' => true, 'message' => 'Transaksi lisensi terpilih berhasil dihapus dari sistem!']);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Gagal menghapus transaksi lisensi: ' . $e->getMessage()], 500);
+        }
+    }
 }

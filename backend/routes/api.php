@@ -82,6 +82,9 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'index']);
         Route::put('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'update']);
         Route::post('system-settings/cleanup/execute', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'executeCleanup']);
+        Route::post('system-settings/cleanup/delete-selected-tenants', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'deleteSelectedTenants']);
+        Route::post('system-settings/cleanup/delete-selected-products', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'deleteSelectedProducts']);
+        Route::post('system-settings/cleanup/delete-selected-licenses', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'deleteSelectedLicenses']);
 
         // QRIS Verification
         Route::prefix('qris-verification')->group(function () {
