@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginTop: Platform.OS === 'ios' ? 18 : 12 },
   tabItemFocused: {
-    backgroundColor: '#FFF5EB' },
+    backgroundColor: 'transparent' },
   icon: {
     width: 22,
     height: 22 },
