@@ -154,6 +154,8 @@ export default function QrOrderSettingsScreen() {
   const [selfOrderHeaderColor, setSelfOrderHeaderColor] = useState('#0f172a');
   const [selfOrderPromoEnabled, setSelfOrderPromoEnabled] = useState(false);
   const [selfOrderPromoText, setSelfOrderPromoText] = useState('');
+  const [selfOrderPromoImage, setSelfOrderPromoImage] = useState('');
+  const [uploadingPromo, setUploadingPromo] = useState(false);
 
   const fetchSettings = async () => {
     setLoading(true);
@@ -170,6 +172,7 @@ export default function QrOrderSettingsScreen() {
       setSelfOrderHeaderColor(s.self_order_header_color || '#0f172a');
       setSelfOrderPromoEnabled(s.self_order_promo_enabled === true);
       setSelfOrderPromoText(s.self_order_promo_text || '');
+      setSelfOrderPromoImage(s.self_order_promo_image || '');
     } catch (err) {
       console.log('Failed fetching store settings in mobile qr-order settings:', err);
       showAlert('Gagal', 'Gagal memuat pengaturan QR Order.');
@@ -181,6 +184,52 @@ export default function QrOrderSettingsScreen() {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  const createFormFile = (uri: string) => {
+    const filename = uri.split('/').pop() || 'image.jpg';
+    const match = /\.(\w+)$/.exec(filename);
+    const type = match ? `image/${match[1]}` : `image/jpeg`;
+    return {
+      uri: Platform.OS === 'android' ? uri : uri.replace('file://', ''),
+      name: filename,
+      type } as any;
+  };
+
+  const handlePickPromoImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (permissionResult.granted === false) {
+      showAlert('Izin Ditolak', 'Aplikasi memerlukan izin galeri untuk memilih gambar.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 0.8
+    });
+
+    if (!result.canceled && result.assets?.[0]?.uri) {
+      const selectedUri = result.assets[0].uri;
+      setUploadingPromo(true);
+      try {
+        const formData = new FormData();
+        formData.append('image', createFormFile(selectedUri));
+
+        const { data } = await api.post('/admin/store-settings/promo-banner', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+
+        if (data.image_path) {
+          setSelfOrderPromoImage(data.image_path);
+          showAlert('Sukses', 'Gambar banner promo berhasil diperbarui!');
+        }
+      } catch (e: any) {
+        showAlert('Gagal', e.response?.data?.message || 'Gagal mengunggah gambar banner promo.');
+      } finally {
+        setUploadingPromo(false);
+      }
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -195,6 +244,7 @@ export default function QrOrderSettingsScreen() {
           self_order_header_color: selfOrderHeaderColor,
           self_order_promo_enabled: selfOrderPromoEnabled,
           self_order_promo_text: selfOrderPromoText,
+          self_order_promo_image: selfOrderPromoImage,
         }
       };
       await api.put('/admin/store-settings', payload);
@@ -361,7 +411,51 @@ export default function QrOrderSettingsScreen() {
                 multiline
                 maxLength={120}
               />
-              <Text style={{ fontSize: 10, color: '#A39081', textAlign: 'right' }}>{selfOrderPromoText.length}/120</Text>
+              <Text style={{ fontSize: 10, color: '#A39081', textAlign: 'right', marginBottom: 12 }}>{selfOrderPromoText.length}/120</Text>
+
+              <Text style={styles.inputLabel}>Gambar Banner Promo</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+                {selfOrderPromoImage ? (
+                  <View style={{ position: 'relative', width: 64, height: 64, borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: '#FED7AA' }}>
+                    <Image source={{ uri: `https://backend.inkasir.com/storage/${selfOrderPromoImage}` }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <TouchableOpacity
+                      onPress={() => setSelfOrderPromoImage('')}
+                      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <MaterialCommunityIcons name="delete" size={20} color="#fff" />
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <View style={{ width: 64, height: 64, borderRadius: 8, borderWidth: 1, borderStyle: 'dashed', borderColor: '#A39081', backgroundColor: '#FFFDFB', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialCommunityIcons name="image" size={24} color="#A39081" />
+                  </View>
+                )}
+                
+                <TouchableOpacity
+                  onPress={handlePickPromoImage}
+                  disabled={uploadingPromo}
+                  style={{
+                    backgroundColor: '#FFF7ED',
+                    borderWidth: 1.2,
+                    borderColor: '#FED7AA',
+                    borderRadius: 8,
+                    paddingVertical: 10,
+                    paddingHorizontal: 16,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  {uploadingPromo ? (
+                    <ActivityIndicator size="small" color={BRAND} />
+                  ) : (
+                    <>
+                      <MaterialCommunityIcons name="upload" size={16} color={BRAND} />
+                      <Text style={{ color: BRAND, fontSize: 13, fontWeight: '700' }}>Pilih Gambar</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
