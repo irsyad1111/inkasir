@@ -61,9 +61,9 @@ class LogDiagnosticMiddleware
                         ]);
 
                         if ($deviceInfo && !str_contains($log->isp, '[')) {
-                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip, $deviceInfo);
+                            \App\Jobs\ResolveDiagnosticIspJob::dispatch($log->id, $ip, $deviceInfo);
                         } elseif ($log->isp === 'Resolving...' || $log->isp === 'Unknown') {
-                            \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($log->id, $ip, $deviceInfo);
+                            \App\Jobs\ResolveDiagnosticIspJob::dispatch($log->id, $ip, $deviceInfo);
                         }
                     } else {
                         $newLog = \App\Models\DiagnosticLog::create([
@@ -78,8 +78,8 @@ class LogDiagnosticMiddleware
                             'isp'           => 'Resolving...',
                         ]);
 
-                        // Dispatch sync ISP lookup so it resolves instantly
-                        \App\Jobs\ResolveDiagnosticIspJob::dispatchSync($newLog->id, $ip, $deviceInfo);
+                        // Dispatch ISP lookup asynchronously
+                        \App\Jobs\ResolveDiagnosticIspJob::dispatch($newLog->id, $ip, $deviceInfo);
                     }
                 }
             }

@@ -41,7 +41,7 @@ class ResolveDiagnosticIspJob implements ShouldQueue
             $isp = 'Localhost / Private Network';
         } else {
             try {
-                $response = \Illuminate\Support\Facades\Http::timeout(5)->get("http://ip-api.com/json/{$ip}");
+                $response = \Illuminate\Support\Facades\Http::timeout(1)->get("http://ip-api.com/json/{$ip}");
                 
                 if ($response->successful()) {
                     $data = $response->json();
