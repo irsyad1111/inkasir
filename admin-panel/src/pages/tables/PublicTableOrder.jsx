@@ -18,6 +18,22 @@ export default function PublicTableOrder() {
   const [paymentMethod, setPaymentMethod] = useState('cashier'); // 'cashier' | 'qris'
   const [orderResult, setOrderResult] = useState({});
 
+  // ── Restore persisted order from localStorage on mount ──────────────
+  const LS_KEY = token ? `qrorder_result_${token}` : null;
+  useEffect(() => {
+    if (!LS_KEY) return;
+    try {
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.transaction_code) {
+          setOrderResult(parsed);
+          setScreen('success');
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }, [LS_KEY]);
+
   // Modal state
   const [activeProduct, setActiveProduct] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
@@ -168,7 +184,12 @@ export default function PublicTableOrder() {
       };
 
       const response = await axios.post('/public/table-order/checkout', payload);
-      setOrderResult(response.data.data || {});
+      const result = response.data.data || {};
+      setOrderResult(result);
+      // ── Persist to localStorage so QR survives refresh ──
+      if (LS_KEY && result.transaction_code) {
+        localStorage.setItem(LS_KEY, JSON.stringify(result));
+      }
       setScreen('success');
       setCart([]);
     } catch (error) {
@@ -183,6 +204,8 @@ export default function PublicTableOrder() {
     setPaymentMethod('cashier');
     setOrderResult({});
     setScreen('menu');
+    // ── Clear persisted order ──
+    if (LS_KEY) localStorage.removeItem(LS_KEY);
   };
 
   const formatCurrency = (val) => {
@@ -644,12 +667,23 @@ export default function PublicTableOrder() {
               </div>
             </div>
 
+              {/* Riwayat pesanan tersimpan notice */}
+            <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-left mt-2">
+              <p className="text-[11px] text-green-700 font-semibold leading-relaxed">
+                <i className="fa-solid fa-shield-check mr-1"></i>
+                QR ini tersimpan di perangkat Anda. Halaman bisa di-refresh & QR tetap tampil sampai Anda menekan tombol "Pesan Tambahan Lagi".
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 mt-8">
             <button
               onClick={resetOrder}
-              className="mt-8 text-xs font-bold text-slate-500 hover:text-slate-800 transition-all underline"
+              className="text-xs font-bold text-slate-500 hover:text-slate-800 transition-all underline"
             >
               Pesan Tambahan Lagi
             </button>
+          </div>
           </div>
         )}
 
