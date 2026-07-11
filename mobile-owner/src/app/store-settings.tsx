@@ -572,66 +572,7 @@ export default function StoreSettingsScreen() {
                       placeholderTextColor="#A39081"
                     />
 
-                    {businessType === 'fnb' && (
-                      <View style={{ marginTop: 8, padding: 10, backgroundColor: '#FFF7ED', borderRadius: 10, borderWidth: 1.2, borderColor: '#FED7AA', marginBottom: 14 }}>
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND, marginBottom: 10 }}>Konfigurasi F&B (Restoran)</Text>
-                        
-                        {/* Toggle FnB Order Type */}
-                        <View style={[styles.toggleRow, { backgroundColor: '#fff', marginBottom: 10 }]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.toggleTitle}>Dine In / Takeaway</Text>
-                            <Text style={styles.toggleSub}>Aktifkan pilihan jenis pesanan di kasir.</Text>
-                          </View>
-                          <TouchableOpacity 
-                            onPress={() => setFnbOrderTypeEnabled(!fnbOrderTypeEnabled)}
-                            activeOpacity={0.8}
-                            style={[styles.toggleBtn, { backgroundColor: fnbOrderTypeEnabled ? BRAND : '#E2E8F0' }]}
-                          >
-                            <View style={[styles.toggleCircle, { transform: [{ translateX: fnbOrderTypeEnabled ? 18 : 2 }] }]} />
-                          </TouchableOpacity>
-                        </View>
 
-
-                        {/* Toggle FnB Table */}
-                        <View style={[styles.toggleRow, { backgroundColor: '#fff', marginBottom: 10 }]}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.toggleTitle}>Sistem Meja</Text>
-                            <Text style={styles.toggleSub}>Gunakan nomor meja untuk pesanan pelanggan.</Text>
-                          </View>
-                          <TouchableOpacity 
-                            onPress={() => setFnbTableEnabled(!fnbTableEnabled)}
-                            activeOpacity={0.8}
-                            style={[styles.toggleBtn, { backgroundColor: fnbTableEnabled ? BRAND : '#E2E8F0' }]}
-                          >
-                            <View style={[styles.toggleCircle, { transform: [{ translateX: fnbTableEnabled ? 18 : 2 }] }]} />
-                          </TouchableOpacity>
-                        </View>
-
-                        {fnbTableEnabled && (
-                          <>
-                            <Text style={styles.inputLabel}>Jumlah Meja</Text>
-                            <TextInput
-                              style={[styles.textInput, { backgroundColor: '#fff' }]}
-                              value={String(fnbTableCount)}
-                              onChangeText={(val) => setFnbTableCount(Number(val.replace(/[^0-9]/g, '')) || 0)}
-                              placeholder="Masukkan jumlah meja..."
-                              placeholderTextColor="#A39081"
-                              keyboardType="number-pad"
-                            />
-                          </>
-                        )}
-
-                        <Text style={styles.inputLabel}>Biaya Layanan / Service Charge (%)</Text>
-                        <TextInput
-                          style={[styles.textInput, { backgroundColor: '#fff', marginBottom: 0 }]}
-                          value={String(fnbServiceCharge)}
-                          onChangeText={(val) => setFnbServiceCharge(Number(val.replace(/[^0-9]/g, '')) || 0)}
-                          placeholder="Contoh: 5..."
-                          placeholderTextColor="#A39081"
-                          keyboardType="number-pad"
-                        />
-                      </View>
-                    )}
                   </View>
                 )}
 

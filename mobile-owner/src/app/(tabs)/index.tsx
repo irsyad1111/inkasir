@@ -248,12 +248,12 @@ const menuItems = [
     onPress: () => router.push('/store-settings') },
   {
     icon: 'qrcode-scan',
-    label: 'Meja & QR Order',
+    label: 'F&B QR Order',
     bg: '#FFF2EB',
     color: '#f06209',
     image: require('../../../assets/images/modul.png'),
     planKey: 'has_fnb_features',
-    onPress: () => router.push('/table-orders-list') },
+    onPress: () => setQrOrderModalVisible(true) },
   {
     icon: 'apps',
     label: 'Modul',
@@ -729,6 +729,7 @@ export default function DashboardScreen() {
   const [attStatus, setAttStatus] = useState<any>(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [attendanceModalVisible, setAttendanceModalVisible] = useState(false);
+  const [qrOrderModalVisible, setQrOrderModalVisible] = useState(false);
   const [attLoadingStatus, setAttLoadingStatus] = useState(false);
   const [attPhoto, setAttPhoto] = useState<string | null>(null);
   const [attCameraActive, setAttCameraActive] = useState(false);
@@ -1148,7 +1149,7 @@ export default function DashboardScreen() {
         if (item.label === 'Supplier') return userPermissions.includes('supplier_view');
         if (item.label === 'Kas/Rekonsiliasi') return userPermissions.includes('cash_reconciliation_view');
         if (item.label === 'Kasbon') return userPermissions.includes('crm_view') || userPermissions.includes('pos_access');
-        if (item.label === 'Meja & QR Order') return userPermissions.includes('pos_access');
+        if (item.label === 'F&B QR Order') return userPermissions.includes('pos_access');
         // Owner-only menus hidden from cashier
         if (item.label === 'Analisis AI') return false;
         if (item.label === 'Modul') return false;
@@ -1682,7 +1683,7 @@ export default function DashboardScreen() {
                           </Text>
                         </View>
                       )}
-                      {!isToggle && item.label === 'Meja & QR Order' && pendingTableOrdersCount > 0 && (
+                      {!isToggle && item.label === 'F&B QR Order' && pendingTableOrdersCount > 0 && (
                         <View style={[styles.menuBadgeWrap, { top: -4, right: -4 }]}>
                           <Text style={styles.menuBadgeText}>
                             {pendingTableOrdersCount > 99 ? '99+' : pendingTableOrdersCount}
@@ -1765,7 +1766,7 @@ export default function DashboardScreen() {
                           </Text>
                         </View>
                       )}
-                      {item.label === 'Meja & QR Order' && pendingTableOrdersCount > 0 && (
+                      {item.label === 'F&B QR Order' && pendingTableOrdersCount > 0 && (
                         <View style={styles.menuBadgeWrap}>
                           <Text style={styles.menuBadgeText}>
                             {pendingTableOrdersCount > 99 ? '99+' : pendingTableOrdersCount}
@@ -2342,6 +2343,123 @@ export default function DashboardScreen() {
                     </TouchableOpacity>
                   );
                 })}
+              </View>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* ── BOTTOM SHEET MODAL FOR F&B QR ORDER OPTIONS ── */}
+      <Modal
+        visible={qrOrderModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setQrOrderModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalBackdrop}
+          activeOpacity={1}
+          onPress={() => setQrOrderModalVisible(false)}
+        >
+          <View style={styles.bottomSheetContainer}>
+            <TouchableOpacity activeOpacity={1} style={{ width: '100%' }}>
+              {/* Bottom Sheet Handle */}
+              <View style={styles.bottomSheetHandle} />
+              
+              <View style={styles.bottomSheetHeader}>
+                <Text style={styles.bottomSheetTitle}>F&B QR Order</Text>
+                <TouchableOpacity
+                  onPress={() => setQrOrderModalVisible(false)}
+                  style={styles.bottomSheetCloseBtn}
+                  activeOpacity={0.7}
+                >
+                  <MaterialCommunityIcons name="close" size={20} color="#8A7A71" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={{ height: 1, backgroundColor: '#F4EAE1', marginBottom: 20 }} />
+
+              <View style={{ gap: 12, paddingBottom: Platform.OS === 'ios' ? 40 : 24 }}>
+                {/* Option 1: Monitor Order Meja */}
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: '#FFF2EB',
+                    borderRadius: 12,
+                    borderWidth: 1.2,
+                    borderColor: '#FED7AA',
+                    padding: 14,
+                  }}
+                  onPress={() => {
+                    setQrOrderModalVisible(false);
+                    router.push('/table-orders-list');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: BRAND, justifyContent: 'center', alignItems: 'center', marginRight: 12 }}>
+                    <MaterialCommunityIcons name="receipt" size={20} color="#FFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Daftar Pesanan Meja</Text>
+                    <Text style={{ fontSize: 10, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Monitor antrean pesanan aktif pelanggan dari meja</Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color="#A39081" />
+                </TouchableOpacity>
+
+                {/* Option 2: Kelola Meja & QR */}
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: '#F0FDF4',
+                    borderRadius: 12,
+                    borderWidth: 1.2,
+                    borderColor: '#BBF7D0',
+                    padding: 14,
+                  }}
+                  onPress={() => {
+                    setQrOrderModalVisible(false);
+                    router.push('/restaurant-tables');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#22C55E', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}>
+                    <MaterialCommunityIcons name="qrcode" size={20} color="#FFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Meja & QR Code</Text>
+                    <Text style={{ fontSize: 10, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Daftarkan nomor meja dan unduh/cetak stiker QR Code</Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color="#A39081" />
+                </TouchableOpacity>
+
+                {/* Option 3: Pengaturan QR Order */}
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    backgroundColor: '#F8FAFC',
+                    borderRadius: 12,
+                    borderWidth: 1.2,
+                    borderColor: '#E2E8F0',
+                    padding: 14,
+                  }}
+                  onPress={() => {
+                    setQrOrderModalVisible(false);
+                    router.push('/qr-order-settings');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#64748B', justifyContent: 'center', alignItems: 'center', marginRight: 12 }}>
+                    <MaterialCommunityIcons name="cog" size={20} color="#FFF" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>Pengaturan QR Order</Text>
+                    <Text style={{ fontSize: 10, color: '#A39081', marginTop: 1, fontWeight: '600' }}>Biaya layanan (service charge), warna tema & warna header</Text>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color="#A39081" />
+                </TouchableOpacity>
               </View>
             </TouchableOpacity>
           </View>
