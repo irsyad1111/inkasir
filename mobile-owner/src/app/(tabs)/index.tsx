@@ -550,15 +550,23 @@ export default function DashboardScreen() {
   });
 
   const sortMenuItems = (items: typeof menuItems) => {
-    if (!menuOrderKeys || menuOrderKeys.length === 0) return items;
-    const sorted = [...items];
-    sorted.sort((a, b) => {
-      let idxA = menuOrderKeys.indexOf(a.label);
-      let idxB = menuOrderKeys.indexOf(b.label);
-      if (idxA === -1) idxA = 999;
-      if (idxB === -1) idxB = 999;
-      return idxA - idxB;
-    });
+    const hasModul = items.find(item => item.label === 'Modul');
+    const rest = items.filter(item => item.label !== 'Modul');
+
+    let sorted = [...rest];
+    if (menuOrderKeys && menuOrderKeys.length > 0) {
+      sorted.sort((a, b) => {
+        let idxA = menuOrderKeys.indexOf(a.label);
+        let idxB = menuOrderKeys.indexOf(b.label);
+        if (idxA === -1) idxA = 999;
+        if (idxB === -1) idxB = 999;
+        return idxA - idxB;
+      });
+    }
+
+    if (hasModul) {
+      sorted.push(hasModul);
+    }
     return sorted;
   };
 
