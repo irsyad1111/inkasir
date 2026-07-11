@@ -26,22 +26,25 @@ export default function PublicTableOrder() {
   const [promoDismissed, setPromoDismissed] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
 
-  const LS_KEY = token ? `qrorder_result_${token}` : null;
+  const [orderHistory, setOrderHistory] = useState([]);
+
+  const HIST_KEY = token ? `qrorder_history_${token}` : null;
 
   useEffect(() => {
-    if (!LS_KEY) return;
+    if (!HIST_KEY) return;
     try {
-      const saved = localStorage.getItem(LS_KEY);
+      const saved = localStorage.getItem(HIST_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed?.transaction_code) { 
-          setOrderResult(parsed); 
-          setScreen('success'); 
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setOrderHistory(parsed);
+          setOrderResult(parsed[parsed.length - 1]);
+          setScreen('success');
           setShowWelcome(false);
         }
       }
     } catch (e) {}
-  }, [LS_KEY]);
+  }, [HIST_KEY]);
 
   useEffect(() => {
     const s = document.createElement('script'); s.src = 'https://cdn.tailwindcss.com'; s.id = 'dtw'; document.head.appendChild(s);
@@ -100,13 +103,22 @@ export default function PublicTableOrder() {
       const res = await axios.post('/public/table-order/checkout', { token, customer_name: customerName, payment_method: 'cashier', items: cart.map(i => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity, notes: i.notes || null })) });
       const result = res.data.data || {};
       setOrderResult(result);
-      if (LS_KEY && result.transaction_code) localStorage.setItem(LS_KEY, JSON.stringify(result));
+      const newHistory = [...orderHistory, result];
+      setOrderHistory(newHistory);
+      if (HIST_KEY && result.transaction_code) {
+        localStorage.setItem(HIST_KEY, JSON.stringify(newHistory));
+      }
       setScreen('success'); setCart([]);
     } catch (err) { alert(err.response?.data?.message || 'Gagal mengirim pesanan.'); }
     finally { setSubmitting(false); }
   };
 
-  const resetOrder = () => { setCustomerName(''); setOrderResult({}); setScreen('menu'); setShowWelcome(true); if (LS_KEY) localStorage.removeItem(LS_KEY); };
+  const resetOrder = () => {
+    setCart([]);
+    setOrderResult({});
+    setScreen('menu');
+    setShowWelcome(false);
+  };
   const fmt = (v) => 'Rp ' + Math.round(Number(v || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const imgUrl = (p) => { if (!p) return ''; if (p.startsWith('http')) return p; return `https://backend.inkasir.com/storage/${p}`; };
 
@@ -465,6 +477,27 @@ export default function PublicTableOrder() {
           <h2 className="pp" style={{margin:'0 0 4px',fontSize:24,fontWeight:900,color:'#1e293b'}}>Pesanan Terkirim!</h2>
           <p style={{margin:0,fontSize:12,color:'#64748b'}}>Tunjukkan QR atau nomor antrean ke kasir</p>
         </div>
+
+        {/* Tab selector if multiple orders in history */}
+        {orderHistory.length > 1 && (
+          <div style={{ width: '100%', background: '#fff', borderRadius: 16, padding: 8, border: '1px solid #f1f5f9', display: 'flex', gap: 6, overflowX: 'auto' }}>
+            {orderHistory.map((h, index) => {
+              const active = orderResult.transaction_code === h.transaction_code;
+              return (
+                <button key={h.transaction_code} onClick={() => setOrderResult(h)}
+                  style={{
+                    padding: '8px 12px', borderRadius: 10, border: 'none',
+                    background: active ? pc : '#f8fafc',
+                    color: active ? '#fff' : '#64748b',
+                    fontSize: 11, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap'
+                  }}>
+                  Pesanan #{index + 1} ({h.queue_number})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div style={{width:'100%',background:'#fff',borderRadius:24,padding:24,border:'1px solid #f1f5f9',boxShadow:'0 4px 24px rgba(0,0,0,0.06)'}}>
           <div style={{textAlign:'center',marginBottom:16}}>
             <span style={{fontSize:11,color:'#94a3b8',fontWeight:800,textTransform:'uppercase',letterSpacing:1}}>Nomor Antrean Anda</span>
@@ -485,9 +518,25 @@ export default function PublicTableOrder() {
           </div>
         </div>
         <div style={{background:'#f0fdf4',border:'1px solid #bbf7d0',borderRadius:12,padding:'10px 14px',width:'100%'}}>
-          <p style={{margin:0,fontSize:11,color:'#166534',fontWeight:600}}>🛡️ QR tersimpan di perangkat Anda. Halaman bisa di-refresh & QR tetap tampil sampai Anda pesan tambahan lagi.</p>
+          <p style={{margin:0,fontSize:11,color:'#166534',fontWeight:600}}>🛡️ Semua QR pesanan tersimpan di perangkat Anda. Anda dapat memesan makanan tambahan tanpa kehilangan QR pesanan sebelumnya.</p>
         </div>
-        <button onClick={resetOrder} style={{background:'none',border:'1.5px solid #e2e8f0',borderRadius:12,padding:'10px 24px',fontSize:13,fontWeight:700,color:'#64748b',cursor:'pointer'}}>Pesan Tambahan Lagi</button>
+        
+        <div style={{ display: 'flex', gap: 12, width: '100%' }}>
+          <button onClick={resetOrder} className="pp" style={{ flex: 1, background: pc, border: 'none', borderRadius: 12, padding: '12px 0', fontSize: 13, fontWeight: 700, color: '#fff', cursor: 'pointer', textAlign: 'center' }}>
+            Pesan Tambahan
+          </button>
+          <button onClick={() => {
+            if (window.confirm('Bersihkan seluruh riwayat pesanan Anda di meja ini?')) {
+              setOrderHistory([]);
+              setOrderResult({});
+              setScreen('menu');
+              setShowWelcome(true);
+              if (HIST_KEY) localStorage.removeItem(HIST_KEY);
+            }
+          }} style={{ background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 12, padding: '12px 16px', fontSize: 13, fontWeight: 700, color: '#ef4444', cursor: 'pointer' }}>
+            Reset
+          </button>
+        </div>
       </div>
     </div>
   );

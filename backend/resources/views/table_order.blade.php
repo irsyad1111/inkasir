@@ -269,17 +269,18 @@
                 const searchQuery = ref('');
                 const activeCategory = ref(null);
                 const promoDismissed = ref(false);
-
-                const LS_KEY = `qrorder_result_${token.value}`;
+                const orderHistory = ref([]);
+                const HIST_KEY = `qrorder_history_${token.value}`;
 
                 // Restore localStorage orderResult
                 onMounted(() => {
                     try {
-                        const saved = localStorage.getItem(LS_KEY);
+                        const saved = localStorage.getItem(HIST_KEY);
                         if (saved) {
                             const parsed = JSON.parse(saved);
-                            if (parsed && parsed.transaction_code) {
-                                orderResult.value = parsed;
+                            if (Array.isArray(parsed) && parsed.length > 0) {
+                                orderHistory.value = parsed;
+                                orderResult.value = parsed[parsed.length - 1];
                                 screen.value = 'success';
                                 showWelcome.value = false;
                             }
@@ -424,9 +425,13 @@
                         if (res.data.success) {
                             const result = res.data.data || {};
                             orderResult.value = result;
+                            
+                            const newHistory = [...orderHistory.value, result];
+                            orderHistory.value = newHistory;
                             if (result.transaction_code) {
-                                localStorage.setItem(LS_KEY, JSON.stringify(result));
+                                localStorage.setItem(HIST_KEY, JSON.stringify(newHistory));
                             }
+                            
                             screen.value = 'success';
                             cart.value = [];
                         }
@@ -435,6 +440,13 @@
                     } finally {
                         submitting.value = false;
                     }
+                };
+
+                const resetOrder = () => {
+                    cart.value = [];
+                    orderResult.value = {};
+                    screen.value = 'menu';
+                    showWelcome.value = false;
                 };
 
                 const getCategoryIcon = (name) => {
@@ -447,13 +459,7 @@
                     return '🍛';
                 };
 
-                const resetOrder = () => {
-                    customerName.value = '';
-                    orderResult.value = {};
-                    screen.value = 'menu';
-                    showWelcome.value = true;
-                    localStorage.removeItem(LS_KEY);
-                };
+
 
                 // Dynamic branding variable inject
                 const customThemeCSS = computed(() => ({
@@ -472,7 +478,7 @@
                     popularProducts, filteredProducts, formatCurrency, imgUrl, getItemQty, decreaseQty,
                     openProductModal, closeProductModal, addToCart, removeFromCart,
                     cartTotalQty, cartTotalPrice, activeProductCalculatedPrice, submitOrder, resetOrder,
-                    customThemeCSS, dynamicCSS
+                    customThemeCSS, dynamicCSS, orderHistory, HIST_KEY
                 };
             }
         });
@@ -570,6 +576,17 @@
                             <p class="text-slate-400 text-xs mt-1">Tunjukkan nomor antrean atau QR ini ke Kasir</p>
                         </div>
 
+                        <!-- Tab selector if multiple orders in history -->
+                        <div v-if="$parent.orderHistory.length > 1" class="w-full bg-white rounded-2xl p-2 border border-slate-100 flex gap-1.5 overflow-x-auto">
+                            <button v-for="(h, idx) in $parent.orderHistory" 
+                                    :key="h.transaction_code" 
+                                    @click="$parent.orderResult = h"
+                                    :style="{ background: $parent.orderResult.transaction_code === h.transaction_code ? 'var(--pc)' : '#f8fafc', color: $parent.orderResult.transaction_code === h.transaction_code ? '#fff' : '#64748b' }"
+                                    class="px-3 py-2 rounded-xl border-none text-[10px] font-bold cursor-pointer whitespace-nowrap">
+                                Pesanan #@{{ idx + 1 }} (@{{ h.queue_number }})
+                            </button>
+                        </div>
+
                         <div class="w-full bg-white rounded-3xl p-5 border border-slate-100 shadow-md">
                             <div class="text-center mb-4">
                                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Nomor Antrean Anda</span>
@@ -596,11 +613,22 @@
 
                         <div class="bg-green-50 border border-green-200 rounded-xl p-3 w-full">
                             <p class="margin-0 text-[10px] text-green-700 font-semibold leading-relaxed">
-                                🛡️ QR tersimpan di perangkat Anda. Halaman bisa di-refresh & QR tetap tampil sampai Anda klik "Pesan Tambahan Lagi".
+                                🛡️ Semua QR pesanan tersimpan di perangkat Anda. Anda dapat memesan makanan tambahan tanpa kehilangan QR pesanan sebelumnya.
                             </p>
                         </div>
 
-                        <button @click="$parent.resetOrder" class="bg-none border border-slate-200 rounded-xl px-6 py-2.5 font-bold text-xs text-slate-500 cursor-pointer">Pesan Tambahan Lagi</button>
+                        <div class="flex gap-3 w-full">
+                            <button @click="$parent.resetOrder" class="flex-1 bg-[var(--pc)] border-none text-white rounded-xl py-3 font-bold text-xs cursor-pointer text-center">Pesan Tambahan</button>
+                            <button @click="
+                                if (confirm('Bersihkan seluruh riwayat pesanan Anda di meja ini?')) {
+                                    $parent.orderHistory = [];
+                                    $parent.orderResult = {};
+                                    $parent.screen = 'menu';
+                                    $parent.showWelcome = true;
+                                    localStorage.removeItem($parent.HIST_KEY);
+                                }
+                            " class="bg-white border border-slate-200 text-red-500 rounded-xl px-4 py-3 font-bold text-xs cursor-pointer">Reset</button>
+                        </div>
                     </div>
                 </div>
             `
