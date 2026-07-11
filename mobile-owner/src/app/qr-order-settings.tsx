@@ -189,7 +189,6 @@ export default function QrOrderSettingsScreen() {
     try {
       const payload = {
         settings: {
-          ...existingSettings,
           fnb_order_type_enabled: fnbOrderTypeEnabled,
           fnb_table_enabled: fnbTableEnabled,
           fnb_table_count: fnbTableCount,

@@ -256,7 +256,8 @@ class StoreSettingsController extends Controller
             $existingSettings = $tenant->settings ?? [];
 
             // Server-side check for payment_qris_shared_active
-            if (isset($data['settings']['payment_qris_shared_active']) && $data['settings']['payment_qris_shared_active']) {
+            $isSharedQrisPreviouslyActive = !empty($existingSettings['payment_qris_shared_active']);
+            if (isset($data['settings']['payment_qris_shared_active']) && $data['settings']['payment_qris_shared_active'] && !$isSharedQrisPreviouslyActive) {
                 $activeSub = $tenant->activeSubscription()->with('plan')->first();
                 $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
                 $qrisStatus = $tenant->qris_status ?? 'unverified';
@@ -269,7 +270,8 @@ class StoreSettingsController extends Controller
             }
 
             // Server-side check for self_order_qris_active
-            if (isset($data['settings']['self_order_qris_active']) && $data['settings']['self_order_qris_active']) {
+            $isSelfOrderQrisPreviouslyActive = !empty($existingSettings['self_order_qris_active']);
+            if (isset($data['settings']['self_order_qris_active']) && $data['settings']['self_order_qris_active'] && !$isSelfOrderQrisPreviouslyActive) {
                 $activeSub = $tenant->activeSubscription()->with('plan')->first();
                 $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
                 $qrisStatus = $tenant->qris_status ?? 'unverified';
