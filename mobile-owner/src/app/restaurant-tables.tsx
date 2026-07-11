@@ -133,7 +133,7 @@ export default function RestaurantTablesScreen() {
   };
 
   const shareTableQr = async (table: Table) => {
-    const url = `https://backend.inkasir.com/order/${table.qrcode_token}`;
+    const url = `https://inkasir.com/order/${table.qrcode_token}`;
     try {
       await Share.share({
         message: `Pesan makanan online langsung di ${table.name} lewat link ini: ${url}`,
@@ -193,7 +193,7 @@ export default function RestaurantTablesScreen() {
             </View>
           ) : (
             tables.map((table) => {
-              const orderUrl = `https://backend.inkasir.com/order/${table.qrcode_token}`;
+              const orderUrl = `https://inkasir.com/order/${table.qrcode_token}`;
               const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(orderUrl)}`;
 
               return (
@@ -355,7 +355,7 @@ export default function RestaurantTablesScreen() {
             {selectedTable && (
               <View style={styles.qrContainer}>
                 <Image
-                  source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`https://backend.inkasir.com/order/${selectedTable.qrcode_token}`)}` }}
+                  source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(`https://inkasir.com/order/${selectedTable.qrcode_token}`)}` }}
                   style={styles.qrImage}
                   resizeMode="contain"
                 />

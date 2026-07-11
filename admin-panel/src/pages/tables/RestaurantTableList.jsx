@@ -63,13 +63,12 @@ export default function RestaurantTableList() {
     setEditingItem(record);
     if (record) {
       form.setFieldsValue({
-        table_number: record.table_number,
-        capacity: record.capacity,
+        name: record.name,
         status: record.status,
       });
     } else {
       form.resetFields();
-      form.setFieldsValue({ capacity: 4, status: 'empty' });
+      form.setFieldsValue({ status: 'available' });
     }
     setIsModalOpen(true);
   };
@@ -123,13 +122,13 @@ export default function RestaurantTableList() {
     if (!activeTableForQr) return;
     
     const printWindow = window.open('', '_blank', 'width=600,height=600');
-    const qrTargetUrl = `https://backend.inkasir.com/order/${activeTableForQr.qr_token}`;
+    const qrTargetUrl = `${window.location.origin}/order/${activeTableForQr.qrcode_token}`;
     const qrImgSrc = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(qrTargetUrl)}`;
     
     printWindow.document.write(`
       <html>
         <head>
-          <title>Cetak QR Code - Meja ${activeTableForQr.table_number}</title>
+          <title>Cetak QR Code - Meja ${activeTableForQr.name}</title>
           <style>
             body {
               font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -179,7 +178,7 @@ export default function RestaurantTableList() {
             <div class="qr-wrapper">
               <img src="${qrImgSrc}" width="280" height="280" alt="QR Code" />
             </div>
-            <div class="table-badge">MEJA ${activeTableForQr.table_number}</div>
+            <div class="table-badge">MEJA ${activeTableForQr.name}</div>
             <div class="footer-notes">Sistem QR Order Didukung oleh InKasir</div>
           </div>
         </body>
@@ -190,16 +189,10 @@ export default function RestaurantTableList() {
 
   const columns = [
     {
-      title: 'Nomor Meja',
-      dataIndex: 'table_number',
-      key: 'table_number',
+      title: 'Nomor / Nama Meja',
+      dataIndex: 'name',
+      key: 'name',
       render: (text) => <strong style={{ fontSize: 16 }}>{text}</strong>,
-    },
-    {
-      title: 'Kapasitas Kursi',
-      dataIndex: 'capacity',
-      key: 'capacity',
-      render: (capacity) => `${capacity} Orang`,
     },
     {
       title: 'Status Meja',
@@ -211,9 +204,9 @@ export default function RestaurantTableList() {
         if (status === 'occupied') {
           color = 'orange';
           label = 'Terisi';
-        } else if (status === 'ordered') {
+        } else if (status === 'reserved') {
           color = 'blue';
-          label = 'Memesan';
+          label = 'Dipesan';
         }
         return <Tag color={color} style={{ fontSize: 13, padding: '3px 8px' }}>{label.toUpperCase()}</Tag>;
       },
@@ -308,19 +301,11 @@ export default function RestaurantTableList() {
           style={{ marginTop: 15 }}
         >
           <Form.Item
-            name="table_number"
+            name="name"
             label="Nomor / Nama Meja"
-            rules={[{ required: true, message: 'Masukkan nomor meja' }]}
+            rules={[{ required: true, message: 'Masukkan nomor/nama meja' }]}
           >
             <Input placeholder="Contoh: 01, Meja VIP A, Terang Bulan 03" />
-          </Form.Item>
-
-          <Form.Item
-            name="capacity"
-            label="Kapasitas Kursi"
-            rules={[{ required: true, message: 'Tentukan kapasitas kursi' }]}
-          >
-            <InputNumber min={1} max={50} style={{ width: '100%' }} />
           </Form.Item>
 
           <Form.Item
@@ -329,9 +314,9 @@ export default function RestaurantTableList() {
             rules={[{ required: true }]}
           >
             <Select options={[
-              { label: 'Kosong (Empty)', value: 'empty' },
+              { label: 'Kosong (Available)', value: 'available' },
               { label: 'Terisi (Occupied)', value: 'occupied' },
-              { label: 'Sedang Memesan (Ordered)', value: 'ordered' }
+              { label: 'Dipesan (Reserved)', value: 'reserved' }
             ]} />
           </Form.Item>
         </Form>
@@ -339,7 +324,7 @@ export default function RestaurantTableList() {
 
       {/* QR Code Presentation Modal */}
       <Modal
-        title={`QR Order Meja ${activeTableForQr?.table_number || ''}`}
+        title={`QR Order Meja ${activeTableForQr?.name || ''}`}
         open={isQrModalOpen}
         onCancel={() => setIsQrModalOpen(false)}
         footer={[
@@ -361,7 +346,7 @@ export default function RestaurantTableList() {
         {activeTableForQr && (
           <div style={{ textAlign: 'center', padding: '20px 0' }}>
             <div style={{ marginBottom: 15, fontSize: 14, color: '#6B7280' }}>
-              Pelanggan dapat memindai QR ini menggunakan kamera ponsel untuk langsung diarahkan to halaman menu dan memesan.
+              Pelanggan dapat memindai QR ini menggunakan kamera ponsel untuk langsung diarahkan ke halaman menu dan memesan.
             </div>
             
             <div style={{ 
@@ -372,17 +357,17 @@ export default function RestaurantTableList() {
               backgroundColor: '#F8FAFC'
             }}>
               <img 
-                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`https://backend.inkasir.com/order/${activeTableForQr.qr_token}`)}`} 
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(`${window.location.origin}/order/${activeTableForQr.qrcode_token}`)}`} 
                 alt="QR Code" 
                 style={{ display: 'block', margin: '0 auto' }}
               />
               <div style={{ fontSize: 24, fontWeight: 'bold', marginTop: 15, color: '#10B981' }}>
-                MEJA {activeTableForQr.table_number}
+                MEJA {activeTableForQr.name}
               </div>
             </div>
 
             <div style={{ marginTop: 15, wordBreak: 'break-all', fontSize: 11, color: '#9CA3AF' }}>
-              Link: https://backend.inkasir.com/order/{activeTableForQr.qr_token}
+              Link: {window.location.origin}/order/{activeTableForQr.qrcode_token}
             </div>
           </div>
         )}
