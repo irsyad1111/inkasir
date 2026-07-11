@@ -38,6 +38,11 @@ class StoreSettingsController extends Controller
             'fnb_table_count'          => 10,
             'fnb_service_charge'       => 0,
             'self_order_qris_active'   => true,
+            'self_order_primary_color' => '#f06209',
+            'self_order_header_color'  => '#0f172a',
+            'self_order_template'      => 'modern',
+            'self_order_promo_enabled' => false,
+            'self_order_promo_text'    => '',
             // ── Nota / Struk ──────────────────────────────
             'receipt_header'           => 'Terima kasih telah berbelanja!',
             'receipt_footer'           => 'Barang yang sudah dibeli tidak dapat dikembalikan',
@@ -179,6 +184,9 @@ class StoreSettingsController extends Controller
             'settings.self_order_qris_active'  => 'nullable|boolean',
             'settings.self_order_primary_color' => 'nullable|string|max:20',
             'settings.self_order_header_color' => 'nullable|string|max:20',
+            'settings.self_order_template'      => 'nullable|string|in:modern,classic,dark',
+            'settings.self_order_promo_enabled' => 'nullable|boolean',
+            'settings.self_order_promo_text'    => 'nullable|string|max:200',
             // Nota
             'settings.receipt_header'          => 'nullable|string|max:300',
             'settings.receipt_footer'          => 'nullable|string|max:300',
