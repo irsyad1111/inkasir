@@ -166,16 +166,17 @@ export default function RestaurantTablesScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
       <StatusBar style="dark" />
       
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color="#2A1C15" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Manajemen Meja & QR</Text>
-        <View style={{ width: 40 }} />
+      <View style={styles.whiteHeader}>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 8, padding: 4 }}>
+            <MaterialCommunityIcons name="chevron-left" size={28} color={BRAND} />
+          </TouchableOpacity>
+          <Text style={styles.brandName}>Meja & QR Code</Text>
+        </View>
       </View>
 
       {loading ? (
@@ -374,7 +375,7 @@ export default function RestaurantTablesScreen() {
         </View>
       </Modal>
 
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -383,30 +384,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
   },
-  header: {
+  whiteHeader: {
+    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1'
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+  headerLeft: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8
   },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2A1C15',
-    textAlign: 'center',
-    flex: 1,
+  brandName: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: BRAND,
+    letterSpacing: -0.5
   },
   center: {
     flex: 1,
