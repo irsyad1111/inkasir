@@ -253,7 +253,7 @@ const menuItems = [
     color: '#f06209',
     image: require('../../../assets/images/modul.png'),
     planKey: 'has_fnb_features',
-    onPress: () => setQrOrderModalVisible(true) },
+    onPress: () => {} },
   {
     icon: 'apps',
     label: 'Modul',
@@ -1661,7 +1661,9 @@ export default function DashboardScreen() {
                         );
                         return;
                       }
-                      if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                      if (item.label === 'F&B QR Order') {
+                        setQrOrderModalVisible(true);
+                      } else if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
                         setAttendanceModalVisible(true);
                         fetchTodayAttendanceStatus();
                       } else {
@@ -1743,7 +1745,9 @@ export default function DashboardScreen() {
                       );
                       return;
                     }
-                    if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                    if (item.label === 'F&B QR Order') {
+                      setQrOrderModalVisible(true);
+                    } else if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
                       setAttendanceModalVisible(true);
                       fetchTodayAttendanceStatus();
                     } else {
@@ -2310,7 +2314,9 @@ export default function DashboardScreen() {
                           return;
                         }
                         setAllMenusOpen(false);
-                        if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
+                        if (item.label === 'F&B QR Order') {
+                          setQrOrderModalVisible(true);
+                        } else if (item.label === 'Absensi' && (user?.role === 'employee' || user?.roles?.includes('employee'))) {
                           setAttendanceModalVisible(true);
                           fetchTodayAttendanceStatus();
                         } else {
