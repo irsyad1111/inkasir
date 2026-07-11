@@ -339,7 +339,16 @@ export default function LicenseScreen() {
                     { key: 'has_custom_layout', label: 'Kustomisasi Layout Struk', icon: 'file-document-edit' },
                     { key: 'has_wa_notification', label: 'Notifikasi WhatsApp Otomatis', icon: 'whatsapp' },
                     { key: 'has_fnb_features', label: 'Fitur FnB (Meja & Menu Kasir)', icon: 'food-fork-drink' },
-                    { key: 'has_ai_analyst', label: 'AI Business Analyst', icon: 'brain' }
+                    { key: 'has_ai_analyst', label: 'AI Business Analyst', icon: 'brain' },
+                    { key: 'has_cash_reconciliation', label: 'Rekap Kas Harian (EOD)', icon: 'clipboard-check' },
+                    { key: 'has_manual_transaction', label: 'Pencatatan Transaksi Manual', icon: 'calculator' },
+                    { key: 'has_kasbon', label: 'Kasbon & Cicilan Piutang', icon: 'account-cash' },
+                    { key: 'has_personal_finance', label: 'Keuangan Pribadi (Personal Finance)', icon: 'wallet' },
+                    { key: 'has_shared_qris', label: 'Aktivasi QRIS Terpusat', icon: 'qrcode' },
+                    { key: 'has_report_sales', label: 'Laporan Penjualan', icon: 'chart-line' },
+                    { key: 'has_report_po', label: 'Laporan Stok & PO', icon: 'package-variant' },
+                    { key: 'has_report_loyalty', label: 'Laporan Loyalty & Poin', icon: 'gift' },
+                    { key: 'has_report_finance', label: 'Laporan Keuangan Toko', icon: 'finance' }
                   ].map((feat) => {
                     const isActive = !!plan[feat.key];
                     return (
