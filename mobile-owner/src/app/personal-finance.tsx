@@ -12,13 +12,24 @@ import { router } from 'expo-router';
 import api from '../services/api';
 import { showAlert } from '../utils/showAlert';
 
-const BRAND = '#7C3AED'; // Royal Purple for personal finance feel
-const BG = '#FDFCFB';
+const BRAND = '#f06209'; // Matches the brand orange color
+const BG = '#F7F7F7'; // Matches general background color
 
 const formatCurrency = (val: number | string) => {
   const num = Math.round(Number(val || 0));
   const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `Rp ${formatted}`;
+};
+
+const formatRupiahInput = (val: string) => {
+  const clean = val.replace(/[^0-9]/g, '');
+  if (!clean) return '';
+  const formatted = clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `Rp ${formatted}`;
+};
+
+const parseRupiahInput = (val: string) => {
+  return Number(val.replace(/[^0-9]/g, '')) || 0;
 };
 
 const CATEGORIES = {
@@ -111,7 +122,7 @@ export default function PersonalFinanceScreen() {
     try {
       const res = await api.post('/personal-finance/accounts', {
         name: newWalletName,
-        balance: Number(newWalletBalance) || 0
+        balance: parseRupiahInput(newWalletBalance)
       });
       if (res.data && res.data.success) {
         setWalletModalVisible(false);
@@ -127,7 +138,7 @@ export default function PersonalFinanceScreen() {
   };
 
   const handleCreateTransaction = async () => {
-    const amtNum = Number(txAmount);
+    const amtNum = parseRupiahInput(txAmount);
     if (isNaN(amtNum) || amtNum <= 0) {
       showAlert('Validasi', 'Jumlah nominal transaksi harus lebih besar dari 0.');
       return;
@@ -373,11 +384,11 @@ export default function PersonalFinanceScreen() {
             <Text style={[styles.labelInput, { marginTop: 12 }]}>Saldo Awal (Opsional)</Text>
             <RNTextInput
               style={styles.modalInput}
-              placeholder="e.g. 50000"
+              placeholder="Rp 0"
               placeholderTextColor="#A39081"
               keyboardType="numeric"
               value={newWalletBalance}
-              onChangeText={setNewWalletBalance}
+              onChangeText={(text) => setNewWalletBalance(formatRupiahInput(text))}
             />
           </Dialog.Content>
           <Dialog.Actions>
@@ -410,11 +421,11 @@ export default function PersonalFinanceScreen() {
               <Text style={styles.labelInput}>Nominal Transaksi (Rp)</Text>
               <RNTextInput
                 style={styles.modalInput}
-                placeholder="e.g. 25000"
+                placeholder="Rp 0"
                 placeholderTextColor="#A39081"
                 keyboardType="numeric"
                 value={txAmount}
-                onChangeText={setTxAmount}
+                onChangeText={(text) => setTxAmount(formatRupiahInput(text))}
               />
 
               <Text style={[styles.labelInput, { marginTop: 12 }]}>Pilih Rekening/Dompet</Text>
@@ -497,7 +508,7 @@ const styles = StyleSheet.create({
           ? RNStatusBar.currentHeight + 4
           : 28,
     borderBottomWidth: 1.2,
-    borderBottomColor: '#F4EAE1'
+    borderBottomColor: '#E5E7EB'
   },
   whiteHeaderTitle: {
     fontSize: 16,
@@ -611,7 +622,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     padding: 14,
     width: 140,
     marginRight: 10,
@@ -643,7 +654,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -665,7 +676,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     padding: 12,
   },
   txRow: {
@@ -673,7 +684,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F4EAE1',
+    borderBottomColor: '#E5E7EB',
   },
   txIconWrap: {
     width: 38,
@@ -726,7 +737,7 @@ const styles = StyleSheet.create({
   modalInput: {
     backgroundColor: '#FFF',
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     borderRadius: 10,
     paddingHorizontal: 12,
     height: 42,
@@ -743,7 +754,7 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFF',
@@ -764,7 +775,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     backgroundColor: '#FFF',
   },
   accountOptionText: {
@@ -784,7 +795,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1.2,
-    borderColor: '#F4EAE1',
+    borderColor: '#E5E7EB',
     backgroundColor: '#FFF',
   },
   catOptionText: {
