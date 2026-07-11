@@ -26,6 +26,24 @@ class RestaurantTableController extends Controller
             ->latest()
             ->get();
 
+        // Get all pending transaction table numbers for this tenant
+        $pendingTableNumbers = \App\Models\Transaction::where('tenant_id', $tenantId)
+            ->where('status', 'pending')
+            ->whereNotNull('table_number')
+            ->pluck('table_number')
+            ->map(fn($val) => strtolower(trim($val)))
+            ->toArray();
+
+        $tables->map(function ($table) use ($pendingTableNumbers) {
+            $tableNameNormalized = strtolower(trim($table->name));
+            if (in_array($tableNameNormalized, $pendingTableNumbers)) {
+                $table->status = 'occupied';
+            } else if ($table->status === 'occupied') {
+                $table->status = 'available';
+            }
+            return $table;
+        });
+
         return response()->json([
             'success' => true,
             'data' => $tables
