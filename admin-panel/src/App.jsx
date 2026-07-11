@@ -52,6 +52,7 @@ import CashReconciliation from './pages/cashier/CashReconciliation';
 import Profile from './pages/Profile';
 import PlanGuard from './components/PlanGuard';
 import RestaurantTableList from './pages/tables/RestaurantTableList';
+import PublicTableOrder from './pages/tables/PublicTableOrder';
 
 // SuperAdmin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
@@ -188,6 +189,7 @@ function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/delete-account" element={<DeleteAccountPage />} />
+          <Route path="/order/:token" element={<PublicTableOrder />} />
 
           {/* Admin Routes */}
           <Route path="/admin" element={
