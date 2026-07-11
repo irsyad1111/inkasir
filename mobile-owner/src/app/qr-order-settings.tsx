@@ -152,7 +152,6 @@ export default function QrOrderSettingsScreen() {
   const [fnbServiceCharge, setFnbServiceCharge] = useState(0);
   const [selfOrderPrimaryColor, setSelfOrderPrimaryColor] = useState('#f06209');
   const [selfOrderHeaderColor, setSelfOrderHeaderColor] = useState('#0f172a');
-  const [selfOrderTemplate, setSelfOrderTemplate] = useState<'modern'|'classic'|'dark'>('modern');
   const [selfOrderPromoEnabled, setSelfOrderPromoEnabled] = useState(false);
   const [selfOrderPromoText, setSelfOrderPromoText] = useState('');
 
@@ -169,7 +168,6 @@ export default function QrOrderSettingsScreen() {
       setFnbServiceCharge(Number(s.fnb_service_charge || 0));
       setSelfOrderPrimaryColor(s.self_order_primary_color || '#f06209');
       setSelfOrderHeaderColor(s.self_order_header_color || '#0f172a');
-      setSelfOrderTemplate((s.self_order_template as any) || 'modern');
       setSelfOrderPromoEnabled(s.self_order_promo_enabled === true);
       setSelfOrderPromoText(s.self_order_promo_text || '');
     } catch (err) {
@@ -195,7 +193,6 @@ export default function QrOrderSettingsScreen() {
           fnb_service_charge: fnbServiceCharge,
           self_order_primary_color: selfOrderPrimaryColor,
           self_order_header_color: selfOrderHeaderColor,
-          self_order_template: selfOrderTemplate,
           self_order_promo_enabled: selfOrderPromoEnabled,
           self_order_promo_text: selfOrderPromoText,
         }
@@ -336,40 +333,6 @@ export default function QrOrderSettingsScreen() {
             onChange={setSelfOrderHeaderColor}
           />
 
-          {/* Section: Template UI */}
-          <Text style={styles.sectionDivider}>TEMPLATE UI HALAMAN ORDER PELANGGAN</Text>
-          {([
-            { key: 'modern', label: '✨ Modern', desc: 'Hero banner, Popular Now, premium restaurant style', bg: '#0f172a' },
-            { key: 'classic', label: '🍽️ Classic', desc: 'Header gelap dengan search bar, daftar menu vertikal', bg: '#f06209' },
-            { key: 'dark', label: '🌙 Dark', desc: 'Full dark mode, grid card glassmorphism', bg: '#1e293b' },
-          ] as const).map(tpl => (
-            <TouchableOpacity
-              key={tpl.key}
-              onPress={() => setSelfOrderTemplate(tpl.key)}
-              activeOpacity={0.85}
-              style={{
-                marginBottom: 10,
-                borderRadius: 12,
-                borderWidth: selfOrderTemplate === tpl.key ? 2.5 : 1.2,
-                borderColor: selfOrderTemplate === tpl.key ? BRAND : '#F4EAE1',
-                overflow: 'hidden',
-                backgroundColor: '#fff',
-              }}
-            >
-              <View style={{ height: 48, backgroundColor: tpl.bg, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 18 }}>{tpl.label.split(' ')[0]}</Text>
-              </View>
-              <View style={{ padding: '10px 12px' as any, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12 }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13, fontWeight: '800', color: selfOrderTemplate === tpl.key ? BRAND : '#2A1C15' }}>{tpl.label}</Text>
-                  <Text style={{ fontSize: 11, color: '#A39081', marginTop: 2 }}>{tpl.desc}</Text>
-                </View>
-                {selfOrderTemplate === tpl.key && (
-                  <MaterialCommunityIcons name="check-circle" size={22} color={BRAND} />
-                )}
-              </View>
-            </TouchableOpacity>
-          ))}
 
           {/* Section: Promo Banner */}
           <Text style={[styles.sectionDivider, { marginTop: 12 }]}>BANNER PROMO</Text>

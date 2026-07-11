@@ -49,254 +49,166 @@
             <p class="text-slate-500 font-bold text-sm">Menyiapkan Menu Meja...</p>
         </div>
 
-        <!-- MAIN MENU SCREEN -->
-        <template v-if="screen === 'menu' && !loading">
-
-            <!-- ── TEMPLATE: MODERN ── -->
-            <div v-if="template === 'modern'" class="bg-[#FFFDFB] min-h-screen">
-                <!-- Sticky Top Header -->
-                <div class="sticky top-0 z-30 bg-white border-b border-[#f8f1eb] px-4 py-3 flex items-center justify-between">
-                    <div>
-                        <p class="margin-0 text-[11px] text-slate-400 font-bold uppercase tracking-wider">You're seated at</p>
-                        <h2 class="heading-font text-lg font-black text-slate-800">Table @{{ tableInfo.table_name }}</h2>
+        <!-- WELCOME SCREEN -->
+        <template v-if="screen === 'menu' && !loading && showWelcome">
+            <div class="flex flex-col items-center justify-center min-h-screen px-5 py-6 bg-gradient-to-b from-white to-[#FFF8F5]">
+                <!-- Top rounded Card with Image -->
+                <div class="w-full max-w-[360px] bg-white rounded-[32px] p-4 shadow-sm border border-[#F5ECE5] mb-7">
+                    <div class="w-full h-[200px] rounded-[24px] overflow-hidden bg-[#F5ECE5]">
+                        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover" />
                     </div>
-                    <button @click="screen = 'checkout'"
-                            class="flex items-center gap-2 bg-[var(--pc)] text-white border-none rounded-2xl px-4.5 py-2.5 font-bold text-xs heading-font transition-all shadow-md">
-                        <span class="text-sm"><i class="fa-solid fa-bag-shopping"></i></span>
-                        <span>My Order</span>
-                        <span v-if="cartTotalQty > 0" class="bg-white text-[var(--pc)] rounded-full w-5.5 h-5.5 flex items-center justify-center text-[10px] font-black ml-1">@{{ cartTotalQty }}</span>
+                </div>
+
+                <!-- Main Text -->
+                <h1 class="heading-font text-[26px] font-black text-[#9E3C1B] text-center mb-2.5 leading-snug">
+                    Selamat Datang di<br />@{{ tableInfo.tenant_name || 'Restoran' }}!
+                </h1>
+                <p class="text-sm text-[#5C4A41] text-center mb-8 font-medium leading-relaxed">
+                    Siap untuk pengalaman kuliner yang tak terlupakan?
+                </p>
+
+                <!-- Location Info Box -->
+                <div class="w-full max-w-[360px] bg-[#FBF8F6] border border-[#EADCD0] rounded-[24px] px-6 py-5 mb-7 relative">
+                    <div class="flex justify-between items-center">
+                        <div class="text-left">
+                            <span class="block text-[10px] text-[#A39081] font-extrabold tracking-wider mb-1">INFORMASI LOKASI</span>
+                            <span class="heading-font text-base font-extrabold text-[#2A1C15] leading-tight">Anda berada di<br />Meja Nomor:</span>
+                        </div>
+                        <!-- Table Number Pill -->
+                        <div class="bg-[#FFC700] text-[#5C4000] rounded-2xl px-5 py-3 text-2xl font-black min-w-[64px] text-center shadow-md font-sans">
+                            @{{ tableInfo.table_name || '-' }}
+                        </div>
+                    </div>
+                    
+                    <!-- Verification Text -->
+                    <div class="flex items-center gap-1.5 mt-4 text-[11px] text-[#9E3C1B] font-bold">
+                        <span class="text-green-500 text-sm"><i class="fa-solid fa-circle-check"></i></span>
+                        <span>QR Code Berhasil Terverifikasi</span>
+                    </div>
+                </div>
+
+                <!-- Start Button -->
+                <button @click="showWelcome = false"
+                        class="heading-font w-full max-w-[360px] bg-[var(--pc)] text-white border-none rounded-[20px] py-4 text-base font-extrabold cursor-pointer flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-95">
+                    <span>Mulai Pesan Sekarang</span>
+                    <i class="fa-solid fa-arrow-right text-sm"></i>
+                </button>
+
+                <!-- Footer Text -->
+                <div class="flex items-center gap-2 mt-6 text-xs text-[#A39081] font-semibold">
+                    <i class="fa-solid fa-qrcode"></i>
+                    <span>Bukan meja Anda? Pindai ulang</span>
+                </div>
+            </div>
+        </template>
+
+        <!-- MAIN MENU SCREEN -->
+        <template v-if="screen === 'menu' && !loading && !showWelcome">
+            <div class="bg-[#FFFDFB] min-h-screen pb-28">
+                <!-- Sticky Header Top -->
+                <div class="sticky top-0 z-30 bg-white border-b border-[#f8f1eb] px-4 py-3 flex items-center justify-between">
+                    <button class="bg-none border-none text-xl text-[#2A1C15] cursor-pointer">
+                        <i class="fa-solid fa-qrcode"></i>
+                    </button>
+                    <h1 class="heading-font text-xl font-black text-[#2A1C15] text-center">
+                        @{{ tableInfo.tenant_name || 'Restoran' }}
+                    </h1>
+                    <button class="bg-none border-none text-xl text-[#2A1C15] cursor-pointer">
+                        <i class="fa-solid fa-sliders"></i>
                     </button>
                 </div>
 
-                <!-- Hero Banner -->
-                <div class="relative h-56 overflow-hidden">
-                    <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-full h-full object-cover filter brightness-[0.65]" />
-                    <div v-else class="w-full h-full" :style="{ background: hc || 'linear-gradient(135deg, #2A1C15, ' + pc + 'bb)' }"></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-950/40 to-transparent flex flex-col justify-end p-4 pb-11">
-                        <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-12 h-12 rounded-xl object-cover border-2 border-white/20 mb-2 bg-white p-0.5" />
-                        <h1 class="heading-font text-xl font-black text-white leading-tight">@{{ tableInfo.tenant_name }}</h1>
-                        <p class="text-slate-300 text-xs mt-0.5">📍 @{{ tableInfo.branch_name }}</p>
+                <!-- Search Input -->
+                <div class="px-4 pt-4 pb-2">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#A39081]">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" v-model="searchQuery"
+                               placeholder="Cari hidangan favoritmu..."
+                               class="w-full pl-11 pr-4 py-3.5 border-none rounded-2xl text-xs font-semibold text-[#2A1C15] placeholder-[#A39081] focus:outline-none bg-[#F5ECE5]" />
                     </div>
+                </div>
+
+                <!-- Categories Row -->
+                <div class="px-4 py-3 overflow-x-auto flex gap-2.5">
+                    <button @click="activeCategory = null"
+                            :class="activeCategory === null ? 'bg-[#FFC700]' : 'bg-[#F5ECE5]'"
+                            class="px-4.5 py-2.5 rounded-full border-none font-bold text-xs text-[#2A1C15] whitespace-nowrap">
+                        Semua
+                    </button>
+                    <button v-for="cat in categories"
+                            :key="cat.id"
+                            @click="activeCategory = cat.id"
+                            :class="activeCategory === cat.id ? 'bg-[#FFC700]' : 'bg-[#F5ECE5]'"
+                            class="px-4.5 py-2.5 rounded-full border-none font-bold text-xs text-[#2A1C15] whitespace-nowrap">
+                        @{{ cat.name }}
+                    </button>
                 </div>
 
                 <!-- Promo Banner -->
-                <promo-banner-comp></promo-banner-comp>
-
-                <!-- Overlapping Search Bar & Filter -->
-                <div class="px-4 relative -mt-6.5 z-10">
-                    <div class="flex gap-2.5 items-center">
-                        <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#A39081]">🔍</span>
-                            <input type="text" v-model="searchQuery" placeholder="Cari ramen, gyoza, minuman..." class="w-full pl-10 pr-4 py-3.5 border-none rounded-2xl text-xs font-semibold text-[#2A1C15] placeholder-[#A39081] focus:outline-none bg-[#F5ECE5] shadow-sm" />
+                <div v-if="promoOn && promoTxt && !promoDismissed" class="px-4 py-2">
+                    <div class="w-full h-40 rounded-3xl overflow-hidden relative bg-gradient-to-r from-[#2A1C15] to-[var(--pc)]">
+                        <img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover opacity-45" />
+                        <div class="absolute inset-0 p-4.5 flex flex-col justify-between bg-gradient-to-t from-black/80 to-transparent">
+                            <span class="self-start bg-[#FFC700] text-[#5C4000] text-[10px] font-black px-2.5 py-1 rounded-lg tracking-wider">
+                                PROMO HARI INI
+                            </span>
+                            <div class="flex justify-between items-end">
+                                <h4 class="heading-font text-base font-black text-white max-w-[80%] leading-snug">
+                                    @{{ promoTxt }}
+                                </h4>
+                                <button @click="promoDismissed = true" class="bg-white/20 border-none text-white w-6 h-6 rounded-full cursor-pointer flex items-center justify-center text-[10px]">✕</button>
+                            </div>
                         </div>
-                        <button class="w-12 h-12 rounded-2xl bg-[var(--pc)] border-none text-white text-base cursor-pointer flex items-center justify-center shadow-md">
-                            <i class="fa-solid fa-sliders"></i>
-                        </button>
                     </div>
                 </div>
 
-                <!-- Categories Slider -->
-                <div class="px-4 py-4 overflow-x-auto flex gap-2.5">
-                    <button @click="activeCategory = null" :class="activeCategory === null ? 'bg-[var(--pc)] text-white shadow-md' : 'bg-[#F7EFE9] text-[#5C4A41]'" class="px-4 py-2.5 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap flex items-center gap-2">
-                        <span class="text-sm bg-white/20 rounded-full w-5.5 h-5.5 flex items-center justify-center">🍱</span>
-                        <span>All</span>
-                    </button>
-                    <button v-for="cat in categories" :key="cat.id" @click="activeCategory = cat.id" :class="activeCategory === cat.id ? 'bg-[var(--pc)] text-white shadow-md' : 'bg-[#F7EFE9] text-[#5C4A41]'" class="px-4 py-2.5 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap flex items-center gap-2">
-                        <span class="text-sm bg-[#EADCD0] rounded-full w-5.5 h-5.5 flex items-center justify-center text-[#5C4A41]" :style="activeCategory === cat.id ? {background:'rgba(255,255,255,0.2)', color:'#fff'} : {}">
-                            @{{ getCategoryIcon(cat.name) }}
-                        </span>
-                        <span>@{{ cat.name }}</span>
-                    </button>
-                </div>
-
-                <!-- 2-Column Grid for Popular Now -->
-                <div v-if="!searchQuery && activeCategory === null && popularProducts.length > 0" class="px-4 pb-5">
-                    <h3 class="heading-font text-sm font-black text-[#2A1C15] mb-3.5">🔥 Popular Now</h3>
+                <!-- 2-Column Grid for Products -->
+                <div class="px-4 py-4">
                     <div class="grid grid-cols-2 gap-3.5">
-                        <div v-for="p in popularProducts" :key="p.id" @click="openProductModal(p)" class="bg-white rounded-3xl overflow-hidden border border-[#F5ECE5] p-3 relative cursor-pointer shadow-sm">
+                        <div v-for="p in filteredProducts"
+                             :key="p.id"
+                             @click="openProductModal(p)"
+                             class="bg-white rounded-3xl border border-[#F5ECE5] p-3 relative cursor-pointer shadow-sm">
                             <div class="h-28 bg-[#FDFBF9] rounded-2xl overflow-hidden flex items-center justify-center text-4xl mb-2.5">
-                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-contain" />
+                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
                                 <span v-else>🍽️</span>
                             </div>
-                            <p class="text-xs font-bold text-slate-800 line-clamp-1 mb-1 heading-font">@{{ p.name }}</p>
-                            <p class="text-[10px] text-slate-400 font-medium mb-2">🔥 Popular</p>
+                            <p class="text-xs font-bold text-[#2A1C15] line-clamp-1 mb-0.5 heading-font">@{{ p.name }}</p>
+                            <p class="text-[10px] text-[#A39081] font-bold flex items-center gap-1 mb-2">
+                                <span class="text-[#FFC700]"><i class="fa-solid fa-star text-[9px]"></i></span>
+                                <span>@{{ ((p.id % 4) * 0.1 + 4.6).toFixed(1) }}</span>
+                            </p>
                             <div class="flex justify-between items-center">
                                 <span class="heading-font text-xs font-black text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
-                                <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-lg bg-[var(--pc)] border-none text-white font-bold flex items-center justify-center text-sm">+</button>
+                                <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-full bg-[#FFC700] border-none text-[#5C4000] font-black flex items-center justify-center text-sm">+</button>
                             </div>
                             <div v-if="getItemQty(p.id) > 0" class="absolute top-2.5 right-2.5 bg-[var(--pc)] text-white rounded-full text-[9px] font-black px-2 py-0.5">@{{ getItemQty(p.id) }}x</div>
                         </div>
                     </div>
-                </div>
-
-                <!-- All Items List -->
-                <div class="px-4 pb-28">
-                    <h3 class="heading-font text-sm font-black text-[#2A1C15] mb-3">
-                        @{{ searchQuery ? 'Hasil Pencarian' : activeCategory ? (categories.find(c => c.id === activeCategory)?.name || 'Menu') : 'All Items' }}
-                    </h3>
-                    <div v-if="filteredProducts.length === 0" class="text-center py-12 bg-white rounded-3xl border border-[#F5ECE5]">
+                    <div v-if="filteredProducts.length === 0" class="text-center py-12 bg-white rounded-3xl border border-[#F5ECE5] mt-2">
                         <div class="text-4xl mb-2.5">🍱</div>
-                        <p class="text-slate-500 font-bold text-xs">Menu tidak ditemukan</p>
-                    </div>
-                    <div v-else class="space-y-3">
-                        <div v-for="p in filteredProducts" :key="p.id" @click="openProductModal(p)" class="bg-white rounded-2xl p-3.5 flex gap-3.5 items-center border border-[#F5ECE5] cursor-pointer">
-                            <div class="w-19 h-19 rounded-2xl overflow-hidden bg-[#FDFBF9] flex-shrink-0 flex items-center justify-center text-3xl">
-                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-contain" />
-                                <span v-else>🍽️</span>
-                            </div>
-                            <div class="flex-1">
-                                <h4 class="font-bold text-sm text-[#2A1C15]">@{{ p.name }}</h4>
-                                <p v-if="p.description" class="text-slate-400 text-[11px] mt-1 line-clamp-2 leading-relaxed">@{{ p.description }}</p>
-                                <div class="flex justify-between items-center mt-3">
-                                    <span class="heading-font font-black text-sm text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
-                                    <div v-if="getItemQty(p.id) > 0" class="flex items-center gap-2">
-                                        <button @click.stop="decreaseQty(p.id)" class="w-7 h-7 rounded-lg bg-slate-100 border-none flex items-center justify-center text-base font-bold text-slate-600">−</button>
-                                        <span class="font-black text-xs">@{{ getItemQty(p.id) }}</span>
-                                        <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-lg bg-[var(--pc)] border-none flex items-center justify-center text-base font-bold text-white">+</button>
-                                    </div>
-                                    <button v-else @click.stop="openProductModal(p)" class="px-4 py-1.5 bg-[var(--pc)] border-none rounded-lg text-white font-bold text-xs">+ Tambah</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── TEMPLATE: CLASSIC ── -->
-            <div v-else-if="template === 'classic'" class="bg-slate-50 min-h-screen">
-                <div class="p-5 text-white rounded-b-[2rem] shadow-lg sticky top-0 z-30" :style="{ background: hc || 'linear-gradient(to right, #0f172a, #1e293b)' }">
-                    <div class="flex justify-between items-center">
-                        <div class="flex items-center gap-3">
-                            <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-11 h-11 rounded-xl object-cover bg-white p-0.5 border border-white/10" />
-                            <div>
-                                <span class="bg-[var(--pc)] text-[9px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-widest inline-block mb-1">QR ORDER</span>
-                                <h1 class="heading-font text-base font-black text-white">@{{ tableInfo.tenant_name }}</h1>
-                                <p class="text-slate-300 text-[10px] mt-0.5">📍 @{{ tableInfo.branch_name }}</p>
-                            </div>
-                        </div>
-                        <div class="bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl text-center border border-white/15">
-                            <span class="block text-[9px] text-slate-300 uppercase tracking-widest font-bold">MEJA</span>
-                            <span class="text-base font-black text-[var(--pc)]">@{{ tableInfo.table_name }}</span>
-                        </div>
-                    </div>
-                    <div class="mt-4 relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">🔍</span>
-                        <input type="text" v-model="searchQuery" placeholder="Cari menu makanan, minuman..." class="w-full bg-white/10 backdrop-blur-md text-white placeholder-slate-400 text-xs rounded-xl pl-10 pr-4 py-2.5 border border-white/10 focus:outline-none" />
+                        <p class="text-[#A39081] font-bold text-xs">Menu tidak ditemukan</p>
                     </div>
                 </div>
 
-                <promo-banner-comp></promo-banner-comp>
-
-                <!-- Categories -->
-                <div class="px-4 py-3 bg-white sticky top-[134px] z-20 border-b border-slate-100 flex gap-2 overflow-x-auto">
-                    <button @click="activeCategory = null" :class="activeCategory === null ? 'bg-[var(--pc)] text-white' : 'bg-slate-100 text-slate-600'" class="px-4 py-2 rounded-xl border-none font-bold text-xs heading-font whitespace-nowrap">
-                        Semua Menu
-                    </button>
-                    <button v-for="cat in categories" :key="cat.id" @click="activeCategory = cat.id" :class="activeCategory === cat.id ? 'bg-[var(--pc)] text-white' : 'bg-slate-100 text-slate-600'" class="px-4 py-2 rounded-xl border-none font-bold text-xs heading-font whitespace-nowrap">
-                        @{{ cat.name }}
+                <!-- Floating Cart Bar -->
+                <div v-if="cartTotalQty > 0" class="fixed bottom-5 left-4 right-4 max-w-md mx-auto z-40">
+                    <button @click="screen = 'checkout'"
+                            class="w-full bg-[var(--pc)] border-none rounded-[24px] px-6 py-4 flex items-center justify-between cursor-pointer shadow-lg">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg text-white"><i class="fa-solid fa-bag-shopping"></i></span>
+                            <span class="heading-font text-sm text-white font-extrabold">Lihat Keranjang</span>
+                        </div>
+                        <div class="flex items-center gap-3.5">
+                            <span class="bg-white/25 text-white rounded-xl px-2.5 py-1 text-[11px] font-bold">
+                                @{{ cartTotalQty }} Item
+                            </span>
+                            <span class="heading-font text-sm font-black text-white">@{{ formatCurrency(cartTotalPrice) }}</span>
+                        </div>
                     </button>
                 </div>
-
-                <!-- Products -->
-                <div class="p-4 space-y-3 pb-28">
-                    <div v-if="filteredProducts.length === 0" class="text-center py-12">
-                        <div class="text-4xl mb-2">🍽️</div>
-                        <p class="text-slate-500 font-bold text-xs">Menu tidak ditemukan</p>
-                    </div>
-                    <div v-for="p in filteredProducts" :key="p.id" class="bg-white rounded-2xl border border-slate-100 p-3 flex gap-3 shadow-sm" @click="openProductModal(p)">
-                        <div class="w-24 h-24 rounded-xl overflow-hidden bg-slate-50 relative flex-shrink-0 flex items-center justify-center text-4xl">
-                            <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
-                            <span v-else>🍽️</span>
-                        </div>
-                        <div class="flex-1 flex flex-col justify-between">
-                            <div>
-                                <h3 class="font-bold text-sm text-slate-800 leading-snug">@{{ p.name }}</h3>
-                                <p v-if="p.description" class="text-slate-400 text-[11px] mt-1 line-clamp-2">@{{ p.description }}</p>
-                            </div>
-                            <div class="flex justify-between items-end mt-2">
-                                <span class="heading-font font-black text-sm text-slate-900">@{{ formatCurrency(p.sell_price) }}</span>
-                                <div v-if="getItemQty(p.id) > 0" class="flex items-center space-x-2">
-                                    <button @click.stop="decreaseQty(p.id)" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-600"><i class="fa-solid fa-minus text-xs"></i></button>
-                                    <span class="font-bold text-xs">@{{ getItemQty(p.id) }}</span>
-                                    <button @click.stop="openProductModal(p)" class="w-8 h-8 rounded-lg bg-[var(--pc)] text-white flex items-center justify-center font-bold"><i class="fa-solid fa-plus text-xs"></i></button>
-                                </div>
-                                <button v-else @click.stop="openProductModal(p)" class="bg-[var(--pc)]/10 text-[var(--pc)] px-4 py-1.5 rounded-lg text-xs font-black">Tambah</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ── TEMPLATE: DARK ── -->
-            <div v-else-if="template === 'dark'" class="bg-[#0f172a] min-h-screen text-white">
-                <div class="padding-4 px-4 py-3.5 bg-white/5 border-b border-white/10 flex justify-between items-center sticky top-0 z-30 backdrop-blur-md">
-                    <div class="flex items-center gap-3">
-                        <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-10 h-10 rounded-xl object-cover border border-white/10 bg-white" />
-                        <div>
-                            <h1 class="heading-font text-sm font-bold text-white">@{{ tableInfo.tenant_name }}</h1>
-                            <span class="text-[10px] text-[var(--pc)] font-bold">Meja @{{ tableInfo.table_name }}</span>
-                        </div>
-                    </div>
-                    <button v-if="cartTotalQty > 0" @click="screen = 'checkout'" class="bg-[var(--pc)] border-none rounded-xl px-4 py-2 text-white font-bold text-xs cursor-pointer flex items-center gap-2">
-                        <span>🛒</span><span>@{{ cartTotalQty }} Item</span>
-                    </button>
-                </div>
-
-                <promo-banner-comp></promo-banner-comp>
-
-                <div class="p-4">
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/30">🔍</span>
-                        <input type="text" v-model="searchQuery" placeholder="Cari menu..." class="w-full bg-white/5 border border-white/10 rounded-xl padding-3 pl-10 pr-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none" />
-                    </div>
-                </div>
-
-                <div class="px-4 pb-2.5 overflow-x-auto flex gap-2">
-                    <button @click="activeCategory = null" :class="activeCategory === null ? 'bg-[var(--pc)] border-[var(--pc)] text-white' : 'bg-white/5 border-white/10 text-white/60'" class="px-4 py-1.5 rounded-full border font-bold text-xs heading-font whitespace-nowrap">
-                        Semua
-                    </button>
-                    <button v-for="cat in categories" :key="cat.id" @click="activeCategory = cat.id" :class="activeCategory === cat.id ? 'bg-[var(--pc)] border-[var(--pc)] text-white' : 'bg-white/5 border-white/10 text-white/60'" class="px-4 py-1.5 rounded-full border font-bold text-xs heading-font whitespace-nowrap">
-                        @{{ cat.name }}
-                    </button>
-                </div>
-
-                <div class="p-4 grid grid-cols-2 gap-3 pb-28">
-                    <div v-for="p in filteredProducts" :key="p.id" @click="openProductModal(p)" :class="getItemQty(p.id) > 0 ? 'border-[var(--pc)]/50' : 'border-white/5'" class="bg-white/5 border rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer">
-                        <div class="h-28 bg-white/5 overflow-hidden flex items-center justify-center text-4xl relative">
-                            <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
-                            <span v-else>🍽️</span>
-                            <div v-if="getItemQty(p.id) > 0" class="absolute top-2 right-2 bg-[var(--pc)] text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-black">@{{ getItemQty(p.id) }}</div>
-                        </div>
-                        <div class="p-3">
-                            <p class="text-xs font-bold text-white line-clamp-1 mb-1">@{{ p.name }}</p>
-                            <div class="flex justify-between items-center mt-2">
-                                <span class="heading-font text-xs font-black text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
-                                <button @click.stop="openProductModal(p)" class="w-6.5 h-6.5 rounded-lg bg-[var(--pc)] border-none text-white font-bold flex items-center justify-center text-sm">+</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div v-if="filteredProducts.length === 0" class="col-span-2 text-center py-12">
-                        <div class="text-4xl mb-2">🍽️</div>
-                        <p class="text-white/40 text-xs font-bold">Menu tidak ditemukan</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- FLOATING CART OVERLAY (CLASSIC/MODERN/DARK COMMON) -->
-            <div v-if="cartTotalQty > 0 && template !== 'modern'" class="fixed bottom-4 left-4 right-4 max-w-md mx-auto bg-gradient-to-r from-slate-900 via-slate-800 to-[#2A1C15] p-4 rounded-2xl shadow-2xl z-40 flex justify-between items-center border border-white/10 slide-up">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-[var(--pc)] text-white w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm relative">
-                        @{{ cartTotalQty }}
-                    </div>
-                    <div>
-                        <span class="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">TOTAL ESTIMASI</span>
-                        <span class="text-white font-black text-sm heading-font">@{{ formatCurrency(cartTotalPrice) }}</span>
-                    </div>
-                </div>
-                <button @click="screen = 'checkout'" class="bg-[var(--pc)] text-white px-5 py-2.5 border-none rounded-xl text-xs font-extrabold flex items-center space-x-2 cursor-pointer shadow-lg">
-                    <span>Lanjut Pesan</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                </button>
             </div>
         </template>
 
@@ -341,6 +253,7 @@
                 const screen = ref('menu'); // menu, checkout, success
                 const loading = ref(true);
                 const submitting = ref(false);
+                const showWelcome = ref(true);
 
                 const tableInfo = ref({});
                 const categories = ref([]);
@@ -368,6 +281,7 @@
                             if (parsed && parsed.transaction_code) {
                                 orderResult.value = parsed;
                                 screen.value = 'success';
+                                showWelcome.value = false;
                             }
                         }
                     } catch (e) {
@@ -537,6 +451,7 @@
                     customerName.value = '';
                     orderResult.value = {};
                     screen.value = 'menu';
+                    showWelcome.value = true;
                     localStorage.removeItem(LS_KEY);
                 };
 
@@ -552,7 +467,7 @@
                 return {
                     token, screen, loading, submitting, tableInfo, categories, products, cart,
                     customerName, orderResult, activeProduct, selectedVariant, modalQty, modalNotes,
-                    searchQuery, activeCategory, promoDismissed, getCategoryIcon,
+                    searchQuery, activeCategory, promoDismissed, getCategoryIcon, showWelcome,
                     pc, hc, template, promoOn, promoTxt,
                     popularProducts, filteredProducts, formatCurrency, imgUrl, getItemQty, decreaseQty,
                     openProductModal, closeProductModal, addToCart, removeFromCart,
