@@ -226,6 +226,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('table-orders', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'tableOrders']);
         Route::post('table-orders/{id}/confirm', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'confirmOrder']);
         Route::apiResource('restaurant-tables', \App\Http\Controllers\Api\Admin\RestaurantTableController::class);
+        Route::patch('restaurant-tables/{id}/status', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'updateStatus']);
         
         Route::get('job-positions/all', [\App\Http\Controllers\Api\Admin\JobPositionController::class, 'listAll']);
         Route::apiResource('job-positions', \App\Http\Controllers\Api\Admin\JobPositionController::class);

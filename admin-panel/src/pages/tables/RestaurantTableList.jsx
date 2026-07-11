@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Input, Space, Modal, Form, message, Card, Tag, Row, Col, Select, InputNumber } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, QrcodeOutlined, PrinterOutlined, AppstoreOutlined } from '@ant-design/icons';
+import { Table, Button, Input, Space, Modal, Form, message, Card, Tag, Row, Col, Select, Tooltip, Badge, Popconfirm } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, QrcodeOutlined, PrinterOutlined, AppstoreOutlined, CheckCircleOutlined, StopOutlined, ReloadOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 export default function RestaurantTableList() {
   const [tables, setTables] = useState([]);
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [statusLoading, setStatusLoading] = useState({});
   const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBranch, setSelectedBranch] = useState(null);
@@ -24,7 +25,6 @@ export default function RestaurantTableList() {
       const { data } = await axios.get('/admin/branches', { params: { per_page: 100 } });
       setBranches(data.data || []);
       if (data.data && data.data.length > 0) {
-        // Default to first branch if none selected
         setSelectedBranch(data.data[0].id);
       }
     } catch (error) {
@@ -113,6 +113,22 @@ export default function RestaurantTableList() {
     });
   };
 
+  // Quick status change — no full edit needed
+  const handleQuickStatus = async (id, newStatus) => {
+    setStatusLoading(prev => ({ ...prev, [id]: true }));
+    try {
+      await axios.patch(`/admin/restaurant-tables/${id}/status`, { status: newStatus });
+      const label = newStatus === 'available' ? 'Meja berhasil dikosongkan ✓' : newStatus === 'occupied' ? 'Meja ditandai terisi' : 'Meja ditandai dipesan';
+      message.success(label);
+      // Update locally for instant feedback without full reload
+      setTables(prev => prev.map(t => t.id === id ? { ...t, status: newStatus } : t));
+    } catch (error) {
+      message.error(error.response?.data?.message || 'Gagal mengubah status meja');
+    } finally {
+      setStatusLoading(prev => ({ ...prev, [id]: false }));
+    }
+  };
+
   const showQrCode = (record) => {
     setActiveTableForQr(record);
     setIsQrModalOpen(true);
@@ -173,7 +189,7 @@ export default function RestaurantTableList() {
         </head>
         <body onload="window.print(); window.close();">
           <div class="card">
-            <div class="header-title">MIE GACOAN</div>
+            <div class="header-title">MEJA ${activeTableForQr.name}</div>
             <div class="subtitle">Pindai QR Code untuk Memesan & Membayar</div>
             <div class="qr-wrapper">
               <img src="${qrImgSrc}" width="280" height="280" alt="QR Code" />
@@ -187,59 +203,177 @@ export default function RestaurantTableList() {
     printWindow.document.close();
   };
 
+  const statusConfig = {
+    available: { color: 'success', label: 'KOSONG', bg: '#f0fdf4', border: '#86efac', text: '#166534' },
+    occupied:  { color: 'warning', label: 'TERISI', bg: '#fff7ed', border: '#fdba74', text: '#9a3412' },
+    reserved:  { color: 'processing', label: 'DIPESAN', bg: '#eff6ff', border: '#93c5fd', text: '#1e3a8a' },
+  };
+
   const columns = [
     {
       title: 'Nomor / Nama Meja',
       dataIndex: 'name',
       key: 'name',
-      render: (text) => <strong style={{ fontSize: 16 }}>{text}</strong>,
+      render: (text, record) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{
+            width: 42, height: 42, borderRadius: 10,
+            background: statusConfig[record.status]?.bg || '#f9fafb',
+            border: `2px solid ${statusConfig[record.status]?.border || '#e5e7eb'}`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 18, fontWeight: 900,
+            color: statusConfig[record.status]?.text || '#374151',
+          }}>
+            {text.length <= 3 ? text : text.charAt(0).toUpperCase()}
+          </div>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: '#111827' }}>Meja {text}</div>
+            <div style={{ fontSize: 11, color: '#9CA3AF' }}>ID #{record.id}</div>
+          </div>
+        </div>
+      ),
     },
     {
-      title: 'Status Meja',
+      title: 'Status',
       dataIndex: 'status',
       key: 'status',
+      width: 130,
       render: (status) => {
-        let color = 'green';
-        let label = 'Kosong';
-        if (status === 'occupied') {
-          color = 'orange';
-          label = 'Terisi';
-        } else if (status === 'reserved') {
-          color = 'blue';
-          label = 'Dipesan';
-        }
-        return <Tag color={color} style={{ fontSize: 13, padding: '3px 8px' }}>{label.toUpperCase()}</Tag>;
+        const cfg = statusConfig[status] || statusConfig.available;
+        const icons = { available: <CheckCircleOutlined />, occupied: <StopOutlined />, reserved: <ClockCircleOutlined /> };
+        return (
+          <Tag
+            icon={icons[status]}
+            style={{
+              fontSize: 12, padding: '4px 10px', borderRadius: 20, fontWeight: 700,
+              background: cfg.bg, borderColor: cfg.border, color: cfg.text,
+            }}
+          >
+            {cfg.label}
+          </Tag>
+        );
       },
     },
     {
-      title: 'Tindakan & QR Code',
+      title: 'Ubah Status Cepat',
+      key: 'quick_status',
+      width: 230,
+      render: (_, record) => {
+        const isLoading = statusLoading[record.id];
+        return (
+          <Space size={4}>
+            {record.status !== 'available' && (
+              <Popconfirm
+                title="Kosongkan meja ini?"
+                description="Tamu sudah selesai & meninggalkan meja?"
+                okText="Ya, Kosongkan"
+                cancelText="Batal"
+                okButtonProps={{ danger: false }}
+                onConfirm={() => handleQuickStatus(record.id, 'available')}
+              >
+                <Button
+                  size="small"
+                  icon={<CheckCircleOutlined />}
+                  loading={isLoading}
+                  style={{ color: '#166534', borderColor: '#86efac', background: '#f0fdf4', fontWeight: 600 }}
+                >
+                  Kosongkan
+                </Button>
+              </Popconfirm>
+            )}
+            {record.status !== 'occupied' && (
+              <Button
+                size="small"
+                icon={<StopOutlined />}
+                loading={isLoading}
+                onClick={() => handleQuickStatus(record.id, 'occupied')}
+                style={{ color: '#9a3412', borderColor: '#fdba74', background: '#fff7ed', fontWeight: 600 }}
+              >
+                Isi Meja
+              </Button>
+            )}
+            {record.status !== 'reserved' && (
+              <Button
+                size="small"
+                icon={<ClockCircleOutlined />}
+                loading={isLoading}
+                onClick={() => handleQuickStatus(record.id, 'reserved')}
+                style={{ color: '#1e3a8a', borderColor: '#93c5fd', background: '#eff6ff', fontWeight: 600 }}
+              >
+                Pesan
+              </Button>
+            )}
+          </Space>
+        );
+      },
+    },
+    {
+      title: 'Aksi',
       key: 'actions',
+      width: 160,
       render: (_, record) => (
-        <Space size="middle">
-          <Button 
-            type="primary" 
-            ghost
-            icon={<QrcodeOutlined />} 
-            onClick={() => showQrCode(record)}
-          >
-            QR Code
-          </Button>
-          <Button 
-            icon={<EditOutlined />} 
-            onClick={() => handleOpenModal(record)}
-          />
-          <Button 
-            danger 
-            icon={<DeleteOutlined />} 
-            onClick={() => handleDelete(record.id)}
-          />
+        <Space size="small">
+          <Tooltip title="Lihat & Cetak QR Code">
+            <Button 
+              type="primary" 
+              ghost
+              size="small"
+              icon={<QrcodeOutlined />} 
+              onClick={() => showQrCode(record)}
+            />
+          </Tooltip>
+          <Tooltip title="Edit Nama / Status">
+            <Button 
+              size="small"
+              icon={<EditOutlined />} 
+              onClick={() => handleOpenModal(record)}
+            />
+          </Tooltip>
+          <Tooltip title="Hapus Meja">
+            <Button 
+              danger 
+              size="small"
+              icon={<DeleteOutlined />} 
+              onClick={() => handleDelete(record.id)}
+            />
+          </Tooltip>
         </Space>
       ),
     },
   ];
 
+  const totalOccupied = tables.filter(t => t.status === 'occupied').length;
+  const totalAvailable = tables.filter(t => t.status === 'available').length;
+  const totalReserved = tables.filter(t => t.status === 'reserved').length;
+
   return (
     <div style={{ padding: '24px 0' }}>
+      {/* Summary Stats Row */}
+      <Row gutter={12} style={{ marginBottom: 16 }}>
+        {[
+          { label: 'Total Meja', value: tables.length, color: '#6366f1', bg: '#eef2ff', border: '#c7d2fe' },
+          { label: 'Kosong', value: totalAvailable, color: '#166534', bg: '#f0fdf4', border: '#86efac', icon: <CheckCircleOutlined /> },
+          { label: 'Terisi', value: totalOccupied, color: '#9a3412', bg: '#fff7ed', border: '#fdba74', icon: <StopOutlined /> },
+          { label: 'Dipesan', value: totalReserved, color: '#1e3a8a', bg: '#eff6ff', border: '#93c5fd', icon: <ClockCircleOutlined /> },
+        ].map((stat, i) => (
+          <Col key={i} xs={12} sm={6}>
+            <div style={{
+              padding: '14px 16px',
+              borderRadius: 12,
+              background: stat.bg,
+              border: `1.5px solid ${stat.border}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between'
+            }}>
+              <div>
+                <div style={{ fontSize: 11, color: stat.color, fontWeight: 600, opacity: 0.8 }}>{stat.label}</div>
+                <div style={{ fontSize: 28, fontWeight: 900, color: stat.color, lineHeight: 1.1 }}>{stat.value}</div>
+              </div>
+              {stat.icon && <div style={{ fontSize: 26, color: stat.color, opacity: 0.3 }}>{stat.icon}</div>}
+            </div>
+          </Col>
+        ))}
+      </Row>
+
       <Card 
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -248,14 +382,23 @@ export default function RestaurantTableList() {
           </div>
         }
         extra={
-          <Button 
-            type="primary" 
-            icon={<PlusOutlined />} 
-            onClick={() => handleOpenModal(null)}
-            disabled={!selectedBranch}
-          >
-            Tambah Meja Baru
-          </Button>
+          <Space>
+            <Tooltip title="Refresh data status meja">
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => fetchTables(currentPage, selectedBranch)}
+                loading={loading}
+              />
+            </Tooltip>
+            <Button 
+              type="primary" 
+              icon={<PlusOutlined />} 
+              onClick={() => handleOpenModal(null)}
+              disabled={!selectedBranch}
+            >
+              Tambah Meja Baru
+            </Button>
+          </Space>
         }
       >
         <div style={{ marginBottom: 20 }}>
@@ -276,6 +419,7 @@ export default function RestaurantTableList() {
           dataSource={tables} 
           rowKey="id"
           loading={loading}
+          rowClassName={(record) => record.status === 'occupied' ? 'table-row-occupied' : ''}
           pagination={{
             current: currentPage,
             total: total,
@@ -310,13 +454,13 @@ export default function RestaurantTableList() {
 
           <Form.Item
             name="status"
-            label="Status Awal"
+            label="Status"
             rules={[{ required: true }]}
           >
             <Select options={[
-              { label: 'Kosong (Available)', value: 'available' },
-              { label: 'Terisi (Occupied)', value: 'occupied' },
-              { label: 'Dipesan (Reserved)', value: 'reserved' }
+              { label: '🟢 Kosong (Available)', value: 'available' },
+              { label: '🟠 Terisi (Occupied)', value: 'occupied' },
+              { label: '🔵 Dipesan (Reserved)', value: 'reserved' }
             ]} />
           </Form.Item>
         </Form>

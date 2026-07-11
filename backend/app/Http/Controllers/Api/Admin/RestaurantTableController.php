@@ -87,6 +87,30 @@ class RestaurantTableController extends Controller
         ], 201);
     }
 
+    public function updateStatus(Request $request, $id)
+    {
+        $user = $request->user();
+        $tenantId = $user->tenant_id;
+
+        $sub = $user->tenant->activeSubscription()->with('plan')->first();
+        if (!$sub || !$sub->plan || !$sub->plan->has_fnb_features) {
+            return response()->json(['message' => 'Fitur F&B tidak tersedia di paket Anda.'], 403);
+        }
+
+        $request->validate([
+            'status' => 'required|string|in:available,occupied,reserved',
+        ]);
+
+        $table = RestaurantTable::where('tenant_id', $tenantId)->findOrFail($id);
+        $table->update(['status' => $request->status]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status meja berhasil diperbarui.',
+            'data' => $table
+        ]);
+    }
+
     public function update(Request $request, $id)
     {
         $user = $request->user();
