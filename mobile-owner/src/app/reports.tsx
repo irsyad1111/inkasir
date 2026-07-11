@@ -1299,6 +1299,47 @@ export default function MasterReportScreen() {
                       <Text style={{ fontSize: 8, color: '#16A34A', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Total Produk</Text>
                     </View>
                   </View>
+
+                  {/* Premium 3-Column Grid - Row 3 (Kasbon & Arus Kas) */}
+                  <View style={[styles.summaryGrid, { gap: 8, marginTop: 8 }]}>
+                    {/* 7. PIUTANG KASBON */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#FFF7ED', borderColor: '#FED7AA', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(234,88,12,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="account-clock" size={16} color="#EA580C" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#C2410C', fontSize: 8 }]}>PIUTANG KASBON</Text>
+                      <Text style={[styles.summaryValue, { color: '#EA580C', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(summary.total_kasbon_outstanding || 0)}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#C2410C', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Outstanding</Text>
+                    </View>
+
+                    {/* 8. CICILAN MASUK */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(16,185,129,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="check-circle-outline" size={16} color="#10B981" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#065F46', fontSize: 8 }]}>CICILAN MASUK</Text>
+                      <Text style={[styles.summaryValue, { color: '#10B981', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(summary.total_kasbon_repayments || 0)}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#065F46', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Repayments</Text>
+                    </View>
+
+                    {/* 9. ARUS KAS RIIL */}
+                    <View style={[styles.summaryCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1, padding: 10 }]}>
+                      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(59,130,246,0.1)', justifyContent: 'center', alignItems: 'center', marginBottom: 4 }}>
+                        <MaterialCommunityIcons name="cash-multiple" size={16} color="#3B82F6" />
+                      </View>
+                      <Text style={[styles.summaryLabel, { color: '#1E3A8A', fontSize: 8 }]}>ARUS KAS RIIL</Text>
+                      <Text style={[styles.summaryValue, { color: '#3B82F6', fontSize: 10.5 }]} numberOfLines={1}>
+                        {formatCurrencyShort(
+                          (summary.total_revenue || 0) - (summary.total_kasbon_outstanding || 0) + (summary.total_kasbon_repayments || 0)
+                        )}
+                      </Text>
+                      <Text style={{ fontSize: 8, color: '#1E3A8A', opacity: 0.6, marginTop: 2, fontWeight: '500' }}>Realized Cash</Text>
+                    </View>
+                  </View>
                 </>
               )}
 
