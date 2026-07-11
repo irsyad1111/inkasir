@@ -60,6 +60,16 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
     Route::put('profile', [\App\Http\Controllers\Api\Auth\AuthController::class, 'updateProfile']);
     Route::post('tenant/location', [\App\Http\Controllers\Api\Auth\AuthController::class, 'updateLocation']);
 
+    // Personal Finance Routes
+    Route::prefix('personal-finance')->group(function () {
+        Route::get('summary', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'summary']);
+        Route::get('accounts', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'getAccounts']);
+        Route::post('accounts', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'storeAccount']);
+        Route::get('transactions', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'getTransactions']);
+        Route::post('transactions', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'storeTransaction']);
+        Route::delete('transactions/{id}', [\App\Http\Controllers\Api\User\PersonalFinanceController::class, 'destroyTransaction']);
+    });
+
     // ═══════════════════════════════════════════
     // SUPER ADMIN ROUTES
     // ═══════════════════════════════════════════

@@ -232,6 +232,14 @@ const menuItems = [
     planKey: 'has_custom_layout',
     onPress: () => router.push('/cashier-customize') },
   {
+    icon: 'wallet-outline',
+    label: 'Keuangan Pribadi',
+    bg: '#F3E8FF',
+    color: '#7C3AED',
+    image: require('../../../assets/images/kas.png'),
+    planKey: 'has_personal_finance',
+    onPress: () => router.push('/personal-finance') },
+  {
     icon: 'storefront-outline',
     label: 'Pengaturan Toko',
     bg: '#FAF8F5',
@@ -1666,6 +1674,7 @@ export default function DashboardScreen() {
                           {item.label === 'Kas/Rekonsiliasi' && 'Rekonsiliasi kas laci kasir'}
                           {item.label === 'Tampilan Kasir' && 'Ubah layout antarmuka kasir'}
                           {item.label === 'Pengaturan Toko' && 'Kelola profil, printer, & struk'}
+                          {item.label === 'Keuangan Pribadi' && 'Kelola pengeluaran, pemasukan & dompet pribadi'}
                         </Text>
                       )}
                     </View>
