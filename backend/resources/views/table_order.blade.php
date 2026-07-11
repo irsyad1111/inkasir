@@ -149,7 +149,7 @@
                 <!-- Promo Banner -->
                 <div v-if="promoOn && promoTxt && !promoDismissed" class="px-4 py-2">
                     <div class="w-full h-40 rounded-3xl overflow-hidden relative bg-gradient-to-r from-[#2A1C15] to-[var(--pc)]">
-                        <img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=600" class="w-full h-full object-cover opacity-45" />
+                        <img :src="tableInfo.settings?.self_order_promo_image ? imgUrl(tableInfo.settings.self_order_promo_image) : 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=600'" class="w-full h-full object-cover opacity-45" />
                         <div class="absolute inset-0 p-4.5 flex flex-col justify-between bg-gradient-to-t from-black/80 to-transparent">
                             <span class="self-start bg-[#FFC700] text-[#5C4000] text-[10px] font-black px-2.5 py-1 rounded-lg tracking-wider">
                                 PROMO HARI INI

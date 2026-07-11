@@ -187,6 +187,7 @@ class StoreSettingsController extends Controller
             'settings.self_order_template'      => 'nullable|string|in:modern,classic,dark',
             'settings.self_order_promo_enabled' => 'nullable|boolean',
             'settings.self_order_promo_text'    => 'nullable|string|max:200',
+            'settings.self_order_promo_image'   => 'nullable|string|max:255',
             // Nota
             'settings.receipt_header'          => 'nullable|string|max:300',
             'settings.receipt_footer'          => 'nullable|string|max:300',
@@ -397,6 +398,41 @@ class StoreSettingsController extends Controller
         return response()->json([
             'message' => 'Logo berhasil diupload.',
             'logo'    => Storage::disk('public')->url($path),
+        ]);
+    }
+
+    /**
+     * POST /admin/store-settings/promo-banner
+     * Upload promo banner image.
+     */
+    public function uploadPromoBanner(Request $request)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        if (!$tenantId) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        $request->validate([
+            'image' => 'required|image|mimes:jpeg,jpg,png,webp|max:3072',
+        ]);
+
+        $tenant = Tenant::findOrFail($tenantId);
+        $settings = $tenant->settings ?? [];
+
+        // Delete old promo banner if exists
+        if (isset($settings['self_order_promo_image']) && Storage::disk('public')->exists($settings['self_order_promo_image'])) {
+            Storage::disk('public')->delete($settings['self_order_promo_image']);
+        }
+
+        $path = $request->file('image')->store("promo/tenant_{$tenantId}", 'public');
+        $settings['self_order_promo_image'] = $path;
+        
+        $tenant->update(['settings' => $settings]);
+
+        return response()->json([
+            'message' => 'Banner promo berhasil diupload.',
+            'image_url' => Storage::disk('public')->url($path),
+            'image_path' => $path
         ]);
     }
 

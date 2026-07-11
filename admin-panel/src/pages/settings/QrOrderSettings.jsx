@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Card, Form, Input, InputNumber, Button, Switch,
-  message, Row, Col, Divider, Typography, Alert, Spin, Space
+  message, Row, Col, Divider, Typography, Alert, Spin, Space, Upload
 } from 'antd';
 import {
-  SaveOutlined, CoffeeOutlined, TableOutlined
+  SaveOutlined, CoffeeOutlined, TableOutlined, UploadOutlined, LoadingOutlined, DeleteOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 
@@ -16,6 +16,8 @@ export default function QrOrderSettings() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [promoImagePreview, setPromoImagePreview] = useState('');
+  const [uploadingPromo, setUploadingPromo] = useState(false);
 
   // Fetch settings from API
   const fetchSettings = async () => {
@@ -31,12 +33,39 @@ export default function QrOrderSettings() {
         self_order_header_color:  data.settings?.self_order_header_color  || '#0f172a',
         self_order_promo_enabled: data.settings?.self_order_promo_enabled ?? false,
         self_order_promo_text:    data.settings?.self_order_promo_text    || '',
+        self_order_promo_image:   data.settings?.self_order_promo_image   || '',
       });
+      if (data.settings?.self_order_promo_image) {
+        setPromoImagePreview(`https://backend.inkasir.com/storage/${data.settings.self_order_promo_image}`);
+      } else {
+        setPromoImagePreview('');
+      }
     } catch (err) {
       message.error('Gagal memuat pengaturan QR Order');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePromoUpload = async ({ file }) => {
+    const rawFile = file.originFileObj || file;
+    if (!rawFile) return false;
+    setUploadingPromo(true);
+    const formData = new FormData();
+    formData.append('image', rawFile);
+    try {
+      const { data } = await axios.post('/admin/store-settings/promo-banner', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      message.success('Banner promo berhasil diupload!');
+      setPromoImagePreview(data.image_url);
+      form.setFieldsValue({ self_order_promo_image: data.image_path });
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Gagal upload banner promo');
+    } finally {
+      setUploadingPromo(false);
+    }
+    return false; // prevent antd auto upload
   };
 
   useEffect(() => {
@@ -207,6 +236,7 @@ export default function QrOrderSettings() {
 
           {/* ─── Promo Banner ─── */}
           <Divider orientation="left" style={{ margin: '12px 0 20px 0' }}>🔥 Banner Promo</Divider>
+
           <Row gutter={[24, 0]}>
             <Col xs={24} md={8}>
               <Card size="small" style={{ borderRadius: 10, marginBottom: 16, border: '1px solid #fed7aa', background: '#fff7ed' }}>
@@ -221,9 +251,42 @@ export default function QrOrderSettings() {
                 </div>
               </Card>
             </Col>
-            <Col xs={24} md={16}>
+            <Col xs={24} md={8}>
               <Form.Item name="self_order_promo_text" label="Teks Promo" tooltip="Teks yang tampil di strip banner promo. Contoh: Diskon 20% untuk semua minuman hari ini!">
-                <Input placeholder="Contoh: Happy hour! Semua minuman diskon 20% pukul 15.00–18.00" maxLength={120} showCount />
+                <Input placeholder="Contoh: Happy hour! Semua minuman diskon 20%" maxLength={120} showCount />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={8}>
+              <Form.Item label="Gambar Banner Promo" tooltip="Upload gambar custom untuk promo banner. Ukuran maksimal 3MB.">
+                <Form.Item name="self_order_promo_image" noStyle>
+                  <Input type="hidden" />
+                </Form.Item>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  {promoImagePreview ? (
+                    <div style={{ position: 'relative', width: 64, height: 64, borderRadius: 8, overflow: 'hidden', border: '1px solid #d9d9d9', flexShrink: 0 }}>
+                      <img src={promoImagePreview} alt="Promo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <div onClick={() => { setPromoImagePreview(''); form.setFieldValue('self_order_promo_image', ''); }}
+                           className="delete-overlay"
+                           style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer', transition: 'all 0.2s' }}
+                      >
+                        <DeleteOutlined style={{ fontSize: 16 }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ width: 64, height: 64, borderRadius: 8, border: '1px dashed #d9d9d9', background: '#fafafa', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#bfbfbf', flexShrink: 0 }}>
+                      🖼️
+                    </div>
+                  )}
+                  <Upload
+                    showUploadList={false}
+                    beforeUpload={() => false}
+                    onChange={({ file }) => handlePromoUpload({ file })}
+                  >
+                    <Button icon={uploadingPromo ? <LoadingOutlined /> : <UploadOutlined />} loading={uploadingPromo}>
+                      {uploadingPromo ? 'Mengupload...' : 'Upload Gambar'}
+                    </Button>
+                  </Upload>
+                </div>
               </Form.Item>
             </Col>
           </Row>

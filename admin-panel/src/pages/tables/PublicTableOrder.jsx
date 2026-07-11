@@ -288,7 +288,7 @@ export default function PublicTableOrder() {
               position: 'relative', background: `linear-gradient(135deg, #2A1C15, ${pc})`
             }}>
               {/* Promo Image fallback */}
-              <img src="https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=600" alt="Promo" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.45 }} />
+              <img src={tableInfo?.settings?.self_order_promo_image ? imgUrl(tableInfo.settings.self_order_promo_image) : "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&q=80&w=600"} alt="Promo" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55 }} />
               {/* Overlay Content */}
               <div style={{ position: 'absolute', inset: 0, padding: 18, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: 'linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%)' }}>
                 <span className="pp" style={{

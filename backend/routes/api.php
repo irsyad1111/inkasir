@@ -289,10 +289,10 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('stock-adjustments', [\App\Http\Controllers\Api\Admin\StockAdjustmentController::class, 'store']);
 
 
-        // Store Settings
         Route::get('store-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'show']);
         Route::put('store-settings', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'update']);
         Route::post('store-settings/logo', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'uploadLogo']);
+        Route::post('store-settings/promo-banner', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'uploadPromoBanner']);
         Route::post('store-settings/qris-image', [\App\Http\Controllers\Api\Admin\StoreSettingsController::class, 'uploadQrisImage']);
 
         // Modules Add-ons
