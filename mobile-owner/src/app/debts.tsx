@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity,
-  Platform, StatusBar as RNStatusBar
+  Platform, StatusBar as RNStatusBar, Linking
 } from 'react-native';
 import { Text, ActivityIndicator, Snackbar, Portal, Dialog, Button, Divider } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -106,6 +106,30 @@ export default function DebtsScreen() {
     setPayMethod('cash');
     setPayNotes('');
     setPayModalVisible(true);
+  };
+
+  const handleWhatsAppReminder = (item: any) => {
+    const phone = item.member?.phone;
+    if (!phone) {
+      showAlert('Error', 'Pelanggan tidak memiliki nomor WhatsApp/telepon terdaftar.');
+      return;
+    }
+    
+    // Format phone number to international standard (remove leading 0 or +)
+    let formattedPhone = phone.replace(/[^0-9]/g, '');
+    if (formattedPhone.startsWith('0')) {
+      formattedPhone = '62' + formattedPhone.slice(1);
+    }
+    
+    const remaining = Number(item.amount) - Number(item.paid_amount);
+    const text = `Halo Kak ${item.member?.name || 'Pelanggan'},\n\nKami dari Toko ingin mengingatkan mengenai tagihan Kasbon Kakak dengan detail berikut:\n\n*Kode Tagihan*: ${item.debt_code}\n*Total Tagihan*: ${formatCurrency(item.amount)}\n*Sisa Belum Dibayar*: *${formatCurrency(remaining)}*\n\nMohon untuk segera melakukan pelunasan ya Kak. Terima kasih banyak atas kerjasamanya. 🙏✨`;
+    
+    const url = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(text)}`;
+    
+    Linking.openURL(url).catch(err => {
+      console.error('Error opening WhatsApp link:', err);
+      showAlert('Error', 'Gagal membuka WhatsApp. Pastikan aplikasi WhatsApp terinstal.');
+    });
   };
 
   const handleProcessPayment = async () => {
@@ -333,6 +357,21 @@ export default function DebtsScreen() {
                     >
                       Riwayat
                     </Button>
+
+                    {item.status !== 'paid' && item.member?.phone ? (
+                      <Button
+                        mode="contained"
+                        compact
+                        onPress={() => handleWhatsAppReminder(item)}
+                        buttonColor="#25D366"
+                        textColor="#FFF"
+                        style={styles.actionBtnContained}
+                        labelStyle={{ fontSize: 12 }}
+                        icon="whatsapp"
+                      >
+                        Tagih WA
+                      </Button>
+                    ) : null}
 
                     {item.status !== 'paid' && (
                       <Button
