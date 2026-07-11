@@ -178,6 +178,7 @@ class StoreSettingsController extends Controller
             'settings.fnb_service_charge'      => 'nullable|numeric|min:0|max:100',
             'settings.self_order_qris_active'  => 'nullable|boolean',
             'settings.self_order_primary_color' => 'nullable|string|max:20',
+            'settings.self_order_header_color' => 'nullable|string|max:20',
             // Nota
             'settings.receipt_header'          => 'nullable|string|max:300',
             'settings.receipt_footer'          => 'nullable|string|max:300',

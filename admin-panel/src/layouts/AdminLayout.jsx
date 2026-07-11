@@ -50,6 +50,17 @@ export default function AdminLayout() {
   const [appLogo, setAppLogo] = useState(null);
   const [hasActiveSub, setHasActiveSub] = useState(true);
   const [pendingPoCount, setPendingPoCount] = useState(0);
+  const [businessType, setBusinessType] = useState('retail');
+
+  useEffect(() => {
+    if (user && user.roles?.[0] !== 'super_admin') {
+      axios.get('/admin/store-settings')
+        .then(res => {
+          setBusinessType(res.data?.settings?.business_type || 'retail');
+        })
+        .catch(() => {});
+    }
+  }, [user, location.pathname]);
 
   // Detect viewport resize
   useEffect(() => {
@@ -128,7 +139,15 @@ export default function AdminLayout() {
       label: <span style={{ color: '#22c55e', fontWeight: 700 }}>Buka Kasir (POS)</span>,
     },
     { key: '/admin/branches', icon: <ShopOutlined />, label: 'Daftar Toko / Outlet' },
-    { key: '/admin/tables', icon: <QrcodeOutlined />, label: 'Manajemen Meja & QR' },
+    {
+      key: 'fnb_qr_order_parent',
+      icon: <QrcodeOutlined />,
+      label: 'F&B QR Order',
+      children: [
+        { key: '/admin/tables', label: 'Meja & QR Code' },
+        { key: '/admin/qr-order/settings', label: 'Pengaturan QR Order' },
+      ],
+    },
     {
       key: 'products_parent',
       icon: <ShoppingOutlined />,
@@ -275,6 +294,8 @@ export default function AdminLayout() {
             if (child.key === '/admin/inventory/adjustments') return userPerms.includes('inventory_view');
             if (child.key === '/admin/reports/transactions') return userPerms.includes('report_view');
             if (child.key === '/admin/inventory/alerts') return userPerms.includes('inventory_view');
+            if (child.key === '/admin/tables') return userPerms.includes('pos_access');
+            if (child.key === '/admin/qr-order/settings' || child.key === '/admin/settings') return true;
             return false;
           });
           return { ...item, children };
@@ -284,6 +305,7 @@ export default function AdminLayout() {
         if (item.key === '__pos__') return userPerms.includes('pos_access');
         if (item.key === '/admin/branches') return userPerms.includes('branches_view');
         if (item.key === '/admin/tables') return userPerms.includes('pos_access');
+        if (item.key === 'fnb_qr_order_parent') return userPerms.includes('pos_access');
         if (item.key === '/admin/suppliers') return userPerms.includes('supplier_view');
         if (item.key === '/admin/employees') return userPerms.includes('employee_view');
         if (item.key === '/admin/attendance-payroll') return userPerms.includes('employee_view');

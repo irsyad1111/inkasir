@@ -38,6 +38,7 @@ import StockOpname from './pages/inventory/StockOpname';
 import StockAdjustmentPage from './pages/inventory/StockAdjustmentPage';
 import StockAlerts from './pages/inventory/StockAlerts';
 import StoreSettings from './pages/settings/StoreSettings';
+import QrOrderSettings from './pages/settings/QrOrderSettings';
 import LicensePage from './pages/settings/LicensePage';
 import ModuleSettings from './pages/settings/ModuleSettings';
 import ModulesList from './pages/settings/ModulesList';
@@ -213,6 +214,7 @@ function App() {
             <Route path="inventory/adjustments" element={<PermissionRoute permission="inventory_view"><StockAdjustmentPage /></PermissionRoute>} />
             <Route path="inventory/alerts" element={<PermissionRoute permission="inventory_view"><StockAlerts /></PermissionRoute>} />
             <Route path="settings" element={<PermissionRoute ownerOnly><StoreSettings /></PermissionRoute>} />
+            <Route path="qr-order/settings" element={<PermissionRoute ownerOnly><PlanGuard planKey="has_fnb_features"><QrOrderSettings /></PlanGuard></PermissionRoute>} />
             <Route path="settings/license" element={<PermissionRoute ownerOnly><LicensePage /></PermissionRoute>} />
             <Route path="settings/modules" element={<PermissionRoute ownerOnly><ModuleSettings /></PermissionRoute>} />
             <Route path="settings/qris" element={<PermissionRoute ownerOnly><QrisActivationPage /></PermissionRoute>} />

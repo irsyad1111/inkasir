@@ -216,6 +216,7 @@ export default function PublicTableOrder() {
   };
 
   const primaryColor = tableInfo?.settings?.self_order_primary_color || '#f06209';
+  const headerColor = tableInfo?.settings?.self_order_header_color || '';
 
   return (
     <div className="text-slate-800 antialiased font-sans bg-slate-50 min-h-screen">
@@ -313,7 +314,12 @@ export default function PublicTableOrder() {
         {screen === 'menu' && !loading && (
           <>
             {/* Header Outlet */}
-            <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-[#2A1C15] p-5 text-white rounded-b-[2rem] shadow-lg sticky top-0 z-30">
+            <div 
+              className="p-5 text-white rounded-b-[2rem] shadow-lg sticky top-0 z-30 transition-all duration-300"
+              style={{
+                background: headerColor || 'linear-gradient(to right, #0f172a, #1e293b, #2A1C15)'
+              }}
+            >
               <div className="flex justify-between items-center">
                 <div className="flex items-center space-x-3">
                   {tableInfo.tenant_logo && (
