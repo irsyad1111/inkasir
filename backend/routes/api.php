@@ -81,8 +81,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
     Route::middleware('role:super_admin')->prefix('super-admin')->group(function () {
         Route::get('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'index']);
         Route::put('system-settings', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'update']);
-        Route::post('system-settings/cleanup/tenants-users', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'cleanupTenantsAndUsers']);
-        Route::post('system-settings/cleanup/products-transactions', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'cleanupProductsAndTransactions']);
+        Route::post('system-settings/cleanup/execute', [\App\Http\Controllers\Api\SuperAdmin\SystemSettingsController::class, 'executeCleanup']);
 
         // QRIS Verification
         Route::prefix('qris-verification')->group(function () {

@@ -763,74 +763,92 @@ class SystemSettingsController extends Controller
     }
 
     /**
-     * POST /super-admin/cleanup/tenants-users
-     * Reset/Clean up all tenants and users (except superadmin accounts).
+     * POST /super-admin/system-settings/cleanup/execute
+     * Reset/Clean up selected database categories.
      */
-    public function cleanupTenantsAndUsers(Request $request)
+    public function executeCleanup(Request $request)
     {
+        $request->validate([
+            'categories' => 'required|array',
+            'categories.*' => 'string|in:tenants-users,products,transactions,licenses,ppob',
+        ]);
+
+        $selectedCategories = $request->input('categories', []);
+
         try {
-            DB::transaction(function () {
+            DB::transaction(function () use ($selectedCategories) {
                 Schema::disableForeignKeyConstraints();
 
-                // 1. Get all super_admin user IDs
-                $superadminUserIds = User::role('super_admin')->pluck('id')->toArray();
-                if (empty($superadminUserIds)) {
-                    $superadminUserIds = User::where('email', 'like', '%admin%')->pluck('id')->toArray();
+                // 1. Tenants & Users
+                if (in_array('tenants-users', $selectedCategories)) {
+                    // Get all superadmin users
+                    $superadminUserIds = User::role('super_admin')->pluck('id')->toArray();
+                    if (empty($superadminUserIds)) {
+                        $superadminUserIds = User::where('email', 'like', '%admin%')->pluck('id')->toArray();
+                    }
+                    User::whereNotIn('id', $superadminUserIds)->delete();
+                    Tenant::query()->delete();
+
+                    $tables = [
+                        'branches', 'employees', 'attendances', 'payrolls', 'leave_requests', 
+                        'members', 'member_otps', 'member_points', 'member_point_configs', 'member_tiers',
+                        'tenant_modules', 'job_positions', 'sales_profiles'
+                    ];
+                    foreach ($tables as $table) {
+                        if (Schema::hasTable($table)) {
+                            DB::table($table)->truncate();
+                        }
+                    }
                 }
 
-                // 2. Delete non-superadmin users
-                User::whereNotIn('id', $superadminUserIds)->delete();
+                // 2. Katalog Produk & Stok
+                if (in_array('products', $selectedCategories)) {
+                    $tables = [
+                        'categories', 'units', 'products', 'product_variants', 'stocks', 
+                        'stock_mutations', 'stock_opnames', 'stock_opname_items', 'stock_batches', 'suppliers'
+                    ];
+                    foreach ($tables as $table) {
+                        if (Schema::hasTable($table)) {
+                            DB::table($table)->truncate();
+                        }
+                    }
+                }
 
-                // 3. Delete all tenants
-                Tenant::query()->delete();
+                // 3. Log Transaksi Penjualan / POS
+                if (in_array('transactions', $selectedCategories)) {
+                    $tables = [
+                        'transactions', 'transaction_items', 'transaction_payments', 'cash_registers',
+                        'debts', 'debt_payments', 'purchase_orders', 'purchase_order_items'
+                    ];
+                    foreach ($tables as $table) {
+                        if (Schema::hasTable($table)) {
+                            DB::table($table)->truncate();
+                        }
+                    }
+                }
 
-                // 4. Truncate all related tables
-                $tables = [
-                    'branches',
-                    'employees',
-                    'attendances',
-                    'payrolls',
-                    'leave_requests',
-                    'categories',
-                    'units',
-                    'products',
-                    'product_variants',
-                    'restaurant_tables',
-                    'stocks',
-                    'stock_mutations',
-                    'stock_opnames',
-                    'stock_opname_items',
-                    'stock_batches',
-                    'suppliers',
-                    'members',
-                    'member_otps',
-                    'member_points',
-                    'member_point_configs',
-                    'member_tiers',
-                    'debts',
-                    'debt_payments',
-                    'purchase_orders',
-                    'purchase_order_items',
-                    'transactions',
-                    'transaction_items',
-                    'transaction_payments',
-                    'cash_registers',
-                    'personal_finance_accounts',
-                    'personal_finance_transactions',
-                    'tenant_modules',
-                    'tenant_ppob_mutations',
-                    'tenant_qris_requests',
-                    'tenant_qris_withdrawals',
-                    'tenant_subscriptions',
-                    'job_positions',
-                    'sales_commissions',
-                    'sales_profiles',
-                    'sales_withdrawals'
-                ];
+                // 4. Transaksi Lisensi & Keuangan Superadmin
+                if (in_array('licenses', $selectedCategories)) {
+                    $tables = [
+                        'tenant_subscriptions', 'tenant_qris_requests', 'tenant_qris_withdrawals', 
+                        'sales_commissions', 'sales_withdrawals'
+                    ];
+                    foreach ($tables as $table) {
+                        if (Schema::hasTable($table)) {
+                            DB::table($table)->truncate();
+                        }
+                    }
+                }
 
-                foreach ($tables as $table) {
-                    if (Schema::hasTable($table)) {
-                        DB::table($table)->truncate();
+                // 5. Transaksi & Topup PPOB
+                if (in_array('ppob', $selectedCategories)) {
+                    $tables = [
+                        'ppob_topups', 'ppob_transactions', 'tenant_ppob_mutations'
+                    ];
+                    foreach ($tables as $table) {
+                        if (Schema::hasTable($table)) {
+                            DB::table($table)->truncate();
+                        }
                     }
                 }
 
@@ -839,63 +857,10 @@ class SystemSettingsController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Seluruh data Toko & User berhasil dibersihkan dari sistem!'
+                'message' => 'Kategori data yang dipilih berhasil dibersihkan dari sistem!'
             ]);
         } catch (\Exception $e) {
-            Log::error('Cleanup Tenants & Users Failed: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Terjadi kesalahan saat membersihkan data: ' . $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * POST /super-admin/cleanup/products-transactions
-     * Reset/Clean up all products catalog & transaction logs for all stores.
-     */
-    public function cleanupProductsAndTransactions(Request $request)
-    {
-        try {
-            DB::transaction(function () {
-                Schema::disableForeignKeyConstraints();
-
-                $tables = [
-                    'categories',
-                    'units',
-                    'products',
-                    'product_variants',
-                    'stocks',
-                    'stock_mutations',
-                    'stock_opnames',
-                    'stock_opname_items',
-                    'stock_batches',
-                    'suppliers',
-                    'debts',
-                    'debt_payments',
-                    'purchase_orders',
-                    'purchase_order_items',
-                    'transactions',
-                    'transaction_items',
-                    'transaction_payments',
-                    'cash_registers'
-                ];
-
-                foreach ($tables as $table) {
-                    if (Schema::hasTable($table)) {
-                        DB::table($table)->truncate();
-                    }
-                }
-
-                Schema::enableForeignKeyConstraints();
-            });
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Seluruh data Katalog Produk & Log Transaksi berhasil dibersihkan dari sistem!'
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Cleanup Products & Transactions Failed: ' . $e->getMessage());
+            Log::error('Execute Cleanup Failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Terjadi kesalahan saat membersihkan data: ' . $e->getMessage()
