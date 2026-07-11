@@ -444,6 +444,7 @@ export default function LicensePage() {
                     { key: 'has_cash_reconciliation', label: 'Kas/Rekonsiliasi' },
                     { key: 'has_manual_transaction', label: 'Transaksi Manual' },
                     { key: 'has_kasbon', label: 'Fitur Kasbon' },
+                    { key: 'has_personal_finance', label: 'Keuangan Pribadi' },
                     { key: 'has_report_sales', label: 'Laporan Penjualan' },
                     { key: 'has_report_po', label: 'Laporan Stok & PO' },
                     { key: 'has_report_loyalty', label: 'Laporan Loyalty' },

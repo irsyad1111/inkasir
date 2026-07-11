@@ -48,6 +48,7 @@ export default function PlanManagement() {
         has_report_finance: !!plan.has_report_finance,
         has_manual_transaction: !!plan.has_manual_transaction,
         has_kasbon: !!plan.has_kasbon,
+        has_personal_finance: !!plan.has_personal_finance,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -77,6 +78,7 @@ export default function PlanManagement() {
         has_report_finance: true,
         has_manual_transaction: true,
         has_kasbon: true,
+        has_personal_finance: false,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -168,6 +170,7 @@ export default function PlanManagement() {
           {record.has_cash_reconciliation && <Tag color="gold">Kas/Rekonsiliasi</Tag>}
           {record.has_manual_transaction && <Tag color="red">Transaksi Manual</Tag>}
           {record.has_kasbon && <Tag color="purple">Kasbon</Tag>}
+          {record.has_personal_finance && <Tag color="cyan">Keuangan Pribadi</Tag>}
         </Space>
       ),
     },
@@ -355,6 +358,11 @@ export default function PlanManagement() {
               </Col>
               <Col span={6}>
                 <Form.Item name="has_kasbon" label="Fitur Kasbon" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_personal_finance" label="Keuangan Pribadi" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>

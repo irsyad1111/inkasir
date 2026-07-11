@@ -24,6 +24,7 @@ import {
   BulbOutlined,
   ClockCircleOutlined,
   AppstoreOutlined,
+  SolutionOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -171,6 +172,8 @@ export default function AdminLayout() {
     { key: '/admin/attendance-payroll', icon: <ClockCircleOutlined />, label: 'Absensi' },
     { key: '/admin/members',   icon: <TeamOutlined />,   label: 'Member' },
     { key: '/admin/loyalty',   icon: <GiftOutlined />,   label: 'Loyalty & Poin' },
+    { key: '/admin/debts',     icon: <SolutionOutlined />, label: 'Kasbon & Piutang' },
+    { key: '/admin/personal-finance', icon: <WalletOutlined style={{ color: '#7C3AED' }} />, label: <span style={{ color: '#7C3AED', fontWeight: 600 }}>Keuangan Pribadi</span> },
     // { key: '/admin/ppob',      icon: <WalletOutlined />, label: 'PPOB & Tagihan' },
     { key: '/admin/ai-analyst', icon: <BulbOutlined style={{ color: '#722ed1' }} />, label: <span style={{ fontWeight: 700 }}>InKasir AI Analyst</span> },
     {
@@ -285,6 +288,8 @@ export default function AdminLayout() {
         if (item.key === '/admin/attendance-payroll') return userPerms.includes('employee_view');
         if (item.key === '/admin/members') return userPerms.includes('crm_view');
         if (item.key === '/admin/loyalty') return userPerms.includes('loyalty_view');
+        if (item.key === '/admin/debts') return userPerms.includes('report_view');
+        if (item.key === '/admin/personal-finance') return true;
         if (item.key === '/admin/ppob') return userPerms.includes('ppob_view');
         if (item.key === '/admin/ai-analyst') return userPerms.includes('report_view');
         if (item.key === '/admin/reports/offline-sync') return userPerms.includes('report_view');
@@ -309,6 +314,8 @@ export default function AdminLayout() {
       if (item.key === '/admin/employees') return activePlan.has_employee;
       if (item.key === '/admin/attendance-payroll') return activePlan.has_attendance && activePlan.has_employee;
       if (item.key === '/admin/members' || item.key === '/admin/loyalty') return activePlan.has_member;
+      if (item.key === '/admin/debts') return activePlan.has_kasbon;
+      if (item.key === '/admin/personal-finance') return activePlan.has_personal_finance;
       if (item.key === '/admin/ai-analyst') return activePlan.has_ai_analyst;
       if (item.key === '/admin/branches') return activePlan.has_multi_branch || activePlan.max_branches > 1;
       return true;
@@ -343,12 +350,12 @@ export default function AdminLayout() {
       {
         type: 'group',
         label: 'CRM & LOYALTY',
-        keys: ['/admin/members', '/admin/loyalty', '/admin/ppob'],
+        keys: ['/admin/members', '/admin/loyalty', '/admin/debts', '/admin/ppob'],
       },
       {
         type: 'group',
         label: 'LAPORAN & KEUANGAN',
-        keys: ['reports_parent', '/admin/ai-analyst', '/admin/cash-reconciliation', '/admin/reports/offline-sync'],
+        keys: ['reports_parent', '/admin/ai-analyst', '/admin/personal-finance', '/admin/cash-reconciliation', '/admin/reports/offline-sync'],
       },
       {
         type: 'group',

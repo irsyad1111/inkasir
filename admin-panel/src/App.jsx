@@ -43,8 +43,10 @@ import ModuleSettings from './pages/settings/ModuleSettings';
 import ModulesList from './pages/settings/ModulesList';
 import QrisActivationPage from './pages/settings/QrisActivationPage';
 import TransactionList from './pages/transactions/TransactionList';
+import DebtList from './pages/transactions/DebtList';
 import TransactionReport from './pages/reports/TransactionReport';
 import OfflineSyncReport from './pages/reports/OfflineSyncReport';
+import PersonalFinance from './pages/reports/PersonalFinance';
 import AiAnalyst from './pages/reports/AiAnalyst';
 import CashReconciliation from './pages/cashier/CashReconciliation';
 import Profile from './pages/Profile';
@@ -212,8 +214,10 @@ function App() {
             <Route path="settings/qris" element={<PermissionRoute ownerOnly><QrisActivationPage /></PermissionRoute>} />
             <Route path="modules" element={<PermissionRoute ownerOnly><ModulesList /></PermissionRoute>} />
             <Route path="transactions" element={<PermissionRoute permission="report_view"><TransactionList /></PermissionRoute>} />
+            <Route path="debts" element={<PermissionRoute permission="report_view"><DebtList /></PermissionRoute>} />
             <Route path="reports/transactions" element={<PermissionRoute permission="report_view"><TransactionReport /></PermissionRoute>} />
             <Route path="reports/offline-sync" element={<PermissionRoute permission="report_view"><OfflineSyncReport /></PermissionRoute>} />
+            <Route path="personal-finance" element={<PermissionRoute ownerOnly><PersonalFinance /></PermissionRoute>} />
             <Route path="ai-analyst" element={<PermissionRoute permission="report_view"><AiAnalyst /></PermissionRoute>} />
             <Route path="cash-reconciliation" element={<PermissionRoute permission="cash_reconciliation_view"><CashReconciliation /></PermissionRoute>} />
             <Route path="profile" element={<Profile />} />
