@@ -330,7 +330,7 @@ export default function PlanManagement() {
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="has_fnb_features" label="Modul Resto (FnB)" valuePropName="checked">
+                <Form.Item name="has_fnb_features" label="F&B QR Order" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>

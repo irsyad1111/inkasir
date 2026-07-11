@@ -331,24 +331,23 @@ export default function LicenseScreen() {
                   <Text style={[styles.featuresTitle, { marginTop: 20 }]}>STATUS FITUR FUNGSIONAL</Text>
 
                   {[
-                    // { key: 'has_ppob', label: 'Transaksi PPOB & Tagihan', icon: 'phone-sync' },
-                    { key: 'has_member', label: 'Manajemen Member & Poin', icon: 'card-account-details' },
-                    { key: 'has_employee', label: 'Manajemen Karyawan & Payroll', icon: 'account-tie' },
-                    { key: 'has_attendance', label: 'Absensi Kehadiran Karyawan', icon: 'fingerprint' },
-                    { key: 'has_multi_branch', label: 'Manajemen Multi Cabang', icon: 'source-fork' },
-                    { key: 'has_custom_layout', label: 'Kustomisasi Layout Struk', icon: 'file-document-edit' },
-                    { key: 'has_wa_notification', label: 'Notifikasi WhatsApp Otomatis', icon: 'whatsapp' },
-                    { key: 'has_fnb_features', label: 'Fitur FnB (Meja & Menu Kasir)', icon: 'food-fork-drink' },
-                    { key: 'has_ai_analyst', label: 'AI Business Analyst', icon: 'brain' },
-                    { key: 'has_cash_reconciliation', label: 'Rekap Kas Harian (EOD)', icon: 'clipboard-check' },
-                    { key: 'has_manual_transaction', label: 'Pencatatan Transaksi Manual', icon: 'calculator' },
-                    { key: 'has_kasbon', label: 'Kasbon & Cicilan Piutang', icon: 'account-cash' },
-                    { key: 'has_personal_finance', label: 'Keuangan Pribadi (Personal Finance)', icon: 'wallet' },
-                    { key: 'has_shared_qris', label: 'Aktivasi QRIS Terpusat', icon: 'qrcode' },
-                    { key: 'has_report_sales', label: 'Laporan Penjualan', icon: 'chart-line' },
-                    { key: 'has_report_po', label: 'Laporan Stok & PO', icon: 'package-variant' },
-                    { key: 'has_report_loyalty', label: 'Laporan Loyalty & Poin', icon: 'gift' },
-                    { key: 'has_report_finance', label: 'Laporan Keuangan Toko', icon: 'finance' }
+                    { key: 'has_member',              label: 'Member & Poin Loyalty',              icon: 'card-account-details' },
+                    { key: 'has_employee',             label: 'Manajemen Karyawan & Payroll',       icon: 'account-tie' },
+                    { key: 'has_attendance',           label: 'Absensi Kehadiran',                  icon: 'fingerprint' },
+                    { key: 'has_multi_branch',         label: 'Multi Cabang / Outlet',              icon: 'source-fork' },
+                    { key: 'has_custom_layout',        label: 'Tampilan Kasir (Kustomisasi)',       icon: 'file-document-edit' },
+                    { key: 'has_wa_notification',      label: 'Notifikasi WhatsApp Otomatis',       icon: 'whatsapp' },
+                    { key: 'has_fnb_features',         label: 'F&B QR Order (Meja & Menu Resto)',  icon: 'qrcode-scan' },
+                    { key: 'has_ai_analyst',           label: 'Analisis AI (AI Analyst)',           icon: 'brain' },
+                    { key: 'has_cash_reconciliation',  label: 'Kas Harian & Rekonsiliasi (EOD)',    icon: 'clipboard-check' },
+                    { key: 'has_manual_transaction',   label: 'Transaksi Manual (Custom Nominal)',  icon: 'calculator' },
+                    { key: 'has_kasbon',               label: 'Kasbon & Cicilan Piutang',          icon: 'account-cash' },
+                    { key: 'has_personal_finance',     label: 'Keuangan Pribadi',                  icon: 'piggy-bank' },
+                    { key: 'has_shared_qris',          label: 'QRIS Terpusat',                     icon: 'qrcode' },
+                    { key: 'has_report_sales',         label: 'Laporan Penjualan',                 icon: 'chart-line' },
+                    { key: 'has_report_po',            label: 'Laporan Stok & Purchase Order',     icon: 'package-variant' },
+                    { key: 'has_report_loyalty',       label: 'Laporan Loyalty & Poin',            icon: 'gift' },
+                    { key: 'has_report_finance',       label: 'Laporan Keuangan Toko',             icon: 'finance' },
                   ].map((feat) => {
                     const isActive = !!plan[feat.key];
                     return (
