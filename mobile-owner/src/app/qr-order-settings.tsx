@@ -21,8 +21,122 @@ import { router } from 'expo-router';
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
 
-const PRIMARY_PRESETS = ['#f06209', '#ef4444', '#3b82f6', '#22c55e', '#a855f7', '#0f172a'];
-const HEADER_PRESETS = ['#0f172a', '#2A1C15', '#475569', '#f06209', '#1e293b', '#111827'];
+// ─── Full color palette (all hues × 3 shades) ───────────────────────────────
+const ALL_COLORS = [
+  // Reds
+  '#fef2f2','#fca5a5','#ef4444','#dc2626','#991b1b',
+  // Orange
+  '#fff7ed','#fdba74','#f97316','#f06209','#c2410c',
+  // Amber
+  '#fffbeb','#fcd34d','#f59e0b','#d97706','#92400e',
+  // Yellow
+  '#fefce8','#fde047','#eab308','#ca8a04','#854d0e',
+  // Lime
+  '#f7fee7','#bef264','#84cc16','#65a30d','#3f6212',
+  // Green
+  '#f0fdf4','#86efac','#22c55e','#16a34a','#166534',
+  // Emerald
+  '#ecfdf5','#6ee7b7','#10b981','#059669','#065f46',
+  // Teal
+  '#f0fdfa','#5eead4','#14b8a6','#0d9488','#134e4a',
+  // Cyan
+  '#ecfeff','#67e8f9','#06b6d4','#0891b2','#155e75',
+  // Sky
+  '#f0f9ff','#7dd3fc','#0ea5e9','#0284c7','#0c4a6e',
+  // Blue
+  '#eff6ff','#93c5fd','#3b82f6','#2563eb','#1e3a8a',
+  // Indigo
+  '#eef2ff','#a5b4fc','#6366f1','#4338ca','#312e81',
+  // Violet
+  '#f5f3ff','#c4b5fd','#8b5cf6','#7c3aed','#4c1d95',
+  // Purple
+  '#faf5ff','#d8b4fe','#a855f7','#9333ea','#581c87',
+  // Fuchsia
+  '#fdf4ff','#f0abfc','#e879f9','#d946ef','#86198f',
+  // Pink
+  '#fdf2f8','#f9a8d4','#ec4899','#db2777','#831843',
+  // Rose
+  '#fff1f2','#fda4af','#f43f5e','#e11d48','#881337',
+  // Slate
+  '#f8fafc','#cbd5e1','#64748b','#475569','#0f172a',
+  // Gray
+  '#f9fafb','#d1d5db','#6b7280','#374151','#111827',
+  // White & Black
+  '#ffffff','#f4f4f4','#e5e7eb','#000000',
+];
+
+// ─── Reusable full color picker component ─────────────────────────────────────
+function ColorPickerFull({ label, value, onChange }: { label: string; value: string; onChange: (c: string) => void }) {
+  const isValidHex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value);
+  return (
+    <View style={{ marginBottom: 18 }}>
+      {/* Label + live preview */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <View style={{
+          width: 32, height: 32, borderRadius: 8,
+          backgroundColor: isValidHex ? value : '#ccc',
+          borderWidth: 1.5, borderColor: '#e2e8f0',
+        }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: '#5C4A41' }}>{label}</Text>
+          <Text style={{ fontSize: 10, color: '#A39081', fontWeight: '600', marginTop: 1 }}>{value}</Text>
+        </View>
+      </View>
+
+      {/* Color grid */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
+        {ALL_COLORS.map((color) => {
+          const selected = value.toLowerCase() === color.toLowerCase();
+          return (
+            <TouchableOpacity
+              key={color}
+              onPress={() => onChange(color)}
+              style={[
+                {
+                  width: 30, height: 30, borderRadius: 8,
+                  backgroundColor: color,
+                  borderWidth: selected ? 3 : 1,
+                  borderColor: selected ? '#000' : '#E2E8F0',
+                  alignItems: 'center', justifyContent: 'center',
+                }
+              ]}
+            >
+              {selected && (
+                <MaterialCommunityIcons
+                  name="check"
+                  size={16}
+                  color={color === '#ffffff' || color === '#f8fafc' || color === '#f9fafb' || color === '#fef2f2' || color === '#fff7ed' || color === '#fffbeb' || color === '#fefce8' || color === '#f7fee7' || color === '#f0fdf4' || color === '#ecfdf5' || color === '#f0fdfa' || color === '#ecfeff' || color === '#f0f9ff' || color === '#eff6ff' || color === '#eef2ff' || color === '#f5f3ff' || color === '#faf5ff' || color === '#fdf4ff' || color === '#fdf2f8' || color === '#fff1f2' || color === '#f4f4f4' || color === '#e5e7eb' ? '#000' : '#fff'}
+                />
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* Hex input */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ width: 28, height: 28, borderRadius: 6, backgroundColor: isValidHex ? value : '#e2e8f0', borderWidth: 1, borderColor: '#e2e8f0' }} />
+        <TextInput
+          style={{
+            flex: 1, height: 40,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 8, borderWidth: 1.2, borderColor: isValidHex ? '#86efac' : '#fca5a5',
+            paddingHorizontal: 12, fontSize: 13, color: '#2A1C15', fontWeight: '700',
+          }}
+          value={value}
+          onChangeText={onChange}
+          placeholder="#rrggbb"
+          placeholderTextColor="#A39081"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+      {!isValidHex && value.length > 0 && (
+        <Text style={{ fontSize: 10, color: '#ef4444', fontWeight: '600', marginTop: 4 }}>Format hex tidak valid (contoh: #f06209)</Text>
+      )}
+    </View>
+  );
+}
 
 export default function QrOrderSettingsScreen() {
   const { user } = useAuthStore();
@@ -202,57 +316,17 @@ export default function QrOrderSettingsScreen() {
           {/* Section: Kustomisasi Warna QR */}
           <Text style={styles.sectionDivider}>KUSTOMISASI QR & LAYANAN</Text>
 
-          {/* Warna Tema */}
-          <View style={{ marginBottom: 14 }}>
-            <Text style={styles.inputLabel}>Warna Tema QR Order ({selfOrderPrimaryColor})</Text>
-            <View style={styles.presetsRow}>
-              {PRIMARY_PRESETS.map((color) => (
-                <TouchableOpacity
-                  key={color}
-                  onPress={() => setSelfOrderPrimaryColor(color)}
-                  style={[
-                    styles.colorPresetCircle,
-                    { backgroundColor: color },
-                    selfOrderPrimaryColor === color && styles.colorPresetCircleSelected
-                  ]}
-                />
-              ))}
-            </View>
-            <TextInput
-              style={[styles.textInput, { marginTop: 8 }]}
-              value={selfOrderPrimaryColor}
-              onChangeText={setSelfOrderPrimaryColor}
-              placeholder="Ketik kode hex, contoh: #f06209"
-              placeholderTextColor="#A39081"
-              autoCapitalize="none"
-            />
-          </View>
+          <ColorPickerFull
+            label={`Warna Tema QR Order`}
+            value={selfOrderPrimaryColor}
+            onChange={setSelfOrderPrimaryColor}
+          />
 
-          {/* Warna Header */}
-          <View style={{ marginBottom: 14 }}>
-            <Text style={styles.inputLabel}>Warna Header QR Order ({selfOrderHeaderColor})</Text>
-            <View style={styles.presetsRow}>
-              {HEADER_PRESETS.map((color) => (
-                <TouchableOpacity
-                  key={color}
-                  onPress={() => setSelfOrderHeaderColor(color)}
-                  style={[
-                    styles.colorPresetCircle,
-                    { backgroundColor: color },
-                    selfOrderHeaderColor === color && styles.colorPresetCircleSelected
-                  ]}
-                />
-              ))}
-            </View>
-            <TextInput
-              style={[styles.textInput, { marginTop: 8 }]}
-              value={selfOrderHeaderColor}
-              onChangeText={setSelfOrderHeaderColor}
-              placeholder="Ketik kode hex, contoh: #0f172a"
-              placeholderTextColor="#A39081"
-              autoCapitalize="none"
-            />
-          </View>
+          <ColorPickerFull
+            label={`Warna Header QR Order`}
+            value={selfOrderHeaderColor}
+            onChange={setSelfOrderHeaderColor}
+          />
 
           {/* Action Buttons */}
           <View style={styles.btnRow}>
