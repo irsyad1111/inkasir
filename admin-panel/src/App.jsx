@@ -51,6 +51,7 @@ import AiAnalyst from './pages/reports/AiAnalyst';
 import CashReconciliation from './pages/cashier/CashReconciliation';
 import Profile from './pages/Profile';
 import PlanGuard from './components/PlanGuard';
+import RestaurantTableList from './pages/tables/RestaurantTableList';
 
 // SuperAdmin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
@@ -221,6 +222,7 @@ function App() {
             <Route path="personal-finance" element={<PermissionRoute ownerOnly><PlanGuard planKey="has_personal_finance"><PersonalFinance /></PlanGuard></PermissionRoute>} />
             <Route path="ai-analyst" element={<PermissionRoute permission="report_view"><PlanGuard planKey="has_ai_analyst"><AiAnalyst /></PlanGuard></PermissionRoute>} />
             <Route path="cash-reconciliation" element={<PermissionRoute permission="cash_reconciliation_view"><PlanGuard planKey="has_cash_reconciliation"><CashReconciliation /></PlanGuard></PermissionRoute>} />
+            <Route path="tables" element={<PermissionRoute permission="pos_access"><PlanGuard planKey="has_fnb_features"><RestaurantTableList /></PlanGuard></PermissionRoute>} />
             <Route path="profile" element={<Profile />} />
           </Route>
 

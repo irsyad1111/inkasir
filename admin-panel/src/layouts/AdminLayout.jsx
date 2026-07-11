@@ -25,6 +25,7 @@ import {
   ClockCircleOutlined,
   AppstoreOutlined,
   SolutionOutlined,
+  QrcodeOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -127,6 +128,7 @@ export default function AdminLayout() {
       label: <span style={{ color: '#22c55e', fontWeight: 700 }}>Buka Kasir (POS)</span>,
     },
     { key: '/admin/branches', icon: <ShopOutlined />, label: 'Daftar Toko / Outlet' },
+    { key: '/admin/tables', icon: <QrcodeOutlined />, label: 'Manajemen Meja & QR' },
     {
       key: 'products_parent',
       icon: <ShoppingOutlined />,
@@ -281,6 +283,7 @@ export default function AdminLayout() {
       }).filter(item => {
         if (item.key === '__pos__') return userPerms.includes('pos_access');
         if (item.key === '/admin/branches') return userPerms.includes('branches_view');
+        if (item.key === '/admin/tables') return userPerms.includes('pos_access');
         if (item.key === '/admin/suppliers') return userPerms.includes('supplier_view');
         if (item.key === '/admin/employees') return userPerms.includes('employee_view');
         if (item.key === '/admin/attendance-payroll') return userPerms.includes('employee_view');
@@ -317,6 +320,7 @@ export default function AdminLayout() {
       if (item.key === '/admin/personal-finance' && !activePlan.has_personal_finance) isLocked = true;
       if (item.key === '/admin/ai-analyst' && !activePlan.has_ai_analyst) isLocked = true;
       if (item.key === '/admin/branches' && !(activePlan.has_multi_branch || activePlan.max_branches > 1)) isLocked = true;
+      if (item.key === '/admin/tables' && !activePlan.has_fnb_features) isLocked = true;
 
       if (isLocked) {
         const originalLabel = typeof item.label === 'string' ? item.label : (item.label?.props?.children || 'Fitur');
@@ -342,7 +346,7 @@ export default function AdminLayout() {
       {
         type: 'group',
         label: 'TOKO & PRODUK',
-        keys: ['/admin/branches', 'products_parent', '/admin/suppliers'],
+        keys: ['/admin/branches', '/admin/tables', 'products_parent', '/admin/suppliers'],
       },
       {
         type: 'group',
@@ -394,6 +398,7 @@ export default function AdminLayout() {
       if (key === '/admin/personal-finance' && !activePlan.has_personal_finance) return true;
       if (key === '/admin/ai-analyst' && !activePlan.has_ai_analyst) return true;
       if (key === '/admin/branches' && !(activePlan.has_multi_branch || activePlan.max_branches > 1)) return true;
+      if (key === '/admin/tables' && !activePlan.has_fnb_features) return true;
 
       return false;
     };
