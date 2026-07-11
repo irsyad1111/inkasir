@@ -7,7 +7,7 @@ import {
 
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -144,26 +144,8 @@ export default function BranchesScreen() {
   const [loading, setLoading]       = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [branches, setBranches]     = useState<Branch[]>([]);
-  const [employees, setEmployees]   = useState<Employee[]>([]);
   const [searchQuery, setSearchQuery]     = useState('');
   const [searchVisible, setSearchVisible] = useState(false);
-
-  // ── Form state ──
-  const [formVisible, setFormVisible] = useState(false);
-  const [formMode, setFormMode]       = useState<FormMode>('add');
-  const [editTarget, setEditTarget]   = useState<Branch | null>(null);
-  const [saving, setSaving]           = useState(false);
-
-  const [fName,    setFName]    = useState('');
-  const [fCode,    setFCode]    = useState('');
-  const [fPhone,   setFPhone]   = useState('');
-  const [fCity,    setFCity]    = useState('');
-  const [fAddress, setFAddress] = useState('');
-  const [fIsMain,  setFIsMain]  = useState(false);
-  const [fIsActive, setFIsActive] = useState(true);
-  const [fPicId,   setFPicId]   = useState<number | null>(null);
-  const [fPicName, setFPicName] = useState('');
-  const [picPickerVisible, setPicPickerVisible] = useState(false);
 
   // ── Fetch helpers ──
   const fetchBranches = useCallback(async () => {
@@ -179,19 +161,11 @@ export default function BranchesScreen() {
     }
   }, []);
 
-  const fetchEmployees = useCallback(async () => {
-    try {
-      const { data } = await api.get('/admin/employees', { params: { per_page: 1000 } });
-      setEmployees(data?.data || []);
-    } catch {
-      setEmployees([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchBranches();
-    fetchEmployees();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchBranches();
+    }, [fetchBranches])
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -200,66 +174,26 @@ export default function BranchesScreen() {
   };
 
   // ── Form helpers ──
-  const resetForm = () => {
-    setFName(''); setFCode(''); setFPhone(''); setFCity(''); setFAddress('');
-    setFIsMain(false); setFIsActive(true); setFPicId(null); setFPicName('');
-  };
-
   const openAdd = () => {
-    resetForm();
-    setFormMode('add');
-    setEditTarget(null);
-    setFormVisible(true);
+    router.push('/branch-form');
   };
 
   const openEdit = (branch: Branch) => {
-    setFName(branch.name || '');
-    setFCode(branch.code || '');
-    setFPhone(branch.phone || '');
-    setFCity(branch.city || '');
-    setFAddress(branch.address || '');
-    setFIsMain(!!branch.is_main);
-    setFIsActive(branch.is_active !== false);
-    setFPicId(branch.pic_employee_id || null);
-    setFPicName(branch.pic?.name || '');
-    setFormMode('edit');
-    setEditTarget(branch);
-    setFormVisible(true);
-  };
-
-  const handleSave = async () => {
-    if (!fName.trim()) {
-      showAlert('Validasi', 'Nama cabang wajib diisi.');
-      return;
-    }
-    setSaving(true);
-    try {
-      const payload = {
-        name: fName.trim(),
-        code: fCode.trim() || undefined,
-        phone: fPhone.trim() || undefined,
-        city: fCity.trim() || undefined,
-        address: fAddress.trim() || undefined,
-        is_main: fIsMain,
-        is_active: fIsActive,
-        pic_employee_id: fPicId || undefined };
-
-      if (formMode === 'edit' && editTarget) {
-        await api.put(`/admin/branches/${editTarget.id}`, payload);
-        showAlert('Sukses', 'Cabang berhasil diperbarui.');
-      } else {
-        await api.post('/admin/branches', payload);
-        showAlert('Sukses', 'Cabang baru berhasil ditambahkan.');
+    router.push({
+      pathname: '/branch-form',
+      params: {
+        id: branch.id.toString(),
+        name: branch.name || '',
+        code: branch.code || '',
+        phone: branch.phone || '',
+        city: branch.city || '',
+        address: branch.address || '',
+        is_main: branch.is_main ? '1' : '0',
+        is_active: branch.is_active ? '1' : '0',
+        pic_id: branch.pic_employee_id ? branch.pic_employee_id.toString() : '',
+        pic_name: branch.pic?.name || ''
       }
-      setFormVisible(false);
-      resetForm();
-      fetchBranches();
-    } catch (err: any) {
-      const msg = err.response?.data?.message || 'Gagal menyimpan data cabang.';
-      showAlert('Gagal', msg);
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   const handleDelete = (branch: Branch) => {
@@ -490,150 +424,7 @@ export default function BranchesScreen() {
           </TouchableOpacity>
         )}
 
-        {/* ── Add / Edit Modal ── */}
-        <Modal visible={formVisible} transparent animationType="slide" onRequestClose={() => setFormVisible(false)}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalSheet}>
-              <View style={styles.modalHandle} />
-              <Text style={styles.modalTitle}>
-                {formMode === 'add' ? 'Tambah Outlet Baru' : `Edit: ${editTarget?.name}`}
-              </Text>
-
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 480 }}>
-                {/* Nama */}
-                <Text style={styles.fieldLabel}>Nama Outlet / Toko *</Text>
-                <TextInput
-                  style={styles.fieldInput}
-                  value={fName}
-                  onChangeText={setFName}
-                  placeholder="Contoh: Toko Cabang Sudirman"
-                  placeholderTextColor="#A39081"
-                />
-
-                {/* Kode */}
-                <Text style={styles.fieldLabel}>Kode Toko</Text>
-                <TextInput
-                  style={styles.fieldInput}
-                  value={fCode}
-                  onChangeText={setFCode}
-                  placeholder="Contoh: JKT-01"
-                  placeholderTextColor="#A39081"
-                  autoCapitalize="characters"
-                />
-
-                {/* Kota & Telepon */}
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.fieldLabel}>Kota</Text>
-                    <TextInput
-                      style={styles.fieldInput}
-                      value={fCity}
-                      onChangeText={setFCity}
-                      placeholder="Jakarta..."
-                      placeholderTextColor="#A39081"
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.fieldLabel}>No. Telepon</Text>
-                    <TextInput
-                      style={styles.fieldInput}
-                      value={fPhone}
-                      onChangeText={setFPhone}
-                      placeholder="021..."
-                      placeholderTextColor="#A39081"
-                      keyboardType="phone-pad"
-                    />
-                  </View>
-                </View>
-
-                {/* Alamat */}
-                <Text style={styles.fieldLabel}>Alamat Lengkap</Text>
-                <TextInput
-                  style={[styles.fieldInput, { height: 72, textAlignVertical: 'top', paddingTop: 10 }]}
-                  value={fAddress}
-                  onChangeText={setFAddress}
-                  placeholder="Jl. Sudirman No. 1..."
-                  placeholderTextColor="#A39081"
-                  multiline
-                />
-
-                {/* PIC Picker */}
-                <Text style={styles.fieldLabel}>Penanggung Jawab Toko (PIC)</Text>
-                <TouchableOpacity
-                  style={[styles.fieldInput, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
-                  onPress={() => setPicPickerVisible(true)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={{ fontSize: 14, color: fPicId ? '#2A1C15' : '#A39081', fontWeight: fPicId ? '700' : '500', flex: 1 }}>
-                    {fPicId ? fPicName : 'Pilih Karyawan PIC...'}
-                  </Text>
-                  <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
-                </TouchableOpacity>
-
-                {/* Toggle: Outlet Pusat */}
-                <View style={styles.toggleRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.toggleLabel}>Jadikan Outlet Pusat?</Text>
-                    <Text style={styles.toggleSub}>Outlet pusat tidak dapat dihapus</Text>
-                  </View>
-                  <Switch
-                    value={fIsMain}
-                    onValueChange={setFIsMain}
-                    trackColor={{ false: '#E2E8F0', true: '#FCDAD0' }}
-                    thumbColor={fIsMain ? BRAND : '#94A3B8'}
-                  />
-                </View>
-
-                {/* Toggle: Status Aktif */}
-                <View style={styles.toggleRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.toggleLabel}>Status Aktif</Text>
-                    <Text style={styles.toggleSub}>{fIsActive ? 'Outlet sedang beroperasi' : 'Outlet tidak beroperasi'}</Text>
-                  </View>
-                  <Switch
-                    value={fIsActive}
-                    onValueChange={setFIsActive}
-                    trackColor={{ false: '#FEE2E2', true: '#DCFCE7' }}
-                    thumbColor={fIsActive ? '#10B981' : '#EF4444'}
-                  />
-                </View>
-              </ScrollView>
-
-              <View style={styles.modalActions}>
-                <TouchableOpacity style={styles.cancelBtn} onPress={() => setFormVisible(false)}>
-                  <Text style={styles.cancelText}>Batal</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.saveBtn, (!fName.trim() || saving) && { opacity: 0.5 }]}
-                  onPress={handleSave}
-                  disabled={!fName.trim() || saving}
-                >
-                  {saving
-                    ? <ActivityIndicator size="small" color="#FFF" />
-                    : <Text style={styles.saveText}>{formMode === 'add' ? 'Tambah Outlet' : 'Simpan Perubahan'}</Text>
-                  }
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* ── PIC Picker Modal ── */}
-        <PicPickerModal
-          visible={picPickerVisible}
-          employees={employees}
-          selectedId={fPicId}
-          onSelect={(emp) => {
-            if (emp) {
-              setFPicId(emp.id);
-              setFPicName(emp.name);
-            } else {
-              setFPicId(null);
-              setFPicName('');
-            }
-          }}
-          onClose={() => setPicPickerVisible(false)}
-        />
+        {/* Form modals have been removed, adding and editing is now handled on the branch-form page */}
       </View>
     </SafeAreaView>
   );
