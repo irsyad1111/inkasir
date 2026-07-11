@@ -40,7 +40,7 @@ export default function AdminLayout() {
   const [collapsed, setCollapsed]       = useState(false);
   const [isMobile, setIsMobile]         = useState(window.innerWidth <= MOBILE_BREAKPOINT);
   const [drawerOpen, setDrawerOpen]     = useState(false);
-  const { user, logout }                = useAuthStore();
+  const { user, logout, activePlan, setActivePlan } = useAuthStore();
   const navigate                        = useNavigate();
   const location                        = useLocation();
   const { token }                       = theme.useToken();
@@ -90,8 +90,6 @@ export default function AdminLayout() {
         .catch(() => {});
     }
   }, [user, location.pathname]);
-
-  const [activePlan, setActivePlan] = useState(null);
 
   // Real-time subscription validator
   useEffect(() => {
@@ -309,16 +307,25 @@ export default function AdminLayout() {
     if (user?.roles?.[0] === 'super_admin') return filtered;
     if (!activePlan) return filtered;
 
-    return filtered.filter(item => {
-      if (item.key === '/admin/ppob') return activePlan.has_ppob;
-      if (item.key === '/admin/employees') return activePlan.has_employee;
-      if (item.key === '/admin/attendance-payroll') return activePlan.has_attendance && activePlan.has_employee;
-      if (item.key === '/admin/members' || item.key === '/admin/loyalty') return activePlan.has_member;
-      if (item.key === '/admin/debts') return activePlan.has_kasbon;
-      if (item.key === '/admin/personal-finance') return activePlan.has_personal_finance;
-      if (item.key === '/admin/ai-analyst') return activePlan.has_ai_analyst;
-      if (item.key === '/admin/branches') return activePlan.has_multi_branch || activePlan.max_branches > 1;
-      return true;
+    return filtered.map(item => {
+      let isLocked = false;
+      if (item.key === '/admin/ppob' && !activePlan.has_ppob) isLocked = true;
+      if (item.key === '/admin/employees' && !activePlan.has_employee) isLocked = true;
+      if (item.key === '/admin/attendance-payroll' && !(activePlan.has_attendance && activePlan.has_employee)) isLocked = true;
+      if ((item.key === '/admin/members' || item.key === '/admin/loyalty') && !activePlan.has_member) isLocked = true;
+      if (item.key === '/admin/debts' && !activePlan.has_kasbon) isLocked = true;
+      if (item.key === '/admin/personal-finance' && !activePlan.has_personal_finance) isLocked = true;
+      if (item.key === '/admin/ai-analyst' && !activePlan.has_ai_analyst) isLocked = true;
+      if (item.key === '/admin/branches' && !(activePlan.has_multi_branch || activePlan.max_branches > 1)) isLocked = true;
+
+      if (isLocked) {
+        const originalLabel = typeof item.label === 'string' ? item.label : (item.label?.props?.children || 'Fitur');
+        return {
+          ...item,
+          label: <span style={{ opacity: 0.65 }}>🔒 {originalLabel}</span>,
+        };
+      }
+      return item;
     });
   };
 
@@ -374,77 +381,108 @@ export default function AdminLayout() {
   };
 
   /* ── Shared sidebar content ─────────────────────────── */
-  const SidebarContent = ({ inDrawer = false }) => (
-    <>
-      {/* Brand / Logo area */}
-      <div style={{
-        height: 72,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: (!inDrawer && collapsed) ? 'center' : 'flex-start',
-        padding: (!inDrawer && collapsed) ? '0 8px' : '0 20px',
-        overflow: 'hidden',
-        borderBottom: '1px solid #f0f0f0',
-      }}>
-        {appLogo ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
-            <img
-              src={appLogo}
-              alt="logo"
-              style={{ height: 36, width: 36, objectFit: 'contain', borderRadius: 6, flexShrink: 0 }}
-            />
-            {(inDrawer || !collapsed) && (
-              <Title
-                level={5}
-                style={{
-                  margin: 0,
-                  color: token.colorPrimary,
-                  fontWeight: 800,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  maxWidth: 180,
-                  lineHeight: '1.2',
-                }}
-              >
-                {appName}
-              </Title>
-            )}
-          </div>
-        ) : (
-          <Title
-            level={(!inDrawer && collapsed) ? 5 : 4}
-            style={{
-              margin: 0,
-              color: token.colorPrimary,
-              fontWeight: 800,
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: (!inDrawer && collapsed) ? 40 : 210,
-            }}
-          >
-            {(!inDrawer && collapsed) ? getCollapsedLabel() : appName}
-          </Title>
-        )}
-      </div>
+  const SidebarContent = ({ inDrawer = false }) => {
+    const isPlanFeatureLocked = (key) => {
+      if (user?.roles?.[0] === 'super_admin') return false;
+      if (!activePlan) return false;
 
-      <Menu
-        mode="inline"
-        selectedKeys={[location.pathname]}
-        onClick={({ key }) => {
-          if (key === '__pos__') {
-            try { sessionStorage.removeItem('pos_manual_logout'); } catch (e) {}
-            window.open('/pos/login', '_blank');
-            return;
-          }
-          if (key.startsWith('/')) navigate(key);
-        }}
-        items={getGroupedMenuItems(getFilteredMenuItems())}
-        style={{ borderRight: 0, paddingTop: 8 }}
-      />
-    </>
-  );
+      if (key === '/admin/ppob' && !activePlan.has_ppob) return true;
+      if (key === '/admin/employees' && !activePlan.has_employee) return true;
+      if (key === '/admin/attendance-payroll' && !(activePlan.has_attendance && activePlan.has_employee)) return true;
+      if ((key === '/admin/members' || key === '/admin/loyalty') && !activePlan.has_member) return true;
+      if (key === '/admin/debts' && !activePlan.has_kasbon) return true;
+      if (key === '/admin/personal-finance' && !activePlan.has_personal_finance) return true;
+      if (key === '/admin/ai-analyst' && !activePlan.has_ai_analyst) return true;
+      if (key === '/admin/branches' && !(activePlan.has_multi_branch || activePlan.max_branches > 1)) return true;
+
+      return false;
+    };
+
+    return (
+      <>
+        {/* Brand / Logo area */}
+        <div style={{
+          height: 72,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: (!inDrawer && collapsed) ? 'center' : 'flex-start',
+          padding: (!inDrawer && collapsed) ? '0 8px' : '0 20px',
+          overflow: 'hidden',
+          borderBottom: '1px solid #f0f0f0',
+        }}>
+          {appLogo ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflow: 'hidden' }}>
+              <img
+                src={appLogo}
+                alt="logo"
+                style={{ height: 36, width: 36, objectFit: 'contain', borderRadius: 6, flexShrink: 0 }}
+              />
+              {(inDrawer || !collapsed) && (
+                <Title
+                  level={5}
+                  style={{
+                    margin: 0,
+                    color: token.colorPrimary,
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: 180,
+                    lineHeight: '1.2',
+                  }}
+                >
+                  {appName}
+                </Title>
+              )}
+            </div>
+          ) : (
+            <Title
+              level={(!inDrawer && collapsed) ? 5 : 4}
+              style={{
+                margin: 0,
+                color: token.colorPrimary,
+                fontWeight: 800,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                maxWidth: (!inDrawer && collapsed) ? 40 : 210,
+              }}
+            >
+              {(!inDrawer && collapsed) ? getCollapsedLabel() : appName}
+            </Title>
+          )}
+        </div>
+
+        <Menu
+          mode="inline"
+          selectedKeys={[location.pathname]}
+          onClick={({ key }) => {
+            if (key === '__pos__') {
+              try { sessionStorage.removeItem('pos_manual_logout'); } catch (e) {}
+              window.open('/pos/login', '_blank');
+              return;
+            }
+            if (isPlanFeatureLocked(key)) {
+              Modal.warning({
+                title: '🔒 Fitur Terkunci',
+                content: 'Fitur ini tidak tersedia dalam paket langganan Anda saat ini. Silakan upgrade lisensi Anda di menu Pengaturan > Lisensi.',
+                okText: 'Upgrade Sekarang',
+                closable: true,
+                maskClosable: true,
+                onOk: () => {
+                  navigate('/admin/settings/license');
+                }
+              });
+              return;
+            }
+            if (key.startsWith('/')) navigate(key);
+          }}
+          items={getGroupedMenuItems(getFilteredMenuItems())}
+          style={{ borderRight: 0, paddingTop: 8 }}
+        />
+      </>
+    );
+  };
 
   return (
     <Layout style={{ minHeight: '100vh' }}>

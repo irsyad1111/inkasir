@@ -50,6 +50,7 @@ import PersonalFinance from './pages/reports/PersonalFinance';
 import AiAnalyst from './pages/reports/AiAnalyst';
 import CashReconciliation from './pages/cashier/CashReconciliation';
 import Profile from './pages/Profile';
+import PlanGuard from './components/PlanGuard';
 
 // SuperAdmin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
@@ -194,14 +195,14 @@ function App() {
             </ProtectedRoute>
           }>
             <Route path="dashboard" element={<Dashboard />} />
-            <Route path="branches" element={<PermissionRoute permission="branches_view"><BranchList /></PermissionRoute>} />
+            <Route path="branches" element={<PermissionRoute permission="branches_view"><PlanGuard planKey="has_multi_branch"><BranchList /></PlanGuard></PermissionRoute>} />
             <Route path="products" element={<PermissionRoute permission="product_view"><ProductList /></PermissionRoute>} />
             <Route path="categories" element={<PermissionRoute permission="category_manage"><CategoryList /></PermissionRoute>} />
             <Route path="suppliers" element={<PermissionRoute permission="supplier_view"><SupplierList /></PermissionRoute>} />
-            <Route path="employees" element={<PermissionRoute permission="employee_view"><EmployeePage /></PermissionRoute>} />
-            <Route path="attendance-payroll" element={<PermissionRoute permission="employee_view"><AttendancePayrollPage /></PermissionRoute>} />
-            <Route path="members" element={<PermissionRoute permission="crm_view"><MemberList /></PermissionRoute>} />
-            <Route path="loyalty" element={<PermissionRoute permission="loyalty_view"><LoyaltyPoints /></PermissionRoute>} />
+            <Route path="employees" element={<PermissionRoute permission="employee_view"><PlanGuard planKey="has_employee"><EmployeePage /></PlanGuard></PermissionRoute>} />
+            <Route path="attendance-payroll" element={<PermissionRoute permission="employee_view"><PlanGuard planKey="has_attendance"><AttendancePayrollPage /></PlanGuard></PermissionRoute>} />
+            <Route path="members" element={<PermissionRoute permission="crm_view"><PlanGuard planKey="has_member"><MemberList /></PlanGuard></PermissionRoute>} />
+            <Route path="loyalty" element={<PermissionRoute permission="loyalty_view"><PlanGuard planKey="has_member"><LoyaltyPoints /></PlanGuard></PermissionRoute>} />
             {/* <Route path="ppob" element={<PermissionRoute permission="ppob_view"><PpobList /></PermissionRoute>} /> */}
             {/* Inventory Module */}
             <Route path="inventory/purchase-orders" element={<PermissionRoute permission="inventory_view"><PurchaseOrders /></PermissionRoute>} />
@@ -214,12 +215,12 @@ function App() {
             <Route path="settings/qris" element={<PermissionRoute ownerOnly><QrisActivationPage /></PermissionRoute>} />
             <Route path="modules" element={<PermissionRoute ownerOnly><ModulesList /></PermissionRoute>} />
             <Route path="transactions" element={<PermissionRoute permission="report_view"><TransactionList /></PermissionRoute>} />
-            <Route path="debts" element={<PermissionRoute permission="report_view"><DebtList /></PermissionRoute>} />
+            <Route path="debts" element={<PermissionRoute permission="report_view"><PlanGuard planKey="has_kasbon"><DebtList /></PlanGuard></PermissionRoute>} />
             <Route path="reports/transactions" element={<PermissionRoute permission="report_view"><TransactionReport /></PermissionRoute>} />
             <Route path="reports/offline-sync" element={<PermissionRoute permission="report_view"><OfflineSyncReport /></PermissionRoute>} />
-            <Route path="personal-finance" element={<PermissionRoute ownerOnly><PersonalFinance /></PermissionRoute>} />
-            <Route path="ai-analyst" element={<PermissionRoute permission="report_view"><AiAnalyst /></PermissionRoute>} />
-            <Route path="cash-reconciliation" element={<PermissionRoute permission="cash_reconciliation_view"><CashReconciliation /></PermissionRoute>} />
+            <Route path="personal-finance" element={<PermissionRoute ownerOnly><PlanGuard planKey="has_personal_finance"><PersonalFinance /></PlanGuard></PermissionRoute>} />
+            <Route path="ai-analyst" element={<PermissionRoute permission="report_view"><PlanGuard planKey="has_ai_analyst"><AiAnalyst /></PlanGuard></PermissionRoute>} />
+            <Route path="cash-reconciliation" element={<PermissionRoute permission="cash_reconciliation_view"><PlanGuard planKey="has_cash_reconciliation"><CashReconciliation /></PlanGuard></PermissionRoute>} />
             <Route path="profile" element={<Profile />} />
           </Route>
 

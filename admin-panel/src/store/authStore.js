@@ -53,6 +53,8 @@ export const useAuthStore = create(
       token: null,
       isAuthenticated: false,
       isLoading: false,
+      activePlan: null,
+      setActivePlan: (plan) => set({ activePlan: plan }),
 
       login: async (email, password) => {
         set({ isLoading: true });
