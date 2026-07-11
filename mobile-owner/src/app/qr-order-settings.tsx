@@ -10,13 +10,15 @@ import {
   TextInput,
   ActivityIndicator,
   StatusBar as RNStatusBar,
-  KeyboardAvoidingView
+  KeyboardAvoidingView,
+  Image
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuthStore } from '../store/authStore';
 import api from '../services/api';
 import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
