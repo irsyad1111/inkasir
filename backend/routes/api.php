@@ -51,6 +51,11 @@ Route::prefix('public')->group(function () {
     // Blogs Public
     Route::get('blogs', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'publicIndex']);
     Route::get('blogs/{slug}', [\App\Http\Controllers\Api\SuperAdmin\BlogController::class, 'publicShow']);
+
+    // Public Table Ordering (QR self-ordering)
+    Route::get('table-order/info', [\App\Http\Controllers\Api\Public\PublicTableOrderController::class, 'info']);
+    Route::get('table-order/menu', [\App\Http\Controllers\Api\Public\PublicTableOrderController::class, 'menu']);
+    Route::post('table-order/checkout', [\App\Http\Controllers\Api\Public\PublicTableOrderController::class, 'checkout']);
 });
 
 Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
@@ -216,6 +221,11 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('branches/{branch}/products', [\App\Http\Controllers\Api\Admin\BranchController::class, 'products']);
         Route::get('branches/{branch}/employees', [\App\Http\Controllers\Api\Admin\BranchController::class, 'employees']);
         Route::apiResource('branches', \App\Http\Controllers\Api\Admin\BranchController::class);
+
+        // Restaurant Tables & Table Orders
+        Route::get('table-orders', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'tableOrders']);
+        Route::post('table-orders/{id}/confirm', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'confirmOrder']);
+        Route::apiResource('restaurant-tables', \App\Http\Controllers\Api\Admin\RestaurantTableController::class);
         
         Route::get('job-positions/all', [\App\Http\Controllers\Api\Admin\JobPositionController::class, 'listAll']);
         Route::apiResource('job-positions', \App\Http\Controllers\Api\Admin\JobPositionController::class);

@@ -166,6 +166,10 @@ Route::get('/payment/subscription/return', function (\Illuminate\Http\Request $r
 // ── Explicit SPA routes ─────────────────────────────────────────────
 // These are the ONLY valid web routes that serve the Admin Panel SPA.
 
+Route::get('/order/{token}', function ($token) {
+    return view('table_order', ['token' => $token]);
+});
+
 Route::get('/',               $serveApp);
 Route::get('/login',          $serveApp)->name('login');
 Route::get('/register',       $serveApp)->name('register');

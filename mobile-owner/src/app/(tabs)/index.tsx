@@ -247,6 +247,14 @@ const menuItems = [
     image: require('../../../assets/images/pengaturan-toko.png'),
     onPress: () => router.push('/store-settings') },
   {
+    icon: 'qrcode-scan',
+    label: 'Meja & QR Order',
+    bg: '#FFF2EB',
+    color: '#f06209',
+    image: require('../../../assets/images/modul.png'),
+    planKey: 'has_fnb_features',
+    onPress: () => router.push('/table-orders-list') },
+  {
     icon: 'apps',
     label: 'Modul',
     bg: '#FFF7ED',
@@ -1129,6 +1137,7 @@ export default function DashboardScreen() {
         if (item.label === 'Supplier') return userPermissions.includes('supplier_view');
         if (item.label === 'Kas/Rekonsiliasi') return userPermissions.includes('cash_reconciliation_view');
         if (item.label === 'Kasbon') return userPermissions.includes('crm_view') || userPermissions.includes('pos_access');
+        if (item.label === 'Meja & QR Order') return userPermissions.includes('pos_access');
         // Owner-only menus hidden from cashier
         if (item.label === 'Analisis AI') return false;
         if (item.label === 'Modul') return false;
