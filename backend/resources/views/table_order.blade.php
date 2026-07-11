@@ -53,25 +53,26 @@
         <template v-if="screen === 'menu' && !loading">
 
             <!-- ── TEMPLATE: MODERN ── -->
-            <div v-if="template === 'modern'" class="bg-slate-50 min-h-screen">
+            <div v-if="template === 'modern'" class="bg-[#FFFDFB] min-h-screen">
                 <!-- Sticky Top Header -->
-                <div class="sticky top-0 z-30 bg-white border-b border-slate-100 padding-4 px-4 py-3 flex items-center justify-between">
+                <div class="sticky top-0 z-30 bg-white border-b border-[#f8f1eb] px-4 py-3 flex items-center justify-between">
                     <div>
-                        <p class="margin-0 text-[10px] text-slate-400 font-bold uppercase tracking-wider">You're seated at</p>
+                        <p class="margin-0 text-[11px] text-slate-400 font-bold uppercase tracking-wider">You're seated at</p>
                         <h2 class="heading-font text-lg font-black text-slate-800">Table @{{ tableInfo.table_name }}</h2>
                     </div>
-                    <button @click="screen = 'checkout'" :disabled="cartTotalQty === 0" :class="cartTotalQty > 0 ? 'opacity-100' : 'opacity-40'" class="flex items-center gap-2 bg-[var(--pc)] text-white border-none rounded-full px-4 py-2 font-bold text-xs heading-font transition-all">
-                        <span>🛒</span>
+                    <button @click="screen = 'checkout'"
+                            class="flex items-center gap-2 bg-[var(--pc)] text-white border-none rounded-2xl px-4.5 py-2.5 font-bold text-xs heading-font transition-all shadow-md">
+                        <span class="text-sm"><i class="fa-solid fa-bag-shopping"></i></span>
                         <span>My Order</span>
-                        <span v-if="cartTotalQty > 0" class="bg-white text-[var(--pc)] rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-black">@{{ cartTotalQty }}</span>
+                        <span v-if="cartTotalQty > 0" class="bg-white text-[var(--pc)] rounded-full w-5.5 h-5.5 flex items-center justify-center text-[10px] font-black ml-1">@{{ cartTotalQty }}</span>
                     </button>
                 </div>
 
                 <!-- Hero Banner -->
-                <div class="relative h-44 overflow-hidden">
-                    <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-full h-full object-cover filter blur-[2px] brightness-[0.45] scale-105" />
-                    <div v-else class="w-full h-full" :style="{ background: hc || 'linear-gradient(135deg, #0f172a, ' + pc + '88)' }"></div>
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent flex flex-col justify-end p-4">
+                <div class="relative h-56 overflow-hidden">
+                    <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-full h-full object-cover filter brightness-[0.65]" />
+                    <div v-else class="w-full h-full" :style="{ background: hc || 'linear-gradient(135deg, #2A1C15, ' + pc + 'bb)' }"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-950/40 to-transparent flex flex-col justify-end p-4 pb-11">
                         <img v-if="tableInfo.tenant_logo" :src="tableInfo.tenant_logo" class="w-12 h-12 rounded-xl object-cover border-2 border-white/20 mb-2 bg-white p-0.5" />
                         <h1 class="heading-font text-xl font-black text-white leading-tight">@{{ tableInfo.tenant_name }}</h1>
                         <p class="text-slate-300 text-xs mt-0.5">📍 @{{ tableInfo.branch_name }}</p>
@@ -81,62 +82,70 @@
                 <!-- Promo Banner -->
                 <promo-banner-comp></promo-banner-comp>
 
-                <!-- Search -->
-                <div class="padding-4 px-4 pt-4">
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">🔍</span>
-                        <input type="text" v-model="searchQuery" placeholder="Cari makanan, minuman..." class="w-full padding-3 pl-10 pr-4 py-3 border border-slate-200 rounded-2xl text-xs font-medium focus:outline-none focus:border-[var(--pc)] bg-white" />
+                <!-- Overlapping Search Bar & Filter -->
+                <div class="px-4 relative -mt-6.5 z-10">
+                    <div class="flex gap-2.5 items-center">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#A39081]">🔍</span>
+                            <input type="text" v-model="searchQuery" placeholder="Cari ramen, gyoza, minuman..." class="w-full pl-10 pr-4 py-3.5 border-none rounded-2xl text-xs font-semibold text-[#2A1C15] placeholder-[#A39081] focus:outline-none bg-[#F5ECE5] shadow-sm" />
+                        </div>
+                        <button class="w-12 h-12 rounded-2xl bg-[var(--pc)] border-none text-white text-base cursor-pointer flex items-center justify-center shadow-md">
+                            <i class="fa-solid fa-sliders"></i>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Categories Slider -->
-                <div class="px-4 py-3 overflow-x-auto flex gap-2">
-                    <button @click="activeCategory = null" :class="activeCategory === null ? 'bg-[var(--pc)] text-white' : 'bg-white text-slate-500'" class="px-4 py-2 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap shadow-sm">
-                        Semua Menu
+                <div class="px-4 py-4 overflow-x-auto flex gap-2.5">
+                    <button @click="activeCategory = null" :class="activeCategory === null ? 'bg-[var(--pc)] text-white shadow-md' : 'bg-[#F7EFE9] text-[#5C4A41]'" class="px-4 py-2.5 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap flex items-center gap-2">
+                        <span class="text-sm bg-white/20 rounded-full w-5.5 h-5.5 flex items-center justify-center">🍱</span>
+                        <span>All</span>
                     </button>
-                    <button v-for="cat in categories" :key="cat.id" @click="activeCategory = cat.id" :class="activeCategory === cat.id ? 'bg-[var(--pc)] text-white' : 'bg-white text-slate-500'" class="px-4 py-2 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap shadow-sm">
-                        @{{ cat.name }}
+                    <button v-for="cat in categories" :key="cat.id" @click="activeCategory = cat.id" :class="activeCategory === cat.id ? 'bg-[var(--pc)] text-white shadow-md' : 'bg-[#F7EFE9] text-[#5C4A41]'" class="px-4 py-2.5 rounded-full border-none font-bold text-xs heading-font whitespace-nowrap flex items-center gap-2">
+                        <span class="text-sm bg-[#EADCD0] rounded-full w-5.5 h-5.5 flex items-center justify-center text-[#5C4A41]" :style="activeCategory === cat.id ? {background:'rgba(255,255,255,0.2)', color:'#fff'} : {}">
+                            @{{ getCategoryIcon(cat.name) }}
+                        </span>
+                        <span>@{{ cat.name }}</span>
                     </button>
                 </div>
 
-                <!-- Popular Now Horizontal Scroll -->
-                <div v-if="!searchQuery && activeCategory === null && popularProducts.length > 0" class="px-4 pb-4">
-                    <h3 class="heading-font text-sm font-black text-slate-800 mb-3">🔥 Popular Now</h3>
-                    <div class="flex gap-3 overflow-x-auto pb-2">
-                        <div v-for="p in popularProducts" :key="p.id" @click="openProductModal(p)" class="min-w-[150px] max-w-[150px] bg-white rounded-2xl overflow-hidden shadow-sm flex-shrink-0 cursor-pointer border border-slate-100">
-                            <div class="h-28 bg-slate-100 overflow-hidden relative">
-                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
-                                <div v-else class="w-full h-full flex items-center justify-center text-4xl" :style="{ background: pc + '10' }">🍽️</div>
+                <!-- 2-Column Grid for Popular Now -->
+                <div v-if="!searchQuery && activeCategory === null && popularProducts.length > 0" class="px-4 pb-5">
+                    <h3 class="heading-font text-sm font-black text-[#2A1C15] mb-3.5">🔥 Popular Now</h3>
+                    <div class="grid grid-cols-2 gap-3.5">
+                        <div v-for="p in popularProducts" :key="p.id" @click="openProductModal(p)" class="bg-white rounded-3xl overflow-hidden border border-[#F5ECE5] p-3 relative cursor-pointer shadow-sm">
+                            <div class="h-28 bg-[#FDFBF9] rounded-2xl overflow-hidden flex items-center justify-center text-4xl mb-2.5">
+                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-contain" />
+                                <span v-else>🍽️</span>
                             </div>
-                            <div class="p-3">
-                                <p class="text-xs font-bold text-slate-800 line-clamp-1 mb-1">@{{ p.name }}</p>
-                                <div class="flex justify-between items-center">
-                                    <span class="heading-font text-xs font-black text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
-                                    <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-lg bg-[var(--pc)] border-none text-white font-bold flex items-center justify-center text-sm">+</button>
-                                </div>
-                                <div v-if="getItemQty(p.id) > 0" class="text-[10px] text-[var(--pc)] font-bold mt-1">✓ @{{ getItemQty(p.id) }} di keranjang</div>
+                            <p class="text-xs font-bold text-slate-800 line-clamp-1 mb-1 heading-font">@{{ p.name }}</p>
+                            <p class="text-[10px] text-slate-400 font-medium mb-2">🔥 Popular</p>
+                            <div class="flex justify-between items-center">
+                                <span class="heading-font text-xs font-black text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
+                                <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-lg bg-[var(--pc)] border-none text-white font-bold flex items-center justify-center text-sm">+</button>
                             </div>
+                            <div v-if="getItemQty(p.id) > 0" class="absolute top-2.5 right-2.5 bg-[var(--pc)] text-white rounded-full text-[9px] font-black px-2 py-0.5">@{{ getItemQty(p.id) }}x</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- All Items List -->
                 <div class="px-4 pb-28">
-                    <h3 class="heading-font text-sm font-black text-slate-800 mb-3">
-                        @{{ searchQuery ? 'Hasil Pencarian' : activeCategory ? (categories.find(c => c.id === activeCategory)?.name || 'Menu') : 'Semua Menu' }}
+                    <h3 class="heading-font text-sm font-black text-[#2A1C15] mb-3">
+                        @{{ searchQuery ? 'Hasil Pencarian' : activeCategory ? (categories.find(c => c.id === activeCategory)?.name || 'Menu') : 'All Items' }}
                     </h3>
-                    <div v-if="filteredProducts.length === 0" class="text-center py-12 bg-white rounded-2xl border border-slate-100">
-                        <div class="text-4xl mb-2">🍽️</div>
+                    <div v-if="filteredProducts.length === 0" class="text-center py-12 bg-white rounded-3xl border border-[#F5ECE5]">
+                        <div class="text-4xl mb-2.5">🍱</div>
                         <p class="text-slate-500 font-bold text-xs">Menu tidak ditemukan</p>
                     </div>
                     <div v-else class="space-y-3">
-                        <div v-for="p in filteredProducts" :key="p.id" @click="openProductModal(p)" class="bg-white rounded-2xl padding-3 p-3.5 flex gap-3.5 items-center shadow-sm cursor-pointer border border-slate-50">
-                            <div class="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 flex-shrink-0 flex items-center justify-center text-3xl">
-                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
+                        <div v-for="p in filteredProducts" :key="p.id" @click="openProductModal(p)" class="bg-white rounded-2xl p-3.5 flex gap-3.5 items-center border border-[#F5ECE5] cursor-pointer">
+                            <div class="w-19 h-19 rounded-2xl overflow-hidden bg-[#FDFBF9] flex-shrink-0 flex items-center justify-center text-3xl">
+                                <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-contain" />
                                 <span v-else>🍽️</span>
                             </div>
                             <div class="flex-1">
-                                <h4 class="font-bold text-sm text-slate-800">@{{ p.name }}</h4>
+                                <h4 class="font-bold text-sm text-[#2A1C15]">@{{ p.name }}</h4>
                                 <p v-if="p.description" class="text-slate-400 text-[11px] mt-1 line-clamp-2 leading-relaxed">@{{ p.description }}</p>
                                 <div class="flex justify-between items-center mt-3">
                                     <span class="heading-font font-black text-sm text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
@@ -514,6 +523,16 @@
                     }
                 };
 
+                const getCategoryIcon = (name) => {
+                    const n = name.toLowerCase();
+                    if (n.includes('semua') || n.includes('all')) return '🍱';
+                    if (n.includes('ramen') || n.includes('mie') || n.includes('noodle') || n.includes('bakso')) return '🍜';
+                    if (n.includes('drink') || n.includes('minum') || n.includes('tea') || n.includes('coffee') || n.includes('kopi') || n.includes('jus')) return '🍹';
+                    if (n.includes('side') || n.includes('cemilan') || n.includes('snack') || n.includes('goreng') || n.includes('kentang')) return '🍟';
+                    if (n.includes('dessert') || n.includes('manis') || n.includes('cake') || n.includes('es') || n.includes('sweet')) return '🍰';
+                    return '🍛';
+                };
+
                 const resetOrder = () => {
                     customerName.value = '';
                     orderResult.value = {};
@@ -533,7 +552,7 @@
                 return {
                     token, screen, loading, submitting, tableInfo, categories, products, cart,
                     customerName, orderResult, activeProduct, selectedVariant, modalQty, modalNotes,
-                    searchQuery, activeCategory, promoDismissed,
+                    searchQuery, activeCategory, promoDismissed, getCategoryIcon,
                     pc, hc, template, promoOn, promoTxt,
                     popularProducts, filteredProducts, formatCurrency, imgUrl, getItemQty, decreaseQty,
                     openProductModal, closeProductModal, addToCart, removeFromCart,

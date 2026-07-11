@@ -281,135 +281,224 @@ export default function PublicTableOrder() {
   );
 
   /* ══ TEMPLATE: MODERN ══ */
-  const MenuModern = () => (
-    <div style={{background:'#f8fafc',minHeight:'100vh'}}>
-      {/* Sticky header */}
-      <div style={{position:'sticky',top:0,zIndex:30,background:'#fff',borderBottom:'1px solid #f1f5f9',padding:'12px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <div>
-          <p style={{margin:0,fontSize:10,color:'#94a3b8',fontWeight:600,textTransform:'uppercase',letterSpacing:.5}}>You're seated at</p>
-          <h2 className="pp" style={{margin:0,fontSize:18,fontWeight:900,color:'#1e293b'}}>Table {tableInfo.table_name||'-'}</h2>
-        </div>
-        <button onClick={()=>setScreen('checkout')} style={{display:'flex',alignItems:'center',gap:8,background:pc,color:'#fff',border:'none',borderRadius:20,padding:'8px 14px',cursor:'pointer',fontWeight:700,fontSize:13,fontFamily:'Poppins',opacity:cartQty>0?1:0.4,pointerEvents:cartQty>0?'auto':'none'}}>
-          <span>🛒</span><span>My Order</span>
-          {cartQty>0&&<span style={{background:'#fff',color:pc,borderRadius:'50%',width:22,height:22,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:900}}>{cartQty}</span>}
-        </button>
-      </div>
+  const MenuModern = () => {
+    // Helper to get category emoji/icon based on category name
+    const getCategoryIcon = (name) => {
+      const n = name.toLowerCase();
+      if (n.includes('semua') || n.includes('all')) return '🍱';
+      if (n.includes('ramen') || n.includes('mie') || n.includes('noodle') || n.includes('bakso')) return '🍜';
+      if (n.includes('drink') || n.includes('minum') || n.includes('tea') || n.includes('coffee') || n.includes('kopi') || n.includes('jus')) return '🍹';
+      if (n.includes('side') || n.includes('cemilan') || n.includes('snack') || n.includes('goreng') || n.includes('kentang')) return '🍟';
+      if (n.includes('dessert') || n.includes('manis') || n.includes('cake') || n.includes('es') || n.includes('sweet')) return '🍰';
+      return '🍛';
+    };
 
-      {/* Hero */}
-      <div style={{position:'relative',height:180,overflow:'hidden'}}>
-        {tableInfo.tenant_logo
-          ?<img src={tableInfo.tenant_logo} alt="" style={{width:'100%',height:'100%',objectFit:'cover',filter:'blur(3px) brightness(0.45)',transform:'scale(1.1)'}}/>
-          :<div style={{width:'100%',height:'100%',background:hc||`linear-gradient(135deg,#0f172a,${pc}99)`}}/>
-        }
-        <div style={{position:'absolute',inset:0,background:'linear-gradient(to top, rgba(15,23,42,0.88) 0%, rgba(15,23,42,0.2) 100%)',display:'flex',flexDirection:'column',justifyContent:'flex-end',padding:'20px 16px'}}>
-          {tableInfo.tenant_logo&&<img src={tableInfo.tenant_logo} alt="" style={{width:50,height:50,borderRadius:12,objectFit:'cover',border:'2.5px solid rgba(255,255,255,0.25)',marginBottom:10,background:'#fff'}}/>}
-          <h1 className="pp" style={{margin:0,fontSize:22,fontWeight:900,color:'#fff',lineHeight:1.2}}>{tableInfo.tenant_name||'Restoran'}</h1>
-          <p style={{margin:'4px 0 0',fontSize:12,color:'rgba(255,255,255,0.65)'}}>📍 {tableInfo.branch_name||'Pusat'}</p>
-        </div>
-      </div>
-
-      <PromoBanner/>
-
-      {/* Search */}
-      <div style={{padding:'14px 16px 0'}}>
-        <div style={{position:'relative'}}>
-          <span style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',fontSize:14,color:'#94a3b8'}}>🔍</span>
-          <input type="text" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Cari makanan, minuman..." style={{width:'100%',padding:'12px 14px 12px 42px',border:'1.5px solid #e2e8f0',borderRadius:14,fontSize:13,color:'#1e293b',outline:'none',background:'#fff',fontFamily:'Inter'}}/>
-        </div>
-      </div>
-
-      {/* Categories */}
-      <div style={{padding:'12px 16px',overflowX:'auto',display:'flex',gap:8,scrollbarWidth:'none'}}>
-        {[{id:null,name:'Semua Menu'},...categories].map(cat=>(
-          <button key={cat.id||'all'} onClick={()=>setActiveCategory(cat.id)} className="pp"
-            style={{padding:'8px 16px',borderRadius:20,border:'none',cursor:'pointer',fontWeight:700,fontSize:12,whiteSpace:'nowrap',transition:'all .2s',background:activeCategory===cat.id?pc:'#fff',color:activeCategory===cat.id?'#fff':'#64748b',boxShadow:activeCategory===cat.id?`0 4px 12px ${pc}40`:'0 1px 4px rgba(0,0,0,0.08)'}}>
-            {cat.name}
+    return (
+      <div style={{ background: '#FFFDFB', minHeight: '100vh' }}>
+        {/* Sticky Header Top */}
+        <div style={{ position: 'sticky', top: 0, zIndex: 30, background: '#fff', borderBottom: '1px solid #f8f1eb', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <p style={{ margin: 0, fontSize: 11, color: '#A39081', fontWeight: '500' }}>You're seated at</p>
+            <h2 className="pp" style={{ margin: 0, fontSize: 19, fontWeight: '900', color: '#2A1C15' }}>Table {tableInfo.table_name || '-'}</h2>
+          </div>
+          <button onClick={() => setScreen('checkout')}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: pc, color: '#fff', border: 'none',
+              borderRadius: '16px', padding: '10px 18px', cursor: 'pointer',
+              fontWeight: 800, fontSize: 13, fontFamily: 'Poppins',
+              boxShadow: `0 4px 16px ${pc}33`
+            }}>
+            <span style={{ fontSize: 15 }}><i className="fa-solid fa-bag-shopping"></i></span>
+            <span>My Order</span>
+            {cartQty > 0 && (
+              <span style={{ background: '#fff', color: pc, borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 900, marginLeft: 2 }}>{cartQty}</span>
+            )}
           </button>
-        ))}
-      </div>
+        </div>
 
-      {/* Popular Now */}
-      {!searchQuery&&activeCategory===null&&popular.length>0&&(
-        <div style={{padding:'0 16px 16px'}}>
-          <h3 className="pp" style={{margin:'0 0 12px',fontSize:16,fontWeight:800,color:'#1e293b'}}>🔥 Popular Now</h3>
-          <div style={{display:'flex',gap:12,overflowX:'auto',paddingBottom:4,scrollbarWidth:'none'}}>
-            {popular.map(p=>{
-              const q=getItemQty(p.id);
-              return(
-                <div key={p.id} style={{minWidth:155,background:'#fff',borderRadius:18,overflow:'hidden',boxShadow:'0 2px 12px rgba(0,0,0,0.08)',flexShrink:0,cursor:'pointer'}} onClick={()=>openProductModal(p)}>
-                  <div style={{width:'100%',height:120,background:'#f1f5f9',overflow:'hidden'}}>
-                    {p.image?<img src={imgUrl(p.image)} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
-                    :<div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',justifyContent:'center',background:`${pc}10`,fontSize:36}}>🍽️</div>}
-                  </div>
-                  <div style={{padding:'10px 12px 12px'}}>
-                    <p style={{margin:'0 0 6px',fontSize:13,fontWeight:700,color:'#1e293b',lineHeight:1.3}}>{p.name}</p>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                      <span className="pp" style={{fontSize:13,fontWeight:800,color:pc}}>{fmt(p.sell_price)}</span>
-                      <button onClick={e=>{e.stopPropagation();openProductModal(p);}} style={{width:28,height:28,borderRadius:8,background:pc,border:'none',color:'#fff',fontSize:16,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700}}>+</button>
-                    </div>
-                    {q>0&&<div style={{fontSize:10,color:pc,fontWeight:700,marginTop:4}}>✓ {q} di keranjang</div>}
-                  </div>
-                </div>
-              );
-            })}
+        {/* Hero Banner Section */}
+        <div style={{ position: 'relative', height: 220, overflow: 'hidden' }}>
+          {tableInfo.tenant_logo ? (
+            <img src={tableInfo.tenant_logo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.65)' }} />
+          ) : (
+            <div style={{ width: '100%', height: '100%', background: hc || `linear-gradient(135deg, #2A1C15, ${pc}bb)` }} />
+          )}
+          {/* Blur Overlay at bottom of hero */}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(42,28,21,0.85) 0%, rgba(0,0,0,0.15) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '24px 16px 44px' }}>
+            <h1 className="pp" style={{ margin: 0, fontSize: 24, fontWeight: 900, color: '#fff', textShadow: '0 2px 8px rgba(0,0,0,0.3)' }}>{tableInfo.tenant_name || 'Restoran'}</h1>
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>📍 {tableInfo.branch_name || 'Pusat'}</p>
           </div>
         </div>
-      )}
 
-      {/* All Items */}
-      <div style={{padding:'0 16px 120px'}}>
-        <h3 className="pp" style={{margin:'0 0 12px',fontSize:16,fontWeight:800,color:'#1e293b'}}>
-          {searchQuery?`Hasil "${searchQuery}"`:activeCategory?categories.find(c=>c.id===activeCategory)?.name:'All Items'}
-        </h3>
-        {filtered.length===0?<div style={{textAlign:'center',padding:'40px 0',color:'#94a3b8'}}><div style={{fontSize:48,marginBottom:12}}>🍽️</div><p style={{fontSize:14,fontWeight:600}}>Menu tidak ditemukan</p></div>
-        :<div style={{display:'flex',flexDirection:'column',gap:10}}>
-          {filtered.map(p=>{
-            const q=getItemQty(p.id);
-            return(
-              <div key={p.id} style={{background:'#fff',borderRadius:16,padding:14,display:'flex',gap:14,alignItems:'center',boxShadow:'0 1px 6px rgba(0,0,0,0.06)',cursor:'pointer'}} onClick={()=>openProductModal(p)}>
-                <div style={{width:80,height:80,borderRadius:14,overflow:'hidden',background:`${pc}10`,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',fontSize:28}}>
-                  {p.image?<img src={imgUrl(p.image)} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:'🍽️'}
-                </div>
-                <div style={{flex:1}}>
-                  <h4 style={{margin:'0 0 3px',fontSize:14,fontWeight:700,color:'#1e293b'}}>{p.name}</h4>
-                  {p.description&&<p style={{margin:'0 0 6px',fontSize:11,color:'#94a3b8',lineHeight:1.4,display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{p.description}</p>}
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                    <span className="pp" style={{fontSize:15,fontWeight:800,color:pc}}>{fmt(p.sell_price)}</span>
-                    {q>0?(
-                      <div style={{display:'flex',alignItems:'center',gap:8}}>
-                        <button onClick={e=>{e.stopPropagation();decreaseQty(p.id);}} style={{width:28,height:28,borderRadius:8,background:'#f1f5f9',border:'none',cursor:'pointer',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
-                        <span style={{fontWeight:800,fontSize:14}}>{q}</span>
-                        <button onClick={e=>{e.stopPropagation();openProductModal(p);}} style={{width:28,height:28,borderRadius:8,background:pc,border:'none',cursor:'pointer',color:'#fff',fontSize:16,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700}}>+</button>
-                      </div>
-                    ):(
-                      <button onClick={e=>{e.stopPropagation();openProductModal(p);}} style={{padding:'6px 14px',background:pc,border:'none',borderRadius:10,color:'#fff',fontSize:12,fontWeight:700,cursor:'pointer'}}>+ Tambah</button>
-                    )}
-                  </div>
-                </div>
-              </div>
+        <PromoBanner />
+
+        {/* Overlapping Search and Filter Container */}
+        <div style={{ padding: '0 16px', position: 'relative', marginTop: -26, zIndex: 10 }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {/* Search Input */}
+            <div style={{ position: 'relative', flex: 1 }}>
+              <span style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 15, color: '#A39081' }}><i className="fa-solid fa-magnifying-glass"></i></span>
+              <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Cari ramen, gyoza, minuman..."
+                style={{
+                  width: '100%', padding: '14px 14px 14px 44px',
+                  border: 'none', borderRadius: '16px', fontSize: 13,
+                  color: '#2A1C15', outline: 'none', background: '#F5ECE5',
+                  fontWeight: '600', fontFamily: 'Inter',
+                  boxShadow: '0 4px 16px rgba(42,28,21,0.06)'
+                }} />
+            </div>
+            {/* Filter button */}
+            <button style={{
+              width: 48, height: 48, borderRadius: '16px',
+              background: pc, border: 'none', color: '#fff',
+              fontSize: 16, cursor: 'pointer', display: 'flex',
+              alignItems: 'center', justifyContent: 'center',
+              boxShadow: `0 4px 16px ${pc}33`
+            }}>
+              <i className="fa-solid fa-sliders"></i>
+            </button>
+          </div>
+        </div>
+
+        {/* Category Chips horizontal row */}
+        <div style={{ padding: '16px', overflowX: 'auto', display: 'flex', gap: 10, scrollbarWidth: 'none' }}>
+          {[{ id: null, name: 'All' }, ...categories].map(cat => {
+            const active = activeCategory === cat.id;
+            return (
+              <button key={cat.id || 'all'} onClick={() => setActiveCategory(cat.id)} className="pp"
+                style={{
+                  padding: '10px 18px', borderRadius: '24px', border: 'none',
+                  cursor: 'pointer', fontWeight: 800, fontSize: 12,
+                  whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 8,
+                  transition: 'all 0.25s',
+                  background: active ? pc : '#F7EFE9',
+                  color: active ? '#fff' : '#5C4A41',
+                  boxShadow: active ? `0 4px 12px ${pc}33` : 'none'
+                }}>
+                <span style={{
+                  fontSize: 14, width: 22, height: 22,
+                  borderRadius: '50%', background: active ? 'rgba(255,255,255,0.2)' : '#EADCD0',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center'
+                }}>
+                  {getCategoryIcon(cat.name)}
+                </span>
+                <span>{cat.name}</span>
+              </button>
             );
           })}
-        </div>}
-      </div>
-
-      {/* Floating cart */}
-      {cartQty>0&&(
-        <div className="up" style={{position:'fixed',bottom:20,left:16,right:16,maxWidth:448,margin:'0 auto',zIndex:40}}>
-          <button onClick={()=>setScreen('checkout')} style={{width:'100%',background:'linear-gradient(135deg,#1e293b,#0f172a)',border:'none',borderRadius:18,padding:'16px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',cursor:'pointer',boxShadow:'0 8px 32px rgba(0,0,0,0.3)'}}>
-            <div style={{display:'flex',alignItems:'center',gap:12}}>
-              <div style={{background:pc,color:'#fff',width:36,height:36,borderRadius:12,display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,fontWeight:900}}>{cartQty}</div>
-              <div>
-                <span style={{display:'block',fontSize:10,color:'rgba(255,255,255,0.55)',fontWeight:700,textTransform:'uppercase'}}>Total Estimasi</span>
-                <span className="pp" style={{fontSize:16,fontWeight:900,color:'#fff'}}>{fmt(cartTotal)}</span>
-              </div>
-            </div>
-            <span className="pp" style={{color:'#fff',fontSize:13,fontWeight:800}}>Lanjut Pesan →</span>
-          </button>
         </div>
-      )}
-    </div>
-  );
 
+        {/* 2-Column Grid for "Popular Now" */}
+        {!searchQuery && activeCategory === null && popular.length > 0 && (
+          <div style={{ padding: '0 16px 20px' }}>
+            <h3 className="pp" style={{ margin: '0 0 14px', fontSize: 16, fontWeight: 900, color: '#2A1C15' }}>🔥 Popular Now</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+              {popular.map(p => {
+                const q = getItemQty(p.id);
+                return (
+                  <div key={p.id} style={{ background: '#fff', borderRadius: '24px', border: '1px solid #F5ECE5', overflow: 'hidden', padding: 12, position: 'relative', cursor: 'pointer', boxShadow: '0 4px 12px rgba(42,28,21,0.02)' }} onClick={() => openProductModal(p)}>
+                    {/* Circle Image container */}
+                    <div style={{ width: '100%', height: 110, borderRadius: '18px', overflow: 'hidden', background: '#FDFBF9', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                      {p.image ? (
+                        <img src={imgUrl(p.image)} alt={p.name} style={{ width: '105%', height: '105%', objectFit: 'contain' }} />
+                      ) : (
+                        <span style={{ fontSize: 32 }}>🍽️</span>
+                      )}
+                    </div>
+                    {/* Text content */}
+                    <p className="pp" style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 800, color: '#2A1C15', lineHeight: 1.3 }}>{p.name}</p>
+                    <p style={{ margin: '0 0 8px', fontSize: 10, color: '#A39081', fontWeight: '500' }}>🔥 Popular</p>
+                    {/* Bottom row */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                      <span className="pp" style={{ fontSize: 13, fontWeight: 900, color: pc }}>{fmt(p.sell_price)}</span>
+                      <button onClick={e => { e.stopPropagation(); openProductModal(p); }}
+                        style={{
+                          width: 28, height: 28, borderRadius: '8px',
+                          background: pc, border: 'none', color: '#fff',
+                          fontSize: 16, cursor: 'pointer', display: 'flex',
+                          alignItems: 'center', justifyContent: 'center', fontWeight: 800
+                        }}>+</button>
+                    </div>
+                    {q > 0 && (
+                      <div style={{ position: 'absolute', top: 10, right: 10, background: pc, color: '#fff', borderRadius: '12px', fontSize: 9, fontWeight: 900, padding: '2px 8px' }}>
+                        {q}x
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* All Items section */}
+        <div style={{ padding: '0 16px 120px' }}>
+          <h3 className="pp" style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 900, color: '#2A1C15' }}>
+            {searchQuery ? `Hasil "${searchQuery}"` : activeCategory ? categories.find(c => c.id === activeCategory)?.name : 'All Items'}
+          </h3>
+          {filtered.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px 0', color: '#A39081', background: '#fff', borderRadius: '24px', border: '1px solid #F5ECE5' }}>
+              <div style={{ fontSize: 44, marginBottom: 10 }}>🍱</div>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>Menu tidak ditemukan</p>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {filtered.map(p => {
+                const q = getItemQty(p.id);
+                return (
+                  <div key={p.id} style={{ background: '#fff', borderRadius: '20px', padding: 14, display: 'flex', gap: 14, alignItems: 'center', border: '1px solid #F5ECE5', cursor: 'pointer' }} onClick={() => openProductModal(p)}>
+                    <div style={{ width: 76, height: 76, borderRadius: '16px', overflow: 'hidden', background: '#FDFBF9', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26 }}>
+                      {p.image ? <img src={imgUrl(p.image)} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : '🍽️'}
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <h4 style={{ margin: '0 0 4px', fontSize: 14, fontWeight: 800, color: '#2A1C15' }}>{p.name}</h4>
+                      {p.description && <p style={{ margin: '0 0 6px', fontSize: 11, color: '#A39081', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.description}</p>}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span className="pp" style={{ fontSize: 14, fontWeight: 900, color: pc }}>{fmt(p.sell_price)}</span>
+                        {q > 0 ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <button onClick={e => { e.stopPropagation(); decreaseQty(p.id); }} style={{ width: 28, height: 28, borderRadius: '8px', background: '#F5ECE5', border: 'none', cursor: 'pointer', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>−</button>
+                            <span style={{ fontWeight: 800, fontSize: 13, color: '#2A1C15' }}>{q}</span>
+                            <button onClick={e => { e.stopPropagation(); openProductModal(p); }} style={{ width: 28, height: 28, borderRadius: '8px', background: pc, border: 'none', cursor: 'pointer', color: '#fff', fontSize: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>+</button>
+                          </div>
+                        ) : (
+                          <button onClick={e => { e.stopPropagation(); openProductModal(p); }} style={{ padding: '6px 14px', background: pc, border: 'none', borderRadius: '10px', color: '#fff', fontSize: 11, fontWeight: 800, cursor: 'pointer' }}>+ Tambah</button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Floating Cart Panel */}
+        {cartQty > 0 && (
+          <div className="up" style={{ position: 'fixed', bottom: 20, left: 16, right: 16, maxWidth: 448, margin: '0 auto', zIndex: 40 }}>
+            <button onClick={() => setScreen('checkout')}
+              style={{
+                width: '100%', background: `linear-gradient(135deg, ${pc}, ${pc}dd)`,
+                border: 'none', borderRadius: '18px', padding: '16px 20px',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                cursor: 'pointer', boxShadow: `0 8px 32px ${pc}40`
+              }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ background: '#fff', color: pc, width: 34, height: 34, borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 900 }}>🛒</div>
+                <div style={{ textAlign: 'left' }}>
+                  <span style={{ display: 'block', fontSize: 9, color: 'rgba(255,255,255,0.75)', fontWeight: 700 }}>TOTAL ESTIMASI • {cartQty} ITEM</span>
+                  <span className="pp" style={{ fontSize: 16, fontWeight: 900, color: '#fff' }}>{fmt(cartTotal)}</span>
+                </div>
+              </div>
+              <span className="pp" style={{ color: '#fff', fontSize: 12, fontWeight: 800 }}>Lanjut Pesan →</span>
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
   /* ══ TEMPLATE: CLASSIC ══ */
   const MenuClassic = () => (
     <div style={{background:'#f8fafc',minHeight:'100vh'}}>
