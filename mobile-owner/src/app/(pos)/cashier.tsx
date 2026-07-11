@@ -6011,7 +6011,7 @@ export default function CashierScreen() {
           {activeView === 'register' ? (
             <View style={{ flex: 1 }}>
                {/* Search bar & Camera Scan Row */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12, paddingHorizontal: 2, gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: storeSettings?.settings?.business_type === 'fnb' && !isTablet ? 6 : 12, paddingHorizontal: 2, gap: 10 }}>
                 <View style={[styles.searchWrap, overrideStyles.searchWrap, { flex: 1, marginBottom: 0, height: 50 }]}>
                   <MaterialCommunityIcons name="magnify" size={20} color={subText} style={styles.searchIcon} />
                   <TextInput
@@ -6044,7 +6044,7 @@ export default function CashierScreen() {
                   )}
                 </View>
 
-                {/* Prominent orange camera scanner button */}
+                {/* Camera scanner button — always visible next to search */}
                 <TouchableOpacity 
                   onPress={() => setBarcodeScannerOpen(true)}
                   style={{ 
@@ -6059,87 +6059,145 @@ export default function CashierScreen() {
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
                 </TouchableOpacity>
 
-                {/* Resto Table Order Scanner Button */}
-                {storeSettings?.settings?.business_type === 'fnb' && (
+                {/* Tablet: show all FnB buttons inline */}
+                {isTablet && storeSettings?.settings?.business_type === 'fnb' && (<>
                   <TouchableOpacity 
                     onPress={openTableOrderScanner}
-                    style={{ 
-                      width: 50, 
-                      height: 50, 
-                      borderRadius: 10, 
-                      backgroundColor: '#f06209', 
-                      justifyContent: 'center', 
-                      alignItems: 'center',
-                      marginLeft: 8
-                    }}
+                    style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: '#f06209', justifyContent: 'center', alignItems: 'center', marginLeft: 8 }}
                     activeOpacity={0.8}
                   >
                     <MaterialCommunityIcons name="qrcode-scan" size={26} color="#ffffff" />
                   </TouchableOpacity>
-                )}
-
-                {/* Table Status Panel Button */}
-                {storeSettings?.settings?.business_type === 'fnb' && (
                   <TouchableOpacity 
                     onPress={openTableStatusModal}
-                    style={{ 
-                      width: 50, 
-                      height: 50, 
-                      borderRadius: 10, 
-                      backgroundColor: '#10b981', 
-                      justifyContent: 'center', 
-                      alignItems: 'center',
-                      marginLeft: 8
-                    }}
+                    style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: '#10b981', justifyContent: 'center', alignItems: 'center', marginLeft: 8 }}
                     activeOpacity={0.8}
                   >
                     <MaterialCommunityIcons name="table-chair" size={26} color="#ffffff" />
                   </TouchableOpacity>
-                )}
+                </>)}
 
-                {/* Transaksi Manual Button */}
-                <TouchableOpacity 
-                  onPress={() => {
-                    if (!hasManualTransaction) {
-                      showAlert(
-                        'Fitur Terkunci',
-                        'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.'
-                      );
-                      return;
-                    }
-                    setManualTxModalVisible(true);
-                  }}
-                  style={{ 
-                    width: 50, 
-                    height: 50, 
-                    borderRadius: 10, 
-                    backgroundColor: hasManualTransaction ? '#10B981' : '#E2E8F0', 
-                    justifyContent: 'center', 
-                    alignItems: 'center',
-                    position: 'relative'
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <MaterialCommunityIcons name="keyboard-outline" size={26} color={hasManualTransaction ? "#ffffff" : "#94A3B8"} />
-                  {!hasManualTransaction && (
-                    <View style={{
-                      position: 'absolute',
-                      top: -4,
-                      right: -4,
-                      backgroundColor: '#D97706',
-                      borderRadius: 10,
-                      width: 18,
-                      height: 18,
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      borderWidth: 1.5,
-                      borderColor: '#ffffff'
-                    }}>
-                      <MaterialCommunityIcons name="lock" size={10} color="#ffffff" />
-                    </View>
-                  )}
-                </TouchableOpacity>
+                {/* Tablet: manual transaction inline */}
+                {isTablet && (
+                  <TouchableOpacity 
+                    onPress={() => {
+                      if (!hasManualTransaction) {
+                        showAlert('Fitur Terkunci', 'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.');
+                        return;
+                      }
+                      setManualTxModalVisible(true);
+                    }}
+                    style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: hasManualTransaction ? '#10B981' : '#E2E8F0', justifyContent: 'center', alignItems: 'center', position: 'relative' }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="keyboard-outline" size={26} color={hasManualTransaction ? "#ffffff" : "#94A3B8"} />
+                    {!hasManualTransaction && (
+                      <View style={{ position: 'absolute', top: -4, right: -4, backgroundColor: '#D97706', borderRadius: 10, width: 18, height: 18, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: '#ffffff' }}>
+                        <MaterialCommunityIcons name="lock" size={10} color="#ffffff" />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                )}
               </View>
+
+              {/* Non-tablet FnB: 4 quick-action buttons below search bar */}
+              {!isTablet && storeSettings?.settings?.business_type === 'fnb' && (
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10, paddingHorizontal: 2 }}>
+                  {/* Scan QR Barcode */}
+                  <TouchableOpacity
+                    onPress={openTableOrderScanner}
+                    style={{
+                      flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      paddingVertical: 8, borderRadius: 10,
+                      backgroundColor: '#FFF5F0', borderWidth: 1.2, borderColor: '#FED7AA', gap: 3,
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="qrcode-scan" size={20} color="#f06209" />
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: '#f06209', textAlign: 'center' }}>Scan QR</Text>
+                  </TouchableOpacity>
+
+                  {/* Cari Antrean Resto */}
+                  <TouchableOpacity
+                    onPress={openTableOrderScanner}
+                    style={{
+                      flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      paddingVertical: 8, borderRadius: 10,
+                      backgroundColor: '#FFF5F0', borderWidth: 1.2, borderColor: '#FED7AA', gap: 3,
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="format-list-numbered" size={20} color="#f06209" />
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: '#f06209', textAlign: 'center' }}>Cari Antrean</Text>
+                  </TouchableOpacity>
+
+                  {/* Status Meja */}
+                  <TouchableOpacity
+                    onPress={openTableStatusModal}
+                    style={{
+                      flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      paddingVertical: 8, borderRadius: 10,
+                      backgroundColor: '#f0fdf4', borderWidth: 1.2, borderColor: '#86efac', gap: 3,
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="table-chair" size={20} color="#10b981" />
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: '#10b981', textAlign: 'center' }}>Status Meja</Text>
+                  </TouchableOpacity>
+
+                  {/* Transaksi Manual */}
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (!hasManualTransaction) {
+                        showAlert('Fitur Terkunci', 'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.');
+                        return;
+                      }
+                      setManualTxModalVisible(true);
+                    }}
+                    style={{
+                      flex: 1, flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                      paddingVertical: 8, borderRadius: 10,
+                      backgroundColor: hasManualTransaction ? '#f0fdf4' : '#f8fafc',
+                      borderWidth: 1.2, borderColor: hasManualTransaction ? '#86efac' : '#e2e8f0',
+                      gap: 3, position: 'relative',
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="keyboard-outline" size={20} color={hasManualTransaction ? '#10B981' : '#94A3B8'} />
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: hasManualTransaction ? '#10B981' : '#94A3B8', textAlign: 'center' }}>Trx Manual</Text>
+                    {!hasManualTransaction && (
+                      <View style={{ position: 'absolute', top: 2, right: 2, backgroundColor: '#D97706', borderRadius: 8, width: 14, height: 14, justifyContent: 'center', alignItems: 'center' }}>
+                        <MaterialCommunityIcons name="lock" size={8} color="#ffffff" />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* Non-tablet, non-FnB: manual transaction button inline with search */}
+              {!isTablet && storeSettings?.settings?.business_type !== 'fnb' && (
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8, paddingHorizontal: 2 }}>
+                  <TouchableOpacity 
+                    onPress={() => {
+                      if (!hasManualTransaction) {
+                        showAlert('Fitur Terkunci', 'Fitur Transaksi Manual (Ketik Nominal / Custom Item) memerlukan lisensi paket aktif yang mendukung modul ini. Silakan hubungi Admin atau upgrade paket Anda.');
+                        return;
+                      }
+                      setManualTxModalVisible(true);
+                    }}
+                    style={{ width: 50, height: 50, borderRadius: 10, backgroundColor: hasManualTransaction ? '#10B981' : '#E2E8F0', justifyContent: 'center', alignItems: 'center', position: 'relative' }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="keyboard-outline" size={26} color={hasManualTransaction ? "#ffffff" : "#94A3B8"} />
+                    {!hasManualTransaction && (
+                      <View style={{ position: 'absolute', top: -4, right: -4, backgroundColor: '#D97706', borderRadius: 10, width: 18, height: 18, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: '#ffffff' }}>
+                        <MaterialCommunityIcons name="lock" size={10} color="#ffffff" />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+
 
               {/* Categories Chips */}
               <View style={{ height: 42, marginBottom: 12 }}>
