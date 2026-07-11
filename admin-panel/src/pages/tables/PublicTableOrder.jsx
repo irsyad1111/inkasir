@@ -603,6 +603,20 @@ export default function PublicTableOrder() {
 
                 <div className="border-t border-dashed border-slate-300 my-4"></div>
 
+                {/* QR Code for Cashier Scan */}
+                <div className="mb-4 flex flex-col items-center justify-center">
+                  <div className="p-2 bg-white rounded-2xl border border-slate-100 shadow-sm inline-block">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${orderResult.transaction_code}`}
+                      alt="QR Antrean"
+                      className="w-32 h-32 object-contain"
+                    />
+                  </div>
+                  <span className="block text-[9px] text-slate-400 mt-2 font-bold uppercase tracking-wider">Tunjukkan QR ini ke Kasir</span>
+                </div>
+
+                <div className="border-t border-dashed border-slate-300 my-4"></div>
+
                 <div className="grid grid-cols-2 gap-4 text-left text-xs">
                   <div>
                     <span className="block text-[10px] text-slate-400 uppercase font-medium">KODE TRANSAKSI</span>

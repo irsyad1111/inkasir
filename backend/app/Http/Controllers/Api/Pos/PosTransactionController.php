@@ -160,6 +160,7 @@ class PosTransactionController extends Controller
             // FnB fields
             'order_type'              => 'nullable|in:dine_in,takeaway',
             'table_number'            => 'nullable|string|max:50',
+            'table_order_id'          => 'nullable|integer',
         ]);
 
         $tenant = Tenant::find($tenantId);
@@ -339,6 +340,15 @@ class PosTransactionController extends Controller
                 $data['status'] = 'pending';
                 $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
 
+                if (!empty($request->table_order_id)) {
+                    $oldTx = \App\Models\Transaction::where('tenant_id', $tenantId)->where('status', 'pending')->find($request->table_order_id);
+                    if ($oldTx) {
+                        $oldTx->items()->delete();
+                        $oldTx->payments()->delete();
+                        $oldTx->delete();
+                    }
+                }
+
                 // Update referenceId dengan transaction_code yang sebenarnya
                 $paymentRecord = $transaction->payments()->first();
                 if ($paymentRecord) {
@@ -377,6 +387,16 @@ class PosTransactionController extends Controller
 
             // ─── Metode pembayaran biasa ───
             $transaction = $this->posService->processTransaction($data, $request->user()->id, $branchId, $tenantId);
+
+            if (!empty($request->table_order_id)) {
+                $oldTx = \App\Models\Transaction::where('tenant_id', $tenantId)->where('status', 'pending')->find($request->table_order_id);
+                if ($oldTx) {
+                    $oldTx->items()->delete();
+                    $oldTx->payments()->delete();
+                    $oldTx->delete();
+                }
+            }
+
             return response()->json(['message' => 'Transaksi berhasil.', 'transaction' => $transaction], 201);
         } catch (\Exception $e) {
             return response()->json(['message' => 'Gagal: ' . $e->getMessage()], 422);

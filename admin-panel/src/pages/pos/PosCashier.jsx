@@ -260,6 +260,13 @@ export default function PosCashier() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersSearch, setOrdersSearch] = useState('');
 
+  // ── Table / QR Order Scanner States ────────────────
+  const [tableOrderModalOpen, setTableOrderModalOpen] = useState(false);
+  const [tableOrderSearch, setTableOrderSearch] = useState('');
+  const [pendingTableOrders, setPendingTableOrders] = useState([]);
+  const [loadingTableOrders, setLoadingTableOrders] = useState(false);
+  const [loadedTableOrderId, setLoadedTableOrderId] = useState(null);
+
   const posAxios = useCallback(() => {
     const inst = axios.create({ baseURL: getApiBaseURL(), headers: { Accept: 'application/json' } });
     inst.defaults.headers.common['Authorization'] = `Bearer ${posToken}`;
@@ -750,6 +757,101 @@ export default function PosCashier() {
     setNote('');
     setUsePoints(false);
     setPointsRedeemed(0);
+    setLoadedTableOrderId(null);
+  };
+
+  // ── Table / QR Order Scanner Actions ───────────────
+  const fetchPendingTableOrders = async () => {
+    setLoadingTableOrders(true);
+    try {
+      const { data } = await posAxios().get('/admin/table-orders');
+      if (data.success && data.data) {
+        setPendingTableOrders(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch table orders:', err);
+      message.error('Gagal memuat pesanan meja');
+    } finally {
+      setLoadingTableOrders(false);
+    }
+  };
+
+  const openTableOrderScanner = () => {
+    setTableOrderSearch('');
+    setTableOrderModalOpen(true);
+    fetchPendingTableOrders();
+  };
+
+  const loadTableOrder = (order) => {
+    // 1. Map order items to cashier cart items
+    const newCart = order.items.map(item => {
+      const product = products.find(p => p.id === item.product_id);
+      const variant = product?.variants?.find(v => v.id === item.variant_id);
+      
+      const key = item.variant_id 
+        ? `${item.product_id}-${item.variant_id}` 
+        : `${item.product_id}`;
+        
+      const maxStock = variant ? Number(variant.stock_quantity) : (product ? Number(product.stock_quantity) : 9999);
+      const wsPrice = product ? Number(product.wholesale_price) : 0;
+      const wsMinQty = product ? Number(product.wholesale_min_qty) : 0;
+      
+      return {
+        key,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        name: item.product_name,
+        unit_price: Number(item.unit_price),
+        quantity: Number(item.quantity),
+        subtotal: Number(item.unit_price) * Number(item.quantity),
+        stock_quantity: maxStock,
+        wholesale_price: wsPrice,
+        wholesale_min_qty: wsMinQty,
+        sell_price: Number(item.unit_price),
+        unit: product?.unit || 'pcs'
+      };
+    });
+
+    // 2. Set states
+    setCart(newCart);
+    setTableNumber(order.table_number || '');
+    setOrderType(order.order_type || 'dine_in');
+    
+    // Parse customer name from notes: e.g. "Self-Order: Budi" -> "Budi"
+    let custName = '';
+    if (order.notes && order.notes.startsWith('Self-Order: ')) {
+      custName = order.notes.replace('Self-Order: ', '');
+    } else {
+      custName = order.notes || '';
+    }
+    setNote(custName);
+    setLoadedTableOrderId(order.id);
+    
+    // Close modal
+    setTableOrderModalOpen(false);
+    message.success(`Pesanan Meja ${order.table_number} (${custName}) berhasil dimuat!`);
+  };
+
+  const handleTableOrderSearchSubmit = () => {
+    const q = tableOrderSearch.toLowerCase().trim();
+    if (!q) return;
+    
+    // Filter matches
+    const matches = pendingTableOrders.filter(order => {
+      const queueStr = `#${order.queue_number}`;
+      const txCode = order.transaction_code.toLowerCase();
+      const tableNum = (order.table_number || '').toLowerCase();
+      const noteStr = (order.notes || '').toLowerCase();
+      return queueStr.includes(q) || txCode.includes(q) || tableNum.includes(q) || noteStr.includes(q) || order.queue_number.toString() === q;
+    });
+    
+    if (matches.length === 1) {
+      loadTableOrder(matches[0]);
+    } else if (matches.length > 1) {
+      message.info(`Ditemukan ${matches.length} antrean yang cocok. Silakan pilih salah satu.`);
+    } else {
+      message.warning('Antrean tidak ditemukan.');
+    }
   };
 
   const handleFindMember = async () => {
@@ -838,6 +940,7 @@ export default function PosCashier() {
         // FnB fields
         order_type:   orderType   || null,
         table_number: tableNumber || null,
+        table_order_id: loadedTableOrderId || null,
       };
 
       const { data } = await posAxios().post('/pos/checkout', payload);
@@ -1265,6 +1368,33 @@ export default function PosCashier() {
                 <SearchOutlined style={{ fontSize: 16 }} />
                 <span>Cek Harga & Stok <span style={{ fontSize: 10, color: subText, marginLeft: 4 }}>(F4)</span></span>
               </button>
+
+              {isFnb && (
+                <button
+                  onClick={openTableOrderScanner}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '12px 16px',
+                    borderRadius: 10,
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#f06209',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    transition: 'all 0.15s'
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = isDark ? '#334155' : '#fff2eb'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <QrcodeOutlined style={{ fontSize: 16, color: '#f06209' }} />
+                  <span>Cari Antrean QR Resto</span>
+                </button>
+              )}
 
               <button
                 onClick={() => { setOrdersOpen(true); fetchOrders(); }}
@@ -4122,6 +4252,98 @@ export default function PosCashier() {
               Kirim Ulang OTP
             </Button>
           )}
+        </div>
+      </Modal>
+
+      {/* ============ F&B TABLE / QR ORDER SCANNER MODAL ============ */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <QrcodeOutlined style={{ color: '#f06209' }} />
+            <span style={{ fontWeight: 800 }}>Cari Antrean QR Resto</span>
+          </div>
+        }
+        open={tableOrderModalOpen}
+        onCancel={() => setTableOrderModalOpen(false)}
+        footer={null}
+        width={680}
+        centered
+        destroyOnClose
+      >
+        <div style={{ padding: '12px 0 0' }}>
+          <p style={{ fontSize: 13, color: '#64748b', marginBottom: 16 }}>
+            Masukkan nomor antrean, kode transaksi, atau <strong>scan QR code antrean</strong> pelanggan restoran untuk menarik item pesanan ke keranjang kasir.
+          </p>
+
+          <Input.Search
+            placeholder="Masukkan Nomor Antrean / Kode Transaksi / Nama..."
+            allowClear
+            enterButton="Cari Antrean"
+            size="large"
+            value={tableOrderSearch}
+            onChange={(e) => setTableOrderSearch(e.target.value)}
+            onSearch={handleTableOrderSearchSubmit}
+            style={{ marginBottom: 24 }}
+          />
+
+          <Spin spinning={loadingTableOrders}>
+            <div style={{ maxHeight: 380, overflowY: 'auto', paddingRight: 4 }}>
+              {pendingTableOrders.length === 0 && !loadingTableOrders && (
+                <Empty description="Tidak ada antrean pesanan resto yang aktif saat ini." />
+              )}
+              {pendingTableOrders.length > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+                  {pendingTableOrders
+                    .filter(order => {
+                      const q = tableOrderSearch.toLowerCase().trim();
+                      if (!q) return true;
+                      const queueStr = `#${order.queue_number}`;
+                      const txCode = order.transaction_code.toLowerCase();
+                      const tableNum = (order.table_number || '').toLowerCase();
+                      const noteStr = (order.notes || '').toLowerCase();
+                      return queueStr.includes(q) || txCode.includes(q) || tableNum.includes(q) || noteStr.includes(q) || order.queue_number.toString() === q;
+                    })
+                    .map(order => {
+                      let custName = '';
+                      if (order.notes && order.notes.startsWith('Self-Order: ')) {
+                        custName = order.notes.replace('Self-Order: ', '');
+                      } else {
+                        custName = order.notes || 'Pelanggan';
+                      }
+                      return (
+                        <div
+                          key={order.id}
+                          style={{
+                            padding: '14px 16px',
+                            background: '#FFFaf7',
+                            border: '1.2px solid #FED7AA',
+                            borderRadius: 12,
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                          }}
+                          onClick={() => loadTableOrder(order)}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                            <span style={{ background: '#f06209', color: '#fff', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 'bold' }}>
+                              Antrean #{order.queue_number}
+                            </span>
+                            <span style={{ fontSize: 13, fontWeight: 'bold', color: '#1e293b' }}>
+                              Meja {order.table_number}
+                            </span>
+                          </div>
+                          <div style={{ fontWeight: '800', fontSize: 15, color: '#2a1c15', marginBottom: 4 }}>{custName}</div>
+                          <div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace', marginBottom: 8 }}>{order.transaction_code}</div>
+                          <div style={{ borderTop: '1px dashed #E2E8F0', paddingTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: 12, color: '#64748b' }}>{order.items?.length || 0} item</span>
+                            <span style={{ fontSize: 14, fontWeight: 'bold', color: '#f06209' }}>{fmt(order.total)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          </Spin>
         </div>
       </Modal>
     </div>

@@ -312,6 +312,13 @@ export default function CashierScreen() {
 
   // Cart & Transaction States
   const [cart, setCart] = useState<CartItem[]>([]);
+
+  // ── Table / QR Order Scanner States ────────────────
+  const [tableOrderModalOpen, setTableOrderModalOpen] = useState(false);
+  const [tableOrderSearch, setTableOrderSearch] = useState('');
+  const [pendingTableOrders, setPendingTableOrders] = useState<any[]>([]);
+  const [loadingTableOrders, setLoadingTableOrders] = useState(false);
+  const [loadedTableOrderId, setLoadedTableOrderId] = useState<number | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [memberPhone, setMemberPhone] = useState('');
   const [discount, setDiscount] = useState(0);
@@ -735,6 +742,25 @@ export default function CashierScreen() {
 
     try {
       Vibration.vibrate(100);
+
+      // Check if it's a Resto QR Table Order transaction code
+      if (barcodeData && (barcodeData.startsWith('TRX-') || barcodeData.includes('TRX'))) {
+        setBarcodeScannerOpen(false);
+        isScanningRef.current = false;
+        try {
+          const { data } = await api.get('/admin/table-orders');
+          const orders = data.data || [];
+          const matched = orders.find((o: any) => o.transaction_code === barcodeData);
+          if (matched) {
+            loadTableOrder(matched);
+          } else {
+            showAlert('Tidak Ditemukan', `Pesanan antrean dengan kode ${barcodeData} tidak aktif atau sudah selesai.`);
+          }
+        } catch (err) {
+          showAlert('Error', 'Gagal memuat pesanan antrean QR.');
+        }
+        return;
+      }
 
       // Search cached/online products for match
       const { isOffline: offlineState, cachedProducts } = useOfflineStore.getState();
@@ -1484,6 +1510,101 @@ export default function CashierScreen() {
     setUsePoints(false);
     setPointsRedeemed(0);
     setActiveMobileView('catalog');
+    setLoadedTableOrderId(null);
+  };
+
+  // ── Table / QR Order Scanner Actions ───────────────
+  const fetchPendingTableOrders = async () => {
+    setLoadingTableOrders(true);
+    try {
+      const { data } = await api.get('/admin/table-orders');
+      if (data.success && data.data) {
+        setPendingTableOrders(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch table orders:', err);
+      showAlert('Gagal', 'Gagal memuat pesanan meja');
+    } finally {
+      setLoadingTableOrders(false);
+    }
+  };
+
+  const openTableOrderScanner = () => {
+    setTableOrderSearch('');
+    setTableOrderModalOpen(true);
+    fetchPendingTableOrders();
+  };
+
+  const loadTableOrder = (order: any) => {
+    // 1. Map order items to cashier cart items
+    const newCart = order.items.map((item: any) => {
+      const product = products.find(p => p.id === item.product_id);
+      const variant = product?.variants?.find(v => v.id === item.variant_id);
+      
+      const key = item.variant_id 
+        ? `${item.product_id}-${item.variant_id}` 
+        : `${item.product_id}`;
+        
+      const maxStock = variant ? Number(variant.stock_quantity) : (product ? Number(product.stock_quantity) : 9999);
+      const wsPrice = product ? Number(product.wholesale_price) : 0;
+      const wsMinQty = product ? Number(product.wholesale_min_qty) : 0;
+      
+      return {
+        key,
+        product_id: item.product_id,
+        variant_id: item.variant_id,
+        name: item.product_name,
+        unit_price: Number(item.unit_price),
+        quantity: Number(item.quantity),
+        subtotal: Number(item.unit_price) * Number(item.quantity),
+        stock_quantity: maxStock,
+        wholesale_price: wsPrice,
+        wholesale_min_qty: wsMinQty,
+        sell_price: Number(item.unit_price),
+        unit: product?.unit || 'pcs'
+      };
+    });
+
+    // 2. Set states
+    setCart(newCart);
+    setTableNumber(order.table_number || '');
+    setOrderType(order.order_type || 'dine_in');
+    
+    // Parse customer name from notes: e.g. "Self-Order: Budi" -> "Budi"
+    let custName = '';
+    if (order.notes && order.notes.startsWith('Self-Order: ')) {
+      custName = order.notes.replace('Self-Order: ', '');
+    } else {
+      custName = order.notes || '';
+    }
+    setNote(custName);
+    setLoadedTableOrderId(order.id);
+    
+    // Close modal
+    setTableOrderModalOpen(false);
+    showAlert('Sukses', `Pesanan Meja ${order.table_number} (${custName}) berhasil dimuat!`);
+  };
+
+  const handleTableOrderSearchSubmit = () => {
+    const q = tableOrderSearch.toLowerCase().trim();
+    if (!q) return;
+    
+    // Filter matches
+    const matches = pendingTableOrders.filter(order => {
+      const queueStr = `#${order.queue_number}`;
+      const txCode = order.transaction_code.toLowerCase();
+      const tableNum = (order.table_number || '').toLowerCase();
+      const noteStr = (order.notes || '').toLowerCase();
+      return queueStr.includes(q) || txCode.includes(q) || tableNum.includes(q) || noteStr.includes(q) || order.queue_number.toString() === q;
+    });
+    
+    if (matches.length === 1) {
+      loadTableOrder(matches[0]);
+    } else if (matches.length > 1) {
+      showAlert('Info', `Ditemukan ${matches.length} antrean yang cocok. Silakan pilih salah satu.`);
+    } else {
+      showAlert('Peringatan', 'Antrean tidak ditemukan.');
+    }
   };
 
   const startCountdown = () => {
@@ -1843,6 +1964,9 @@ export default function CashierScreen() {
       payload.order_type = orderType || 'dine_in';
       if (orderType === 'dine_in' && tableNumber) {
         payload.table_number = tableNumber;
+      }
+      if (loadedTableOrderId) {
+        payload.table_order_id = loadedTableOrderId;
       }
     }
 
@@ -4368,6 +4492,140 @@ export default function CashierScreen() {
               </View>
             </Modal>
       
+            {/* ── MODAL: F&B QR ORDER SCANNER ── */}
+            <Modal
+              visible={tableOrderModalOpen}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => setTableOrderModalOpen(false)}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+                <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, height: '80%', padding: 20 }}>
+                  
+                  {/* Modal Header */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="qrcode-scan" size={22} color="#f06209" />
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Cari Antrean QR Resto</Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setTableOrderModalOpen(false)} style={{ padding: 4 }}>
+                      <MaterialCommunityIcons name="close" size={24} color="#8A7A71" />
+                    </TouchableOpacity>
+                  </View>
+
+                  <Text style={{ fontSize: 12, color: '#A39081', marginBottom: 16, fontWeight: '500' }}>
+                    Tarik antrean pesanan resto ke dalam keranjang kasir dengan mengetik data atau memindai kode QR dari HP pelanggan.
+                  </Text>
+
+                  {/* Search input */}
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
+                    <TextInput
+                      style={{
+                        flex: 1,
+                        borderWidth: 1.2,
+                        borderColor: '#F4EAE1',
+                        borderRadius: 10,
+                        paddingHorizontal: 12,
+                        paddingVertical: 10,
+                        fontSize: 13,
+                        color: '#2A1C15',
+                        backgroundColor: '#FCFAF8',
+                      }}
+                      placeholder="No. Antrean / Kode Transaksi / Nama / Meja..."
+                      placeholderTextColor="#A39081"
+                      value={tableOrderSearch}
+                      onChangeText={setTableOrderSearch}
+                      onSubmitEditing={handleTableOrderSearchSubmit}
+                      returnKeyType="search"
+                    />
+                    <TouchableOpacity
+                      onPress={handleTableOrderSearchSubmit}
+                      style={{
+                        backgroundColor: '#f06209',
+                        borderRadius: 10,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        paddingHorizontal: 16,
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold' }}>Cari</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {loadingTableOrders ? (
+                    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                      <ActivityIndicator size="large" color="#f06209" />
+                      <Text style={{ fontSize: 13, color: '#A39081', marginTop: 10, fontWeight: '500' }}>Memuat antrean...</Text>
+                    </View>
+                  ) : (
+                    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+                      {pendingTableOrders.length === 0 ? (
+                        <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 60 }}>
+                          <MaterialCommunityIcons name="silverware-clean" size={60} color="#E2D8D0" />
+                          <Text style={{ fontSize: 13, fontWeight: '800', color: '#8A7A71', marginTop: 10 }}>Tidak Ada Antrean Aktif</Text>
+                          <Text style={{ fontSize: 11, color: '#A39081', textAlign: 'center', marginTop: 4, paddingHorizontal: 20 }}>
+                            Belum ada pesanan QR meja masuk yang bertipe pending saat ini.
+                          </Text>
+                        </View>
+                      ) : (
+                        <View style={{ gap: 12 }}>
+                          {pendingTableOrders
+                            .filter(order => {
+                              const q = tableOrderSearch.toLowerCase().trim();
+                              if (!q) return true;
+                              const queueStr = `#${order.queue_number}`;
+                              const txCode = order.transaction_code.toLowerCase();
+                              const tableNum = (order.table_number || '').toLowerCase();
+                              const noteStr = (order.notes || '').toLowerCase();
+                              return queueStr.includes(q) || txCode.includes(q) || tableNum.includes(q) || noteStr.includes(q) || order.queue_number.toString() === q;
+                            })
+                            .map((order) => {
+                              let custName = '';
+                              if (order.notes && order.notes.startsWith('Self-Order: ')) {
+                                custName = order.notes.replace('Self-Order: ', '');
+                              } else {
+                                custName = order.notes || 'Pelanggan';
+                              }
+                              return (
+                                <TouchableOpacity
+                                  key={order.id}
+                                  style={{
+                                    padding: 14,
+                                    backgroundColor: '#FFF8F4',
+                                    borderRadius: 12,
+                                    borderWidth: 1.2,
+                                    borderColor: '#FED7AA',
+                                  }}
+                                  onPress={() => loadTableOrder(order)}
+                                  activeOpacity={0.8}
+                                >
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                                    <View style={{ backgroundColor: '#f06209', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12 }}>
+                                      <Text style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }}>Antrean #{order.queue_number}</Text>
+                                    </View>
+                                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1C15' }}>Meja {order.table_number}</Text>
+                                  </View>
+                                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15', marginBottom: 2 }}>{custName}</Text>
+                                  <Text style={{ fontSize: 10, color: '#A39081', fontFamily: 'monospace', marginBottom: 8 }}>{order.transaction_code}</Text>
+                                  
+                                  <View style={{ borderTopWidth: 1, borderColor: '#F5E6DC', borderStyle: 'dashed', paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Text style={{ fontSize: 11, color: '#8A7A71' }}>{order.items?.length || 0} item</Text>
+                                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#f06209' }}>
+                                      Rp {Number(order.total || 0).toLocaleString('id-ID')}
+                                    </Text>
+                                  </View>
+                                </TouchableOpacity>
+                              );
+                            })}
+                        </View>
+                      )}
+                    </ScrollView>
+                  )}
+                </View>
+              </View>
+            </Modal>
+
             {/* ── MODAL: BARCODE SCANNER ── */}
             <Modal
               visible={barcodeScannerOpen}
@@ -5649,6 +5907,25 @@ export default function CashierScreen() {
                 >
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
                 </TouchableOpacity>
+
+                {/* Resto Table Order Scanner Button */}
+                {storeSettings?.settings?.business_type === 'fnb' && (
+                  <TouchableOpacity 
+                    onPress={openTableOrderScanner}
+                    style={{ 
+                      width: 50, 
+                      height: 50, 
+                      borderRadius: 10, 
+                      backgroundColor: '#f06209', 
+                      justifyContent: 'center', 
+                      alignItems: 'center',
+                      marginLeft: 8
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="qrcode-scan" size={26} color="#ffffff" />
+                  </TouchableOpacity>
+                )}
 
                 {/* Transaksi Manual Button */}
                 <TouchableOpacity 
