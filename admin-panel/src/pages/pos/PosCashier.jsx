@@ -11,7 +11,7 @@ import {
   FileTextOutlined, CloseOutlined, ArrowRightOutlined, InfoCircleOutlined,
   MobileOutlined, BankOutlined, CheckCircleOutlined, SettingOutlined, QrcodeOutlined,
   BellOutlined, DesktopOutlined, LineChartOutlined, InboxOutlined,
-  GlobalOutlined, HomeOutlined,
+  GlobalOutlined, HomeOutlined, TableOutlined,
   PhoneOutlined, WifiOutlined, ThunderboltOutlined, WalletOutlined,
   TrophyOutlined, AppstoreOutlined, ArrowLeftOutlined, ReloadOutlined,
   SyncOutlined, CopyOutlined,
@@ -266,6 +266,12 @@ export default function PosCashier() {
   const [pendingTableOrders, setPendingTableOrders] = useState([]);
   const [loadingTableOrders, setLoadingTableOrders] = useState(false);
   const [loadedTableOrderId, setLoadedTableOrderId] = useState(null);
+
+  // ── Table Status Panel ─────────────────────────────
+  const [tableStatusModalOpen, setTableStatusModalOpen] = useState(false);
+  const [allTables, setAllTables] = useState([]);
+  const [loadingAllTables, setLoadingAllTables] = useState(false);
+  const [updatingTableId, setUpdatingTableId] = useState(null);
 
   const posAxios = useCallback(() => {
     const inst = axios.create({ baseURL: getApiBaseURL(), headers: { Accept: 'application/json' } });
@@ -780,6 +786,37 @@ export default function PosCashier() {
     setTableOrderSearch('');
     setTableOrderModalOpen(true);
     fetchPendingTableOrders();
+  };
+
+  const fetchAllTables = async () => {
+    setLoadingAllTables(true);
+    try {
+      const { data } = await posAxios().get('/admin/restaurant-tables');
+      if (data.success && data.data) setAllTables(data.data);
+    } catch (err) {
+      message.error('Gagal memuat data meja');
+    } finally {
+      setLoadingAllTables(false);
+    }
+  };
+
+  const openTableStatusModal = () => {
+    setTableStatusModalOpen(true);
+    fetchAllTables();
+  };
+
+  const quickUpdateTableStatus = async (tableId, newStatus) => {
+    setUpdatingTableId(tableId);
+    try {
+      await posAxios().patch(`/admin/restaurant-tables/${tableId}/status`, { status: newStatus });
+      setAllTables(prev => prev.map(t => t.id === tableId ? { ...t, status: newStatus } : t));
+      const label = newStatus === 'available' ? 'Meja berhasil dikosongkan ✓' : newStatus === 'occupied' ? 'Meja ditandai Terisi' : 'Meja ditandai Dipesan';
+      message.success(label);
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Gagal mengubah status meja');
+    } finally {
+      setUpdatingTableId(null);
+    }
   };
 
   const loadTableOrder = (order) => {
@@ -1393,6 +1430,33 @@ export default function PosCashier() {
                 >
                   <QrcodeOutlined style={{ fontSize: 16, color: '#f06209' }} />
                   <span>Cari Antrean QR Resto</span>
+                </button>
+              )}
+
+              {isFnb && (
+                <button
+                  onClick={openTableStatusModal}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    padding: '12px 16px',
+                    borderRadius: 10,
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#10b981',
+                    fontWeight: 700,
+                    fontSize: 14,
+                    cursor: 'pointer',
+                    width: '100%',
+                    textAlign: 'left',
+                    transition: 'all 0.15s'
+                  }}
+                  onMouseEnter={e => { e.currentTarget.style.background = isDark ? '#334155' : '#f0fdf4'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <TableOutlined style={{ fontSize: 16, color: '#10b981' }} />
+                  <span>Status Meja Resto</span>
                 </button>
               )}
 
@@ -4252,6 +4316,106 @@ export default function PosCashier() {
               Kirim Ulang OTP
             </Button>
           )}
+        </div>
+      </Modal>
+
+      {/* ============ F&B TABLE STATUS MANAGEMENT MODAL ============ */}
+      <Modal
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <TableOutlined style={{ color: '#10b981' }} />
+            <span style={{ fontWeight: 800 }}>Status Meja Resto</span>
+          </div>
+        }
+        open={tableStatusModalOpen}
+        onCancel={() => setTableStatusModalOpen(false)}
+        footer={null}
+        width={560}
+      >
+        {loadingAllTables ? (
+          <div style={{ textAlign: 'center', padding: 40 }}>
+            <div style={{ fontSize: 13, color: '#888', marginTop: 10 }}>Memuat data meja...</div>
+          </div>
+        ) : allTables.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+            <TableOutlined style={{ fontSize: 48, marginBottom: 12 }} />
+            <div>Belum ada data meja terdaftar.</div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
+            {allTables.map(table => {
+              const cfg = {
+                available: { bg: '#f0fdf4', border: '#86efac', color: '#166534', label: 'Kosong' },
+                occupied:  { bg: '#fff7ed', border: '#fdba74', color: '#9a3412', label: 'Terisi' },
+                reserved:  { bg: '#eff6ff', border: '#93c5fd', color: '#1e3a8a', label: 'Dipesan' },
+              }[table.status] || { bg: '#f9fafb', border: '#e5e7eb', color: '#374151', label: table.status };
+              const isUpdating = updatingTableId === table.id;
+              return (
+                <div key={table.id} style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '10px 14px', borderRadius: 12,
+                  background: cfg.bg, border: `1.5px solid ${cfg.border}`,
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <div style={{
+                      width: 38, height: 38, borderRadius: 10, border: `2px solid ${cfg.border}`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: '#fff', fontSize: 14, fontWeight: 900, color: cfg.color,
+                    }}>
+                      {table.name.length <= 3 ? table.name : table.name[0]}
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 800, fontSize: 14, color: '#111' }}>Meja {table.name}</div>
+                      <div style={{ fontSize: 11, color: '#94a3b8' }}>{table.branch?.name || 'Pusat'}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{
+                      background: cfg.bg, border: `1px solid ${cfg.border}`, color: cfg.color,
+                      borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 800,
+                    }}>{cfg.label}</span>
+                    {table.status !== 'available' && (
+                      <button
+                        onClick={() => quickUpdateTableStatus(table.id, 'available')}
+                        disabled={isUpdating}
+                        style={{
+                          background: '#f0fdf4', border: '1px solid #86efac', color: '#166534',
+                          borderRadius: 8, padding: '5px 10px', fontSize: 12, fontWeight: 700,
+                          cursor: 'pointer', opacity: isUpdating ? 0.6 : 1,
+                        }}
+                      >
+                        ✓ Kosongkan
+                      </button>
+                    )}
+                    {table.status !== 'occupied' && (
+                      <button
+                        onClick={() => quickUpdateTableStatus(table.id, 'occupied')}
+                        disabled={isUpdating}
+                        style={{
+                          background: '#fff7ed', border: '1px solid #fdba74', color: '#9a3412',
+                          borderRadius: 8, padding: '5px 10px', fontSize: 12, fontWeight: 700,
+                          cursor: 'pointer', opacity: isUpdating ? 0.6 : 1,
+                        }}
+                      >
+                        Isi Meja
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div style={{ marginTop: 16, textAlign: 'right' }}>
+          <button
+            onClick={fetchAllTables}
+            style={{
+              background: 'none', border: '1px solid #e2e8f0', color: '#64748b',
+              borderRadius: 8, padding: '6px 14px', fontSize: 12, cursor: 'pointer', fontWeight: 600,
+            }}
+          >
+            🔄 Refresh
+          </button>
         </div>
       </Modal>
 

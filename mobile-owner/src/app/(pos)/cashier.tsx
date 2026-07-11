@@ -319,6 +319,12 @@ export default function CashierScreen() {
   const [pendingTableOrders, setPendingTableOrders] = useState<any[]>([]);
   const [loadingTableOrders, setLoadingTableOrders] = useState(false);
   const [loadedTableOrderId, setLoadedTableOrderId] = useState<number | null>(null);
+
+  // ── Table Status Panel States ─────────────────────────────
+  const [tableStatusModalOpen, setTableStatusModalOpen] = useState(false);
+  const [allTables, setAllTables] = useState<any[]>([]);
+  const [loadingAllTables, setLoadingAllTables] = useState(false);
+  const [updatingTableId, setUpdatingTableId] = useState<number | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [memberPhone, setMemberPhone] = useState('');
   const [discount, setDiscount] = useState(0);
@@ -1604,6 +1610,36 @@ export default function CashierScreen() {
       showAlert('Info', `Ditemukan ${matches.length} antrean yang cocok. Silakan pilih salah satu.`);
     } else {
       showAlert('Peringatan', 'Antrean tidak ditemukan.');
+    }
+  };
+
+  // ── Table Status Panel Actions ──────────────────────
+  const fetchAllTables = async () => {
+    setLoadingAllTables(true);
+    try {
+      const { data } = await api.get('/admin/restaurant-tables');
+      if (data.success && data.data) setAllTables(data.data);
+    } catch (err) {
+      showAlert('Gagal', 'Gagal memuat data meja');
+    } finally {
+      setLoadingAllTables(false);
+    }
+  };
+
+  const openTableStatusModal = () => {
+    setTableStatusModalOpen(true);
+    fetchAllTables();
+  };
+
+  const quickUpdateTableStatus = async (tableId: number, newStatus: string) => {
+    setUpdatingTableId(tableId);
+    try {
+      await api.patch(`/admin/restaurant-tables/${tableId}/status`, { status: newStatus });
+      setAllTables(prev => prev.map(t => t.id === tableId ? { ...t, status: newStatus } : t));
+    } catch (err: any) {
+      showAlert('Gagal', err.response?.data?.message || 'Gagal mengubah status meja');
+    } finally {
+      setUpdatingTableId(null);
     }
   };
 
@@ -4492,6 +4528,121 @@ export default function CashierScreen() {
               </View>
             </Modal>
       
+            {/* ── MODAL: TABLE STATUS MANAGEMENT ── */}
+            <Modal
+              visible={tableStatusModalOpen}
+              animationType="slide"
+              transparent={true}
+              onRequestClose={() => setTableStatusModalOpen(false)}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+                <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%', padding: 20 }}>
+                  
+                  {/* Header */}
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="table-chair" size={22} color="#10b981" />
+                      <Text style={{ fontSize: 16, fontWeight: '800', color: '#2A1C15' }}>Status Meja Resto</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <TouchableOpacity onPress={fetchAllTables} style={{ padding: 4 }}>
+                        <MaterialCommunityIcons name="refresh" size={22} color="#10b981" />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => setTableStatusModalOpen(false)} style={{ padding: 4 }}>
+                        <MaterialCommunityIcons name="close" size={24} color="#8A7A71" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                  <Text style={{ fontSize: 11, color: '#A39081', marginBottom: 14, fontWeight: '500' }}>
+                    Tap tombol untuk langsung kosongkan atau tandai meja terisi tanpa keluar dari kasir.
+                  </Text>
+
+                  {loadingAllTables ? (
+                    <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+                      <ActivityIndicator size="large" color="#10b981" />
+                      <Text style={{ fontSize: 13, color: '#A39081', marginTop: 10 }}>Memuat data meja...</Text>
+                    </View>
+                  ) : (
+                    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20, gap: 10 }}>
+                      {allTables.length === 0 ? (
+                        <View style={{ alignItems: 'center', paddingVertical: 50 }}>
+                          <MaterialCommunityIcons name="table-chair" size={60} color="#E2D8D0" />
+                          <Text style={{ fontSize: 13, color: '#8A7A71', marginTop: 10 }}>Belum ada meja terdaftar.</Text>
+                        </View>
+                      ) : (
+                        allTables.map(table => {
+                          const cfgMap: Record<string, { bg: string; border: string; color: string; label: string }> = {
+                            available: { bg: '#f0fdf4', border: '#86efac', color: '#166534', label: 'Kosong' },
+                            occupied:  { bg: '#fff7ed', border: '#fdba74', color: '#9a3412', label: 'Terisi' },
+                            reserved:  { bg: '#eff6ff', border: '#93c5fd', color: '#1e3a8a', label: 'Dipesan' },
+                          };
+                          const cfg = cfgMap[table.status] || cfgMap.available;
+                          const isUpdating = updatingTableId === table.id;
+                          return (
+                            <View key={table.id} style={{
+                              flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                              padding: 12, borderRadius: 12,
+                              backgroundColor: cfg.bg, borderWidth: 1.2, borderColor: cfg.border,
+                            }}>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                                <View style={{
+                                  width: 40, height: 40, borderRadius: 10, borderWidth: 2, borderColor: cfg.border,
+                                  backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center',
+                                }}>
+                                  <Text style={{ fontSize: 14, fontWeight: '900', color: cfg.color }}>
+                                    {table.name.length <= 3 ? table.name : table.name[0]}
+                                  </Text>
+                                </View>
+                                <View>
+                                  <Text style={{ fontSize: 14, fontWeight: '800', color: '#1E293B' }}>Meja {table.name}</Text>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: cfg.color }} />
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: cfg.color }}>{cfg.label}</Text>
+                                  </View>
+                                </View>
+                              </View>
+                              <View style={{ flexDirection: 'row', gap: 6 }}>
+                                {table.status !== 'available' && (
+                                  <TouchableOpacity
+                                    onPress={() => quickUpdateTableStatus(table.id, 'available')}
+                                    disabled={isUpdating}
+                                    style={{
+                                      backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#86efac',
+                                      borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6,
+                                      opacity: isUpdating ? 0.5 : 1,
+                                    }}
+                                  >
+                                    {isUpdating ? (
+                                      <ActivityIndicator size={12} color="#166534" />
+                                    ) : (
+                                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>✓ Kosongkan</Text>
+                                    )}
+                                  </TouchableOpacity>
+                                )}
+                                {table.status !== 'occupied' && (
+                                  <TouchableOpacity
+                                    onPress={() => quickUpdateTableStatus(table.id, 'occupied')}
+                                    disabled={isUpdating}
+                                    style={{
+                                      backgroundColor: '#fff7ed', borderWidth: 1, borderColor: '#fdba74',
+                                      borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6,
+                                      opacity: isUpdating ? 0.5 : 1,
+                                    }}
+                                  >
+                                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#9a3412' }}>Isi</Text>
+                                  </TouchableOpacity>
+                                )}
+                              </View>
+                            </View>
+                          );
+                        })
+                      )}
+                    </ScrollView>
+                  )}
+                </View>
+              </View>
+            </Modal>
+
             {/* ── MODAL: F&B QR ORDER SCANNER ── */}
             <Modal
               visible={tableOrderModalOpen}
@@ -5924,6 +6075,25 @@ export default function CashierScreen() {
                     activeOpacity={0.8}
                   >
                     <MaterialCommunityIcons name="qrcode-scan" size={26} color="#ffffff" />
+                  </TouchableOpacity>
+                )}
+
+                {/* Table Status Panel Button */}
+                {storeSettings?.settings?.business_type === 'fnb' && (
+                  <TouchableOpacity 
+                    onPress={openTableStatusModal}
+                    style={{ 
+                      width: 50, 
+                      height: 50, 
+                      borderRadius: 10, 
+                      backgroundColor: '#10b981', 
+                      justifyContent: 'center', 
+                      alignItems: 'center',
+                      marginLeft: 8
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="table-chair" size={26} color="#ffffff" />
                   </TouchableOpacity>
                 )}
 
