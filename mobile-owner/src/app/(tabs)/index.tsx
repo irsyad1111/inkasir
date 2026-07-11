@@ -182,8 +182,8 @@ const menuItems = [
     label: 'Kasbon',
     bg: '#FFF7ED',
     color: '#EA580C',
-    image: require('../../../assets/images/member.png'),
     planKey: 'has_kasbon',
+    image: require('../../../assets/images/kasbon.png'),
     onPress: () => router.push('/debts') },
   {
     icon: 'star-circle-outline',
@@ -236,7 +236,7 @@ const menuItems = [
     label: 'Keuangan Pribadi',
     bg: '#F3E8FF',
     color: '#7C3AED',
-    image: require('../../../assets/images/kas.png'),
+    image: require('../../../assets/images/keuangan-pribadi.png'),
     planKey: 'has_personal_finance',
     onPress: () => router.push('/personal-finance') },
   {
@@ -251,7 +251,7 @@ const menuItems = [
     label: 'F&B QR Order',
     bg: '#FFF2EB',
     color: '#f06209',
-    image: require('../../../assets/images/modul.png'),
+    image: require('../../../assets/images/fnb-qr-order.png'),
     planKey: 'has_fnb_features',
     onPress: () => {} },
   {
