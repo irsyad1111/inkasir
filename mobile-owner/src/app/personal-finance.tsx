@@ -392,8 +392,8 @@ export default function PersonalFinanceScreen() {
             />
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setWalletModalVisible(false)} textColor="#8A7A71">Batal</Button>
-            <Button onPress={handleCreateWallet} buttonColor={BRAND} textColor="#FFF">Simpan</Button>
+            <Button onPress={() => setWalletModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
+            <Button onPress={handleCreateWallet} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Simpan</Button>
           </Dialog.Actions>
         </Dialog>
 
@@ -466,8 +466,8 @@ export default function PersonalFinanceScreen() {
             </ScrollView>
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setTxModalVisible(false)} textColor="#8A7A71">Batal</Button>
-            <Button onPress={handleCreateTransaction} loading={savingTx} disabled={savingTx} buttonColor={BRAND} textColor="#FFF">Catat</Button>
+            <Button onPress={() => setTxModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
+            <Button onPress={handleCreateTransaction} loading={savingTx} disabled={savingTx} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Catat</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
