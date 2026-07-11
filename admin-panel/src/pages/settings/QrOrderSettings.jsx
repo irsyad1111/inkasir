@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Card, Form, Input, InputNumber, Button, Switch,
-  message, Row, Col, Divider, Typography, Alert, Spin
+  message, Row, Col, Divider, Typography, Alert, Spin, Space
 } from 'antd';
 import {
   SaveOutlined, CoffeeOutlined, TableOutlined
@@ -63,11 +63,16 @@ export default function QrOrderSettings() {
   }
 
   return (
-    <div style={{ padding: 24, maxWidth: 1000, margin: '0 auto' }}>
+    <Card
+      bordered={false}
+      title={
+        <Space>
+          <CoffeeOutlined style={{ fontSize: 20, color: '#FF4F18' }} />
+          <span style={{ fontWeight: 800, fontFamily: 'Poppins' }}>Pengaturan F&B QR Order</span>
+        </Space>
+      }
+    >
       <div style={{ marginBottom: 24 }}>
-        <Title level={3} style={{ margin: 0, fontWeight: 900, fontFamily: 'Poppins' }}>
-          ⚙️ Pengaturan F&B QR Order
-        </Title>
         <Text type="secondary">
           Kelola fitur pemesanan digital mandiri pelanggan lewat scan QR Code meja makan.
         </Text>
@@ -254,6 +259,6 @@ export default function QrOrderSettings() {
           </Button>
         </Form.Item>
       </Form>
-    </div>
+    </Card>
   );
 }
