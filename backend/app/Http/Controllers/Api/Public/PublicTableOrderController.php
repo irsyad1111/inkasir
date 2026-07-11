@@ -178,6 +178,7 @@ class PublicTableOrderController extends Controller
         ];
 
         $transaction = $this->posService->processTransaction($txData, $userId, $branchId, $tenantId);
+        $table->update(['status' => 'occupied']);
 
         $paymentUrl = null;
         $qrisType = 'shared';

@@ -38,8 +38,6 @@ class RestaurantTableController extends Controller
             $tableNameNormalized = strtolower(trim($table->name));
             if (in_array($tableNameNormalized, $pendingTableNumbers)) {
                 $table->status = 'occupied';
-            } else if ($table->status === 'occupied') {
-                $table->status = 'available';
             }
             return $table;
         });

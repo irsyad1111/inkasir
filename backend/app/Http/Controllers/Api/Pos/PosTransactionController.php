@@ -349,6 +349,12 @@ class PosTransactionController extends Controller
                     }
                 }
 
+                if (!empty($request->table_number)) {
+                    \App\Models\RestaurantTable::where('tenant_id', $tenantId)
+                        ->where('name', $request->table_number)
+                        ->update(['status' => 'occupied']);
+                }
+
                 // Update referenceId dengan transaction_code yang sebenarnya
                 $paymentRecord = $transaction->payments()->first();
                 if ($paymentRecord) {
@@ -395,6 +401,12 @@ class PosTransactionController extends Controller
                     $oldTx->payments()->delete();
                     $oldTx->delete();
                 }
+            }
+
+            if (!empty($request->table_number)) {
+                \App\Models\RestaurantTable::where('tenant_id', $tenantId)
+                    ->where('name', $request->table_number)
+                    ->update(['status' => 'occupied']);
             }
 
             return response()->json(['message' => 'Transaksi berhasil.', 'transaction' => $transaction], 201);
