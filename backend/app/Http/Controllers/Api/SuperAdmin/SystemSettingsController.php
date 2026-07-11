@@ -7,6 +7,10 @@ use App\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use App\Models\User;
+use App\Models\Tenant;
 
 class SystemSettingsController extends Controller
 {
@@ -756,5 +760,146 @@ class SystemSettingsController extends Controller
         // Di sini Anda dapat menambahkan logika pengolahan status pengiriman WABA/pesan masuk jika diperlukan.
 
         return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * POST /super-admin/cleanup/tenants-users
+     * Reset/Clean up all tenants and users (except superadmin accounts).
+     */
+    public function cleanupTenantsAndUsers(Request $request)
+    {
+        try {
+            DB::transaction(function () {
+                Schema::disableForeignKeyConstraints();
+
+                // 1. Get all super_admin user IDs
+                $superadminUserIds = User::role('super_admin')->pluck('id')->toArray();
+                if (empty($superadminUserIds)) {
+                    $superadminUserIds = User::where('email', 'like', '%admin%')->pluck('id')->toArray();
+                }
+
+                // 2. Delete non-superadmin users
+                User::whereNotIn('id', $superadminUserIds)->delete();
+
+                // 3. Delete all tenants
+                Tenant::query()->delete();
+
+                // 4. Truncate all related tables
+                $tables = [
+                    'branches',
+                    'employees',
+                    'attendances',
+                    'payrolls',
+                    'leave_requests',
+                    'categories',
+                    'units',
+                    'products',
+                    'product_variants',
+                    'restaurant_tables',
+                    'stocks',
+                    'stock_mutations',
+                    'stock_opnames',
+                    'stock_opname_items',
+                    'stock_batches',
+                    'suppliers',
+                    'members',
+                    'member_otps',
+                    'member_points',
+                    'member_point_configs',
+                    'member_tiers',
+                    'debts',
+                    'debt_payments',
+                    'purchase_orders',
+                    'purchase_order_items',
+                    'transactions',
+                    'transaction_items',
+                    'transaction_payments',
+                    'cash_registers',
+                    'personal_finance_accounts',
+                    'personal_finance_transactions',
+                    'tenant_modules',
+                    'tenant_ppob_mutations',
+                    'tenant_qris_requests',
+                    'tenant_qris_withdrawals',
+                    'tenant_subscriptions',
+                    'job_positions',
+                    'sales_commissions',
+                    'sales_profiles',
+                    'sales_withdrawals'
+                ];
+
+                foreach ($tables as $table) {
+                    if (Schema::hasTable($table)) {
+                        DB::table($table)->truncate();
+                    }
+                }
+
+                Schema::enableForeignKeyConstraints();
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Seluruh data Toko & User berhasil dibersihkan dari sistem!'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Cleanup Tenants & Users Failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat membersihkan data: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /super-admin/cleanup/products-transactions
+     * Reset/Clean up all products catalog & transaction logs for all stores.
+     */
+    public function cleanupProductsAndTransactions(Request $request)
+    {
+        try {
+            DB::transaction(function () {
+                Schema::disableForeignKeyConstraints();
+
+                $tables = [
+                    'categories',
+                    'units',
+                    'products',
+                    'product_variants',
+                    'stocks',
+                    'stock_mutations',
+                    'stock_opnames',
+                    'stock_opname_items',
+                    'stock_batches',
+                    'suppliers',
+                    'debts',
+                    'debt_payments',
+                    'purchase_orders',
+                    'purchase_order_items',
+                    'transactions',
+                    'transaction_items',
+                    'transaction_payments',
+                    'cash_registers'
+                ];
+
+                foreach ($tables as $table) {
+                    if (Schema::hasTable($table)) {
+                        DB::table($table)->truncate();
+                    }
+                }
+
+                Schema::enableForeignKeyConstraints();
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Seluruh data Katalog Produk & Log Transaksi berhasil dibersihkan dari sistem!'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Cleanup Products & Transactions Failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat membersihkan data: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }
