@@ -190,17 +190,18 @@ export default function DebtsScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
-      {/* Header */}
-      <LinearGradient colors={[BRAND, '#d95300']} style={styles.headerGradient}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color="#FFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Manajemen Kasbon</Text>
-          <View style={{ width: 40 }} />
-        </View>
-      </LinearGradient>
+      <StatusBar style="dark" />
+      
+      {/* ── REDESIGNED WHITE HEADER ── */}
+      <View style={styles.whiteHeader}>
+        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8} style={styles.headerIconBtn}>
+          <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
+        </TouchableOpacity>
+        <Text style={[styles.whiteHeaderTitle, { color: BRAND, fontWeight: '900' }]}>
+          Manajemen Kasbon
+        </Text>
+        <View style={{ width: 40 }} />
+      </View>
 
       {/* Summary Box */}
       <View style={styles.summaryContainer}>
@@ -225,17 +226,17 @@ export default function DebtsScreen() {
       {/* Filters & Search */}
       <View style={styles.searchFilterContainer}>
         <View style={styles.searchBar}>
-          <MaterialCommunityIcons name="magnify" size={20} color="#A39081" />
+          <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
           <RNTextInput
             style={styles.searchInput}
             placeholder="Cari member, nomor telepon, kode..."
-            placeholderTextColor="#CDBEB3"
+            placeholderTextColor="#8A7A71"
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <MaterialCommunityIcons name="close-circle" size={16} color="#A39081" />
+              <MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -532,24 +533,41 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: BG,
-    paddingTop: Platform.OS === 'android' ? RNStatusBar.currentHeight : 0,
   },
-  headerGradient: {
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-  },
-  headerRow: {
+  // PREMIUM WHITE HEADER WITH FLOATING SHADOW
+  whiteHeader: {
+    height:
+      Platform.OS === 'ios'
+        ? 100
+        : RNStatusBar.currentHeight
+          ? RNStatusBar.currentHeight + 56
+          : 80,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop:
+      Platform.OS === 'ios'
+        ? 44
+        : RNStatusBar.currentHeight
+          ? RNStatusBar.currentHeight + 4
+          : 28,
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1'
   },
-  backButton: {
-    padding: 4,
+  whiteHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2A1C15',
+    textAlign: 'center'
   },
-  headerTitle: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 20
   },
   center: {
     flex: 1,
@@ -558,20 +576,17 @@ const styles = StyleSheet.create({
   },
   summaryContainer: {
     paddingHorizontal: 16,
-    marginTop: -16,
+    marginTop: 16,
   },
   summaryCard: {
     backgroundColor: '#FFF',
-    borderRadius: 12,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
     padding: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
   },
   summaryCol: {
     flex: 1,
@@ -580,31 +595,34 @@ const styles = StyleSheet.create({
   summaryDivider: {
     width: 1,
     height: 35,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#F4EAE1',
   },
   summaryLabel: {
-    fontSize: 11,
-    color: '#8C7A6B',
+    fontSize: 10,
+    color: '#8A7A71',
+    fontWeight: '700',
+    textTransform: 'uppercase',
     marginBottom: 4,
   },
   summaryVal: {
-    fontSize: 13,
-    fontWeight: 'bold',
+    fontSize: 14,
+    fontWeight: '800',
   },
   searchFilterContainer: {
-    padding: 16,
-    backgroundColor: '#FFF',
-    marginTop: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    backgroundColor: BG,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 40,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 46,
     marginBottom: 12,
   },
   searchInput: {
@@ -619,21 +637,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tabItem: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
   },
   tabItemActive: {
     backgroundColor: BRAND,
+    borderColor: BRAND,
   },
   tabText: {
-    fontSize: 12,
-    color: '#8C7A6B',
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#8A7A71',
   },
   tabTextActive: {
     color: '#FFF',
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
   listScroll: {
     flex: 1,
@@ -650,16 +672,11 @@ const styles = StyleSheet.create({
   },
   debtCard: {
     backgroundColor: '#FFF',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    borderWidth: 1.2,
+    borderColor: '#F4EAE1',
   },
   cardHeader: {
     flexDirection: 'row',
