@@ -136,21 +136,23 @@ export default function TableOrdersListScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
       <StatusBar style="dark" />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <MaterialCommunityIcons name="chevron-left" size={28} color="#2A1C15" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Pesanan QR Meja</Text>
-        <View style={{ flexDirection: 'row' }}>
-          <TouchableOpacity style={[styles.refreshBtn, { marginRight: 8 }]} onPress={() => router.push('/restaurant-tables')}>
-            <MaterialCommunityIcons name="table-chair" size={22} color="#2A1C15" />
+      <View style={styles.whiteHeader}>
+        <View style={styles.headerLeft}>
+          <TouchableOpacity onPress={() => router.back()} style={{ marginRight: 8, padding: 4 }}>
+            <MaterialCommunityIcons name="chevron-left" size={28} color={BRAND} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.refreshBtn} onPress={fetchOrders}>
-            <MaterialCommunityIcons name="refresh" size={22} color="#2A1C15" />
+          <Text style={styles.brandName}>Pesanan QR Meja</Text>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity style={{ marginRight: 16, padding: 4 }} onPress={() => router.push('/restaurant-tables')}>
+            <MaterialCommunityIcons name="table-chair" size={22} color={BRAND} />
+          </TouchableOpacity>
+          <TouchableOpacity style={{ padding: 4 }} onPress={fetchOrders}>
+            <MaterialCommunityIcons name="refresh" size={22} color={BRAND} />
           </TouchableOpacity>
         </View>
       </View>
@@ -318,7 +320,7 @@ export default function TableOrdersListScreen() {
         </View>
       </Modal>
 
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -327,36 +329,27 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BG,
   },
-  header: {
+  whiteHeader: {
+    height: Platform.OS === 'ios' ? 100 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 56 : 80),
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 44 : (RNStatusBar.currentHeight ? RNStatusBar.currentHeight + 4 : 28),
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1'
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#F8FAFC',
+  headerLeft: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8
   },
-  refreshBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2A1C15',
+  brandName: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: BRAND,
+    letterSpacing: -0.5
   },
   center: {
     flex: 1,
