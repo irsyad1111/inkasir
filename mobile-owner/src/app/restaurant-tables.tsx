@@ -43,7 +43,7 @@ export default function RestaurantTablesScreen() {
 
   const fetchTables = useCallback(async () => {
     try {
-      const res = await api.get('/restaurant-tables');
+      const res = await api.get('/admin/restaurant-tables');
       if (res.data && res.data.data) {
         setTables(res.data.data);
       }
@@ -55,7 +55,7 @@ export default function RestaurantTablesScreen() {
 
   const fetchBranches = useCallback(async () => {
     try {
-      const res = await api.get('/branches/all');
+      const res = await api.get('/admin/branches/all');
       if (res.data) {
         setBranches(res.data);
       }
@@ -105,10 +105,10 @@ export default function RestaurantTablesScreen() {
       };
 
       if (editId) {
-        await api.put(`/restaurant-tables/${editId}`, payload);
+        await api.put(`/admin/restaurant-tables/${editId}`, payload);
         showAlert('Sukses', 'Meja berhasil diperbarui.');
       } else {
-        await api.post('/restaurant-tables', payload);
+        await api.post('/admin/restaurant-tables', payload);
         showAlert('Sukses', 'Meja berhasil ditambahkan.');
       }
 
@@ -124,7 +124,7 @@ export default function RestaurantTablesScreen() {
 
   const handleDelete = async (id: number) => {
     try {
-      await api.delete(`/restaurant-tables/${id}`);
+      await api.delete(`/admin/restaurant-tables/${id}`);
       showAlert('Sukses', 'Meja berhasil dihapus.');
       fetchTables();
     } catch (err: any) {

@@ -926,7 +926,7 @@ export default function DashboardScreen() {
 
       // 3c. Pending Table Orders count
       try {
-        const tableOrdersRes = await api.get('/table-orders');
+        const tableOrdersRes = await api.get('/admin/table-orders');
         const pendingOrders = tableOrdersRes.data?.data || [];
         const pendingCount = pendingOrders.filter((o: any) => o.status === 'pending').length;
         setPendingTableOrdersCount(pendingCount);

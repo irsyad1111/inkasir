@@ -49,7 +49,7 @@ export default function TableOrdersListScreen() {
 
   const fetchOrders = useCallback(async () => {
     try {
-      const res = await api.get('/table-orders');
+      const res = await api.get('/admin/table-orders');
       if (res.data && res.data.data) {
         setOrders(res.data.data);
       }
@@ -94,7 +94,7 @@ export default function TableOrdersListScreen() {
 
     setConfirming(true);
     try {
-      await api.post(`/table-orders/${activeOrder.id}/confirm`, {
+      await api.post(`/admin/table-orders/${activeOrder.id}/confirm`, {
         payment_method: paymentMethod,
         paid_amount: paymentMethod === 'cash' ? amountNum : activeOrder.total
       });
