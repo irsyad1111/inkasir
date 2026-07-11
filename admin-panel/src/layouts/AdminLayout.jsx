@@ -368,7 +368,7 @@ export default function AdminLayout() {
       {
         type: 'group',
         label: 'TOKO & PRODUK',
-        keys: ['/admin/branches', '/admin/tables', 'products_parent', '/admin/suppliers'],
+        keys: ['/admin/branches', '/admin/tables', 'fnb_qr_order_parent', 'products_parent', '/admin/suppliers'],
       },
       {
         type: 'group',
