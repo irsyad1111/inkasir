@@ -23,12 +23,15 @@ export default function QrOrderSettings() {
     try {
       const { data } = await axios.get('/admin/store-settings');
       form.setFieldsValue({
-        fnb_order_type_enabled:  data.settings?.fnb_order_type_enabled ?? true,
-        fnb_table_enabled:       data.settings?.fnb_table_enabled      ?? true,
-        fnb_table_count:         data.settings?.fnb_table_count        ?? 10,
-        fnb_service_charge:      data.settings?.fnb_service_charge     ?? 0,
+        fnb_order_type_enabled:   data.settings?.fnb_order_type_enabled  ?? true,
+        fnb_table_enabled:        data.settings?.fnb_table_enabled        ?? true,
+        fnb_table_count:          data.settings?.fnb_table_count          ?? 10,
+        fnb_service_charge:       data.settings?.fnb_service_charge       ?? 0,
         self_order_primary_color: data.settings?.self_order_primary_color || '#f06209',
         self_order_header_color:  data.settings?.self_order_header_color  || '#0f172a',
+        self_order_template:      data.settings?.self_order_template      || 'modern',
+        self_order_promo_enabled: data.settings?.self_order_promo_enabled ?? false,
+        self_order_promo_text:    data.settings?.self_order_promo_text    || '',
       });
     } catch (err) {
       message.error('Gagal memuat pengaturan QR Order');
@@ -241,6 +244,59 @@ export default function QrOrderSettings() {
                   </Form.Item>
                   <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>Klik untuk pilih warna</span>
                 </div>
+              </Form.Item>
+            </Col>
+          </Row>
+
+          {/* ─── Template Selector ─── */}
+          <Divider orientation="left" style={{ margin: '12px 0 20px 0' }}>🎨 Template UI Halaman Order Pelanggan</Divider>
+          <Form.Item name="self_order_template" label="Pilih Tampilan / Template">
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+              {[
+                { key: 'modern', label: 'Modern', emoji: '✨', desc: 'Hero banner, Popular Now, premium restaurant style', bg: 'linear-gradient(135deg,#1e293b,#0f172a)', accent: '#f06209' },
+                { key: 'classic', label: 'Classic', emoji: '🍽️', desc: 'Header gelap dengan search bar, daftar menu vertikal', bg: 'linear-gradient(135deg,#f06209,#c2410c)', accent: '#fff' },
+                { key: 'dark', label: 'Dark', emoji: '🌙', desc: 'Full dark mode dengan card grid glassmorphism', bg: 'linear-gradient(135deg,#0f172a,#1e3a5f)', accent: '#38bdf8' },
+              ].map(tpl => (
+                <Form.Item key={tpl.key} noStyle shouldUpdate={(prev, cur) => prev.self_order_template !== cur.self_order_template}>
+                  {({ getFieldValue, setFieldValue }) => {
+                    const selected = getFieldValue('self_order_template') === tpl.key;
+                    return (
+                      <div onClick={() => setFieldValue('self_order_template', tpl.key)}
+                        style={{ cursor: 'pointer', borderRadius: 14, border: `2.5px solid ${selected ? '#FF4F18' : '#e2e8f0'}`, overflow: 'hidden', width: 200, transition: 'all .2s', boxShadow: selected ? '0 4px 20px rgba(255,79,24,0.18)' : '0 1px 4px rgba(0,0,0,0.06)' }}>
+                        <div style={{ height: 80, background: tpl.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30 }}>{tpl.emoji}</div>
+                        <div style={{ padding: '10px 12px', background: selected ? '#fff8f6' : '#fff' }}>
+                          <div style={{ fontWeight: 800, fontSize: 13, color: selected ? '#FF4F18' : '#1e293b', display: 'flex', alignItems: 'center', gap: 6 }}>
+                            {selected && '✓ '}{tpl.label}
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 2, lineHeight: 1.4 }}>{tpl.desc}</div>
+                        </div>
+                      </div>
+                    );
+                  }}
+                </Form.Item>
+              ))}
+            </div>
+          </Form.Item>
+
+          {/* ─── Promo Banner ─── */}
+          <Divider orientation="left" style={{ margin: '12px 0 20px 0' }}>🔥 Banner Promo</Divider>
+          <Row gutter={[24, 0]}>
+            <Col xs={24} md={8}>
+              <Card size="small" style={{ borderRadius: 10, marginBottom: 16, border: '1px solid #fed7aa', background: '#fff7ed' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <div style={{ fontWeight: 700 }}>🔥 Tampilkan Banner Promo</div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>Tampilkan strip promo di halaman order pelanggan</div>
+                  </div>
+                  <Form.Item name="self_order_promo_enabled" valuePropName="checked" style={{ margin: 0 }}>
+                    <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" />
+                  </Form.Item>
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} md={16}>
+              <Form.Item name="self_order_promo_text" label="Teks Promo" tooltip="Teks yang tampil di strip banner promo. Contoh: Diskon 20% untuk semua minuman hari ini!">
+                <Input placeholder="Contoh: Happy hour! Semua minuman diskon 20% pukul 15.00–18.00" maxLength={120} showCount />
               </Form.Item>
             </Col>
           </Row>
