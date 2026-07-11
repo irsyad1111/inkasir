@@ -49,6 +49,7 @@ class PublicTableOrderController extends Controller
                 'branch_id' => $table->branch_id,
                 'branch_name' => $table->branch->name ?? 'Pusat',
                 'tenant_name' => $tenant->name,
+                'tenant_logo' => $tenant->logo ? \Illuminate\Support\Facades\Storage::disk('public')->url($tenant->logo) : null,
                 'settings' => $tenant->settings ?? [],
             ]
         ]);
@@ -149,7 +150,15 @@ class PublicTableOrderController extends Controller
             ->max('queue_number') ?? 0;
         $queueNumber = $lastQueue + 1;
 
-        $paymentMethod = $request->payment_method === 'qris' ? 'qris_shared' : 'cash';
+        $paymentMethod = 'cash';
+        $settings = $tenant->settings ?? [];
+        if ($request->payment_method === 'qris') {
+            if (!empty($settings['payment_qris_manual_active']) && $settings['payment_qris_manual_active']) {
+                $paymentMethod = 'qris_manual';
+            } else {
+                $paymentMethod = 'qris_shared';
+            }
+        }
 
         $txData = [
             'items' => $transactionItems,
@@ -171,8 +180,16 @@ class PublicTableOrderController extends Controller
         $transaction = $this->posService->processTransaction($txData, $userId, $branchId, $tenantId);
 
         $paymentUrl = null;
+        $qrisType = 'shared';
+        $qrisImage = null;
+
         if ($request->payment_method === 'qris') {
-            $paymentUrl = url("/payment/simulate?amount={$totalSubtotal}&ref={$transaction->transaction_code}");
+            if ($paymentMethod === 'qris_manual') {
+                $qrisType = 'manual';
+                $qrisImage = $settings['payment_qris_manual_image'] ?? null;
+            } else {
+                $paymentUrl = url("/payment/simulate?amount={$totalSubtotal}&ref={$transaction->transaction_code}");
+            }
         }
 
         return response()->json([
@@ -185,7 +202,9 @@ class PublicTableOrderController extends Controller
                 'table_name' => $table->name,
                 'total' => $totalSubtotal,
                 'payment_method' => $request->payment_method,
-                'payment_url' => $paymentUrl
+                'payment_url' => $paymentUrl,
+                'qris_type' => $qrisType,
+                'qris_image' => $qrisImage
             ]
         ], 201);
     }

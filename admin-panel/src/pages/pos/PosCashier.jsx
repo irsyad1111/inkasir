@@ -368,8 +368,8 @@ export default function PosCashier() {
     }
   };
 
-  const fetchOrders = async (search = '') => {
-    setOrdersLoading(true);
+  const fetchOrders = async (search = '', isSilent = false) => {
+    if (!isSilent) setOrdersLoading(true);
     try {
       const params = search ? { search } : {};
       const { data } = await posAxios().get('/pos/orders', { params });
@@ -377,7 +377,7 @@ export default function PosCashier() {
     } catch (err) {
       console.warn('Gagal fetch orders:', err?.response?.status);
     } finally {
-      setOrdersLoading(false);
+      if (!isSilent) setOrdersLoading(false);
     }
   };
 
@@ -938,6 +938,15 @@ export default function PosCashier() {
     };
   }, [ipaymuModalOpen, ipaymuData, ipaymuStatus]);
 
+  // Poll orders every 10 seconds for the badge
+  useEffect(() => {
+    fetchOrders('', true);
+    const interval = setInterval(() => {
+      fetchOrders('', true);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
   const handleCloseRegister = async () => {
     setClosing(true);
     try {
@@ -1262,7 +1271,7 @@ export default function PosCashier() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 12,
+                  justifyContent: 'space-between',
                   padding: '12px 16px',
                   borderRadius: 10,
                   border: 'none',
@@ -1272,14 +1281,18 @@ export default function PosCashier() {
                   fontSize: 14,
                   cursor: 'pointer',
                   width: '100%',
-                  textAlign: 'left',
                   transition: 'all 0.15s'
                 }}
                 onMouseEnter={e => { e.currentTarget.style.background = isDark ? '#334155' : '#f1f5f9'; e.currentTarget.style.color = textColor; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = subText; }}
               >
-                <HistoryOutlined style={{ fontSize: 16 }} />
-                <span>Orders</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <HistoryOutlined style={{ fontSize: 16 }} />
+                  <span>Orders</span>
+                </div>
+                {orders.filter(o => o.status === 'pending').length > 0 && (
+                  <Badge count={orders.filter(o => o.status === 'pending').length} style={{ backgroundColor: '#ef4444' }} />
+                )}
               </button>
             </div>
           </div>

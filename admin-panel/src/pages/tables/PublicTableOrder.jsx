@@ -190,6 +190,12 @@ export default function PublicTableOrder() {
     return 'Rp ' + num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   };
 
+  const getQrisManualImageUrl = (path) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    return `https://backend.inkasir.com/storage/${path.replace(/^\/?storage\//, '')}`;
+  };
+
   const cartTotalQty = cart.reduce((sum, i) => sum + i.quantity, 0);
   const cartTotalPrice = cart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
 
@@ -209,16 +215,99 @@ export default function PublicTableOrder() {
     return `https://backend.inkasir.com/storage/${imagePath}`;
   };
 
+  const primaryColor = tableInfo?.settings?.self_order_primary_color || '#f06209';
+
   return (
     <div className="text-slate-800 antialiased font-sans bg-slate-50 min-h-screen">
       <div className="max-w-md mx-auto min-h-screen flex flex-col bg-white shadow-xl relative pb-24">
         {/* LOADING SPINNER */}
         {loading && (
-          <div className="fixed inset-0 bg-white/80 z-50 flex flex-col items-center justify-center">
-            <div className="w-12 h-12 border-4 border-slate-200 border-t-[#f06209] rounded-full animate-spin mb-4"></div>
-            <p className="text-slate-500 font-bold text-sm">Menyiapkan Menu Meja...</p>
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            zIndex: 9999,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+          }}>
+            <div 
+              style={{
+                width: '40px',
+                height: '40px',
+                border: '4px solid #f1f5f9',
+                borderTopColor: '#f06209',
+                borderRadius: '50%',
+                animation: 'spin-loading-order 1s linear infinite',
+                marginBottom: '16px'
+              }}
+            ></div>
+            <p style={{
+              color: '#64748b',
+              fontWeight: '700',
+              fontSize: '14px',
+              margin: 0
+            }}>
+              Menyiapkan Menu Meja...
+            </p>
+            <style>{`
+              @keyframes spin-loading-order {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `}</style>
           </div>
         )}
+
+        {/* DYNAMIC BRAND COLOR OVERRIDES */}
+        <style>{`
+          .bg-\\[\\#f06209\\] {
+            background-color: ${primaryColor} !important;
+          }
+          .text-\\[\\#f06209\\] {
+            color: ${primaryColor} !important;
+          }
+          .border-\\[\\#f06209\\] {
+            border-color: ${primaryColor} !important;
+          }
+          .focus\\:ring-\\[\\#f06209\\]:focus {
+            --tw-ring-color: ${primaryColor} !important;
+          }
+          .focus\\:border-\\[\\#f06209\\]:focus {
+            border-color: ${primaryColor} !important;
+          }
+          .bg-\\[\\#f06209\\]\\/10 {
+            background-color: ${primaryColor}1a !important;
+          }
+          .hover\\:bg-\\[\\#f06209\\]:hover {
+            background-color: ${primaryColor} !important;
+          }
+          .shadow-orange-500\\/20 {
+            --tw-shadow-color: ${primaryColor}33 !important;
+          }
+          .shadow-orange-500\\/25 {
+            --tw-shadow-color: ${primaryColor}40 !important;
+          }
+          .hover\\:bg-orange-600:hover {
+            filter: brightness(0.9) !important;
+            background-color: ${primaryColor} !important;
+          }
+          .text-orange-700 {
+            color: ${primaryColor} !important;
+            filter: brightness(0.8);
+          }
+          .bg-orange-50 {
+            background-color: ${primaryColor}0d !important;
+          }
+          .border-orange-100 {
+            border-color: ${primaryColor}26 !important;
+          }
+        `}</style>
 
         {/* MAIN MENU SCREEN */}
         {screen === 'menu' && !loading && (
@@ -226,12 +315,21 @@ export default function PublicTableOrder() {
             {/* Header Outlet */}
             <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-[#2A1C15] p-5 text-white rounded-b-[2rem] shadow-lg sticky top-0 z-30">
               <div className="flex justify-between items-center">
-                <div>
-                  <span className="bg-[#f06209] text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">QR ORDER</span>
-                  <h1 className="text-xl font-black mt-2 font-poppins">{tableInfo.tenant_name || 'Restoran'}</h1>
-                  <p className="text-slate-300 text-xs mt-0.5">
-                    <i className="fa-solid fa-map-marker-alt text-red-500 mr-1"></i> {tableInfo.branch_name || 'Pusat'}
-                  </p>
+                <div className="flex items-center space-x-3">
+                  {tableInfo.tenant_logo && (
+                    <img
+                      src={tableInfo.tenant_logo}
+                      alt="Logo Toko"
+                      className="w-12 h-12 rounded-xl object-cover border border-white/15 bg-white p-0.5"
+                    />
+                  )}
+                  <div>
+                    <span className="bg-[#f06209] text-white text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">QR ORDER</span>
+                    <h1 className="text-base font-black mt-1 font-poppins">{tableInfo.tenant_name || 'Restoran'}</h1>
+                    <p className="text-slate-300 text-[10px] mt-0.5">
+                      <i className="fa-solid fa-map-marker-alt text-red-500 mr-1"></i> {tableInfo.branch_name || 'Pusat'}
+                    </p>
+                  </div>
                 </div>
                 <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl text-center border border-white/20">
                   <span className="block text-[10px] text-slate-300 uppercase tracking-widest font-black">NO. MEJA</span>
@@ -437,35 +535,12 @@ export default function PublicTableOrder() {
                 </div>
               </div>
 
-              {/* Payment Method Select */}
-              <div className="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm mb-6 space-y-3">
-                <h3 className="font-bold text-xs uppercase tracking-wider text-slate-400 border-b border-slate-100 pb-2">
-                  <i className="fa-solid fa-credit-card mr-1.5 text-[#f06209]"></i> Metode Pembayaran
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setPaymentMethod('cashier')}
-                    className={`border-2 rounded-xl p-3 text-center flex flex-col items-center justify-center gap-1 transition-all ${
-                      paymentMethod === 'cashier'
-                        ? 'border-[#f06209] bg-orange-50/50 text-[#f06209] font-black'
-                        : 'border-slate-200 bg-white text-slate-500'
-                    }`}
-                  >
-                    <i className="fa-solid fa-cash-register text-lg"></i>
-                    <span className="text-xs">Bayar di Kasir</span>
-                  </button>
-                  <button
-                    onClick={() => setPaymentMethod('qris')}
-                    className={`border-2 rounded-xl p-3 text-center flex flex-col items-center justify-center gap-1 transition-all ${
-                      paymentMethod === 'qris'
-                        ? 'border-[#f06209] bg-orange-50/50 text-[#f06209] font-black'
-                        : 'border-slate-200 bg-white text-slate-500'
-                    }`}
-                  >
-                    <i className="fa-solid fa-qrcode text-lg"></i>
-                    <span className="text-xs">Bayar di HP (QRIS)</span>
-                  </button>
-                </div>
+              {/* Cashier Payment Info Alert */}
+              <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4 text-left mb-6 shadow-sm">
+                <p className="text-xs text-orange-700 font-semibold leading-relaxed flex items-center gap-2">
+                  <i className="fa-solid fa-circle-info text-base"></i>
+                  <span>Metode pembayaran otomatis dinonaktifkan. Silakan selesaikan pembayaran Anda langsung di meja kasir.</span>
+                </p>
               </div>
             </div>
 
@@ -497,10 +572,18 @@ export default function PublicTableOrder() {
         {screen === 'success' && (
           <div className="p-6 flex-1 flex flex-col justify-between items-center text-center min-h-screen">
             <div className="my-auto space-y-6 w-full">
-              {/* Success Check Animation */}
-              <div className="w-20 h-20 rounded-full bg-green-50 border border-green-200 flex items-center justify-center mx-auto text-green-500 shadow-lg shadow-green-500/10">
-                <i className="fa-solid fa-check text-4xl"></i>
-              </div>
+              {/* Logo / Success Check */}
+              {tableInfo.tenant_logo ? (
+                <img
+                  src={tableInfo.tenant_logo}
+                  alt="Logo Toko"
+                  className="w-20 h-20 rounded-2xl object-cover border-4 border-slate-100 mx-auto shadow-md bg-white p-0.5"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-full bg-green-50 border border-green-200 flex items-center justify-center mx-auto text-green-500 shadow-lg shadow-green-500/10">
+                  <i className="fa-solid fa-check text-4xl"></i>
+                </div>
+              )}
 
               <div>
                 <h2 className="text-2xl font-black text-slate-800 font-poppins">Pesanan Terkirim!</h2>
@@ -525,9 +608,7 @@ export default function PublicTableOrder() {
                   </div>
                   <div>
                     <span className="block text-[10px] text-slate-400 uppercase font-medium">METODE BAYAR</span>
-                    <span className="font-bold text-slate-700 uppercase">
-                      {orderResult.payment_method === 'cashier' ? 'Kasir' : 'HP (QRIS)'}
-                    </span>
+                    <span className="font-bold text-slate-700 uppercase">Bayar di Kasir</span>
                   </div>
                   <div>
                     <span className="block text-[10px] text-slate-400 uppercase font-medium">TOTAL BILL</span>
@@ -536,28 +617,11 @@ export default function PublicTableOrder() {
                 </div>
               </div>
 
-              {/* Payment Action for QRIS option */}
-              {orderResult.payment_method === 'qris' && orderResult.payment_url && (
-                <div className="w-full">
-                  <a
-                    href={orderResult.payment_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-[#f06209] text-white py-3.5 rounded-xl text-sm font-black shadow-lg shadow-orange-500/20 transition-all text-center flex items-center justify-center space-x-2 hover:bg-orange-600"
-                  >
-                    <i className="fa-solid fa-wallet"></i>
-                    <span>Bayar Sekarang (Buka QRIS)</span>
-                  </a>
-                </div>
-              )}
-
-              {orderResult.payment_method !== 'qris' && (
-                <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 text-left">
-                  <p className="text-[11px] text-orange-700 font-semibold leading-relaxed">
-                    <i className="fa-solid fa-circle-info mr-1"></i> Silakan kunjungi meja kasir dan tunjukkan nomor antrean Anda di atas untuk melakukan pembayaran.
-                  </p>
-                </div>
-              )}
+              <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 text-left">
+                <p className="text-[11px] text-orange-700 font-semibold leading-relaxed">
+                  <i className="fa-solid fa-circle-info mr-1"></i> Silakan kunjungi meja kasir dan tunjukkan nomor antrean Anda di atas untuk melakukan pembayaran.
+                </p>
+              </div>
             </div>
 
             <button

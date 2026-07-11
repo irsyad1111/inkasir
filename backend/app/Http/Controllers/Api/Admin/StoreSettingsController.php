@@ -37,6 +37,7 @@ class StoreSettingsController extends Controller
             'fnb_table_enabled'        => true,
             'fnb_table_count'          => 10,
             'fnb_service_charge'       => 0,
+            'self_order_qris_active'   => true,
             // ── Nota / Struk ──────────────────────────────
             'receipt_header'           => 'Terima kasih telah berbelanja!',
             'receipt_footer'           => 'Barang yang sudah dibeli tidak dapat dikembalikan',
@@ -175,6 +176,8 @@ class StoreSettingsController extends Controller
             'settings.fnb_table_enabled'       => 'nullable|boolean',
             'settings.fnb_table_count'         => 'nullable|integer|min:1|max:500',
             'settings.fnb_service_charge'      => 'nullable|numeric|min:0|max:100',
+            'settings.self_order_qris_active'  => 'nullable|boolean',
+            'settings.self_order_primary_color' => 'nullable|string|max:20',
             // Nota
             'settings.receipt_header'          => 'nullable|string|max:300',
             'settings.receipt_footer'          => 'nullable|string|max:300',
@@ -249,7 +252,39 @@ class StoreSettingsController extends Controller
 
         // Merge settings JSON
         if (isset($data['settings'])) {
-            $existingSettings       = $tenant->settings ?? [];
+            $existingSettings = $tenant->settings ?? [];
+
+            // Server-side check for payment_qris_shared_active
+            if (isset($data['settings']['payment_qris_shared_active']) && $data['settings']['payment_qris_shared_active']) {
+                $activeSub = $tenant->activeSubscription()->with('plan')->first();
+                $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
+                $qrisStatus = $tenant->qris_status ?? 'unverified';
+
+                if (!$hasSharedQris || $qrisStatus !== 'approved') {
+                    return response()->json([
+                        'message' => 'Gagal mengaktifkan QRIS Terpusat. Status KYC Anda belum disetujui (Approved) atau paket lisensi Anda tidak mendukung fitur ini.'
+                    ], 403);
+                }
+            }
+
+            // Server-side check for self_order_qris_active
+            if (isset($data['settings']['self_order_qris_active']) && $data['settings']['self_order_qris_active']) {
+                $activeSub = $tenant->activeSubscription()->with('plan')->first();
+                $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
+                $qrisStatus = $tenant->qris_status ?? 'unverified';
+                
+                // Get manual QRIS state (check input first, fallback to existing settings)
+                $isManualQrisActive = isset($data['settings']['payment_qris_manual_active'])
+                    ? (bool)$data['settings']['payment_qris_manual_active']
+                    : (!empty($existingSettings['payment_qris_manual_active']) && $existingSettings['payment_qris_manual_active']);
+
+                if ((!$hasSharedQris || $qrisStatus !== 'approved') && !$isManualQrisActive) {
+                    return response()->json([
+                        'message' => 'Gagal mengaktifkan Pembayaran QRIS Mandiri. Anda harus mengaktifkan QRIS Terpusat (KYC disetujui) atau QRIS Manual terlebih dahulu.'
+                    ], 403);
+                }
+            }
+
             $tenantData['settings'] = array_merge($existingSettings, $data['settings']);
 
             // Sync status MemberPointConfig jika enable_member_points diubah

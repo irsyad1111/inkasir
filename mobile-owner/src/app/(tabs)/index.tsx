@@ -709,6 +709,7 @@ export default function DashboardScreen() {
   const [poStats, setPoStats] = useState({ total_pos: 0, pending_pos: 0, recent: [] as any[] });
   const [opnameCount, setOpnameCount] = useState(0);
   const [pendingPOCount, setPendingPOCount] = useState(0);
+  const [pendingTableOrdersCount, setPendingTableOrdersCount] = useState(0);
   const [employeeStats, setEmployeeStats] = useState({ total: 0, present_today: 0, recent_attendances: [] as any[] });
   const [crmStats, setCrmStats] = useState({ total: 0, recent: [] as any[] });
   const [ppobStats, setPpobStats] = useState({ balance: 0, total_tx: 0, recent: [] as any[] });
@@ -921,6 +922,16 @@ export default function DashboardScreen() {
       }
 
       // 7. Public Blogs (handled independently)
+
+      // 3c. Pending Table Orders count
+      try {
+        const tableOrdersRes = await api.get('/table-orders');
+        const pendingOrders = tableOrdersRes.data?.data || [];
+        const pendingCount = pendingOrders.filter((o: any) => o.status === 'pending').length;
+        setPendingTableOrdersCount(pendingCount);
+      } catch (err) {
+        console.log('Failed to fetch table orders count:', err);
+      }
 
     } catch (e: any) {
       console.log('Failed loading dashboard summary:', e);
@@ -1671,6 +1682,13 @@ export default function DashboardScreen() {
                           </Text>
                         </View>
                       )}
+                      {!isToggle && item.label === 'Meja & QR Order' && pendingTableOrdersCount > 0 && (
+                        <View style={[styles.menuBadgeWrap, { top: -4, right: -4 }]}>
+                          <Text style={styles.menuBadgeText}>
+                            {pendingTableOrdersCount > 99 ? '99+' : pendingTableOrdersCount}
+                          </Text>
+                        </View>
+                      )}
                     </View>
                     <View style={{ flex: 1, marginLeft: 12 }}>
                       <Text style={[styles.listItemLabel, isToggle && { color: BRAND }]}>{item.label}</Text>
@@ -1744,6 +1762,13 @@ export default function DashboardScreen() {
                         <View style={styles.menuBadgeWrap}>
                           <Text style={styles.menuBadgeText}>
                             {pendingPOCount > 99 ? '99+' : pendingPOCount}
+                          </Text>
+                        </View>
+                      )}
+                      {item.label === 'Meja & QR Order' && pendingTableOrdersCount > 0 && (
+                        <View style={styles.menuBadgeWrap}>
+                          <Text style={styles.menuBadgeText}>
+                            {pendingTableOrdersCount > 99 ? '99+' : pendingTableOrdersCount}
                           </Text>
                         </View>
                       )}

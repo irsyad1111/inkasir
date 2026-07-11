@@ -235,6 +235,7 @@ export default function StoreSettings() {
   const [publicSettings, setPublicSettings] = useState(null);
   const [qrisStatus, setQrisStatus] = useState('unverified');
   const [hasSharedQris, setHasSharedQris] = useState(false);
+  const [isQrisManualActive, setIsQrisManualActive] = useState(false);
 
   const [isWhatsappModuleActive, setIsWhatsappModuleActive] = useState(false);
 
@@ -315,11 +316,13 @@ export default function StoreSettings() {
         fnb_table_enabled:       data.settings?.fnb_table_enabled      ?? true,
         fnb_table_count:         data.settings?.fnb_table_count        ?? 10,
         fnb_service_charge:      data.settings?.fnb_service_charge     ?? 0,
+        self_order_primary_color: data.settings?.self_order_primary_color || '#f06209',
       };
       businessForm.setFieldsValue(biz);
       setSelectedBizType(biz.business_type);
       setQrisStatus(data.qris_status || 'unverified');
       setHasSharedQris(!!data.has_shared_qris);
+      setIsQrisManualActive(!!data.settings?.payment_qris_manual_active);
 
       // Payment settings
       paymentForm.setFieldsValue({
@@ -529,10 +532,15 @@ export default function StoreSettings() {
 
   // ─── Save pengaturan metode pembayaran ───
   const handleSavePayment = async (values) => {
+    if (values.payment_qris_shared_active && (!hasSharedQris || qrisStatus !== 'approved')) {
+      message.error('Gagal mengaktifkan QRIS Terpusat. Status KYC Anda belum disetujui (Approved) atau lisensi Anda tidak mendukung fitur ini.');
+      return;
+    }
     setSaving(true);
     try {
       await axios.put('/admin/store-settings', { settings: values });
       message.success('Pengaturan metode pembayaran berhasil disimpan!');
+      setIsQrisManualActive(!!values.payment_qris_manual_active);
     } catch (err) {
       message.error(err.response?.data?.message || 'Gagal menyimpan');
     } finally {
@@ -542,6 +550,10 @@ export default function StoreSettings() {
 
   // ─── Save jenis usaha ───
   const handleSaveBusiness = async (values) => {
+    if (values.self_order_qris_active && (!hasSharedQris || qrisStatus !== 'approved')) {
+      message.error('Gagal mengaktifkan Pembayaran QRIS Mandiri. Status KYC Anda belum disetujui (Approved) atau lisensi Anda tidak mendukung fitur ini.');
+      return;
+    }
     setSaving(true);
     try {
       await axios.put('/admin/store-settings', { settings: values });
@@ -665,6 +677,76 @@ export default function StoreSettings() {
             <>
               <Divider orientation="left"><CoffeeOutlined /> Pengaturan Warung Makan / Restoran</Divider>
 
+              <Card
+                size="small"
+                style={{
+                  borderRadius: 12,
+                  marginBottom: 24,
+                  border: '1px solid #fed7aa',
+                  background: 'linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)'
+                }}
+              >
+                <div style={{ padding: '8px 12px' }}>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#c2410c', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <span>🍽️ Panduan Setup Cepat Fitur Resto / F&B</span>
+                  </div>
+                  <p style={{ fontSize: 12, color: '#7c2d12', margin: '0 0 16px 0' }}>
+                    Ikuti langkah mudah berikut untuk mulai menerima pesanan digital langsung dari meja makan pelanggan Anda:
+                  </p>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <span style={{ color: '#10b981', fontSize: 16 }}><i className="fa-solid fa-circle-check"></i></span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>
+                          Langkah 1: Aktifkan Fitur F&B
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          Atur sistem meja, biaya layanan, dan pembayaran QRIS mandiri di halaman ini (Tab Jenis Usaha) lalu simpan.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <span style={{ color: '#ea580c', fontSize: 16 }}><i className="fa-regular fa-circle"></i></span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>
+                          Langkah 2: Setup Nomor Meja & Unduh QR Code
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          Daftarkan jumlah meja dan unduh/cetak stiker QR Code meja di menu <a href="/admin/tables" onClick={(e) => { e.preventDefault(); navigate('/admin/tables'); }} style={{ color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>Manajemen Meja & QR</a>.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <span style={{ color: '#ea580c', fontSize: 16 }}><i className="fa-regular fa-circle"></i></span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>
+                          Langkah 3: Kelola Daftar Menu Makanan & Minuman
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          Kelola menu makanan/minuman, kategori menu, dan varian rasa/porsi di menu <a href="/admin/products" onClick={(e) => { e.preventDefault(); navigate('/admin/products'); }} style={{ color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>Kelola Produk & Menu</a>.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                      <span style={{ color: '#ea580c', fontSize: 16 }}><i className="fa-regular fa-circle"></i></span>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: '#1e293b' }}>
+                          Langkah 4: Buka Aplikasi Kasir & Terima Orderan
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                          Buka <a href="/pos/cashier" onClick={(e) => { e.preventDefault(); navigate('/pos/cashier'); }} style={{ color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}>Aplikasi Kasir (POS)</a>. Pelanggan bisa memesan langsung lewat scan meja, dan pesanannya otomatis masuk ke daftar antrean order kasir.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
               <Row gutter={[24, 0]}>
                 <Col xs={24} md={12}>
                   <Card
@@ -700,6 +782,8 @@ export default function StoreSettings() {
                   </Card>
                 </Col>
 
+
+
                 <Col xs={24} sm={12} md={8}>
                   <Form.Item
                     name="fnb_table_count"
@@ -717,6 +801,20 @@ export default function StoreSettings() {
                     tooltip="Biaya layanan otomatis (0 = nonaktif). Contoh: 5 untuk service charge 5%."
                   >
                     <InputNumber min={0} max={50} step={0.5} style={{ width: '100%' }} addonAfter="%" />
+                  </Form.Item>
+                </Col>
+
+                <Col xs={24} sm={12} md={8}>
+                  <Form.Item
+                    label="Warna Tema QR Order"
+                    tooltip="Kustomisasi warna tema utama pada halaman pemesanan meja mandiri pelanggan Anda."
+                  >
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <Form.Item name="self_order_primary_color" noStyle>
+                        <Input type="color" style={{ width: 60, height: 36, padding: 2, cursor: 'pointer', borderRadius: 6, border: '1px solid #d9d9d9' }} />
+                      </Form.Item>
+                      <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>Klik untuk pilih warna</span>
+                    </div>
                   </Form.Item>
                 </Col>
               </Row>

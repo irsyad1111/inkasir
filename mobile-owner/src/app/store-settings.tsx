@@ -67,6 +67,7 @@ export default function StoreSettingsScreen() {
   const [fnbTableEnabled, setFnbTableEnabled] = useState(true);
   const [fnbTableCount, setFnbTableCount] = useState(10);
   const [fnbServiceCharge, setFnbServiceCharge] = useState(0);
+  const [selfOrderQrisActive, setSelfOrderQrisActive] = useState(true);
 
   // ─── Receipt & Tax Settings States ───
   const [receiptHeader, setReceiptHeader] = useState('');
@@ -166,6 +167,7 @@ export default function StoreSettingsScreen() {
       setFnbTableEnabled(s.fnb_table_enabled !== false);
       setFnbTableCount(Number(s.fnb_table_count || 10));
       setFnbServiceCharge(Number(s.fnb_service_charge || 0));
+      setSelfOrderQrisActive(s.self_order_qris_active !== false);
 
       // Receipt Settings
       setReceiptHeader(s.receipt_header || '');
@@ -346,6 +348,7 @@ export default function StoreSettingsScreen() {
           fnb_table_enabled: fnbTableEnabled,
           fnb_table_count: fnbTableCount,
           fnb_service_charge: fnbServiceCharge,
+          self_order_qris_active: selfOrderQrisActive,
           
           receipt_header: receiptHeader,
           receipt_footer: receiptFooter,
@@ -587,6 +590,7 @@ export default function StoreSettingsScreen() {
                             <View style={[styles.toggleCircle, { transform: [{ translateX: fnbOrderTypeEnabled ? 18 : 2 }] }]} />
                           </TouchableOpacity>
                         </View>
+
 
                         {/* Toggle FnB Table */}
                         <View style={[styles.toggleRow, { backgroundColor: '#fff', marginBottom: 10 }]}>
@@ -1048,7 +1052,16 @@ export default function StoreSettingsScreen() {
                           </View>
                         </View>
                         <TouchableOpacity 
-                          onPress={() => setPaymentQrisSharedActive(!paymentQrisSharedActive)}
+                          onPress={() => {
+                            if (!hasSharedQris || qrisStatus !== 'approved') {
+                              showAlert(
+                                '🔒 Fitur Terkunci',
+                                'Paket lisensi Anda harus mendukung QRIS Terpusat dan status KYC harus Disetujui (Approved) oleh Super Admin.'
+                              );
+                              return;
+                            }
+                            setPaymentQrisSharedActive(!paymentQrisSharedActive);
+                          }}
                           disabled={!hasSharedQris || qrisStatus !== 'approved'}
                           activeOpacity={0.8}
                           style={[styles.toggleBtn, { backgroundColor: paymentQrisSharedActive ? BRAND : '#E2E8F0', opacity: (!hasSharedQris || qrisStatus !== 'approved') ? 0.5 : 1 }]}
