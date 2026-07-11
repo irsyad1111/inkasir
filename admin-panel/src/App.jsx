@@ -64,6 +64,7 @@ import PlanManagement from './pages/superadmin/PlanManagement';
 import CouponManagement from './pages/superadmin/CouponManagement';
 import PpobManagement from './pages/superadmin/PpobManagement';
 import SuperAdminSettings from './pages/superadmin/SuperAdminSettings';
+import DataCleanup from './pages/superadmin/DataCleanup';
 import SuperAdminModules from './pages/superadmin/SuperAdminModules';
 import SuperAdminQrisVerification from './pages/superadmin/SuperAdminQrisVerification';
 import SuperAdminQrisTransactions from './pages/superadmin/SuperAdminQrisTransactions';
@@ -261,6 +262,7 @@ function App() {
             <Route path="mobile-app" element={<SuperAdminMobileApp />} />
             <Route path="whatsapp-settings" element={<SuperAdminWhatsappSettings />} />
             <Route path="settings" element={<SuperAdminSettings />} />
+            <Route path="cleanup" element={<DataCleanup />} />
             <Route path="qris-verification" element={<SuperAdminQrisVerification />} />
             <Route path="qris-transactions" element={<SuperAdminQrisTransactions />} />
             <Route path="diagnostics" element={<DiagnosticLogs />} />

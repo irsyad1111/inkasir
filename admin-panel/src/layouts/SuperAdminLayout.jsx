@@ -32,6 +32,7 @@ import {
   MessageOutlined,
   FileImageOutlined,
   QrcodeOutlined,
+  DeleteOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -221,6 +222,7 @@ export default function SuperAdminLayout() {
     // ─── Sistem ──────────────────────────────────────────
     { type: 'group', label: 'Sistem', children: [
       { key: '/superadmin/settings', icon: <SettingOutlined />,  label: 'Pengaturan Sistem' },
+      { key: '/superadmin/cleanup',  icon: <DeleteOutlined style={{ color: '#ff4d4f' }} />, label: <span style={{ color: '#ff4d4f', fontWeight: 600 }}>Bersih-bersih Data</span> },
     ]},
   ];
 
