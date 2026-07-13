@@ -383,8 +383,8 @@ export default function StoreSettingsScreen() {
           enable_member_points: enableMemberPoints,
 
           print_receipt: printReceipt,
-          print_queue: printQueue,
-          print_kitchen: printKitchen }
+          print_queue: businessType === 'fnb' ? printQueue : false,
+          print_kitchen: businessType === 'fnb' ? printKitchen : false }
       });
 
       showAlert('Sukses', 'Pengaturan toko berhasil disimpan!');

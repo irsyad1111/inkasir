@@ -297,6 +297,11 @@ class StoreSettingsController extends Controller
                         'message' => 'Gagal mengaktifkan Pembayaran QRIS Mandiri. Anda harus mengaktifkan QRIS Terpusat (KYC disetujui) atau QRIS Manual terlebih dahulu.'
                     ], 403);
                 }
+            // Force print_kitchen and print_queue to false if business_type is not fnb (resto)
+            $bizType = $data['settings']['business_type'] ?? $existingSettings['business_type'] ?? 'retail';
+            if ($bizType !== 'fnb') {
+                $data['settings']['print_kitchen'] = false;
+                $data['settings']['print_queue'] = false;
             }
 
             $tenantData['settings'] = array_merge($existingSettings, $data['settings']);
