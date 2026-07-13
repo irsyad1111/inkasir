@@ -2693,7 +2693,7 @@ export default function CashierScreen() {
                           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                             <View style={styles.memberTag}>
                               <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
-                              <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
+                              <Text style={styles.memberTagName}>{member.name} ({Math.round(Number(member.total_points || 0)).toLocaleString('id-ID')} Poin)</Text>
                             </View>
                             {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -5371,7 +5371,7 @@ export default function CashierScreen() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View style={styles.memberTag}>
                     <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
-                    <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
+                    <Text style={styles.memberTagName}>{member.name} ({Math.round(Number(member.total_points || 0)).toLocaleString('id-ID')} Poin)</Text>
                   </View>
                   {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -6931,7 +6931,7 @@ export default function CashierScreen() {
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                         <View style={styles.memberTag}>
                           <MaterialCommunityIcons name="account-star" size={16} color={BRAND} />
-                          <Text style={styles.memberTagName}>{member.name} ({member.total_points} Poin)</Text>
+                          <Text style={styles.memberTagName}>{member.name} ({Math.round(Number(member.total_points || 0)).toLocaleString('id-ID')} Poin)</Text>
                         </View>
                         {pointConfig?.is_enabled && pointConfig?.allow_redeem && Number(member.total_points || 0) > 0 && (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

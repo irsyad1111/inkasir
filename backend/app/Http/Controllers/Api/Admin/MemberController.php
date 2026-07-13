@@ -26,9 +26,24 @@ class MemberController extends Controller
         
         $members = Member::where('tenant_id', $tenantId)
             ->when($request->search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%")
+                // Normalize phone search query if it resembles a phone number
+                $normalizedPhone = null;
+                $cleanSearch = preg_replace('/[^0-9]/', '', $search);
+                if (str_starts_with($cleanSearch, '0')) {
+                    $normalizedPhone = '62' . substr($cleanSearch, 1);
+                } elseif (str_starts_with($cleanSearch, '8')) {
+                    $normalizedPhone = '62' . $cleanSearch;
+                }
+
+                $query->where(function($q) use ($search, $normalizedPhone) {
+                    $q->where('name', 'like', "%{$search}%")
                       ->orWhere('phone', 'like', "%{$search}%")
                       ->orWhere('member_code', 'like', "%{$search}%");
+                    
+                    if ($normalizedPhone) {
+                        $q->orWhere('phone', 'like', "%{$normalizedPhone}%");
+                    }
+                });
             })
             ->latest()
             ->paginate($request->per_page ?? 20);
@@ -48,6 +63,17 @@ class MemberController extends Controller
         if (!$tenantId) {
             $emp = \App\Models\Employee::where('user_id', $request->user()->id)->first();
             $tenantId = $emp?->tenant_id;
+        }
+
+        // Normalize phone number before validation to make sure uniqueness constraint checks the standardized 628xxx format
+        if ($request->has('phone')) {
+            $phone = preg_replace('/[^0-9]/', '', $request->phone);
+            if (str_starts_with($phone, '0')) {
+                $phone = '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '8')) {
+                $phone = '62' . $phone;
+            }
+            $request->merge(['phone' => $phone]);
         }
 
         $isPos = $request->is('*pos/*');
@@ -70,13 +96,7 @@ class MemberController extends Controller
         $data = $request->validate($rules);
 
         if ($isPos) {
-            $phone = preg_replace('/[^0-9]/', '', $data['phone']);
-            if (str_starts_with($phone, '0')) {
-                $phone = '62' . substr($phone, 1);
-            } elseif (str_starts_with($phone, '8')) {
-                $phone = '62' . $phone;
-            }
-
+            $phone = $data['phone'];
             if (!$skipOtp) {
                 $cachedOtp = \Illuminate\Support\Facades\Cache::get('reg_otp_' . $tenantId . '_' . $phone);
                 if (!$cachedOtp || $cachedOtp !== $data['otp_code']) {
@@ -87,7 +107,6 @@ class MemberController extends Controller
                 \Illuminate\Support\Facades\Cache::forget('reg_otp_' . $tenantId . '_' . $phone);
                 unset($data['otp_code']);
             }
-            $data['phone'] = $phone;
         }
 
         $data['tenant_id'] = $tenantId;
@@ -124,6 +143,17 @@ class MemberController extends Controller
             }
         }
         if ($member->tenant_id !== $user->tenant_id) abort(403);
+
+        // Normalize phone number before validation to make sure uniqueness constraint checks standardized format
+        if ($request->has('phone')) {
+            $phone = preg_replace('/[^0-9]/', '', $request->phone);
+            if (str_starts_with($phone, '0')) {
+                $phone = '62' . substr($phone, 1);
+            } elseif (str_starts_with($phone, '8')) {
+                $phone = '62' . $phone;
+            }
+            $request->merge(['phone' => $phone]);
+        }
 
         $data = $request->validate([
             'name' => 'sometimes|string|max:150',
@@ -168,8 +198,15 @@ class MemberController extends Controller
             $tenantId = $emp?->tenant_id;
         }
         $request->validate(['phone' => 'required|string']);
+
+        $phone = preg_replace('/[^0-9]/', '', $request->phone);
+        if (str_starts_with($phone, '0')) {
+            $phone = '62' . substr($phone, 1);
+        } elseif (str_starts_with($phone, '8')) {
+            $phone = '62' . $phone;
+        }
         
-        $member = Member::where('tenant_id', $tenantId)->where('phone', $request->phone)->first();
+        $member = Member::where('tenant_id', $tenantId)->where('phone', $phone)->first();
         if (!$member) return response()->json(['message' => 'Member tidak ditemukan'], 404);
         
         return response()->json($member);
@@ -409,10 +446,8 @@ class MemberController extends Controller
                 'otp'       => $otpCode,
             ]);
             return response()->json([
-                'message' => 'Layanan WhatsApp belum aktif untuk toko Anda. Gunakan kode OTP yang dicetak di log server (mode debug).',
-                'otp_id'  => $otp->id,
-                'debug_otp' => app()->isLocal() ? $otpCode : null,
-            ], 200);
+                'message' => 'Layanan WhatsApp (inWhatsApp) belum aktif untuk toko Anda. Silakan aktifkan modul inWhatsApp terlebih dahulu untuk mengirim OTP penukaran poin.',
+            ], 422);
         }
 
         return response()->json([
