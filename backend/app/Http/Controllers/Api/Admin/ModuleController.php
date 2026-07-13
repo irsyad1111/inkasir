@@ -290,6 +290,10 @@ class ModuleController extends Controller
                     // Manual Transfer
                     $checkoutUrl = config('app.frontend_url') . "/payment/manual?ref={$merchantRef}";
                 }
+            if ($checkoutUrl) {
+                $paymentData = is_array($module->payment_data) ? $module->payment_data : [];
+                $paymentData['url'] = $checkoutUrl;
+                $module->update(['payment_data' => $paymentData]);
             }
 
             return response()->json([

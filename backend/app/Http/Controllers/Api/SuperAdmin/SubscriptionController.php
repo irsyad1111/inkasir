@@ -762,10 +762,12 @@ class SubscriptionController extends Controller
     {
         $modules = \App\Models\TenantModule::with('tenant')
             ->when($request->search, function($q) use ($request) {
-                $q->whereHas('tenant', function($sub) use ($request) {
-                    $sub->where('name', 'like', "%{$request->search}%")
-                        ->orWhere('email', 'like', "%{$request->search}%");
-                })->orWhere('payment_ref', 'like', "%{$request->search}%");
+                $q->where(function($nested) use ($request) {
+                    $nested->whereHas('tenant', function($sub) use ($request) {
+                        $sub->where('name', 'like', "%{$request->search}%")
+                            ->orWhere('email', 'like', "%{$request->search}%");
+                    })->orWhere('payment_ref', 'like', "%{$request->search}%");
+                });
             })
             ->when($request->status, fn($q) => $q->where('status', $request->status))
             ->latest()
