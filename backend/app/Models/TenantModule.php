@@ -37,8 +37,11 @@ class TenantModule extends Model
         static::saved(function ($tenantModule) {
             try {
                 $inmarketplaceUrl = \App\Models\SystemSetting::getVal('inmarketplace_backend_url') 
-                    ?? env('INMARKETPLACE_API_URL') 
-                    ?? 'http://127.0.0.1:8001';
+                    ?? env('INMARKETPLACE_API_URL');
+                
+                if (!$inmarketplaceUrl) {
+                    return;
+                }
                 
                 $tenant = $tenantModule->tenant;
                 
@@ -71,7 +74,7 @@ class TenantModule extends Model
                     ] : null,
                 ]);
             } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error("Failed to sync module change to InMarketplace: " . $e->getMessage());
+                // Fail silently without clogging up the logs
             }
         });
     }
