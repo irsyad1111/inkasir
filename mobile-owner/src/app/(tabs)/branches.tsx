@@ -233,7 +233,7 @@ export default function BranchesScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <View style={styles.loadWrap}>
           <StatusBar style="dark" />
           <ActivityIndicator size="large" color={BRAND} />
@@ -244,7 +244,7 @@ export default function BranchesScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <View style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar style="dark" />
 

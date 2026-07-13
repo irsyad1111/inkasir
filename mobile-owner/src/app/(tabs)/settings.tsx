@@ -57,6 +57,7 @@ export default function SettingsScreen() {
 
   const [appVersion, setAppVersion] = useState('v1.0.0');
   const [appName, setAppName] = useState('InKasir POS');
+  const [qrisEnabled, setQrisEnabled] = useState(true);
 
   // Fetch app settings from public system settings
   const fetchAppSettings = async () => {
@@ -64,6 +65,9 @@ export default function SettingsScreen() {
       const { data } = await api.get('/public/system-settings');
       if (data?.app_version) setAppVersion(data.app_version);
       if (data?.app_name) setAppName(data.app_name);
+      if (data && data.qris_activation_enabled !== undefined) {
+        setQrisEnabled(data.qris_activation_enabled === '1');
+      }
     } catch (e) {
       console.log('Failed to fetch public app settings', e);
     }
@@ -139,7 +143,7 @@ export default function SettingsScreen() {
     : 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80';
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <View style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar style="dark" />
 
@@ -201,11 +205,19 @@ export default function SettingsScreen() {
               icon: 'shield-star-outline',
               onPress: () => router.push('/license'),
               show: isOwnerOrAdmin },
-            {
+             {
               title: 'Aktivasi QRIS InKasir',
               icon: 'qrcode-scan',
-              onPress: () => router.push('/qris-activation'),
-              show: isOwnerOrAdmin },
+              onPress: () => {
+                if (qrisEnabled) {
+                  router.push('/qris-activation');
+                } else {
+                  showAlert('Pendaftaran Tutup', 'Pendaftaran QRIS Terpusat saat ini sedang ditutup karena pendaftaran penuh. Silakan hubungi Customer Service untuk informasi lebih lanjut.');
+                }
+              },
+              show: isOwnerOrAdmin,
+              disabled: !qrisEnabled
+            },
             {
               title: 'Pusat Bantuan',
               icon: 'help-circle-outline',
@@ -216,7 +228,7 @@ export default function SettingsScreen() {
             .map((item: any, index: number) => (
               <TouchableOpacity
                 key={index}
-                style={styles.menuCard}
+                style={[styles.menuCard, item.disabled && { opacity: 0.65 }]}
                 onPress={item.onPress}
                 activeOpacity={0.75}
               >
@@ -224,7 +236,12 @@ export default function SettingsScreen() {
                   <MaterialCommunityIcons name={item.icon as any} size={22} color={BRAND} />
                 </View>
                 <Text style={styles.menuText}>{item.title}</Text>
-                <MaterialCommunityIcons name="chevron-right" size={20} color="#BFAEAA" />
+                {item.disabled && (
+                  <View style={{ marginLeft: 'auto', marginRight: 8, backgroundColor: '#FEF2F2', borderColor: '#FEE2E2', borderWidth: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                    <Text style={{ color: '#EF4444', fontSize: 9, fontWeight: 'bold' }}>TUTUP</Text>
+                  </View>
+                )}
+                {!item.disabled && <MaterialCommunityIcons name="chevron-right" size={20} color="#BFAEAA" />}
               </TouchableOpacity>
             ))}
 

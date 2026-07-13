@@ -270,7 +270,7 @@ export default function InventoryScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <View style={styles.loadWrap}>
           <StatusBar style="dark" />
           <ActivityIndicator size="large" color={BRAND} />
@@ -321,7 +321,7 @@ export default function InventoryScreen() {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       <View style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar style="dark" />
 

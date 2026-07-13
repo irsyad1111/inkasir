@@ -85,6 +85,7 @@ class SystemSettingsController extends Controller
             'mobile_app_version'                   => '1.0.0',
             'mobile_force_update'                  => '0',
             'mobile_playstore_url'                 => 'https://play.google.com/store/apps/details?id=com.inkasir',
+            'qris_activation_enabled'              => '1',
 
             // Global PPOB switch
             'ppob_enabled'                         => '0',
@@ -205,6 +206,7 @@ class SystemSettingsController extends Controller
             'mobile_app_version'                   => 'nullable|string|max:50',
             'mobile_force_update'                  => 'nullable|string|in:0,1',
             'mobile_playstore_url'                 => 'nullable|url|max:500',
+            'qris_activation_enabled'              => 'nullable|string|in:0,1',
 
             // Global PPOB switch
             'ppob_enabled'                         => 'nullable|string|in:0,1',
@@ -535,6 +537,7 @@ class SystemSettingsController extends Controller
             'mobile_app_version'     => SystemSetting::getVal('mobile_app_version') ?? '1.0.0',
             'mobile_force_update'    => SystemSetting::getVal('mobile_force_update') ?? '0',
             'mobile_playstore_url'   => SystemSetting::getVal('mobile_playstore_url') ?? 'https://play.google.com/store/apps/details?id=com.inkasir',
+            'qris_activation_enabled'=> SystemSetting::getVal('qris_activation_enabled') ?? '1',
 
             // Global PPOB switch
             'ppob_enabled'           => '0',

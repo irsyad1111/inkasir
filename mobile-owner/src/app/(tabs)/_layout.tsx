@@ -56,8 +56,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 16,
     backgroundColor: 'transparent',
-    paddingVertical: 4,
-    marginTop: Platform.OS === 'ios' ? 18 : 12 },
+    paddingVertical: 4 },
   tabItemFocused: {
     backgroundColor: 'transparent' },
   icon: {
@@ -117,7 +116,7 @@ export default function TabLayout() {
           backgroundColor: '#ffffff',
           borderTopWidth: 1,
           borderTopColor: '#F4EAE1',
-          height: Platform.OS === 'ios' ? (82 + insets.bottom) : 60,
+          height: Platform.OS === 'ios' ? (60 + insets.bottom) : 60,
           paddingBottom: Platform.OS === 'ios' ? insets.bottom : 0 },
         tabBarIconStyle: {
           justifyContent: 'center',
@@ -127,8 +126,7 @@ export default function TabLayout() {
           height: '100%' },
         tabBarItemStyle: {
           justifyContent: 'center',
-          alignItems: 'center',
-          paddingVertical: 6 },
+          alignItems: 'center' },
         headerShown: false }}
     >
       <Tabs.Screen

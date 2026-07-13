@@ -193,32 +193,47 @@ export default function LoyaltyScreen() {
 
             {/* Status Switches */}
             <View style={styles.card}>
-              <View style={styles.switchRow}>
+              <TouchableOpacity 
+                activeOpacity={0.8}
+                onPress={() => setIsEnabled(!isEnabled)}
+                style={styles.switchRow}
+              >
                 <View style={{ flex: 1 }}>
                   <Text style={styles.switchLabel}>Aktifkan Poin Member</Text>
                   <Text style={styles.switchSub}>Mengaktifkan akumulasi poin belanja member</Text>
                 </View>
-                <Switch
-                  value={isEnabled}
-                  onValueChange={setIsEnabled}
-                  color={BRAND}
-                />
-              </View>
+                <View pointerEvents="none">
+                  <Switch
+                    value={isEnabled}
+                    color={BRAND}
+                  />
+                </View>
+              </TouchableOpacity>
 
               <Divider style={{ marginVertical: 14, backgroundColor: '#F1F5F9' }} />
 
-              <View style={styles.switchRow}>
+              <TouchableOpacity 
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (isEnabled) {
+                    setAllowRedeem(!allowRedeem);
+                  }
+                }}
+                style={styles.switchRow}
+                disabled={!isEnabled}
+              >
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.switchLabel}>Izinkan Penukaran Poin di POS</Text>
-                  <Text style={styles.switchSub}>Kasir dapat memotong transaksi menggunakan poin member</Text>
+                  <Text style={[styles.switchLabel, !isEnabled && { opacity: 0.5 }]}>Izinkan Penukaran Poin di POS</Text>
+                  <Text style={[styles.switchSub, !isEnabled && { opacity: 0.5 }]}>Kasir dapat memotong transaksi menggunakan poin member</Text>
                 </View>
-                <Switch
-                  value={allowRedeem}
-                  onValueChange={setAllowRedeem}
-                  color={BRAND}
-                  disabled={!isEnabled}
-                />
-              </View>
+                <View pointerEvents="none">
+                  <Switch
+                    value={allowRedeem}
+                    color={BRAND}
+                    disabled={!isEnabled}
+                  />
+                </View>
+              </TouchableOpacity>
             </View>
 
             {/* Point Earning Rules Config Section */}

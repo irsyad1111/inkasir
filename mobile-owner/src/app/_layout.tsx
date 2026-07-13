@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View, Platform, Image, Text, StyleSheet, Linking, TouchableOpacity, Alert, Animated } from 'react-native';
 import api from '../services/api';
 import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import CustomAlert from '../components/CustomAlert';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -15,11 +16,12 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 const isExpoGo = Constants.appOwnership === 'expo';
 
-function parseVersion(v: string) {
-  return v.replace(/[^0-9\.]/g, '').split('.').map(Number);
+function parseVersion(v: string | null | undefined) {
+  const str = String(v || '').trim();
+  return str.replace(/[^0-9\.]/g, '').split('.').map(Number);
 }
 
-function isVersionOlder(current: string, target: string) {
+function isVersionOlder(current: string | null | undefined, target: string | null | undefined) {
   const cParts = parseVersion(current);
   const tParts = parseVersion(target);
   for (let i = 0; i < Math.max(cParts.length, tParts.length); i++) {
@@ -295,8 +297,10 @@ export default function RootLayout() {
   useEffect(() => {
     const init = async () => {
       try {
-        const { data } = await api.get('/public/system-settings');
-        const currentVer = Constants.expoConfig?.version || '1.0.0';
+        const { data } = await api.get('/public/system-settings', { timeout: 4000 });
+        const currentVer = isExpoGo 
+          ? (Constants.expoConfig?.version || '1.0.0') 
+          : (Application.nativeApplicationVersion || Constants.expoConfig?.version || '1.0.0');
         const serverVer = data?.mobile_app_version || '1.0.0';
         const forceUpdate = data?.mobile_force_update === '1';
 
@@ -408,8 +412,17 @@ export default function RootLayout() {
 
   if (loading || !fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      <View style={styles.loadingScreen}>
         <StatusBar style="dark" />
+        <View style={styles.loadingContent}>
+          <Image 
+            source={require('../../assets/images/icon.png')} 
+            style={styles.loadingLogo} 
+            defaultSource={require('../../assets/images/icon.png')}
+          />
+          <ActivityIndicator size="large" color="#f06209" style={{ marginTop: 28 }} />
+          <Text style={styles.loadingText}>Menyiapkan aplikasi...</Text>
+        </View>
       </View>
     );
   }
@@ -548,4 +561,25 @@ const styles = StyleSheet.create({
     bottom: 30,
     fontSize: 11,
     color: '#94A3B8',
+    fontWeight: '600' },
+  loadingScreen: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  loadingContent: {
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  loadingLogo: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+    resizeMode: 'contain'
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 14,
+    color: '#8A7A71',
     fontWeight: '600' } });

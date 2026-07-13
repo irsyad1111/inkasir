@@ -220,6 +220,16 @@ export default function SuperAdminMobileApp() {
                             <Switch checkedChildren="WAJIB UPDATE" unCheckedChildren="BISA DILEWATI" size="large" />
                           </Form.Item>
                           <Form.Item
+                            name="qris_activation_enabled"
+                            label="Pendaftaran Aktivasi QRIS Terpusat"
+                            valuePropName="checked"
+                            normalize={(value) => value ? '1' : '0'}
+                            getValueProps={(value) => ({ checked: value === '1' })}
+                            tooltip="Nonaktifkan jika pendaftaran QRIS Terpusat sedang penuh atau ditutup, sehingga tombol pendaftaran di profil mobile owner tidak bisa diklik."
+                          >
+                            <Switch checkedChildren="BUKA / AKTIF" unCheckedChildren="TUTUP / NONAKTIF" size="large" />
+                          </Form.Item>
+                          <Form.Item
                             name="mobile_playstore_url"
                             label="Link Google Play Store"
                             rules={[{ required: true, message: 'Link Play Store wajib diisi!' }]}
