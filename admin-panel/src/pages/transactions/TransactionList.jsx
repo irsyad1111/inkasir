@@ -2,12 +2,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Table, Input, Select, DatePicker, Button, Tag, Modal,
   Descriptions, Divider, Space, Row, Col, Statistic, Card,
-  Typography, message, Tooltip
+  Typography, message, Tooltip, Popconfirm
 } from 'antd';
 import PosPrintReceipt from '../pos/PosPrintReceipt';
 import {
   SearchOutlined, EyeOutlined, PrinterOutlined,
-  FileTextOutlined, ReloadOutlined, ShoppingCartOutlined
+  FileTextOutlined, ReloadOutlined, ShoppingCartOutlined, DeleteOutlined
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import axios from 'axios';
@@ -91,6 +91,17 @@ export default function TransactionList() {
       message.error('Gagal memuat detail transaksi');
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleDeleteTransaction = async (id) => {
+    try {
+      await axios.delete(`/admin/transactions/${id}`);
+      message.success('Transaksi berhasil dihapus');
+      fetchTransactions(pagination.current);
+      fetchSummary();
+    } catch (err) {
+      message.error(err.response?.data?.message || 'Gagal menghapus transaksi');
     }
   };
 
@@ -179,17 +190,35 @@ export default function TransactionList() {
     {
       title: 'Aksi',
       key: 'action',
-      width: 80,
+      width: 110,
       fixed: 'right',
       render: (_, row) => (
-        <Tooltip title="Lihat Detail">
-          <Button
-            type="text"
-            icon={<EyeOutlined />}
-            onClick={() => openDetail(row.id)}
-            style={{ color: '#6366f1' }}
-          />
-        </Tooltip>
+        <Space size={4}>
+          <Tooltip title="Lihat Detail">
+            <Button
+              type="text"
+              icon={<EyeOutlined />}
+              onClick={() => openDetail(row.id)}
+              style={{ color: '#6366f1' }}
+            />
+          </Tooltip>
+          <Popconfirm
+            title="Hapus transaksi ini?"
+            description="Tindakan ini permanen dan tidak dapat dibatalkan!"
+            onConfirm={() => handleDeleteTransaction(row.id)}
+            okText="Ya, Hapus"
+            cancelText="Batal"
+            okButtonProps={{ danger: true }}
+          >
+            <Tooltip title="Hapus Transaksi">
+              <Button
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+              />
+            </Tooltip>
+          </Popconfirm>
+        </Space>
       ),
     },
   ];

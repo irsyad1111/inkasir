@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
+import { showAlert } from '../utils/showAlert';
 
 const BRAND = '#f06209';
 const BG = '#FDFCFB';
@@ -47,6 +48,33 @@ export default function TransactionDetailScreen() {
   const { user } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [tx, setTx] = useState<any>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Hapus Transaksi',
+      'Apakah Anda yakin ingin menghapus transaksi ini? Tindakan ini tidak dapat dibatalkan.',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Ya, Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await api.delete(`/admin/transactions/${tx.id}`);
+              showAlert('Sukses', 'Transaksi berhasil dihapus');
+              router.back();
+            } catch (err: any) {
+              showAlert('Gagal', err.response?.data?.message || 'Gagal menghapus transaksi');
+            } finally {
+              setDeleting(false);
+            }
+          }
+        }
+      ]
+    );
+  };
 
   useEffect(() => {
     const fetchTxDetail = async () => {
@@ -234,6 +262,22 @@ export default function TransactionDetailScreen() {
             </View>
           </View>
         </View>
+
+        <TouchableOpacity
+          onPress={handleDelete}
+          disabled={deleting}
+          style={styles.deleteBtn}
+          activeOpacity={0.8}
+        >
+          {deleting ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <MaterialCommunityIcons name="trash-can-outline" size={20} color="#fff" style={{ marginRight: 6 }} />
+              <Text style={styles.deleteBtnText}>Hapus Transaksi</Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -455,5 +499,25 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#2A1C15',
     marginTop: 2,
+  },
+  deleteBtn: {
+    backgroundColor: '#EF4444',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 48,
+    borderRadius: 12,
+    marginHorizontal: 16,
+    marginTop: 20,
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  deleteBtnText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

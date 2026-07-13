@@ -1718,11 +1718,8 @@ export default function MasterReportScreen() {
                 ) : (
                   members.map((mem: any) => {
                     const pts = parseInt(mem.total_points || 0);
-                    const tier = pts >= 1000 ? 'PLATINUM' : pts >= 500 ? 'GOLD' : pts >= 100 ? 'SILVER' : 'BRONZE';
-                    const tierColor = tier === 'PLATINUM' ? '#6366F1' : tier === 'GOLD' ? '#CA8A04' : tier === 'SILVER' ? '#64748B' : '#CD7C2E';
-                    const tierBg = tier === 'PLATINUM' ? '#EEF2FF' : tier === 'GOLD' ? '#FEFCE8' : tier === 'SILVER' ? '#F8FAFC' : '#FFF7ED';
                     return (
-                      <View key={mem.id} style={[styles.mockupCard, { borderLeftWidth: 3, borderLeftColor: tierColor }]}>
+                      <View key={mem.id} style={[styles.mockupCard, { borderLeftWidth: 3, borderLeftColor: '#722ED1' }]}>
                         <View style={styles.mockupCardPressable}>
                           <View style={[styles.iconCircle, { backgroundColor: '#F3E8FF' }]}>
                             <MaterialCommunityIcons name="account-heart-outline" size={20} color="#722ED1" />
@@ -1742,9 +1739,6 @@ export default function MasterReportScreen() {
                             <Text style={{ fontSize: 14, fontWeight: '900', color: '#722ED1' }}>
                               {formatNumber(pts)} Pts
                             </Text>
-                            <View style={{ backgroundColor: tierBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: 1, borderColor: tierColor + '44' }}>
-                              <Text style={{ fontSize: 8, fontWeight: '900', color: tierColor }}>{tier}</Text>
-                            </View>
                           </View>
                         </View>
                       </View>

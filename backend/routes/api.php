@@ -261,6 +261,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::put('point-config', [\App\Http\Controllers\Api\Admin\MemberController::class, 'updatePointConfig']);
         Route::get('tiers', [\App\Http\Controllers\Api\Admin\MemberController::class, 'tiers']);
         Route::post('tiers/{tier?}', [\App\Http\Controllers\Api\Admin\MemberController::class, 'saveTier']);
+        Route::delete('tiers/{tier}', [\App\Http\Controllers\Api\Admin\MemberController::class, 'deleteTier']);
 
         // Employees & HR
         Route::apiResource('employees', \App\Http\Controllers\Api\Admin\EmployeeController::class);
@@ -318,6 +319,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('transactions/summary', [\App\Http\Controllers\Api\Admin\TransactionController::class, 'summary']);
         Route::get('transactions/{id}', [\App\Http\Controllers\Api\Admin\TransactionController::class, 'show']);
         Route::get('transactions', [\App\Http\Controllers\Api\Admin\TransactionController::class, 'index']);
+        Route::delete('transactions/{id}', [\App\Http\Controllers\Api\Admin\TransactionController::class, 'destroy']);
 
         // Inventory Reports & Alerts
         Route::prefix('inventory')->group(function () {

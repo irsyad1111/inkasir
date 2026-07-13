@@ -328,6 +328,21 @@ class MemberController extends Controller
         return response()->json(['message' => 'Tier berhasil disimpan']);
     }
 
+    public function deleteTier(Request $request, $tierId)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('loyalty_manage', $user->custom_permissions)) {
+                abort(403, 'Anda tidak memiliki akses ke konfigurasi loyalty.');
+            }
+        }
+        $tenantId = $user->tenant_id;
+        $tier = MemberTier::where('tenant_id', $tenantId)->findOrFail($tierId);
+        $tier->delete();
+        
+        return response()->json(['message' => 'Tier berhasil dihapus']);
+    }
+
 
     /**
      * Kirim OTP WhatsApp ke member untuk validasi penukaran poin.

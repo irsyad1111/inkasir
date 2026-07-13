@@ -1,20 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Form, Input, Button, Switch, Select, InputNumber, Row, Col, Space, Table, Tag, Modal, Typography, Divider, message, Alert, Tooltip, ColorPicker } from 'antd';
-import { GiftOutlined, SaveOutlined, TrophyOutlined, PlusOutlined, EditOutlined, InfoCircleOutlined, StarOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Card, Form, Input, Button, Switch, Select, InputNumber, Row, Col, Space, Typography, Divider, message, Alert } from 'antd';
+import { GiftOutlined, SaveOutlined, InfoCircleOutlined, StarOutlined } from '@ant-design/icons';
 import axios from 'axios';
 
 const { Title, Text, Paragraph } = Typography;
 
 export default function LoyaltyPoints() {
   const [form] = Form.useForm();
-  const [tierForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [config, setConfig] = useState(null);
-  const [tiers, setTiers] = useState([]);
-  const [isTierModalOpen, setIsTierModalOpen] = useState(false);
-  const [editingTier, setEditingTier] = useState(null);
   const [savingConfig, setSavingConfig] = useState(false);
-  const [savingTier, setSavingTier] = useState(false);
 
   // Watch form fields for live simulation card updates
   const watchRedeemRate = Form.useWatch('redeem_rate', form) ?? 1000;
@@ -25,18 +20,13 @@ export default function LoyaltyPoints() {
     50 * watchRedeemRate
   );
 
-  // Load points config and tiers
+  // Load points config
   const loadData = async () => {
     setLoading(true);
     try {
-      const [configRes, tiersRes] = await Promise.all([
-        axios.get('/admin/point-config'),
-        axios.get('/admin/tiers')
-      ]);
-      
+      const configRes = await axios.get('/admin/point-config');
       setConfig(configRes.data);
       form.setFieldsValue(configRes.data);
-      setTiers(tiersRes.data);
     } catch (err) {
       console.error(err);
       message.error('Gagal memuat data loyalty & points');
@@ -62,85 +52,6 @@ export default function LoyaltyPoints() {
       setSavingConfig(false);
     }
   };
-
-  const handleOpenTierModal = (tier = null) => {
-    setEditingTier(tier);
-    if (tier) {
-      tierForm.setFieldsValue({
-        ...tier,
-        color: tier.color || '#CD7F32'
-      });
-    } else {
-      tierForm.resetFields();
-      tierForm.setFieldsValue({ color: '#3b82f6', min_points: 0, min_spent: 0, discount_rate: 0 });
-    }
-    setIsTierModalOpen(true);
-  };
-
-  const handleSaveTier = async (values) => {
-    setSavingTier(true);
-    try {
-      const tierId = editingTier ? editingTier.id : '';
-      const payload = {
-        ...values,
-        color: typeof values.color === 'object' ? values.color.toHexString() : values.color
-      };
-      await axios.post(`/admin/tiers/${tierId}`, payload);
-      message.success('Tingkat Tier berhasil disimpan');
-      setIsTierModalOpen(false);
-      loadData();
-    } catch (err) {
-      console.error(err);
-      message.error('Gagal menyimpan tier');
-    } finally {
-      setSavingTier(false);
-    }
-  };
-
-  const columns = [
-    {
-      title: 'Nama Tier',
-      dataIndex: 'name',
-      key: 'name',
-      render: (name, record) => (
-        <Space>
-          <TrophyOutlined style={{ color: record.color }} />
-          <Text strong style={{ color: record.color }}>{name.toUpperCase()}</Text>
-        </Space>
-      )
-    },
-    {
-      title: 'Warna Label',
-      dataIndex: 'color',
-      key: 'color',
-      render: (color) => <Tag color={color} style={{ fontWeight: 700 }}>{color}</Tag>
-    },
-    {
-      title: 'Minimal Transaksi Akumulasi',
-      dataIndex: 'min_spent',
-      key: 'min_spent',
-      render: (val) => `Rp ${Number(val).toLocaleString('id-ID')}`
-    },
-    {
-      title: 'Minimal Poin',
-      dataIndex: 'min_points',
-      key: 'min_points',
-      render: (val) => `${Number(val).toLocaleString('id-ID')} Poin`
-    },
-    {
-      title: 'Diskon Otomatis POS',
-      dataIndex: 'discount_rate',
-      key: 'discount_rate',
-      render: (val) => <Tag color="green" style={{ fontSize: 13, padding: '2px 8px' }}>{val}% Diskon</Tag>
-    },
-    {
-      title: 'Aksi',
-      key: 'action',
-      render: (_, record) => (
-        <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenTierModal(record)} />
-      )
-    }
-  ];
 
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto' }}>
@@ -231,7 +142,7 @@ export default function LoyaltyPoints() {
                         </Form.Item>
                       ) : (
                         <Form.Item label="Perolehan Tetap Per Transaksi" style={{ color: '#94a3b8' }}>
-                          <Input value="Poin didapatkan langsung per transaksi" disabled />
+                          <Input value="Poin didapatkan langsung per transaksi" disabled style={{ backgroundColor: '#f1f5f9', color: '#64748b' }} />
                         </Form.Item>
                       );
                     }}
@@ -322,7 +233,7 @@ export default function LoyaltyPoints() {
             bordered={false}
             title={
               <Space>
-                <TrophyOutlined style={{ color: '#ea580c' }} />
+                <GiftOutlined style={{ color: '#ea580c' }} />
                 <span>Simulasi Penukaran Poin</span>
               </Space>
             }
@@ -367,93 +278,6 @@ export default function LoyaltyPoints() {
           </Card>
         </Col>
       </Row>
-
-      {/* Row 2: Member Tier List */}
-      <Card
-        bordered={false}
-        title={
-          <Space>
-            <TrophyOutlined style={{ color: '#eab308' }} />
-            <span>Tingkatan Keanggotaan (Member Tiers)</span>
-          </Space>
-        }
-        extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => handleOpenTierModal()}>
-            Tambah Tingkat Tier
-          </Button>
-        }
-        style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}
-      >
-        <Table 
-          columns={columns} 
-          dataSource={tiers} 
-          rowKey="id" 
-          loading={loading}
-          pagination={false}
-        />
-      </Card>
-
-      {/* Modal for Creating / Editing Tiers */}
-      <Modal
-        title={editingTier ? "Edit Tingkat Tier" : "Tambah Tingkat Tier Baru"}
-        open={isTierModalOpen}
-        onCancel={() => setIsTierModalOpen(false)}
-        onOk={() => tierForm.submit()}
-        confirmLoading={savingTier}
-        destroyOnClose
-      >
-        <Form form={tierForm} layout="vertical" onFinish={handleSaveTier}>
-          <Form.Item name="name" label="Nama Tingkat Tier (misal: Bronze, Gold)" rules={[{ required: true }]}>
-            <Input placeholder="Contoh: Gold Member" />
-          </Form.Item>
-
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="color" label="Warna Identitas Tier" rules={[{ required: true }]}>
-                <ColorPicker showText />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item 
-                name="discount_rate" 
-                label="Diskon Otomatis POS (%)" 
-                rules={[{ required: true }]}
-                tooltip="Member dengan tingkat ini akan mendapat diskon otomatis sebesar X% saat checkout POS."
-              >
-                <InputNumber min={0} max={100} style={{ width: '100%' }} addonAfter="%" />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item 
-                name="min_spent" 
-                label="Minimum Transaksi Akumulasi (IDR)" 
-                rules={[{ required: true }]}
-                tooltip="Batas minimum total belanja historis untuk naik ke tier ini."
-              >
-                <InputNumber
-                  formatter={(value) => `Rp ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
-                  parser={(value) => value.replace(/\Rp\s?|(\.)/g, '')}
-                  style={{ width: '100%' }}
-                  min={0}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item 
-                name="min_points" 
-                label="Minimum Akumulasi Poin" 
-                rules={[{ required: true }]}
-                tooltip="Batas minimum total poin yang pernah diperoleh member untuk naik ke tier ini."
-              >
-                <InputNumber min={0} style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-          </Row>
-        </Form>
-      </Modal>
     </div>
   );
 }

@@ -257,10 +257,8 @@ export default function CRMScreen() {
         name: m.name || 'Member Tanpa Nama',
         phone: m.phone || '-',
         member_code: m.member_code || '-',
-        tier: m.tier || 'Bronze Member',
-        points: Math.round(Number(m.total_points || 0)),
-        color: m.tier === 'Gold' || m.tier === 'Gold Member' ? '#eab308' : 
-               m.tier === 'Silver' || m.tier === 'Silver Member' ? '#94a3b8' : '#b45309' }));
+        points: Math.round(Number(m.total_points || 0))
+      }));
       setMembers(mapped);
       setFilteredMembers(mapped);
     } catch (e) {
@@ -739,8 +737,8 @@ export default function CRMScreen() {
                     <Avatar.Text 
                       size={44} 
                       label={member.name.substring(0, 2).toUpperCase()} 
-                      style={{ backgroundColor: member.color + '15', borderWidth: 1, borderColor: '#F4EAE1' }}
-                      color={member.color}
+                      style={{ backgroundColor: BRAND + '15', borderWidth: 1, borderColor: '#F4EAE1' }}
+                      color={BRAND}
                       labelStyle={{ fontWeight: '800', fontSize: 14 }}
                     />
                     
@@ -754,12 +752,6 @@ export default function CRMScreen() {
                   </View>
 
                   <View style={styles.mockupCardRight}>
-                    <View style={[styles.mockupStatusBadge, { backgroundColor: member.color + '15' }]}>
-                      <Text style={[styles.mockupStatusText, { color: member.color, textTransform: 'uppercase', fontSize: 8 }]}>
-                        {member.tier}
-                      </Text>
-                    </View>
-                    
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8 }}>
                         <MaterialCommunityIcons name="star-circle" size={14} color="#F59E0B" />

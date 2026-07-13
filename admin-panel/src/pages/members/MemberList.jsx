@@ -316,18 +316,6 @@ export default function MemberList() {
       key: 'phone',
     },
     {
-      title: 'Tier',
-      dataIndex: 'tier',
-      key: 'tier',
-      render: (tier) => {
-        let color = 'default';
-        if (tier === 'silver') color = 'cyan';
-        if (tier === 'gold') color = 'gold';
-        if (tier === 'platinum') color = 'purple';
-        return <Tag color={color}>{tier.toUpperCase()}</Tag>;
-      }
-    },
-    {
       title: 'Total Poin',
       dataIndex: 'total_points',
       key: 'total_points',

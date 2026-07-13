@@ -153,4 +153,32 @@ class TransactionController extends Controller
             'total_discount'     => (clone $query)->sum('discount_amount'),
         ]);
     }
+
+    /**
+     * DELETE /admin/transactions/{id}
+     * Hapus transaksi.
+     */
+    public function destroy(Request $request, $id)
+    {
+        $user = $request->user();
+        if (!$user->hasRole('admin') && !$user->hasRole('super_admin')) {
+            if (!is_array($user->custom_permissions) || !in_array('report_view', $user->custom_permissions)) {
+                abort(403, 'Anda tidak memiliki akses untuk menghapus transaksi.');
+            }
+        }
+        $tenantId = $this->resolveTenantId($request);
+        if (!$tenantId) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        $transaction = Transaction::where('tenant_id', $tenantId)->findOrFail($id);
+
+        // Delete associated records to avoid orphan data
+        $transaction->items()->delete();
+        $transaction->payments()->delete();
+        $transaction->pointHistory()->delete();
+        $transaction->delete();
+
+        return response()->json(['message' => 'Transaksi berhasil dihapus.']);
+    }
 }
