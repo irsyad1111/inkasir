@@ -56,7 +56,7 @@ export default function StoreSettingsScreen() {
   const [storeEmail, setStoreEmail] = useState('');
   const [storeAddress, setStoreAddress] = useState('');
   const [storeLogo, setStoreLogo] = useState('');
-  const [loadingStore, setLoadingStore] = useState(false);
+  const [loadingStore, setLoadingStore] = useState(true);
   const [updatingStore, setUpdatingStore] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
@@ -67,7 +67,7 @@ export default function StoreSettingsScreen() {
   const [fnbTableEnabled, setFnbTableEnabled] = useState(true);
   const [fnbTableCount, setFnbTableCount] = useState(10);
   const [fnbServiceCharge, setFnbServiceCharge] = useState(0);
-  const [selfOrderQrisActive, setSelfOrderQrisActive] = useState(true);
+  const [selfOrderQrisActive, setSelfOrderQrisActive] = useState(false);
 
   // ─── Receipt & Tax Settings States ───
   const [receiptHeader, setReceiptHeader] = useState('');
@@ -167,7 +167,7 @@ export default function StoreSettingsScreen() {
       setFnbTableEnabled(s.fnb_table_enabled !== false);
       setFnbTableCount(Number(s.fnb_table_count || 10));
       setFnbServiceCharge(Number(s.fnb_service_charge || 0));
-      setSelfOrderQrisActive(s.self_order_qris_active !== false);
+      setSelfOrderQrisActive(s.self_order_qris_active === true);
 
       // Receipt Settings
       setReceiptHeader(s.receipt_header || '');

@@ -37,7 +37,7 @@ class StoreSettingsController extends Controller
             'fnb_table_enabled'        => true,
             'fnb_table_count'          => 10,
             'fnb_service_charge'       => 0,
-            'self_order_qris_active'   => true,
+            'self_order_qris_active'   => false,
             'self_order_primary_color' => '#f06209',
             'self_order_header_color'  => '#0f172a',
             'self_order_template'      => 'modern',
@@ -266,7 +266,8 @@ class StoreSettingsController extends Controller
 
             // Server-side check for payment_qris_shared_active
             $isSharedQrisPreviouslyActive = !empty($existingSettings['payment_qris_shared_active']);
-            if (isset($data['settings']['payment_qris_shared_active']) && $data['settings']['payment_qris_shared_active'] && !$isSharedQrisPreviouslyActive) {
+            $isSharedQrisNewActive = !empty($data['settings']['payment_qris_shared_active']);
+            if ($isSharedQrisNewActive && !$isSharedQrisPreviouslyActive) {
                 $activeSub = $tenant->activeSubscription()->with('plan')->first();
                 $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
                 $qrisStatus = $tenant->qris_status ?? 'unverified';
@@ -280,7 +281,8 @@ class StoreSettingsController extends Controller
 
             // Server-side check for self_order_qris_active
             $isSelfOrderQrisPreviouslyActive = !empty($existingSettings['self_order_qris_active']);
-            if (isset($data['settings']['self_order_qris_active']) && $data['settings']['self_order_qris_active'] && !$isSelfOrderQrisPreviouslyActive) {
+            $isSelfOrderQrisNewActive = !empty($data['settings']['self_order_qris_active']);
+            if ($isSelfOrderQrisNewActive && !$isSelfOrderQrisPreviouslyActive) {
                 $activeSub = $tenant->activeSubscription()->with('plan')->first();
                 $hasSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
                 $qrisStatus = $tenant->qris_status ?? 'unverified';
