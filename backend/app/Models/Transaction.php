@@ -85,7 +85,8 @@ class Transaction extends Model
         $date = now()->format('Ymd');
         $branchStr = str_pad($branchId, 3, '0', STR_PAD_LEFT);
         
-        $baseCount = static::whereDate('created_at', today())
+        $baseCount = static::withTrashed()
+            ->whereDate('created_at', today())
             ->where('branch_id', $branchId)
             ->count() + 1;
             
@@ -93,7 +94,7 @@ class Transaction extends Model
         do {
             $count = $baseCount + $attempts;
             $code = $prefix . $branchStr . $date . str_pad($count, 5, '0', STR_PAD_LEFT);
-            $exists = static::where('transaction_code', $code)->exists();
+            $exists = static::withTrashed()->where('transaction_code', $code)->exists();
             $attempts++;
         } while ($exists && $attempts < 100);
 

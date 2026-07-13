@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Input, Typography, Row, Col, Space, Tag, Tabs, Collapse, Alert, Divider, Badge, Button } from 'antd';
+import { Card, Input, Typography, Row, Col, Space, Tag, Tabs, Collapse, Alert, Divider, Badge, Button, Timeline, Statistic } from 'antd';
 import {
   BookOutlined,
   SearchOutlined,
@@ -12,7 +12,28 @@ import {
   InfoCircleOutlined,
   TagOutlined,
   PushpinOutlined,
-  FileTextOutlined
+  FileTextOutlined,
+  DollarOutlined,
+  ShoppingCartOutlined,
+  CreditCardOutlined,
+  UserOutlined,
+  PrinterOutlined,
+  QrcodeOutlined,
+  MobileOutlined,
+  BankOutlined,
+  DesktopOutlined,
+  TableOutlined,
+  HistoryOutlined,
+  WifiOutlined,
+  ThunderboltOutlined,
+  TrophyOutlined,
+  WarningOutlined,
+  SettingOutlined,
+  ArrowRightOutlined,
+  LockOutlined,
+  ReloadOutlined,
+  BarChartOutlined,
+  ShopOutlined,
 } from '@ant-design/icons';
 
 const { Title, Text, Paragraph } = Typography;
@@ -511,9 +532,392 @@ const FEATURES_GUIDE_DATA = [
     type: 'Fullstack',
     location: 'SuperAdminSettings.jsx, SubscriptionController.php',
     description: 'Sistem notifikasi otomatis kepada pemilik toko ketika masa langganan lisensi mereka akan segera berakhir atau ketika tagihan baru terbit.',
-    workflow: 'Cron job mendeteksi H-7 lisensi kedalwarsa -> Mengambil data kontak owner -> Memanggil InWhatsApp API menggunakan nomor official admin -> Mengirim pesan pengingat tagihan + link perpanjangan.',
+    workflow: 'Cron job mendeteksi H-7 lisensi kedalwarsa → Mengambil data kontak owner → Memanggil InWhatsApp API menggunakan nomor official admin → Mengirim pesan pengingat tagihan + link perpanjangan.',
     benefit: 'Meminimalkan keterlambatan pembayaran lisensi tenant dan mengotomatiskan proses penagihan.',
-  }
+  },
+
+  // ── 8. FITUR MOBILE OWNER APP ──────────────────────────────────────────────
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_1',
+    title: '1. Dashboard Owner — Monitor Bisnis Real-Time',
+    type: 'Fullstack',
+    icon: 'desktop',
+    location: '(tabs)/index.tsx · /api/dashboard · /api/dashboard/top-products · /api/user/notifications',
+    description: 'Halaman utama aplikasi mobile owner. Menampilkan ringkasan bisnis hari ini (total penjualan, jumlah transaksi, avg per transaksi), grafik perbandingan vs kemarin, 5 produk terlaris, dan ringkasan low stock. Widget swipe-able dengan haptic feedback. Mendukung kamera scan barcode langsung dari home.',
+    workflow: 'Buka app → Splash InKasir → Load auth dari SecureStore → Redirect ke (tabs) → Dashboard fetch: GET /api/dashboard, /api/dashboard/top-products, /api/user/notifications → Render kartu statistik hari ini → Widget Recent Transactions → Shortcut menu 17 fitur → Swipe kartu untuk melihat detail.',
+    benefit: 'Owner tidak perlu buka laptop untuk memantau performa toko. Semua data kunci bisnis tersedia dalam genggaman.',
+    sub_features: [
+      '17 shortcut menu fitur dari dashboard home',
+      'Statistik hari ini: total penjualan, jumlah transaksi, avg per transaksi',
+      'Perbandingan vs kemarin dengan indikator naik/turun berwarna',
+      '5 produk terlaris hari ini dengan bar visual',
+      'Badge low stock merah di tab Inventori',
+      'Kamera scan barcode untuk cek harga produk',
+      'Pull-to-refresh update data terkini',
+      'Swipe gesture pada kartu statistik',
+      'Haptic feedback pada interaksi tombol',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_2',
+    title: '2. POS Kasir Mobile (Full-Featured Cashier)',
+    type: 'Fullstack',
+    icon: 'cart',
+    location: '(pos)/cashier.tsx (368KB!) · (pos)/register-check.tsx · (pos)/open-register.tsx',
+    description: 'Terminal kasir lengkap dalam genggaman. File cashier.tsx (368KB) adalah komponen kasir mobile terbesar — setara dengan PosCashier.jsx di web. Mendukung scan barcode kamera, multi-metode bayar, QRIS dinamis, member poin, cetak struk Bluetooth/ESC-POS, mode offline, dan FnB table management.',
+    workflow: 'Dari home tap "POS Kasir" → (pos)/register-check.tsx cek sesi aktif → Jika belum: open-register.tsx (input opening cash) → Masuk cashier.tsx → Scan produk via kamera → Tambah ke cart → Pilih member → Pilih metode bayar → Checkout → Cetak struk Bluetooth printer → Tutup register.',
+    benefit: 'Kasir bisa berjalan dari smartphone Android/iOS tanpa perlu komputer. Ideal untuk merchant warung kecil atau bazaar event.',
+    sub_features: [
+      'Scan barcode produk via kamera smartphone',
+      'Multi-metode bayar: Tunai, QRIS, Transfer, iPaymu dinamis',
+      'Member lookup & loyalty poin redeem via OTP WA',
+      'Cetak struk thermal via Bluetooth ESC/POS printer',
+      'Mode offline: transaksi tersimpan lokal, auto-sync saat online',
+      'FnB: pilih tipe order (Dine In/Takeaway) & nomor meja',
+      'PPOB dari kasir mobile (pulsa, token, tagihan)',
+      'Buka & tutup kas register dengan rekonsiliasi',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_3',
+    title: '3. Laporan & Analitik (Reports)',
+    type: 'Fullstack',
+    icon: 'history',
+    location: 'reports.tsx (127KB) · /api/reports/sales · /api/reports/products · /api/reports/payment-methods',
+    description: 'Modul laporan multi-tab paling lengkap di mobile. Mencakup laporan penjualan (harian/mingguan/bulanan), laporan produk terlaris, laporan per metode pembayaran, laporan PPOB, laporan kasbon, dan grafik visual. Filter berdasarkan cabang dan rentang tanggal kustom.',
+    workflow: 'Tap "Laporan" di home → reports.tsx → Pilih tab laporan: Penjualan / Produk / Metode Bayar / PPOB / Kasbon → Set filter periode (hari ini / minggu ini / bulan ini / custom range) → Set filter cabang → GET /api/reports/sales?branch=X&start=Y&end=Z → Render tabel + grafik → Share/export laporan.',
+    benefit: 'Owner dapat mengambil keputusan bisnis berbasis data dari mana saja, kapan saja, tanpa perlu membuka PC.',
+    sub_features: [
+      'Tab laporan: Penjualan, Produk, Metode Bayar, PPOB, Kasbon',
+      'Filter periode: Hari Ini, Minggu Ini, Bulan Ini, Custom Range',
+      'Filter cabang untuk bisnis multi-outlet',
+      'Grafik penjualan visual (bar chart/line)',
+      'Tabel transaksi dengan pagination',
+      'Export & share laporan',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_4',
+    title: '4. Manajemen Produk & Varian',
+    type: 'Fullstack',
+    icon: 'cart',
+    location: 'product-management.tsx (140KB) · /api/admin/products · /api/admin/categories · /api/admin/variants',
+    description: 'Manajemen katalog produk lengkap dari mobile. Buat, edit, hapus produk dengan gambar (kamera/galeri), atur kategori, tambahkan varian (ukuran/warna/rasa), set harga grosir, kelola stok per cabang, dan upload barcode. Mendukung impor produk via CSV.',
+    workflow: 'Tap "Produk" → product-management.tsx → List produk dengan search & filter kategori → Tap produk untuk edit → Ubah nama/harga/stok/kategori/gambar → Tambah varian: pilih tipe varian (size/color/taste) → Set harga & stok per varian → Simpan → PATCH /api/admin/products/{id} → Stok ter-update real-time di kasir.',
+    benefit: 'Owner tidak perlu ke PC untuk update harga promo atau tambah produk baru. Perubahan langsung terlihat di kasir.',
+    sub_features: [
+      'CRUD produk: nama, SKU, harga, gambar, kategori, unit',
+      'Varian produk: tambah/hapus/edit kombinasi varian',
+      'Harga grosir: set minimum qty & harga khusus',
+      'Stok per cabang: update stok di masing-masing cabang',
+      'Upload foto produk via kamera atau galeri',
+      'Scan barcode untuk assign barcode ke produk',
+      'Filter & search produk real-time',
+      'Import produk via CSV',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_5',
+    title: '5. Gudang, Stok Opname & Purchase Order',
+    type: 'Fullstack',
+    icon: 'lookup',
+    location: 'warehouse.tsx (58KB) · opname-session.tsx · po-create.tsx · po-detail.tsx · /api/admin/warehouse',
+    description: 'Sistem manajemen gudang dan stok lengkap. Owner dapat membuat sesi stock opname (hitung fisik stok), membuat purchase order (PO) ke supplier, melihat riwayat mutasi stok, dan melacak barang masuk/keluar. Notifikasi otomatis saat stok di bawah minimum.',
+    workflow: 'Tap "Gudang & Opname" → warehouse.tsx → Lihat stok semua produk per cabang → Tap "Buat Opname" → opname-session.tsx → Scan/input qty fisik tiap produk → Submit opname → Sistem hitung selisih (expected vs actual) → Catat adjustment → Untuk PO: Tap "Buat PO" → po-create.tsx → Pilih supplier → Pilih produk & qty → Submit PO → Supplier terima notifikasi.',
+    benefit: 'Deteksi dini kehilangan stok (shrinkage) melalui selisih opname. PO digital menggantikan pencatatan manual pemesanan barang.',
+    sub_features: [
+      'Daftar stok semua produk dengan indikator low stock',
+      'Sesi stock opname: hitung fisik, catat selisih',
+      'Scan barcode saat opname untuk identifikasi cepat',
+      'Riwayat mutasi stok (masuk/keluar/adjustment)',
+      'Purchase Order: buat PO, pilih supplier & produk',
+      'Detail PO: status (draft/sent/received/cancelled)',
+      'Notifikasi push saat stok di bawah minimum',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_6',
+    title: '6. Manajemen Karyawan & Absensi GPS',
+    type: 'Fullstack',
+    icon: 'trophy',
+    location: 'employee-management.tsx (106KB) · /api/admin/employees · /api/admin/attendance · GPS geofencing',
+    description: 'Sistem HR lengkap dalam satu layar. Kelola data karyawan (profil, PIN kasir, role, gaji), buat jadwal kerja, pantau absensi harian dengan validasi GPS (geofencing), hitung gaji otomatis, dan kelola izin/cuti. Badge merah otomatis jika karyawan belum absen hari ini.',
+    workflow: 'Tap "Karyawan" → employee-management.tsx → Tab: Karyawan / Absensi / Jadwal / Gaji / Izin → Tab Karyawan: list staf aktif → Tambah karyawan: nama, email, PIN kasir, role, gaji pokok → Tab Absensi: GET /api/admin/attendance?date=today → Tampilkan status clock-in/out per karyawan + koordinat GPS → Karyawan absen via app mobile: POST /api/attendance (+ GPS coords) → Sistem validasi jarak dari lokasi toko (radius geofence) → Tolak jika di luar radius.',
+    benefit: 'Eliminasi fraud absensi titip-presensi karena validasi GPS membuktikan kehadiran fisik karyawan di lokasi toko.',
+    sub_features: [
+      'CRUD karyawan: nama, email, PIN kasir, role, gaji',
+      'Absensi GPS: validasi radius dari koordinat toko',
+      'Jadwal kerja: atur shift per karyawan per hari',
+      'Kalkulasi gaji otomatis berdasarkan kehadiran',
+      'Manajemen izin/cuti: ajukan & approve dari mobile',
+      'Tampilkan foto selfie absensi karyawan',
+      'Laporan absensi bulanan per karyawan',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_7',
+    title: '7. CRM Member & Loyalty Program',
+    type: 'Fullstack',
+    icon: 'trophy',
+    location: 'crm.tsx (49KB) · loyalty.tsx · /api/admin/members · /api/admin/loyalty-tiers · /api/admin/point-config',
+    description: 'Manajemen data pelanggan (CRM) dan program loyalitas dari mobile. Owner dapat melihat semua member, riwayat transaksi mereka, saldo poin, tier keanggotaan, dan mengkonfigurasi program poin (earn rate, redeem rate, tier otomatis). crm.tsx menampilkan segmentasi pelanggan berdasarkan nilai transaksi.',
+    workflow: 'Tap "Member" → crm.tsx → List member + search → Tap member → Detail: profil, total transaksi, total poin, tier, riwayat pembelian → Edit member → Tambah poin manual → Tap "Loyalty" → loyalty.tsx → Konfigurasi: earn_per_rupiah (poin per 1000 rupiah), redeem_rate (1 poin = X rupiah), max_redeem_percent → Buat/edit tier: Bronze/Silver/Gold + discount_rate per tier → Simpan → POST /api/admin/loyalty-tiers.',
+    benefit: 'Segmentasi dan retensi pelanggan tanpa software CRM mahal. Program poin mendorong repeat order dan meningkatkan average order value.',
+    sub_features: [
+      'List member dengan search by nama/nomor HP',
+      'Detail member: profil, poin, tier, riwayat transaksi',
+      'Tambah/edit/hapus member dari mobile',
+      'Konfigurasi earn rate (poin per Rp transaksi)',
+      'Konfigurasi redeem rate (nilai tukar poin ke rupiah)',
+      'Tier system: Bronze/Silver/Gold dengan discount rate',
+      'Auto-upgrade tier berdasarkan akumulasi poin/transaksi',
+      'Segmentasi pelanggan berdasarkan nilai transaksi',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_8',
+    title: '8. Kasbon (Hutang Pelanggan)',
+    type: 'Fullstack',
+    icon: 'dollar',
+    location: 'debts.tsx (28KB) · /api/admin/debts · /api/admin/debts/{id}/pay',
+    description: 'Manajemen hutang pelanggan (kasbon) dari mobile. Owner dapat melihat semua kasbon aktif, total outstanding per member, riwayat pembayaran cicilan, dan mencatat pelunasan. Terintegrasi dengan kasir POS sehingga kasbon baru otomatis terbuat saat kasir memilih metode "Kasbon" saat checkout.',
+    workflow: 'Tap "Kasbon" → debts.tsx → List kasbon aktif + total outstanding → Filter: semua/belum lunas/lunas → Tap kasbon → Detail: rincian transaksi asal, jumlah total, riwayat cicilan → Tap "Catat Pembayaran" → Input nominal bayar + metode bayar → POST /api/admin/debts/{id}/pay → Status kasbon ter-update (sebagian/lunas) → Notifikasi WA ke member.',
+    benefit: 'Eliminasi buku utang manual yang sering hilang atau salah catat. Riwayat kasbon digital bisa diakses kapan saja oleh owner.',
+    sub_features: [
+      'List semua kasbon aktif dengan total outstanding',
+      'Filter by status: belum lunas / cicilan / lunas',
+      'Detail kasbon: asal transaksi, total hutang, riwayat cicilan',
+      'Catat pembayaran cicilan dengan metode bayar',
+      'Notifikasi WA otomatis ke member saat ada pembayaran',
+      'Laporan total kasbon per member',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_9',
+    title: '9. Analisis AI (AI Business Analyst)',
+    type: 'Fullstack',
+    icon: 'desktop',
+    location: 'ai-analyst.tsx (44KB) · /api/ai-analyst · /api/ai-analyst/recommendations · Gemini / OpenAI API',
+    description: 'Fitur premium AI yang menganalisis data penjualan toko secara otomatis dan memberikan insight bisnis + rekomendasi aksi. Menggunakan LLM (Gemini/OpenAI) untuk memproses data transaksi dan menghasilkan narasi analisis dalam Bahasa Indonesia yang mudah dipahami owner.',
+    workflow: 'Tap "Analisis AI" → ai-analyst.tsx → Pilih periode analisis (minggu ini/bulan ini/custom) → POST /api/ai-analyst (kirim data: total_sales, top_products, slow_moving, revenue_trend) → Backend kirim ke Gemini API → Gemini return narrative insights + recommendations JSON → Mobile render: 📊 Summary, 💡 Insights (temuan), ✅ Recommendations (aksi yang disarankan), 📈 Mini bar chart produk → Scroll untuk baca narasi AI.',
+    benefit: 'Owner yang tidak punya background analitik mendapat panduan aksi konkret berbasis data, bukan sekadar angka mentah.',
+    sub_features: [
+      'Analisis tren penjualan harian/mingguan/bulanan',
+      'Identifikasi produk laris vs slow-moving stock',
+      'Rekomendasi aksi spesifik (restok, promosi, harga)',
+      'Narasi AI dalam Bahasa Indonesia',
+      'Mini ASCII bar chart visual perbandingan produk',
+      'Filter periode custom untuk analisis mendalam',
+      'Require plan has_ai_analyst untuk akses fitur',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_10',
+    title: '10. Manajemen Supplier & Purchase Order',
+    type: 'Fullstack',
+    icon: 'settings',
+    location: 'suppliers.tsx (28KB) · /api/admin/suppliers · /api/admin/purchase-orders',
+    description: 'Kelola database supplier/pemasok dari mobile. Tambah profil supplier (nama, kontak, produk yang dipasok), pantau riwayat PO, dan hitung total hutang konsinyasi ke supplier dari akrual penjualan produk konsinyasi. Terintegrasi dengan modul Purchase Order di gudang.',
+    workflow: 'Tap "Supplier" → suppliers.tsx → List supplier aktif → Tap supplier → Detail: profil kontak, daftar produk konsinyasi, saldo hutang konsinyasi, riwayat PO → Tambah supplier baru: nama, HP, alamat, bank account → Buat PO ke supplier dari halaman ini → Catat pembayaran hutang konsinyasi → POST /api/admin/suppliers/{id}/pay-debt.',
+    benefit: 'Hubungan supplier terkelola profesional. Hutang konsinyasi terhitung otomatis dari setiap penjualan produk konsinyasi tanpa hitung manual.',
+    sub_features: [
+      'CRUD supplier: nama, kontak, alamat, bank account',
+      'Daftar produk yang dipasok per supplier',
+      'Saldo hutang konsinyasi otomatis dari penjualan',
+      'Riwayat purchase order per supplier',
+      'Catat pembayaran hutang konsinyasi',
+      'Filter supplier aktif/non-aktif',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_11',
+    title: '11. Kas & Rekonsiliasi Shift (Cash Reconciliation)',
+    type: 'Fullstack',
+    icon: 'dollar',
+    location: 'cash-reconciliation.tsx (25KB) · /api/admin/cash-reconciliation · /api/admin/cash-registers',
+    description: 'Dashboard rekonsiliasi kas akhir shift untuk owner. Tampilkan semua sesi register yang sudah ditutup beserta detail: opening cash, total penjualan per metode bayar, actual closing cash yang dilaporkan kasir, dan selisih (difference). Owner dapat mendeteksi ketidaksesuaian kas secara instan dari mobile.',
+    workflow: 'Tap "Kas/Rekonsiliasi" → cash-reconciliation.tsx → GET /api/admin/cash-reconciliation?branch=X&date=Y → List sesi register (per kasir, per hari) → Tap sesi → Detail: opening_cash, total_cash_in, total_cash_out, expected_cash, actual_cash, difference → Warna indikator: hijau (sesuai), merah (kurang/selisih negatif), kuning (lebih) → Export laporan.',
+    benefit: 'Deteksi fraud kasir dalam hitungan detik. Owner tidak perlu hadir fisik di kasir untuk mengaudit keseimbangan kas.',
+    sub_features: [
+      'List semua sesi register per cabang per tanggal',
+      'Detail sesi: opening, cash-in, cash-out, expected, actual, difference',
+      'Indikator warna: hijau/merah/kuning berdasarkan selisih',
+      'Summary per metode pembayaran dalam satu sesi',
+      'Filter cabang & tanggal',
+      'Export laporan rekonsiliasi',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_12',
+    title: '12. PPOB Mobile (Top-up & Tagihan Digital)',
+    type: 'Fullstack',
+    icon: 'mobile',
+    location: 'ppob.tsx (45KB) · /api/tenant/ppob · /api/tenant/ppob/balance · Digiflazz API',
+    description: 'Modul PPOB khusus untuk owner — berbeda dengan PPOB di kasir. Owner dapat memonitor saldo deposit PPOB (dari Digiflazz), melihat riwayat transaksi PPOB seluruh kasir, dan melakukan top-up saldo deposit langsung dari mobile. Deteksi otomatis operator dari nomor HP.',
+    workflow: 'Tap dari Settings/Modul → ppob.tsx → Tab: Saldo / Riwayat / Top-up → Tab Saldo: GET /api/tenant/ppob/balance → Tampilkan saldo deposit Digiflazz → Tab Riwayat: GET /api/tenant/ppob/transactions → Filter by kasir/kategori/tanggal → Tab Top-up: Pilih nominal top-up → POST /api/tenant/ppob/topup → Instruksi transfer ke rekening Digiflazz → Saldo ter-update setelah konfirmasi.',
+    benefit: 'Owner dapat memantau & mengisi saldo PPOB dari mana saja tanpa login ke dashboard Digiflazz terpisah.',
+    sub_features: [
+      'Tampilkan saldo deposit PPOB real-time',
+      'Riwayat transaksi PPOB seluruh kasir',
+      'Filter riwayat by kasir, kategori, tanggal',
+      'Top-up saldo deposit PPOB',
+      'Instruksi pembayaran top-up otomatis',
+      'Notifikasi saldo PPOB hampir habis',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_13',
+    title: '13. Modul Addon & Aktivasi Fitur',
+    type: 'Fullstack',
+    icon: 'settings',
+    location: 'modules.tsx (57KB) · /api/admin/modules · /api/admin/qris-activation · qris-activation.tsx',
+    description: 'Panel aktivasi modul tambahan berbayar. Owner dapat mengaktifkan/menonaktifkan fitur-fitur addon berdasarkan paket lisensi: WhatsApp Gateway, QRIS Terpusat, E-Invoice, FnB Features, dll. Modul QRIS memiliki alur aktivasi khusus dengan upload KTP, NPWP, foto selfie untuk verifikasi identitas.',
+    workflow: 'Tap "Modul" → modules.tsx → List semua modul available dengan status aktif/tidak → Tap modul → Preview fitur + harga → Aktivasi: POST /api/admin/modules/activate → Untuk QRIS: qris-activation.tsx → Upload KTP + NPWP + selfie holding KTP → Submit → Status: pending_review → Admin InKasir verifikasi → Approved → status=approved → QRIS aktif di kasir.',
+    benefit: 'Merchant dapat upgrade fitur secara mandiri tanpa menghubungi CS. Alur KYC QRIS menjamin keamanan dan kepatuhan regulasi PJSP.',
+    sub_features: [
+      'List semua modul dengan status aktif/nonaktif',
+      'Preview detail fitur sebelum aktivasi',
+      'Toggle on/off modul (sesuai paket lisensi)',
+      'Aktivasi QRIS Terpusat: upload KTP + NPWP + selfie',
+      'Status verifikasi QRIS: pending/approved/rejected',
+      'WhatsApp gateway: scan QR untuk tautkan nomor WA',
+      'FnB features: aktifkan fitur restoran & meja',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_14',
+    title: '14. Pengaturan Toko & Konfigurasi Kasir',
+    type: 'Fullstack',
+    icon: 'settings',
+    location: 'store-settings.tsx (74KB) · cashier-customize.tsx (26KB) · /api/admin/store-settings · /api/admin/branches',
+    description: 'Kelola semua pengaturan toko dari mobile. Termasuk profil toko (nama, alamat, logo, kontak, jam operasi), konfigurasi struk thermal (header/footer text, tampilkan logo, nomor HP), pengaturan pajak (PPN exclusive/inclusive), dan kustomisasi tampilan kasir (tema warna, dark mode, ukuran kartu produk).',
+    workflow: 'Tap "Pengaturan Toko" → store-settings.tsx → Tabs: Profil / Struk / Pajak / Printer / Kasir → Edit nama toko, upload logo (kamera/galeri), set alamat → Konfigurasi struk: header text, footer text, toggle tampilkan elemen → Set pajak: nama (PPN/Pajak Daerah), rate %, jenis (exclusive/inclusive) → Konfigurasi printer: mode (browser/USB), lebar kertas (58mm/80mm), auto-print → Kustomisasi kasir: warna, dark mode, layout, card size.',
+    benefit: 'Merchant dapat mengubah tampilan dan konfigurasi kasir secara mandiri tanpa bantuan teknis. Perubahan langsung aktif di semua kasir cabang.',
+    sub_features: [
+      'Profil toko: nama, logo, alamat, kontak, jam operasi',
+      'Konfigurasi struk: header/footer text, toggle elemen',
+      'Upload logo toko via kamera atau galeri',
+      'Pengaturan pajak: nama, rate, exclusive/inclusive',
+      'Konfigurasi printer thermal: mode, lebar kertas, auto-print',
+      'Kustomisasi kasir: warna primer, dark mode, card size, button style',
+      'Konfigurasi QR self-order (FnB)',
+      'Pengaturan metode pembayaran aktif',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_15',
+    title: '15. Notifikasi Push (FCM) & In-App Alerts',
+    type: 'Fullstack',
+    icon: 'mobile',
+    location: '_layout.tsx · notifications.tsx · /api/user/fcm-token · Firebase Cloud Messaging',
+    description: 'Sistem notifikasi push real-time menggunakan Firebase Cloud Messaging (FCM). Owner menerima push notification untuk: stok produk hampir habis, kasbon jatuh tempo, kasir baru login, transaksi abnormal, atau pembaruan dari admin InKasir. Riwayat notifikasi tersimpan dan bisa dibaca di menu Notifikasi.',
+    workflow: 'App pertama kali dibuka → _layout.tsx request permission notifikasi → Dapatkan FCM device token → POST /api/user/fcm-token (simpan token ke backend) → Server mau kirim notif → Buat notifikasi di Firebase → FCM kirim ke device → App tampilkan push notification dengan title + body + action → Tap notifikasi → Buka halaman relevan (deep link).',
+    benefit: 'Owner selalu aware kondisi bisnis secara real-time tanpa harus aktif buka aplikasi setiap saat.',
+    sub_features: [
+      'FCM push notification untuk iOS & Android',
+      'Kategori notifikasi: stok, kasbon, transaksi, sistem',
+      'In-app notification badge di header',
+      'Halaman riwayat notifikasi (notifications.tsx)',
+      'Deep link: tap notifikasi langsung buka halaman relevan',
+      'Bypass notifikasi pada Expo Go (development mode)',
+      'Register FCM token ke backend saat login',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_16',
+    title: '16. Force Update & Version Control',
+    type: 'Fullstack',
+    icon: 'wifi',
+    location: '_layout.tsx · /api/public/system-settings · mobile_app_version · mobile_force_update',
+    description: 'Mekanisme paksa update versi aplikasi yang dikendalikan SuperAdmin. Saat mobile_force_update=1 di system settings dan versi app user lebih lama dari mobile_app_version, aplikasi menampilkan layar blokir yang memaksa user mengunduh versi terbaru dari Play Store sebelum dapat digunakan.',
+    workflow: 'App buka → _layout.tsx → GET /api/public/system-settings (timeout 4s) → Bandingkan: app_version vs mobile_app_version dari server → Jika mobile_force_update=1 AND current_version < server_version → Set mustUpdate=true → Render layar blokir update → User tidak dapat akses fitur apapun → Tombol "Perbarui Sekarang" → Linking.openURL(mobile_playstore_url) → Buka Play Store.',
+    benefit: 'SuperAdmin InKasir dapat memaksa semua merchant update ke versi app terbaru untuk keamanan atau breaking changes, tanpa perlu komunikasi manual.',
+    sub_features: [
+      'Cek versi otomatis saat buka app',
+      'Layar blokir jika versi outdated + force_update aktif',
+      'URL Play Store dikonfigurasi dari SuperAdmin panel',
+      'Tidak mengganggu jika server tidak dapat dijangkau (timeout 4s)',
+      'Bypass pada Expo Go (development)',
+      'Target versi minimum dikonfigurasi dari SystemSettings',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_17',
+    title: '17. Keuangan Pribadi Owner',
+    type: 'Fullstack',
+    icon: 'dollar',
+    location: 'personal-finance.tsx (27KB) · /api/admin/personal-finance · /api/admin/personal-finance/categories',
+    description: 'Fitur pencatatan keuangan pribadi untuk owner, terpisah dari keuangan toko. Owner dapat mencatat pemasukan dan pengeluaran pribadi, mengkategorikannya, dan melihat ringkasan bulanan. Berguna untuk owner yang ingin memisahkan kas toko dan kas pribadi secara rapi.',
+    workflow: 'Tap "Keuangan Pribadi" → personal-finance.tsx → Tab: Ringkasan / Transaksi / Kategori → Tab Ringkasan: total pemasukan, total pengeluaran, saldo bersih bulan ini → Tab Transaksi: list semua transaksi + filter periode → Tambah transaksi: pilih tipe (income/expense), nominal, kategori, tanggal, catatan → POST /api/admin/personal-finance → Saldo ter-update.',
+    benefit: 'Bantu owner memisahkan keuangan bisnis dan pribadi sehingga laporan laba rugi toko lebih akurat dan pengelolaan gaji dari bisnis lebih transparan.',
+    sub_features: [
+      'Catat pemasukan & pengeluaran pribadi',
+      'Kategori kustom (gaji, belanja, investasi, dll.)',
+      'Ringkasan bulanan: income, expense, net balance',
+      'Filter periode: bulan ini, bulan lalu, custom range',
+      'Tampilkan chart distribusi pengeluaran',
+      'Require plan has_personal_finance untuk akses',
+    ],
+  },
+  {
+    category: 'Mobile Owner App (InKasir Mobile)',
+    id: 'mob_18',
+    title: '18. Lisensi, Akun & Keamanan',
+    type: 'Fullstack',
+    icon: 'lock',
+    location: 'license.tsx · account-info.tsx · security.tsx · /api/admin/license · /api/user/change-password',
+    description: 'Halaman informasi lisensi, akun, dan keamanan. Owner dapat melihat detail paket berlangganan aktif, fitur yang tersedia, tanggal kedaluwarsa, dan melakukan perpanjangan. Termasuk manajemen profil akun (nama, email, HP, foto profil) dan pengaturan keamanan (ganti password, aktifkan 2FA).',
+    workflow: 'Settings → license.tsx → GET /api/admin/license → Tampilkan: nama paket, tanggal aktif s/d kedaluwarsa, daftar fitur unlock (badges hijau) → Tombol "Perpanjang Lisensi" → Redirect ke halaman pembayaran → account-info.tsx: edit profil, upload foto → security.tsx: form ganti password → POST /api/user/change-password.',
+    benefit: 'Owner tahu persis fitur apa yang sudah dibayar dan kapan lisensi berakhir, mengurangi surprise downtime saat lisensi habis.',
+    sub_features: [
+      'Info paket lisensi: nama, periode aktif, kedaluwarsa',
+      'Daftar fitur unlocked dari paket saat ini',
+      'Tombol perpanjang lisensi dengan redirect pembayaran',
+      'Edit profil: nama, email, nomor HP, foto',
+      'Upload foto profil via kamera atau galeri',
+      'Ganti password akun',
+      'Informasi versi app & nomor build',
+    ],
+  },
+];
+
+// Workflow steps for kasir
+const KASIR_WORKFLOW_STEPS = [
+  { title: 'Login PIN', desc: 'Pilih cabang & input PIN 4-6 digit atau admin auto-login', color: '#6366f1' },
+  { title: 'Buka Kas', desc: 'Input modal awal uang tunai (opening cash)', color: '#8b5cf6' },
+  { title: 'Scan Produk', desc: 'Scan barcode, ketik nama SKU, atau pilih kategori', color: '#0ea5e9' },
+  { title: 'Pilih Varian', desc: 'Pilih varian produk dari modal jika ada', color: '#10b981' },
+  { title: 'Atur Cart', desc: 'Update qty, hapus item, input diskon manual', color: '#f59e0b' },
+  { title: 'Pilih Member', desc: 'Cari/daftarkan member untuk diskon & loyalty poin', color: '#ec4899' },
+  { title: 'Redeem Poin', desc: 'OTP WA → verifikasi → poin dipotong', color: '#f97316' },
+  { title: 'Bayar', desc: 'Tunai, QRIS, Transfer, QRIS Dinamis, atau Kasbon', color: '#ef4444' },
+  { title: 'Checkout', desc: 'API proses: stok --, poin ++, hutang supplier ++', color: '#14b8a6' },
+  { title: 'Cetak Struk', desc: 'Browser print, USB ESC/POS, atau kirim via WhatsApp', color: '#84cc16' },
+  { title: 'Tutup Kas', desc: 'Hitung fisik uang, input actual_cash, cek selisih', color: '#6b7280' },
+];
+
+const KASIR_STATS = [
+  { label: 'Fitur Kasir', value: '17+', icon: <DesktopOutlined />, color: '#6366f1' },
+  { label: 'Metode Bayar', value: '6', icon: <CreditCardOutlined />, color: '#10b981' },
+  { label: 'Layanan PPOB', value: '7+', icon: <MobileOutlined />, color: '#f59e0b' },
+  { label: 'Lines of Code', value: '4.5K', icon: <AppstoreOutlined />, color: '#ef4444' },
 ];
 
 export default function FeatureGuide() {
@@ -544,102 +948,206 @@ export default function FeatureGuide() {
     }
   };
 
+  const getFeatureIcon = (feat) => {
+    const icon = feat.icon || '';
+    const s = { fontSize: 18 };
+    switch (icon) {
+      case 'lock': return <LockOutlined style={{ ...s, color: '#6366f1' }} />;
+      case 'dollar': return <DollarOutlined style={{ ...s, color: '#10b981' }} />;
+      case 'desktop': return <DesktopOutlined style={{ ...s, color: '#0ea5e9' }} />;
+      case 'search': return <SearchOutlined style={{ ...s, color: '#8b5cf6' }} />;
+      case 'cart': return <ShoppingCartOutlined style={{ ...s, color: '#f59e0b' }} />;
+      case 'trophy': return <TrophyOutlined style={{ ...s, color: '#ec4899' }} />;
+      case 'calculator': return <BarChartOutlined style={{ ...s, color: '#14b8a6' }} />;
+      case 'credit': return <CreditCardOutlined style={{ ...s, color: '#f97316' }} />;
+      case 'checkout': return <CheckCircleOutlined style={{ ...s, color: '#22c55e' }} />;
+      case 'printer': return <PrinterOutlined style={{ ...s, color: '#64748b' }} />;
+      case 'history': return <HistoryOutlined style={{ ...s, color: '#a855f7' }} />;
+      case 'table': return <TableOutlined style={{ ...s, color: '#0891b2' }} />;
+      case 'lookup': return <SearchOutlined style={{ ...s, color: '#7c3aed' }} />;
+      case 'mobile': return <MobileOutlined style={{ ...s, color: '#d97706' }} />;
+      case 'wifi': return <WifiOutlined style={{ ...s, color: '#0ea5e9' }} />;
+      case 'settings': return <SettingOutlined style={{ ...s, color: '#6b7280' }} />;
+      default: return <BookOutlined style={{ ...s, color: '#FF750F' }} />;
+    }
+  };
+
+  const isKasirCat = (cat) => cat === 'Fitur Kasir InKasir (Analisis Lengkap)';
+
   return (
     <div style={{ padding: '4px' }}>
-      {/* Header Section */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: 20 }}>
-        <div>
-          <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#1e293b' }}>
-            Dokumentasi & Panduan Fitur Sistem
-          </Title>
-          <Paragraph style={{ color: '#64748b', margin: 0, fontSize: 14 }}>
-            Penjelasan alur kerja teknis (*workflow*), lokasi file *source code*, dan manfaat bisnis untuk setiap fitur platform **InKasir POS & InWhatsApp Gateway**.
-          </Paragraph>
-        </div>
+      {/* Header */}
+      <div style={{ marginBottom: 16 }}>
+        <Title level={3} style={{ margin: 0, fontWeight: 800, color: '#1e293b' }}>
+          📚 Dokumentasi & Panduan Fitur Sistem
+        </Title>
+        <Paragraph style={{ color: '#64748b', margin: 0, fontSize: 13, marginTop: 4 }}>
+          Alur kerja teknis, lokasi source code, dan manfaat bisnis setiap fitur <strong>InKasir POS · Mobile App · SuperAdmin</strong>.
+        </Paragraph>
       </div>
 
-      {/* Searching Toolbar */}
-      <Card style={{ marginBottom: 20, borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }} size="small">
-        <Row gutter={16} align="middle" style={{ padding: '8px' }}>
-          <Col xs={24} md={12}>
-            <Input
-              placeholder="Cari nama fitur, alur kerja, nama file controller..."
-              prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              allowClear
-              style={{ width: '100%', borderRadius: 10, padding: '8px 12px' }}
-            />
-          </Col>
-          <Col xs={24} md={12} style={{ textAlign: 'right', marginTop: '8px', marginBottom: '8px' }}>
-            <Text type="secondary" style={{ fontSize: 13, fontWeight: 500 }}>
-              Menampilkan <span style={{ color: '#FF750F', fontWeight: 700 }}>{filteredData.length}</span> dari <span style={{ fontWeight: 600 }}>{FEATURES_GUIDE_DATA.length}</span> fitur terdaftar
-            </Text>
-          </Col>
-        </Row>
-      </Card>
 
-      {/* Tabs Layout */}
+      {/* Kasir Stats Banner — compact */}
+      {(activeTab === 'Fitur Kasir InKasir (Analisis Lengkap)' || activeTab === 'Semua') && (
+        <div style={{
+          marginBottom: 16,
+          borderRadius: 14,
+          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%)',
+          boxShadow: '0 6px 24px rgba(99,102,241,0.25)',
+          padding: '14px 18px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 12,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+          <div style={{ color: '#e0e7ff', minWidth: 0 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#a5b4fc', marginBottom: 2 }}>
+              🏪 InKasir POS Terminal
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#ffffff', marginBottom: 2 }}>Analisis Lengkap Fitur Kasir</div>
+            <div style={{ fontSize: 11, color: '#c7d2fe', lineHeight: 1.4, maxWidth: 380 }}>
+              Dokumentasi teknis mendalam — login PIN hingga rekonsiliasi kas akhir shift.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {KASIR_STATS.map((stat, i) => (
+              <div key={i} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 10, padding: '8px 14px', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.15)', textAlign: 'center', minWidth: 70 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#ffffff' }}>{stat.value}</div>
+                <div style={{ fontSize: 9, color: '#c7d2fe', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5 }}>{stat.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Kasir Workflow Timeline */}
+      {activeTab === 'Fitur Kasir InKasir (Analisis Lengkap)' && (
+        <Card
+          style={{ marginBottom: 20, borderRadius: 16, border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}
+          size="small"
+          title={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ArrowRightOutlined style={{ color: '#FF750F' }} />
+              <span style={{ fontWeight: 700, fontSize: 14 }}>Alur Kerja Kasir Lengkap — End-to-End Flow</span>
+            </div>
+          }
+        >
+          <div style={{ overflowX: 'auto', paddingBottom: 8 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'stretch', minWidth: 'max-content' }}>
+              {KASIR_WORKFLOW_STEPS.map((step, i) => (
+                <React.Fragment key={i}>
+                  <div style={{
+                    background: `${step.color}12`,
+                    border: `1px solid ${step.color}40`,
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                    width: 140,
+                    flexShrink: 0,
+                  }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, color: step.color, marginBottom: 3, textTransform: 'uppercase', letterSpacing: 0.5 }}>Step {i + 1}</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', marginBottom: 4 }}>{step.title}</div>
+                    <div style={{ fontSize: 11, color: '#64748b', lineHeight: 1.4 }}>{step.desc}</div>
+                  </div>
+                  {i < KASIR_WORKFLOW_STEPS.length - 1 && (
+                    <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                      <ArrowRightOutlined style={{ color: '#94a3b8', fontSize: 14 }} />
+                    </div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* Search Toolbar */}
+      <div style={{ marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Input
+          placeholder="Cari nama fitur, alur kerja, nama file..."
+          prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          allowClear
+          style={{ flex: 1, minWidth: 200, borderRadius: 10 }}
+        />
+        <Text type="secondary" style={{ fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>
+          <span style={{ color: '#FF750F', fontWeight: 700 }}>{filteredData.length}</span>
+          <span style={{ color: '#94a3b8' }}> / {FEATURES_GUIDE_DATA.length} fitur</span>
+        </Text>
+      </div>
+
+      {/* Tabs */}
       <Card bordered={false} style={{ borderRadius: 16, boxShadow: '0 4px 20px rgba(0,0,0,0.03)' }}>
-        <Tabs 
-          activeKey={activeTab} 
-          onChange={setActiveTab} 
-          type="card"
-          tabBarStyle={{ marginBottom: 24 }}
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          type="line"
+          tabBarGutter={4}
+          tabBarStyle={{ marginBottom: 20, flexWrap: 'nowrap', overflowX: 'auto' }}
           style={{ width: '100%' }}
         >
           {categories.map(cat => {
             const catFeatures = filteredData.filter(item => cat === 'Semua' || item.category === cat);
+            const isKasir = isKasirCat(cat);
+            const tabLabel = cat === 'Fitur Kasir InKasir (Analisis Lengkap)' ? '🏪 Kasir' : cat === 'Mobile Owner App (InKasir Mobile)' ? '📱 Mobile' : cat === 'Landing Page & Onboarding' ? 'Landing' : cat === 'Tenant Admin Panel' ? 'Tenant Admin' : cat === 'Super Admin Panel' ? 'Super Admin' : cat === 'Offline Mode & Sync' ? 'Offline Sync' : cat === 'InWhatsApp Gateway' ? 'WhatsApp' : cat;
             return (
-              <TabPane 
+              <TabPane
                 tab={
-                  <span style={{ fontWeight: 600, padding: '0 4px' }}>
-                    {cat} <Badge count={catFeatures.length} size="small" style={{ backgroundColor: cat === activeTab ? '#FF750F' : '#94a3b8', marginLeft: 4 }} />
+                  <span style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap' }}>
+                    {tabLabel}{' '}
+                    <Badge
+                      count={catFeatures.length}
+                      size="small"
+                      style={{ backgroundColor: cat === activeTab ? (isKasir ? '#6366f1' : '#FF750F') : '#94a3b8', marginLeft: 4 }}
+                    />
                   </span>
-                } 
+                }
                 key={cat}
               >
                 {catFeatures.length === 0 ? (
-                  <Alert 
-                    message="Tidak Ada Hasil" 
-                    description="Tidak ada dokumentasi fitur yang cocok dengan kata kunci pencarian Anda pada kategori ini." 
-                    type="info" 
-                    showIcon 
-                    style={{ borderRadius: 12 }} 
+                  <Alert
+                    message="Tidak Ada Hasil"
+                    description="Tidak ada dokumentasi fitur yang cocok dengan kata kunci pencarian Anda pada kategori ini."
+                    type="info"
+                    showIcon
+                    style={{ borderRadius: 12 }}
                   />
                 ) : (
-                  <Collapse 
-                    accordion 
-                    expandIconPosition="end" 
+                  <Collapse
+                    accordion
+                    expandIconPosition="end"
                     style={{ background: 'transparent', border: 'none' }}
                   >
                     {catFeatures.map(feat => (
                       <Panel
                         key={feat.id}
                         header={
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '96%', flexWrap: 'wrap', gap: '8px' }}>
-                            <Space size="middle">
-                              <BookOutlined style={{ color: '#FF750F', fontSize: 16 }} />
-                              <Text strong style={{ fontSize: 15, color: '#0f172a' }}>{feat.title}</Text>
-                            </Space>
-                            <Space>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', width: '96%', flexWrap: 'wrap', gap: '6px', minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                              <span style={{ flexShrink: 0 }}>{getFeatureIcon(feat)}</span>
+                              <Text strong style={{ fontSize: 14, color: '#0f172a', lineHeight: 1.4 }}>{feat.title}</Text>
+                            </div>
+                            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                               {getTypeTag(feat.type)}
-                              <Tag color="cyan" style={{ borderRadius: 6, fontWeight: 500 }}>{feat.category}</Tag>
-                            </Space>
+                              <Tag color={isKasirCat(feat.category) ? 'geekblue' : feat.category.includes('Mobile') ? 'orange' : 'cyan'} style={{ borderRadius: 6, fontWeight: 500, fontSize: 11 }}>
+                                {isKasirCat(feat.category) ? 'Kasir' : feat.category.includes('Mobile') ? 'Mobile' : feat.category.split(' ')[0]}
+                              </Tag>
+                            </div>
                           </div>
                         }
                         style={{
                           marginBottom: 16,
-                          background: '#f8fafc',
+                          background: isKasirCat(feat.category) ? '#f5f3ff' : '#f8fafc',
                           borderRadius: 12,
-                          border: '1px solid #e2e8f0',
-                          overflow: 'hidden'
+                          border: isKasirCat(feat.category) ? '1px solid #c4b5fd' : '1px solid #e2e8f0',
+                          overflow: 'hidden',
                         }}
                       >
-                        <div style={{ padding: '4px 12px 12px 12px' }}>
-                          {/* Row for Description and Info */}
+                        <div style={{ padding: '4px 8px 12px 8px' }}>
                           <Row gutter={[24, 16]}>
                             <Col xs={24} lg={16}>
+                              {/* Description */}
                               <div style={{ marginBottom: 16 }}>
                                 <Text strong style={{ display: 'block', marginBottom: 6, fontSize: 13, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                                   <InfoCircleOutlined style={{ marginRight: 6, color: '#FF750F' }} /> Deskripsi Fitur
@@ -649,38 +1157,76 @@ export default function FeatureGuide() {
                                 </Paragraph>
                               </div>
 
-                              <div style={{ marginBottom: 8 }}>
+                              {/* Workflow */}
+                              <div style={{ marginBottom: feat.sub_features ? 16 : 8 }}>
                                 <Text strong style={{ display: 'block', marginBottom: 6, fontSize: 13, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                                   <PlayCircleOutlined style={{ marginRight: 6, color: '#FF750F' }} /> Alur Kerja Teknis (Workflow)
                                 </Text>
-                                <div style={{ background: '#ffffff', padding: '12px 16px', borderRadius: 8, border: '1px dashed #cbd5e1' }}>
-                                  <Paragraph style={{ fontSize: 13, color: '#334155', margin: 0, lineHeight: 1.5 }}>
-                                    {feat.workflow}
-                                  </Paragraph>
+                                <div style={{ background: '#0f172a', padding: '10px 14px', borderRadius: 8, overflowX: 'auto' }}>
+                                  <div style={{ fontSize: 12, color: '#94a3b8', fontFamily: 'monospace', lineHeight: 1.9, wordBreak: 'break-word', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 0' }}>
+                                    {feat.workflow.split(' → ').map((step, i, arr) => (
+                                      <React.Fragment key={i}>
+                                        <span style={{
+                                          color: i === 0 ? '#7dd3fc' : i === arr.length - 1 ? '#86efac' : '#e2e8f0',
+                                          fontWeight: i === 0 || i === arr.length - 1 ? 700 : 400,
+                                          whiteSpace: 'pre-wrap',
+                                        }}>
+                                          {step}
+                                        </span>
+                                        {i < arr.length - 1 && (
+                                          <span style={{ color: '#f97316', margin: '0 3px', fontWeight: 700, flexShrink: 0 }}>→</span>
+                                        )}
+                                      </React.Fragment>
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
+
+                              {/* Sub-features (Kasir only) */}
+                              {feat.sub_features && feat.sub_features.length > 0 && (
+                                <div>
+                                  <Text strong style={{ display: 'block', marginBottom: 8, fontSize: 13, color: '#475569', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                                    <CheckCircleOutlined style={{ marginRight: 6, color: '#6366f1' }} /> Sub-Fitur & Detail Teknis
+                                  </Text>
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                    {feat.sub_features.map((sf, i) => (
+                                      <Tag key={i} style={{ borderRadius: 20, padding: '3px 10px', fontSize: 12, background: '#ede9fe', border: '1px solid #c4b5fd', color: '#5b21b6' }}>
+                                        ✓ {sf}
+                                      </Tag>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
                             </Col>
 
                             <Col xs={24} lg={8}>
-                              <div style={{ background: '#ffffff', padding: '16px', borderRadius: 12, border: '1px solid #e2e8f0', height: '100%' }}>
-                                <div style={{ marginBottom: 16 }}>
+                              <div style={{ background: '#ffffff', padding: '16px', borderRadius: 12, border: '1px solid #e2e8f0', height: '100%', display: 'flex', flexDirection: 'column', gap: 16 }}>
+                                {/* Source code location */}
+                                <div>
                                   <Text strong style={{ display: 'block', marginBottom: 6, fontSize: 12, color: '#64748b', textTransform: 'uppercase' }}>
-                                    <DatabaseOutlined style={{ marginRight: 6 }} /> Lokasi File Source Code
+                                    <DatabaseOutlined style={{ marginRight: 6 }} /> Lokasi Source Code
                                   </Text>
-                                  <Tag color="default" style={{ padding: '4px 8px', borderRadius: 6, fontSize: 11, fontFamily: 'monospace', width: '100%', whiteSpace: 'normal', height: 'auto', border: '1px solid #e2e8f0' }}>
-                                    {feat.location}
-                                  </Tag>
+                                  <div style={{ background: '#0f172a', borderRadius: 8, padding: '10px 12px' }}>
+                                    {feat.location.split(' · ').map((loc, i) => (
+                                      <div key={i} style={{ fontFamily: 'monospace', fontSize: 11, color: i === 0 ? '#7dd3fc' : '#64748b', marginBottom: i < feat.location.split(' · ').length - 1 ? 4 : 0 }}>
+                                        {loc}
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
 
-                                <Divider style={{ margin: '12px 0' }} />
+                                <Divider style={{ margin: '0' }} />
 
+                                {/* Business benefit */}
                                 <div>
                                   <Text strong style={{ display: 'block', marginBottom: 6, fontSize: 12, color: '#64748b', textTransform: 'uppercase' }}>
                                     <BulbOutlined style={{ marginRight: 6, color: '#eab308' }} /> Manfaat Bisnis
                                   </Text>
-                                  <Text style={{ fontSize: 13, color: '#475569', display: 'block', fontStyle: 'italic', lineHeight: 1.4 }}>
-                                    "{feat.benefit}"
-                                  </Text>
+                                  <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: 8, padding: '10px 12px' }}>
+                                    <Text style={{ fontSize: 13, color: '#78350f', display: 'block', lineHeight: 1.5, fontStyle: 'italic' }}>
+                                      "{feat.benefit}"
+                                    </Text>
+                                  </div>
                                 </div>
                               </div>
                             </Col>
@@ -698,3 +1244,4 @@ export default function FeatureGuide() {
     </div>
   );
 }
+

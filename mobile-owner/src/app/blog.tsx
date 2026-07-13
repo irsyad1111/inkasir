@@ -31,7 +31,7 @@ const VideoPlayer = ({ url }: { url: string }) => {
   if (url.includes('youtube.com') || url.includes('youtu.be')) {
     isYouTube = true;
     let videoId = '';
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=|shorts\/)([^#\&\?]*).*/;
     const match = url.match(regExp);
     if (match && match[2].length === 11) {
       videoId = match[2];

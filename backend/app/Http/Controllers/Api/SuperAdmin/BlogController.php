@@ -43,7 +43,7 @@ class BlogController extends Controller
             'slug'    => 'required|string|max:255|unique:blogs,slug',
             'content' => 'required|string',
             'image'   => 'nullable|string|max:255',
-            'video'   => 'nullable|string|max:255',
+            'video'   => 'nullable|string|max:1000',
             'author'  => 'nullable|string|max:100',
             'status'  => 'nullable|string|in:draft,published',
         ]);
@@ -85,7 +85,7 @@ class BlogController extends Controller
             'slug'    => 'required|string|max:255|unique:blogs,slug,' . $blog->id,
             'content' => 'required|string',
             'image'   => 'nullable|string|max:255',
-            'video'   => 'nullable|string|max:255',
+            'video'   => 'nullable|string|max:1000',
             'author'  => 'nullable|string|max:100',
             'status'  => 'nullable|string|in:draft,published',
         ]);
