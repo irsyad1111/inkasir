@@ -198,6 +198,7 @@ class ModuleController extends Controller
             ],
             [
                 'status' => 'pending',
+                'created_at' => now(), // Reset creation time to now so auto-expiry starts fresh 24 hours
                 'expires_at' => null,
                 'billing_cycle' => $billingCycle,
                 'amount' => $amount,

@@ -278,12 +278,18 @@ export default function PersonalFinanceScreen() {
             <Text style={styles.heroTitle}>{formatCurrency(summary.total_balance)}</Text>
             <View style={styles.flowRow}>
               <View style={styles.flowCol}>
-                <MaterialCommunityIcons name="arrow-up-circle" size={14} color="#10B981" />
-                <Text style={styles.flowText}> Masuk: <Text style={{ color: '#10B981', fontWeight: 'bold' }}>{formatCurrency(summary.monthly_income)}</Text></Text>
+                <MaterialCommunityIcons name="arrow-up-circle" size={16} color="#FFF" />
+                <Text style={styles.flowText}> Masuk: </Text>
+                <View style={[styles.pillBadge, { backgroundColor: '#FFF' }]}>
+                  <Text style={[styles.pillText, { color: '#10B981' }]}>{formatCurrency(summary.monthly_income)}</Text>
+                </View>
               </View>
-              <View style={[styles.flowCol, { marginLeft: 16 }]}>
-                <MaterialCommunityIcons name="arrow-down-circle" size={14} color="#EF4444" />
-                <Text style={styles.flowText}> Keluar: <Text style={{ color: '#EF4444', fontWeight: 'bold' }}>{formatCurrency(summary.monthly_expense)}</Text></Text>
+              <View style={[styles.flowCol, { marginLeft: 12 }]}>
+                <MaterialCommunityIcons name="arrow-down-circle" size={16} color="#FFF" />
+                <Text style={styles.flowText}> Keluar: </Text>
+                <View style={[styles.pillBadge, { backgroundColor: '#FFF' }]}>
+                  <Text style={[styles.pillText, { color: '#EF4444' }]}>{formatCurrency(summary.monthly_expense)}</Text>
+                </View>
               </View>
             </View>
           </View>
@@ -581,6 +587,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#FFF',
     fontWeight: '500',
+  },
+  pillBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginLeft: 4,
+  },
+  pillText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
   adviceBox: {
     marginHorizontal: 16,
