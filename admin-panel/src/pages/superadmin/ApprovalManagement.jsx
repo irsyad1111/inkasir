@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Input, Space, Tag, Modal, Select, Row, Col, Card, Statistic, message, Divider, Tabs, Badge } from 'antd';
-import { 
-  CheckCircleOutlined, 
-  ClockCircleOutlined, 
-  CloseCircleOutlined, 
-  SearchOutlined, 
-  SafetyCertificateOutlined, 
-  DollarOutlined, 
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  SearchOutlined,
+  SafetyCertificateOutlined,
+  DollarOutlined,
   UserOutlined,
   ShoppingOutlined,
   AppstoreOutlined
@@ -18,7 +18,7 @@ const { Option } = Select;
 
 export default function ApprovalManagement() {
   const [activeTab, setActiveTab] = useState('packages');
-  
+
   // Database pending counts for badges
   const [dbPendingCount, setDbPendingCount] = useState(0);
   const [dbModulesPendingCount, setDbModulesPendingCount] = useState(0);
@@ -147,8 +147,8 @@ export default function ApprovalManagement() {
         </div>
       ),
       okText: 'Setujui (ACC)',
-      okButtonProps: { 
-        style: { backgroundColor: '#22c55e', borderColor: '#22c55e', fontWeight: 600, borderRadius: 8 } 
+      okButtonProps: {
+        style: { backgroundColor: '#22c55e', borderColor: '#22c55e', fontWeight: 600, borderRadius: 8 }
       },
       cancelButtonProps: { style: { borderRadius: 8 } },
       cancelText: 'Batal',
@@ -182,8 +182,8 @@ export default function ApprovalManagement() {
         </div>
       ),
       okText: 'Setujui (ACC)',
-      okButtonProps: { 
-        style: { backgroundColor: '#22c55e', borderColor: '#22c55e', fontWeight: 600, borderRadius: 8 } 
+      okButtonProps: {
+        style: { backgroundColor: '#22c55e', borderColor: '#22c55e', fontWeight: 600, borderRadius: 8 }
       },
       cancelButtonProps: { style: { borderRadius: 8 } },
       cancelText: 'Batal',
@@ -408,7 +408,7 @@ export default function ApprovalManagement() {
       title: 'Aksi Approval',
       key: 'action',
       render: (_, record) => {
-        if (record.status === 'pending') {
+        if (record.status !== 'active') {
           return (
             <Button
               type="primary"
@@ -436,8 +436,8 @@ export default function ApprovalManagement() {
         </div>
       </div>
 
-      <Tabs 
-        activeKey={activeTab} 
+      <Tabs
+        activeKey={activeTab}
         onChange={(key) => setActiveTab(key)}
         type="line"
         size="large"
@@ -449,10 +449,10 @@ export default function ApprovalManagement() {
                 <ShoppingOutlined />
                 <span>Pembayaran Paket Langganan</span>
                 {dbPendingCount > 0 && (
-                  <Badge 
-                    count={dbPendingCount} 
-                    size="small" 
-                    style={{ backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }} 
+                  <Badge
+                    count={dbPendingCount}
+                    size="small"
+                    style={{ backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }}
                   />
                 )}
               </span>
@@ -547,10 +547,10 @@ export default function ApprovalManagement() {
                 <AppstoreOutlined />
                 <span>Pembayaran Modul Add-on</span>
                 {dbModulesPendingCount > 0 && (
-                  <Badge 
-                    count={dbModulesPendingCount} 
-                    size="small" 
-                    style={{ backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }} 
+                  <Badge
+                    count={dbModulesPendingCount}
+                    size="small"
+                    style={{ backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }}
                   />
                 )}
               </span>
