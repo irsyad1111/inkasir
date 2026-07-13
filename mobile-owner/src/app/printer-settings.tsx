@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { usePrinterStore } from '../store/printerStore';
 import { scanPrinters, connectToPrinter, printTestPage } from '../utils/printer-utility';
 import { showAlert } from '../utils/showAlert';
+import api from '../services/api';
 
 const BRAND = '#f06209';
 const BG = '#FCFCFC';
@@ -27,10 +28,27 @@ export default function PrinterSettingsScreen() {
   const [connectingMac, setConnectingMac] = useState(null);
   const [testPrinting, setTestPrinting] = useState(false);
   const [testPrintingKitchen, setTestPrintingKitchen] = useState(false);
+  const [businessType, setBusinessType] = useState('retail');
 
   useEffect(() => {
     printerStore.loadSettings();
   }, []);
+
+  useEffect(() => {
+    const fetchBusinessType = async () => {
+      try {
+        const { data } = await api.get('/admin/store-settings');
+        const type = data.settings?.business_type || 'retail';
+        setBusinessType(type);
+        if (type !== 'fnb' && printerStore.isKitchenEnabled) {
+          printerStore.setKitchenEnabled(false);
+        }
+      } catch (err) {
+        console.log('Failed fetching business type in printer settings:', err);
+      }
+    };
+    fetchBusinessType();
+  }, [printerStore.isKitchenEnabled]);
 
   const handleScanPrinters = async () => {
     setScanning(true);
@@ -166,43 +184,47 @@ export default function PrinterSettingsScreen() {
               </View>
 
               {/* Toggle Kitchen Printer */}
-              <View style={styles.toggleRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.toggleTitle}>Aktifkan Printer Dapur</Text>
-                  <Text style={styles.toggleSub}>Gunakan printer tambahan untuk orderan dapur.</Text>
-                </View>
-                <TouchableOpacity 
-                  onPress={() => printerStore.setKitchenEnabled(!printerStore.isKitchenEnabled)}
-                  activeOpacity={0.8}
-                  style={[styles.toggleBtn, { backgroundColor: printerStore.isKitchenEnabled ? BRAND : '#E2E8F0' }]}
-                >
-                  <View style={[styles.toggleCircle, { transform: [{ translateX: printerStore.isKitchenEnabled ? 18 : 2 }] }]} />
-                </TouchableOpacity>
-              </View>
-
-              {printerStore.isKitchenEnabled && (
+              {businessType === 'fnb' && (
                 <>
-                  <Text style={styles.inputLabel}>Ukuran Kertas Printer Dapur</Text>
-                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-                    {[
-                      { key: '58mm', label: '58 mm' },
-                      { key: '80mm', label: '80 mm' }
-                    ].map((sz) => (
-                      <TouchableOpacity
-                        key={sz.key}
-                        style={[
-                          styles.tabButton,
-                          { flex: 1, height: 42, justifyContent: 'center', alignItems: 'center' },
-                          printerStore.kitchenPaperSize === sz.key && { backgroundColor: BRAND, borderColor: BRAND }
-                        ]}
-                        onPress={() => printerStore.setKitchenPaperSize(sz.key as any)}
-                      >
-                        <Text style={[styles.tabButtonText, printerStore.kitchenPaperSize === sz.key && styles.tabButtonTextActiveInverse]}>
-                          {sz.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                  <View style={styles.toggleRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.toggleTitle}>Aktifkan Printer Dapur</Text>
+                      <Text style={styles.toggleSub}>Gunakan printer tambahan untuk orderan dapur.</Text>
+                    </View>
+                    <TouchableOpacity 
+                      onPress={() => printerStore.setKitchenEnabled(!printerStore.isKitchenEnabled)}
+                      activeOpacity={0.8}
+                      style={[styles.toggleBtn, { backgroundColor: printerStore.isKitchenEnabled ? BRAND : '#E2E8F0' }]}
+                    >
+                      <View style={[styles.toggleCircle, { transform: [{ translateX: printerStore.isKitchenEnabled ? 18 : 2 }] }]} />
+                    </TouchableOpacity>
                   </View>
+
+                  {printerStore.isKitchenEnabled && (
+                    <>
+                      <Text style={styles.inputLabel}>Ukuran Kertas Printer Dapur</Text>
+                      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                        {[
+                          { key: '58mm', label: '58 mm' },
+                          { key: '80mm', label: '80 mm' }
+                        ].map((sz) => (
+                          <TouchableOpacity
+                            key={sz.key}
+                            style={[
+                              styles.tabButton,
+                              { flex: 1, height: 42, justifyContent: 'center', alignItems: 'center' },
+                              printerStore.kitchenPaperSize === sz.key && { backgroundColor: BRAND, borderColor: BRAND }
+                            ]}
+                            onPress={() => printerStore.setKitchenPaperSize(sz.key as any)}
+                          >
+                            <Text style={[styles.tabButtonText, printerStore.kitchenPaperSize === sz.key && styles.tabButtonTextActiveInverse]}>
+                              {sz.label}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </>
+                  )}
                 </>
               )}
 
@@ -307,7 +329,7 @@ export default function PrinterSettingsScreen() {
                                 >
                                   <Text style={{ fontSize: 9, color: '#10B981', fontWeight: '800' }}>+ Kasir</Text>
                                 </TouchableOpacity>
-                                {printerStore.isKitchenEnabled && (
+                                {printerStore.isKitchenEnabled && businessType === 'fnb' && (
                                   <TouchableOpacity 
                                     onPress={() => handleConnectPrinter(device, 'kitchen')}
                                     style={{ backgroundColor: '#F3E8FF', paddingHorizontal: 8, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#D8B4FE' }}
