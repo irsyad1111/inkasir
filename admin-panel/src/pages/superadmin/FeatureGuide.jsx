@@ -1082,7 +1082,7 @@ export default function FeatureGuide() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <BulbOutlined style={{ color: '#8b5cf6', fontSize: 18 }} />
             <span style={{ fontWeight: 800, fontSize: 15, color: '#4c1d95' }}>
-              🎨 AI Prompt Studio — Kit Pemasaran & Promosi Merchant
+              🎨 AI Prompt Studio — Kit Pemasaran & Promosi InKasir
             </span>
           </div>
         }
@@ -1100,67 +1100,94 @@ export default function FeatureGuide() {
       >
         {!showAiPrompts ? (
           <div style={{ padding: '4px 8px', color: '#4b5563', fontSize: 13 }}>
-            Tersedia template prompt AI siap pakai untuk membantu merchant mendesain poster penarik pelanggan baru serta promosi produk unggulan menggunakan Midjourney, DALL-E, ChatGPT, atau Gemini. Klik <strong>"Tampilkan Prompt"</strong> untuk menyalin template.
+            Tersedia template prompt AI siap pakai untuk mendesain poster promosi kemitraan InKasir (menarik toko berlangganan), promosi produk unggulan merchant, dan pembuatan video promosi 10 detik menggunakan <strong>Seedance 2.0 / Luma / Kling</strong>. Klik <strong>"Tampilkan Prompt"</strong> untuk menyalin.
           </div>
         ) : (
           <div style={{ padding: '8px 4px 4px 4px' }}>
             <Row gutter={[16, 16]}>
-              {/* Category 1: Menarik Pelanggan Baru */}
-              <Col xs={24} md={12}>
+              {/* Kolom 1: Menarik Toko untuk Berlangganan */}
+              <Col xs={24} md={12} lg={8}>
                 <Card
-                  title={<span style={{ fontSize: 13, fontWeight: 700, color: '#1e1b4b' }}>📢 Poster Penarik Pelanggan Baru (Acquisition)</span>}
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>📢 Poster Kemitraan (Menarik Toko Berlangganan)</span>}
                   bordered={false}
-                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb' }}
+                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
                   size="small"
                 >
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
-                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("A high-resolution, professional commercial food photography of a cozy Indonesian restaurant [Cafe modern / Warung tradisional], vibrant lighting, showcasing a delicious plate of [Menu Utama, e.g. Nasi Goreng Gila / Bakso Keju] with steam rising, fresh ingredients scattered around, realistic texture. Cinematic lighting, depth of field, food blogger style, captured on 85mm lens, photorealistic --ar 16:9", "Image Poster Pelanggan Baru")} />
+                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 9 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("A high-resolution, modern tech advertisement style photography, a smiling shop owner holding a tablet showing a colorful retail dashboard (InKasir logo on screen), clean retail shop background with warm ambient lighting. Text space at the top, minimal aesthetic, cinematic lighting, shot on 35mm lens, corporate branding style --ar 16:9", "Image Poster Kemitraan")} />
                     </div>
-                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
-                      A high-resolution, professional commercial food photography of a cozy Indonesian restaurant [Cafe modern / Warung tradisional], vibrant lighting, showcasing a delicious plate of [Menu Utama, e.g. Nasi Goreng Gila / Bakso Keju] with steam rising, fresh ingredients scattered around, realistic texture. Cinematic lighting, depth of field, food blogger style, captured on 85mm lens, photorealistic --ar 16:9
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace', maxHeight: 110, overflowY: 'auto' }}>
+                      A high-resolution, modern tech advertisement style photography, a smiling shop owner holding a tablet showing a colorful retail dashboard (InKasir logo on screen), clean retail shop background with warm ambient lighting. Text space at the top, minimal aesthetic, cinematic lighting, shot on 35mm lens, corporate branding style --ar 16:9
                     </pre>
                   </div>
 
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
-                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Saya adalah pemilik usaha [Jenis Toko, e.g. Kedai Kopi / Resto Ayam Bakar] bernama \"[Nama Toko]\". Buatkan 3 pilihan kalimat promosi (copywriting) yang sangat menarik, persuasif, dan kekinian untuk dipasang di poster Instagram. Target audiensnya adalah [Target Pelanggan, e.g. mahasiswa dan pekerja muda]. Sertakan penawaran spesial berupa [Penawaran, e.g. Diskon 20% untuk pembelian pertama / Buy 1 Get 1 Free] dan ajakan bertindak (call to action) yang kuat.", "Text Poster Pelanggan Baru")} />
+                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 9 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Saya adalah tim marketing dari InKasir (aplikasi POS Kasir Pintar & WhatsApp Gateway untuk UMKM). Buatkan naskah copywriting promosi poster untuk menarik pemilik toko/warung/kafe agar mau berlangganan InKasir. Tonjolkan fitur unggulan kami: Multi-cabang, Absensi GPS Karyawan, Cetak Struk via WhatsApp, Laporan Penjualan berbasis AI, dan Mode Offline. Berikan penawaran gratis trial 14 hari.", "Text Poster Kemitraan")} />
                     </div>
-                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
-                      Saya adalah pemilik usaha [Jenis Toko, e.g. Kedai Kopi / Resto Ayam Bakar] bernama "[Nama Toko]". Buatkan 3 pilihan kalimat promosi (copywriting) yang sangat menarik, persuasif, dan kekinian untuk dipasang di poster Instagram. Target audiensnya adalah [Target Pelanggan, e.g. mahasiswa dan pekerja muda]. Sertakan penawaran spesial berupa [Penawaran, e.g. Diskon 20% untuk pembelian pertama / Buy 1 Get 1 Free] dan ajakan bertindak (call to action) yang kuat.
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace', maxHeight: 110, overflowY: 'auto' }}>
+                      Saya adalah tim marketing dari InKasir (aplikasi POS Kasir Pintar & WhatsApp Gateway untuk UMKM). Buatkan naskah copywriting promosi poster untuk menarik pemilik toko/warung/kafe agar mau berlangganan InKasir. Tonjolkan fitur unggulan kami: Multi-cabang, Absensi GPS Karyawan, Cetak Struk via WhatsApp, Laporan Penjualan berbasis AI, dan Mode Offline. Berikan penawaran gratis trial 14 hari.
                     </pre>
                   </div>
                 </Card>
               </Col>
 
-              {/* Category 2: Produk Unggulan & Paket Bundling */}
-              <Col xs={24} md={12}>
+              {/* Kolom 2: Produk Unggulan & Paket Bundling */}
+              <Col xs={24} md={12} lg={8}>
                 <Card
-                  title={<span style={{ fontSize: 13, fontWeight: 700, color: '#1e1b4b' }}>🔥 Poster Produk Unggulan & Bundling (Promotion)</span>}
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>🔥 Poster Produk Unggulan & Bundling</span>}
                   bordered={false}
-                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb' }}
+                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
                   size="small"
                 >
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
+                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 9 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
                       <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Commercial advertisement flyer background, clean studio lighting, a bundle combo of [Nama Produk 1, e.g. Kopi Susu Aren] side-by-side with [Nama Produk 2, e.g. Croissant Cokelat], isolated on a pastel solid color background [Warna Background, e.g. soft beige / mint green], minimal aesthetic, high resolution, 3d render style, food design poster mockup --ar 4:3", "Image Poster Produk Unggulan")} />
                     </div>
-                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace', maxHeight: 110, overflowY: 'auto' }}>
                       Commercial advertisement flyer background, clean studio lighting, a bundle combo of [Nama Produk 1, e.g. Kopi Susu Aren] side-by-side with [Nama Produk 2, e.g. Croissant Cokelat], isolated on a pastel solid color background [Warna Background, e.g. soft beige / mint green], minimal aesthetic, high resolution, 3d render style, food design poster mockup --ar 4:3
                     </pre>
                   </div>
 
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
+                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 9 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
                       <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Berdasarkan data penjualan POS kami, produk terlaris minggu ini adalah \"[Nama Produk Unggulan]\". Buatkan naskah copywriting promosi poster untuk paket bundling \"[Nama Paket Bundling]\" yang menggabungkan produk unggulan tersebut dengan \"[Produk Pendamping]\" dengan harga coret coret diskon dari [Harga Normal] menjadi [Harga Promo]. Buat gaya bahasanya menyenangkan, seru, dan membuat orang merasa rugi jika melewatkan promo ini.", "Text Poster Produk Unggulan")} />
                     </div>
-                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace', maxHeight: 110, overflowY: 'auto' }}>
                       Berdasarkan data penjualan POS kami, produk terlaris minggu ini adalah "[Nama Produk Unggulan]". Buatkan naskah copywriting promosi poster untuk paket bundling "[Nama Paket Bundling]" yang menggabungkan produk unggulan tersebut dengan "[Produk Pendamping]" dengan harga coret coret diskon dari [Harga Normal] menjadi [Harga Promo]. Buat gaya bahasanya menyenangkan, seru, dan membuat orang merasa rugi jika melewatkan promo ini.
                     </pre>
+                  </div>
+                </Card>
+              </Col>
+
+              {/* Kolom 3: Prompt Video Promosi 10 Detik */}
+              <Col xs={24} md={24} lg={8}>
+                <Card
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>🎥 Prompt Video Promosi 10s (Seedance 2.0 / Luma)</span>}
+                  bordered={false}
+                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
+                  size="small"
+                >
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Tag color="cyan" style={{ borderRadius: 4, fontWeight: 600, fontSize: 9 }}>AI VIDEO (SEEDANCE 2.0 / KLING / LUMA)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("A 10-second high-quality commercial video. Starts with a close-up of a busy coffee shop counter with customers waiting. Suddenly, the camera smooth-pans to a cashier tapping a smartphone showing InKasir app interface. Instantly, the queue clears up with a fast-motion sequence. Warm cinematic lighting, smooth 60fps, professional camera movement, commercial grading, commercial advertising style.", "Video Promosi 10s")} />
+                    </div>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace', maxHeight: 270, overflowY: 'auto' }}>
+                      A 10-second high-quality commercial video. Starts with a close-up of a busy coffee shop counter with customers waiting. Suddenly, the camera smooth-pans to a cashier tapping a smartphone showing InKasir app interface. Instantly, the queue clears up with a fast-motion sequence. Warm cinematic lighting, smooth 60fps, professional camera movement, commercial grading, commercial advertising style.
+                    </pre>
+                  </div>
+                  
+                  <div style={{ background: '#e0f2fe', borderRadius: 8, padding: 8, border: '1px solid #bae6fd' }}>
+                    <div style={{ fontSize: 11, color: '#0369a1', fontWeight: 600 }}>💡 Tips Video Generatif</div>
+                    <div style={{ fontSize: 10, color: '#0284c7', marginTop: 2, lineHeight: 1.4 }}>
+                      Copy prompt video di atas dan tempelkan ke tool video generator seperti Seedance 2.0, Kling AI, atau Luma Dream Machine untuk merender video promosi 10 detik yang sangat memikat.
+                    </div>
                   </div>
                 </Card>
               </Col>
