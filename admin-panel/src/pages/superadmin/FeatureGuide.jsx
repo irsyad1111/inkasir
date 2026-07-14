@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Card, Input, Typography, Row, Col, Space, Tag, Tabs, Collapse, Alert, Divider, Badge, Button, Timeline, Statistic } from 'antd';
+import { Card, Input, Typography, Row, Col, Space, Tag, Tabs, Collapse, Alert, Divider, Badge, Button, Timeline, Statistic, message } from 'antd';
 import {
   BookOutlined,
   SearchOutlined,
@@ -34,6 +34,7 @@ import {
   ReloadOutlined,
   BarChartOutlined,
   ShopOutlined,
+  CopyOutlined,
 } from '@ant-design/icons';
 
 const { Title, Text, Paragraph } = Typography;
@@ -923,6 +924,12 @@ const KASIR_STATS = [
 export default function FeatureGuide() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('Semua');
+  const [showAiPrompts, setShowAiPrompts] = useState(false);
+
+  const handleCopyToClipboard = (text, type) => {
+    navigator.clipboard.writeText(text);
+    message.success(`Prompt ${type} berhasil disalin ke clipboard!`);
+  };
 
   // Filter categories dynamically
   const categories = ['Semua', ...new Set(FEATURES_GUIDE_DATA.map(item => item.category))];
@@ -1060,6 +1067,107 @@ export default function FeatureGuide() {
           </div>
         </Card>
       )}
+
+      {/* AI Prompt Studio Card */}
+      <Card
+        style={{
+          marginBottom: 20,
+          borderRadius: 16,
+          border: '1px solid #c4b5fd',
+          background: 'linear-gradient(to bottom, #ffffff, #faf5ff)',
+          boxShadow: '0 4px 20px rgba(139, 92, 246, 0.05)',
+        }}
+        size="small"
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <BulbOutlined style={{ color: '#8b5cf6', fontSize: 18 }} />
+            <span style={{ fontWeight: 800, fontSize: 15, color: '#4c1d95' }}>
+              🎨 AI Prompt Studio — Kit Pemasaran & Promosi Merchant
+            </span>
+          </div>
+        }
+        extra={
+          <Button
+            size="small"
+            type="primary"
+            ghost
+            onClick={() => setShowAiPrompts(!showAiPrompts)}
+            style={{ borderRadius: 8, fontWeight: 600, borderColor: '#8b5cf6', color: '#8b5cf6' }}
+          >
+            {showAiPrompts ? 'Sembunyikan Prompt' : 'Tampilkan Prompt'}
+          </Button>
+        }
+      >
+        {!showAiPrompts ? (
+          <div style={{ padding: '4px 8px', color: '#4b5563', fontSize: 13 }}>
+            Tersedia template prompt AI siap pakai untuk membantu merchant mendesain poster penarik pelanggan baru serta promosi produk unggulan menggunakan Midjourney, DALL-E, ChatGPT, atau Gemini. Klik <strong>"Tampilkan Prompt"</strong> untuk menyalin template.
+          </div>
+        ) : (
+          <div style={{ padding: '8px 4px 4px 4px' }}>
+            <Row gutter={[16, 16]}>
+              {/* Category 1: Menarik Pelanggan Baru */}
+              <Col xs={24} md={12}>
+                <Card
+                  title={<span style={{ fontSize: 13, fontWeight: 700, color: '#1e1b4b' }}>📢 Poster Penarik Pelanggan Baru (Acquisition)</span>}
+                  bordered={false}
+                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb' }}
+                  size="small"
+                >
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("A high-resolution, professional commercial food photography of a cozy Indonesian restaurant [Cafe modern / Warung tradisional], vibrant lighting, showcasing a delicious plate of [Menu Utama, e.g. Nasi Goreng Gila / Bakso Keju] with steam rising, fresh ingredients scattered around, realistic texture. Cinematic lighting, depth of field, food blogger style, captured on 85mm lens, photorealistic --ar 16:9", "Image Poster Pelanggan Baru")} />
+                    </div>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                      A high-resolution, professional commercial food photography of a cozy Indonesian restaurant [Cafe modern / Warung tradisional], vibrant lighting, showcasing a delicious plate of [Menu Utama, e.g. Nasi Goreng Gila / Bakso Keju] with steam rising, fresh ingredients scattered around, realistic texture. Cinematic lighting, depth of field, food blogger style, captured on 85mm lens, photorealistic --ar 16:9
+                    </pre>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Saya adalah pemilik usaha [Jenis Toko, e.g. Kedai Kopi / Resto Ayam Bakar] bernama \"[Nama Toko]\". Buatkan 3 pilihan kalimat promosi (copywriting) yang sangat menarik, persuasif, dan kekinian untuk dipasang di poster Instagram. Target audiensnya adalah [Target Pelanggan, e.g. mahasiswa dan pekerja muda]. Sertakan penawaran spesial berupa [Penawaran, e.g. Diskon 20% untuk pembelian pertama / Buy 1 Get 1 Free] dan ajakan bertindak (call to action) yang kuat.", "Text Poster Pelanggan Baru")} />
+                    </div>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                      Saya adalah pemilik usaha [Jenis Toko, e.g. Kedai Kopi / Resto Ayam Bakar] bernama "[Nama Toko]". Buatkan 3 pilihan kalimat promosi (copywriting) yang sangat menarik, persuasif, dan kekinian untuk dipasang di poster Instagram. Target audiensnya adalah [Target Pelanggan, e.g. mahasiswa dan pekerja muda]. Sertakan penawaran spesial berupa [Penawaran, e.g. Diskon 20% untuk pembelian pertama / Buy 1 Get 1 Free] dan ajakan bertindak (call to action) yang kuat.
+                    </pre>
+                  </div>
+                </Card>
+              </Col>
+
+              {/* Category 2: Produk Unggulan & Paket Bundling */}
+              <Col xs={24} md={12}>
+                <Card
+                  title={<span style={{ fontSize: 13, fontWeight: 700, color: '#1e1b4b' }}>🔥 Poster Produk Unggulan & Bundling (Promotion)</span>}
+                  bordered={false}
+                  style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb' }}
+                  size="small"
+                >
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Tag color="purple" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI IMAGE (DALL-E / MIDJOURNEY)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Commercial advertisement flyer background, clean studio lighting, a bundle combo of [Nama Produk 1, e.g. Kopi Susu Aren] side-by-side with [Nama Produk 2, e.g. Croissant Cokelat], isolated on a pastel solid color background [Warna Background, e.g. soft beige / mint green], minimal aesthetic, high resolution, 3d render style, food design poster mockup --ar 4:3", "Image Poster Produk Unggulan")} />
+                    </div>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                      Commercial advertisement flyer background, clean studio lighting, a bundle combo of [Nama Produk 1, e.g. Kopi Susu Aren] side-by-side with [Nama Produk 2, e.g. Croissant Cokelat], isolated on a pastel solid color background [Warna Background, e.g. soft beige / mint green], minimal aesthetic, high resolution, 3d render style, food design poster mockup --ar 4:3
+                    </pre>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <Tag color="blue" style={{ borderRadius: 4, fontWeight: 600, fontSize: 10 }}>AI TEXT (CHATGPT / GEMINI)</Tag>
+                      <Button size="small" type="text" icon={<CopyOutlined />} onClick={() => handleCopyToClipboard("Berdasarkan data penjualan POS kami, produk terlaris minggu ini adalah \"[Nama Produk Unggulan]\". Buatkan naskah copywriting promosi poster untuk paket bundling \"[Nama Paket Bundling]\" yang menggabungkan produk unggulan tersebut dengan \"[Produk Pendamping]\" dengan harga coret coret diskon dari [Harga Normal] menjadi [Harga Promo]. Buat gaya bahasanya menyenangkan, seru, dan membuat orang merasa rugi jika melewatkan promo ini.", "Text Poster Produk Unggulan")} />
+                    </div>
+                    <pre style={{ whiteSpace: 'pre-wrap', background: '#f9fafb', padding: 8, borderRadius: 6, fontSize: 11, color: '#374151', border: '1px solid #f3f4f6', fontFamily: 'monospace' }}>
+                      Berdasarkan data penjualan POS kami, produk terlaris minggu ini adalah "[Nama Produk Unggulan]". Buatkan naskah copywriting promosi poster untuk paket bundling "[Nama Paket Bundling]" yang menggabungkan produk unggulan tersebut dengan "[Produk Pendamping]" dengan harga coret coret diskon dari [Harga Normal] menjadi [Harga Promo]. Buat gaya bahasanya menyenangkan, seru, dan membuat orang merasa rugi jika melewatkan promo ini.
+                    </pre>
+                  </div>
+                </Card>
+              </Col>
+            </Row>
+          </div>
+        )}
+      </Card>
 
       {/* Search Toolbar */}
       <div style={{ marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
