@@ -11,7 +11,8 @@ class SubscriptionPlan extends Model
 
     protected $fillable = [
         'name', 'slug', 'description', 'price_monthly', 'price_yearly',
-        'max_branches', 'max_users', 'max_products', 'has_ppob',
+        'max_branches', 'max_users', 'max_products', 'max_transactions_monthly', 'max_report_history_days',
+        'max_wa_daily_limit', 'has_wa_watermark', 'has_ppob',
         'has_member', 'has_employee', 'has_attendance', 'has_multi_branch',
         'has_custom_layout', 'has_wa_notification', 'has_fnb_features', 'has_ai_analyst', 'has_shared_qris',
         'has_cash_reconciliation',
@@ -25,6 +26,10 @@ class SubscriptionPlan extends Model
     protected $casts = [
         'features'          => 'array',
         'is_active'         => 'boolean',
+        'max_transactions_monthly' => 'integer',
+        'max_report_history_days' => 'integer',
+        'max_wa_daily_limit' => 'integer',
+        'has_wa_watermark'  => 'boolean',
         'has_ppob'          => 'boolean',
         'has_member'        => 'boolean',
         'has_employee'      => 'boolean',

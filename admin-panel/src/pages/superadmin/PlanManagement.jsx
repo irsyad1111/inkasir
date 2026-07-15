@@ -49,6 +49,7 @@ export default function PlanManagement() {
         has_manual_transaction: !!plan.has_manual_transaction,
         has_kasbon: !!plan.has_kasbon,
         has_personal_finance: !!plan.has_personal_finance,
+        has_wa_watermark: !!plan.has_wa_watermark,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
         trial_days: plan.trial_days || 14,
@@ -61,6 +62,10 @@ export default function PlanManagement() {
         max_branches: 1,
         max_users: 5,
         max_products: 100,
+        max_transactions_monthly: 0,
+        max_report_history_days: 0,
+        max_wa_daily_limit: 0,
+        has_wa_watermark: false,
         has_ppob: true,
         has_member: true,
         has_employee: true,
@@ -282,6 +287,30 @@ export default function PlanManagement() {
               <Col span={8}>
                 <Form.Item name="max_products" label="Max Master Produk" rules={[{ required: true }]}>
                   <InputNumber style={{ width: '100%' }} min={1} />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 12 }}>
+              <Col span={8}>
+                <Form.Item name="max_transactions_monthly" label="Limit Transaksi/Bulan" tooltip="Masukkan 0 untuk tanpa batasan (unlimited)">
+                  <InputNumber style={{ width: '100%' }} min={0} placeholder="Contoh: 100" />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item name="max_report_history_days" label="Limit Riwayat Laporan (Hari)" tooltip="Masukkan 0 untuk tanpa batasan (unlimited)">
+                  <InputNumber style={{ width: '100%' }} min={0} placeholder="Contoh: 14" />
+                </Form.Item>
+              </Col>
+              <Col span={8}>
+                <Form.Item name="max_wa_daily_limit" label="Limit WA Nota/Hari" tooltip="Masukkan 0 untuk tanpa batasan (unlimited)">
+                  <InputNumber style={{ width: '100%' }} min={0} placeholder="Contoh: 10" />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Row gutter={16} style={{ marginTop: 12 }}>
+              <Col span={24}>
+                <Form.Item name="has_wa_watermark" label="Watermark Promo pada Nota WhatsApp" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
             </Row>

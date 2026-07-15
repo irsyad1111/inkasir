@@ -75,16 +75,16 @@ class TransactionReportController extends Controller
         $startDate = $request->start_date ? Carbon::parse($request->start_date)->startOfDay() : Carbon::now()->subDays(30)->startOfDay();
         $endDate = $request->end_date ? Carbon::parse($request->end_date)->endOfDay() : Carbon::now()->endOfDay();
 
-        // Enforce 14-day history limit for Free plan
+        // Enforce history limit dynamically based on plan
         $subscription = \App\Models\TenantSubscription::where('tenant_id', $tenantId)->where('status', 'active')->first();
         $plan = $subscription ? $subscription->plan : null;
-        if ($plan && $plan->slug === 'starter') {
-            $limitDate = Carbon::now()->subDays(14)->startOfDay();
+        if ($plan && $plan->max_report_history_days > 0) {
+            $limitDate = Carbon::now()->subDays($plan->max_report_history_days)->startOfDay();
             if ($startDate->lt($limitDate)) {
-                abort(403, 'Riwayat laporan Paket Free dibatasi maksimal 14 hari. Silakan upgrade ke Paket Lite atau Premium Pro untuk melihat riwayat penuh.');
+                abort(403, "Riwayat laporan untuk paket Anda dibatasi maksimal {$plan->max_report_history_days} hari. Silakan upgrade paket Anda untuk melihat riwayat penuh.");
             }
             if (!$request->filled('start_date')) {
-                $startDate = Carbon::now()->subDays(14)->startOfDay();
+                $startDate = Carbon::now()->subDays($plan->max_report_history_days)->startOfDay();
             }
         }
         
