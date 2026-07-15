@@ -61,6 +61,25 @@ class WhatsappService
         // Tenant-level messages (identified by sessionId prefix 'tenant_') must always use InWhatsApp gateway
         if ($sessionId && str_starts_with($sessionId, 'tenant_')) {
             $gateway = 'inwhatsapp';
+            
+            $tenantId = (int) str_replace('tenant_', '', $sessionId);
+            $subscription = \App\Models\TenantSubscription::where('tenant_id', $tenantId)->where('status', 'active')->first();
+            $plan = $subscription ? $subscription->plan : null;
+            
+            if ($plan && $plan->slug === 'starter') {
+                // Limit: 10 messages per day on Free plan
+                $cacheKey = "tenant_{$tenantId}_wa_count_" . now()->format('Ymd');
+                $waCount = (int) \Illuminate\Support\Facades\Cache::get($cacheKey, 0);
+                if ($waCount >= 10) {
+                    $this->lastError = 'Batas kirim WhatsApp harian Paket Free (10 pesan) telah tercapai.';
+                    Log::warning("Tenant {$tenantId} (Free plan) hit daily WhatsApp limit.");
+                    return false;
+                }
+                \Illuminate\Support\Facades\Cache::put($cacheKey, $waCount + 1, now()->endOfDay());
+                
+                // Add watermark
+                $message .= "\n\n---\nDikirim via InKasir POS Pintar\nPromo & Daftar Gratis: pos.inkasir.com";
+            }
         }
 
         if ($gateway === 'meta') {

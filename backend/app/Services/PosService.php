@@ -83,6 +83,20 @@ class PosService
             $paidAmount   = (float)($data['paid_amount'] ?? $finalTotal);
             $changeAmount = max(0, $paidAmount - $finalTotal);
 
+            // Check monthly transaction limit for Free plan
+            $subscription = \App\Models\TenantSubscription::where('tenant_id', $tenantId)->where('status', 'active')->first();
+            $plan = $subscription ? $subscription->plan : null;
+            if ($plan && $plan->slug === 'starter') {
+                $monthStart = now()->startOfMonth();
+                $monthEnd = now()->endOfMonth();
+                $currentTxCount = Transaction::where('tenant_id', $tenantId)
+                    ->whereBetween('created_at', [$monthStart, $monthEnd])
+                    ->count();
+                if ($currentTxCount >= 100) {
+                    throw new \Exception('Batas transaksi bulanan Paket Free (100 transaksi) telah tercapai. Silakan upgrade ke Paket Lite atau Premium Pro untuk transaksi tanpa batas.');
+                }
+            }
+
             // Buat transaksi
             $transaction = Transaction::create([
                 'tenant_id'        => $tenantId,
