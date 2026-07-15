@@ -17,6 +17,14 @@ return new class extends Migration
             $table->integer('max_wa_daily_limit')->default(0)->after('max_report_history_days');
             $table->boolean('has_wa_watermark')->default(false)->after('max_wa_daily_limit');
         });
+
+        // Set default limits for existing plans in production database safely
+        \Illuminate\Support\Facades\DB::table('subscription_plans')->where('slug', 'starter')->update([
+            'max_transactions_monthly' => 100,
+            'max_report_history_days' => 14,
+            'max_wa_daily_limit' => 10,
+            'has_wa_watermark' => true,
+        ]);
     }
 
     /**
