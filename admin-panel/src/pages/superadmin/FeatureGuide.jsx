@@ -897,6 +897,43 @@ const FEATURES_GUIDE_DATA = [
       'Informasi versi app & nomor build',
     ],
   },
+  {
+    category: 'F&B Self-Order QR (QR Order)',
+    id: 'qr_1',
+    title: '1. Pemesanan Mandiri via QR (Self-Order Checkout)',
+    type: 'Fullstack',
+    icon: 'qrcode',
+    location: 'PublicTableOrderController.php · routes/api.php · /api/table-order/info · /api/table-order/menu · /api/table-order/checkout',
+    description: 'Fitur pemesanan mandiri oleh pelanggan langsung di meja restoran dengan memindai kode QR. Pelanggan dapat memindai QR Code meja untuk mengakses menu digital restoran, memilih produk dan varian, mengisi catatan pesanan, memilih metode pembayaran (Kasir atau QRIS), lalu mengirimkan pesanan secara langsung tanpa perlu menunggu pelayan datang.',
+    workflow: 'Pelanggan memindai QR Code di meja → Browser membuka URL order web (/table-order?token=XYZ) → Frontend memanggil GET /api/table-order/info (validasi token meja & paket FnB aktif) → Frontend memanggil GET /api/table-order/menu (ambil kategori & produk aktif) → Pelanggan memilih menu & checkout → POST /api/table-order/checkout → POS Service memproses transaksi dengan status "pending", menetapkan status meja menjadi "occupied", dan menghitung nomor antrean → Transaksi pending otomatis ter-push ke layar kasir POS.',
+    benefit: 'Mempercepat proses pemesanan makanan, mengurangi beban kerja pelayan, meminimalisir kesalahan pencatatan pesanan, dan meningkatkan kenyamanan pelanggan.',
+    sub_features: [
+      'Validasi token meja dengan geofence & subscription plan',
+      'Daftar menu digital dinamis per cabang',
+      'Opsi variasi/addon produk (level pedas, topping, dll)',
+      'Metode pembayaran fleksibel: Bayar di Kasir (Cashier) atau QRIS Terpusat',
+      'Nomor antrean (queue number) otomatis ter-generate',
+      'Integrasi langsung ke dashboard kasir POS (real-time notification)',
+    ],
+  },
+  {
+    category: 'F&B Self-Order QR (QR Order)',
+    id: 'qr_2',
+    title: '2. Manajemen Meja & QR Code Generator',
+    type: 'Fullstack',
+    icon: 'table',
+    location: 'RestaurantTableController.php · RestaurantTable.php · qr-order-settings.tsx · QrOrderSettings.jsx',
+    description: 'Modul manajemen meja restoran untuk merchant. Memungkinkan owner atau admin untuk mengelola daftar meja per cabang, menghasilkan token QR unik untuk setiap meja, mengunduh file gambar QR Code untuk dicetak di meja fisik, serta melihat status hunian meja secara real-time.',
+    workflow: 'Owner masuk menu Meja/QR Order di Web Merchant atau Mobile App → Klik "Tambah Meja" → Input nama/nomor meja → Sistem meng-generate token acak yang unik (qrcode_token) → Sistem membuat URL meja spesifik → Meng-generate QR Code menggunakan library/API QR → Owner mengunduh & mencetak QR Code untuk ditempel di meja fisik → Saat pelanggan memesan, status meja otomatis berubah menjadi "occupied" (terisi) → Kasir menyelesaikan transaksi meja → Status meja kembali ke "empty" (kosong).',
+    benefit: 'Mempermudah kontrol tata letak restoran dan melacak status keterisian meja secara langsung dari dashboard kasir maupun aplikasi mobile owner.',
+    sub_features: [
+      'Manajemen meja per cabang (tambah, edit, hapus)',
+      'Pemberian token QR Code unik terenkripsi per meja',
+      'Download image QR Code resolusi tinggi untuk cetak',
+      'Indikator status meja real-time (kosong / terisi / dibersihkan)',
+      'Sinkronisasi status meja otomatis setelah pembayaran lunas',
+    ],
+  },
 ];
 
 // Workflow steps for kasir
@@ -1225,7 +1262,7 @@ export default function FeatureGuide() {
           {categories.map(cat => {
             const catFeatures = filteredData.filter(item => cat === 'Semua' || item.category === cat);
             const isKasir = isKasirCat(cat);
-            const tabLabel = cat === 'Fitur Kasir InKasir (Analisis Lengkap)' ? '🏪 Kasir' : cat === 'Mobile Owner App (InKasir Mobile)' ? '📱 Mobile' : cat === 'Landing Page & Onboarding' ? 'Landing' : cat === 'Tenant Admin Panel' ? 'Tenant Admin' : cat === 'Super Admin Panel' ? 'Super Admin' : cat === 'Offline Mode & Sync' ? 'Offline Sync' : cat === 'InWhatsApp Gateway' ? 'WhatsApp' : cat;
+            const tabLabel = cat === 'Fitur Kasir InKasir (Analisis Lengkap)' ? '🏪 Kasir' : cat === 'Mobile Owner App (InKasir Mobile)' ? '📱 Mobile' : cat === 'Landing Page & Onboarding' ? 'Landing' : cat === 'Tenant Admin / Owner Panel' ? 'Tenant Admin' : cat === 'Super Admin Panel' ? 'Super Admin' : cat === 'Offline Mode & Sync' ? 'Offline Sync' : cat === 'InWhatsApp Gateway' ? 'WhatsApp' : cat === 'F&B Self-Order QR (QR Order)' ? '🍽️ QR Order' : cat;
             return (
               <TabPane
                 tab={
