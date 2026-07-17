@@ -275,6 +275,73 @@ class XenditPlatformTest extends TestCase
     }
 
     /**
+     * Test POS Cashier check status API completes the transaction when QR payment is succeeded on Xendit.
+     */
+    public function test_check_status_completes_payment()
+    {
+        $this->withoutExceptionHandling();
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+            'qris_balance' => 10000
+        ]);
+
+        SystemSetting::setVal('xendit_master_account_id', 'master_123');
+
+        // Create a pending transaction
+        $transaction = Transaction::create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branch->id,
+            'user_id' => $this->adminUser->id,
+            'transaction_code' => 'TRX-TEST-XEN-999',
+            'status' => 'pending',
+            'total' => 25000,
+            'type' => 'sale',
+        ]);
+
+        $transaction->payments()->create([
+            'method' => 'qris_shared',
+            'amount' => 25000,
+            'reference' => 'qr_mocked_code_9999',
+            'payment_data' => [
+                'is_shared' => true,
+                'gateway' => 'xendit',
+                'reference' => 'qr_mocked_code_9999',
+                'temp_ref' => 'TMP-9999',
+                'admin_fee' => 500
+            ]
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/qr_codes/qr_mocked_code_9999/payments' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'qrpy_mocked_payment_8888',
+                        'status' => 'SUCCEEDED',
+                        'amount' => 25500
+                    ]
+                ]
+            ], 200),
+            'https://api.xendit.co/transfers' => Http::response([
+                'id' => 'trf_mocked_123',
+                'status' => 'SUCCESSFUL'
+            ], 200)
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->getJson("/api/pos/ipaymu/check-status/{$transaction->id}");
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('status', 'paid');
+
+        $transaction->refresh();
+        $this->assertEquals('completed', $transaction->status);
+
+        $this->tenant->refresh();
+        $this->assertEquals(35000, $this->tenant->qris_balance); // 10000 + 25000
+    }
+
+    /**
      * Test SuperAdmin withdrawal approval executes Xendit disbursement.
      */
     public function test_withdrawal_approval_creates_disbursement()

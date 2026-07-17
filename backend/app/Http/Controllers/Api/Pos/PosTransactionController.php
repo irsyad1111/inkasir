@@ -729,7 +729,7 @@ class PosTransactionController extends Controller
                 
                 if ($gateway === 'xendit') {
                     $xenditService = app(\App\Services\XenditPlatformService::class);
-                    $reference = $payment?->payment_data['reference'];
+                    $reference = $payment?->payment_data['reference'] ?? $payment?->reference;
                     
                     $payments = $xenditService->getQrCodePayments($reference, $tenant->xendit_sub_account_id);
                     $isPaid = false;

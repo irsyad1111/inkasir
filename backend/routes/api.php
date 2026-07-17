@@ -370,6 +370,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('register/close', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'closeRegister']);
 
         Route::post('checkout', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkout']);
+        Route::get('ipaymu/check-status/{transactionId}', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkIpaymuStatus']);
         Route::post('transactions/{id}/send-whatsapp-receipt', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'sendWhatsappReceipt']);
         Route::get('transactions/{id}/receipt-png', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'generateReceiptPng']);
         Route::post('ppob/checkout', [\App\Http\Controllers\Api\Pos\PosTransactionController::class, 'checkoutPpob']);
