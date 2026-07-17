@@ -261,6 +261,14 @@ const menuItems = [
     color: '#EA580C',
     image: require('../../../assets/images/modul.png'),
     onPress: () => router.push('/modules' as any) },
+  {
+    icon: 'qrcode-scan',
+    label: 'QRIS Terpusat',
+    bg: '#FFF2EB',
+    color: '#FF750F',
+    image: require('../../../assets/images/qris-terpusat.png'),
+    planKey: 'has_shared_qris',
+    onPress: () => router.push('/qris-activation') },
 ];
 
 // ── SkeletonBox Component (shimmer) ────────────────────────────────────────
@@ -1155,6 +1163,7 @@ export default function DashboardScreen() {
         if (item.label === 'Modul') return false;
         if (item.label === 'Tampilan Kasir') return false;
         if (item.label === 'Pengaturan Toko') return false;
+        if (item.label === 'QRIS Terpusat') return false;
         return true;
       });
     }
@@ -1713,6 +1722,7 @@ export default function DashboardScreen() {
                           {item.label === 'Tampilan Kasir' && 'Ubah layout antarmuka kasir'}
                           {item.label === 'Pengaturan Toko' && 'Kelola profil, printer, & struk'}
                           {item.label === 'Keuangan Pribadi' && 'Kelola pengeluaran, pemasukan & dompet pribadi'}
+                          {item.label === 'QRIS Terpusat' && 'Aktivasi QRIS Terpusat & kelola penarikan dana'}
                         </Text>
                       )}
                     </View>

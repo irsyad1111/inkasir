@@ -205,19 +205,7 @@ export default function SettingsScreen() {
               icon: 'shield-star-outline',
               onPress: () => router.push('/license'),
               show: isOwnerOrAdmin },
-             {
-              title: 'Aktivasi QRIS InKasir',
-              icon: 'qrcode-scan',
-              onPress: () => {
-                if (qrisEnabled) {
-                  router.push('/qris-activation');
-                } else {
-                  showAlert('Pendaftaran Tutup', 'Pendaftaran QRIS Terpusat saat ini sedang ditutup karena pendaftaran penuh. Silakan hubungi Customer Service untuk informasi lebih lanjut.');
-                }
-              },
-              show: isOwnerOrAdmin,
-              disabled: !qrisEnabled
-            },
+
             {
               title: 'Pusat Bantuan',
               icon: 'help-circle-outline',
