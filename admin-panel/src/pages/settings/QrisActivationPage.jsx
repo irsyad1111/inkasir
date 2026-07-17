@@ -334,7 +334,23 @@ export default function QrisActivationPage() {
             <Col span={8}>
               <Card style={{ borderRadius: 16, border: '1px solid #ffe7ba', background: '#fffbe6', height: '100%' }}>
                 <Statistic
-                  title={<span style={{ color: '#d46b08', fontWeight: 600 }}>Saldo QRIS Utama</span>}
+                  title={
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ color: '#d46b08', fontWeight: 600 }}>Saldo QRIS Utama</span>
+                      <span style={{ 
+                        fontSize: 9, 
+                        fontWeight: 'bold', 
+                        color: '#096dd9', 
+                        background: '#e6f7ff', 
+                        padding: '1px 8px', 
+                        borderRadius: 10,
+                        textTransform: 'lowercase',
+                        letterSpacing: '0.3px'
+                      }}>
+                        powered by xendit
+                      </span>
+                    </div>
+                  }
                   value={qris_balance}
                   precision={0}
                   prefix="Rp"
