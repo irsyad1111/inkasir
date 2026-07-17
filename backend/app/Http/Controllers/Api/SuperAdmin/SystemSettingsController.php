@@ -111,6 +111,7 @@ class SystemSettingsController extends Controller
             'xendit_sandbox_mode'                  => '1',
             'xendit_platform_fee_percent'          => '2',
             'xendit_master_account_id'             => '',
+            'api_co_id_key'                        => '',
         ];
     }
 
@@ -238,6 +239,7 @@ class SystemSettingsController extends Controller
             'xendit_sandbox_mode'                  => 'nullable|string|in:0,1',
             'xendit_platform_fee_percent'          => 'nullable|numeric|min:0|max:100',
             'xendit_master_account_id'             => 'nullable|string|max:255',
+            'api_co_id_key'                        => 'nullable|string|max:255',
         ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());

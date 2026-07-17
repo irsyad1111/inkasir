@@ -602,6 +602,25 @@ export default function SuperAdminSettings() {
                       </Col>
                     </Row>
 
+                    <Row gutter={16}>
+                      <Col span={24}>
+                        <Form.Item
+                          name="api_co_id_key"
+                          label="Api.co.id Bank Validation API Key"
+                          extra={
+                            <span>
+                              API Key untuk memvalidasi nama & nomor rekening bank merchant secara otomatis. Dapatkan key di{' '}
+                              <a href="https://dashboard.api.co.id" target="_blank" rel="noreferrer">
+                                dashboard.api.co.id
+                              </a>.
+                            </span>
+                          }
+                        >
+                          <Input.Password size="large" placeholder="sk-..." style={{ width: '100%' }} />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+
                     <Divider style={{ margin: '16px 0' }} />
 
                     <Form.Item noStyle dependencies={['payment_gateway_duitku_enabled']}>
