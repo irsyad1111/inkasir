@@ -248,129 +248,216 @@
             <!-- Grid Content -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 
-                <!-- Fitur 1: Omnichannel POS -->
+                <!-- Fitur 1: POS Kasir Multi-Outlet -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-6">
-                        <!-- Icon Shopping Cart -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="5" width="20" height="14" rx="2" ry="2"/>
+                            <line x1="2" y1="10" x2="22" y2="10"/>
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Kasir POS Multi-Outlet</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">POS Kasir Multi-Outlet</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Sistem kasir super cepat terintegrasi barcode scanner, multi-terminal, split bills, kustomisasi struk thermal, dan pengelolaan stok real-time antar cabang.
+                        Sistem kasir super cepat, scan barcode, split bills, printer thermal/bluetooth, diskon, dan serah terima shift kasir.
                     </p>
                 </div>
 
-                <!-- Fitur 2: Personal WhatsApp Gateway (InWhatsApp) -->
+                <!-- Fitur 2: Dashboard & Analisis AI -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-purple-600/10 border border-purple-500/20 flex items-center justify-center text-purple-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+                            <rect x="9" y="9" width="6" height="6"/>
+                            <line x1="9" y1="1" x2="9" y2="4"/>
+                            <line x1="15" y1="1" x2="15" y2="4"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Dashboard & Analisis AI</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Lacak performa bisnis harian secara terpadu. InKasir AI Analyst memproses omset, laba, dan stok secara cerdas.
+                    </p>
+                </div>
+
+                <!-- Fitur 3: Multi-Outlet & Cabang -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-orange-600/10 border border-orange-500/20 flex items-center justify-center text-orange-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Multi-Outlet & Cabang</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Kelola operasional dan sinkronkan data penjualan banyak cabang toko secara terpusat dalam satu dasbor.
+                    </p>
+                </div>
+
+                <!-- Fitur 4: F&B QR Order -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-cyan-600/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">F&B QR Order (Meja)</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Sistem pemesanan mandiri pelanggan via scan QR meja. Mengurangi antrean dan mempercepat pesanan masuk dapur.
+                    </p>
+                </div>
+
+                <!-- Fitur 5: Manajemen Produk & Stok -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6">
-                        <!-- Icon Phone -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">WhatsApp & Email Gateway</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">Manajemen Produk & Stok</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Gunakan akun WhatsApp toko Anda sendiri untuk mengirim struk transaksi digital, kode kupon diskon, dan nota berdesain premium langsung ke WhatsApp pelanggan.
+                        Kelola ribuan SKU produk, atur kategori, pantau stok masuk/keluar, dan lacak produk kadaluarsa secara otomatis.
                     </p>
                 </div>
 
-                <!-- Fitur 3: Loyalty Program & Member Point -->
-                <div class="glass-card p-8 rounded-2xl glow-effect">
-                    <div class="h-12 w-12 rounded-xl bg-amber-600/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
-                        <!-- Icon Trophy -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm-2 4h4M9 16h6"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Loyalty Program (Member Poin)</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Sistem loyalitas otomatis dengan pembagian tingkat tiering (Silver, Gold, Platinum). Dapatkan cashback poin dan kalkulasi otomatis potongan harga saat checkout kasir.
-                    </p>
-                </div>
-
-                <!-- Fitur 4: WhatsApp Blast Aman & Terjadwal -->
-                <div class="glass-card p-8 rounded-2xl glow-effect">
-                    <div class="h-12 w-12 rounded-xl bg-indigo-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-6">
-                        <!-- Icon Chat Alt -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Safe WhatsApp Blast</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Kirim promosi massal aman ke semua pelanggan dengan jeda delay dinamis pencegah blokir. Dilengkapi tag personalisasi otomatis seperti nama dan total poin member.
-                    </p>
-                </div>
-
-                <!-- Fitur 5: Smart Inventory & Stock Alert -->
+                <!-- Fitur 6: Gudang & Purchase Order -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-rose-600/10 border border-rose-500/20 flex items-center justify-center text-rose-400 mb-6">
-                        <!-- Icon Exclamation -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Analisis & Peringatan Stok</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">Gudang & Purchase Order</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Pantau pergerakan inventori secara cerdas. Dapatkan notifikasi WhatsApp dan email otomatis ketika stok produk menipis agar rantai pasokan toko tetap terjaga.
+                        Pencatatan Purchase Order (PO) pemasok, stock opname digital tanpa tutup toko, dan riwayat penyesuaian stok.
                     </p>
                 </div>
 
-                <!-- Fitur 6: Layanan PPOB & Top Up Digital -->
+                <!-- Fitur 7: Kepegawaian & Shift -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
-                    <div class="h-12 w-12 rounded-xl bg-sky-600/10 border border-sky-500/20 flex items-center justify-center text-sky-400 mb-6">
-                        <!-- Icon Lightning Bolt -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    <div class="h-12 w-12 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="9" cy="7" r="4"/>
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Integrasi PPOB Digiflazz</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">Kepegawaian & Shift</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Jual pulsa, paket data, token listrik, dan pembayaran tagihan bulanan langsung di meja kasir Anda. Dapatkan margin tambahan untuk keuntungan toko.
+                        Kelola data staf kasir dan manajer, pembagian shift kerja, hingga laporan detail serah terima uang masing-masing tim.
                     </p>
                 </div>
 
-                <!-- Fitur 7: Kemitraan Sales & Referral -->
+                <!-- Fitur 8: Absensi Selfie & GPS -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-amber-600/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                            <circle cx="12" cy="13" r="4"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Absensi Selfie & GPS</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Verifikasi kehadiran karyawan dengan foto selfie (face check) dan deteksi GPS presisi langsung dari handphone.
+                    </p>
+                </div>
+
+                <!-- Fitur 9: Loyalty & Poin Member -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-yellow-600/10 border border-yellow-500/20 flex items-center justify-center text-yellow-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="8" r="7"/>
+                            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Loyalty & Poin Member</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Sistem membership otomatis dengan tingkat tiering (Silver, Gold, Platinum) dan kalkulasi cashback poin loyalitas.
+                    </p>
+                </div>
+
+                <!-- Fitur 10: Kasbon & Piutang -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <line x1="8" y1="6" x2="21" y2="6"/>
+                            <line x1="8" y1="12" x2="21" y2="12"/>
+                            <line x1="8" y1="18" x2="21" y2="18"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Kasbon & Piutang</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Catat piutang pelanggan (kasbon) secara tertib dengan rekaman history jatuh tempo yang terintegrasi di meja kasir.
+                    </p>
+                </div>
+
+                <!-- Fitur 11: Keuangan Pribadi (Wallet) -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-violet-600/10 border border-violet-500/20 flex items-center justify-center text-violet-400 mb-6">
-                        <!-- Icon Users -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2h-1" />
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Sistem Mitra Sales & Kupon</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">Keuangan Pribadi (Wallet)</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Sistem komisi agen sales terafiliasi dengan pencatatan rekening bank lengkap, penarikan saldo saldo komisi terjadwal, dan diskon kupon bagi registrasi tenant baru.
+                        Catat pengeluaran & pemasukan non-operasional toko secara terpisah untuk menjaga kesehatan finansial owner.
                     </p>
                 </div>
 
-                <!-- Fitur 8: QRIS Dinamis & Gerbang Pembayaran -->
+                <!-- Fitur 12: WhatsApp Gateway & Blast -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-green-600/10 border border-green-500/20 flex items-center justify-center text-green-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">WhatsApp Gateway & Blast</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Hubungkan WhatsApp toko Anda untuk kirim struk belanja otomatis, notifikasi stok, dan blast promosi massal yang aman.
+                    </p>
+                </div>
+
+                <!-- Fitur 13: QRIS Terpusat (Xendit) -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
                     <div class="h-12 w-12 rounded-xl bg-teal-600/10 border border-teal-500/20 flex items-center justify-center text-teal-400 mb-6">
-                        <!-- Icon Credit Card -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">QRIS & Payment Gateway</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">QRIS Terpusat (Xendit)</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Terima pembayaran digital QRIS manual terupload maupun auto-generate via iPaymu untuk kenyamanan pembeli melakukan transaksi nontunai yang instan.
+                        Terima pembayaran digital nontunai (GoPay, OVO, Dana, ShopeePay) dengan QRIS Terpusat yang didukung penuh oleh Xendit.
                     </p>
                 </div>
 
-                <!-- Fitur 9: Laporan Finansial Komprehensif -->
+                <!-- Fitur 14: Rekap Kas Harian (EOD) -->
                 <div class="glass-card p-8 rounded-2xl glow-effect">
-                    <div class="h-12 w-12 rounded-xl bg-pink-600/10 border border-pink-500/20 flex items-center justify-center text-pink-400 mb-6">
-                        <!-- Icon Presentation -->
-                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    <div class="h-12 w-12 rounded-xl bg-lime-600/10 border border-lime-500/20 flex items-center justify-center text-lime-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="16" rx="2" />
+                            <line x1="9" y1="9" x2="15" y2="9" />
+                            <line x1="9" y1="13" x2="15" y2="13" />
                         </svg>
                     </div>
-                    <h3 class="text-xl font-bold text-white mb-3">Laporan Laba/Rugi & Grafik</h3>
+                    <h3 class="text-xl font-bold text-white mb-3">Rekap Kas Harian (EOD)</h3>
                     <p class="text-gray-400 text-sm leading-relaxed">
-                        Lihat omset kotor, keuntungan bersih, grafik komparatif mingguan, performa kasir harian, serta produk paling laku di setiap cabang outlet usaha Anda.
+                        Tutup buku kas harian kasir secara otomatis untuk pencocokan uang fisik dan mendeteksi selisih kas dengan cepat.
+                    </p>
+                </div>
+
+                <!-- Fitur 15: Sinkronisasi Offline -->
+                <div class="glass-card p-8 rounded-2xl glow-effect">
+                    <div class="h-12 w-12 rounded-xl bg-sky-600/10 border border-sky-500/20 flex items-center justify-center text-sky-400 mb-6">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+                            <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+                            <line x1="12" y1="20" x2="12.01" y2="20"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Sinkronisasi Offline</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">
+                        Tetap bisa bertransaksi kasir meskipun internet terputus. Data otomatis disinkronkan ke cloud saat online kembali.
                     </p>
                 </div>
 

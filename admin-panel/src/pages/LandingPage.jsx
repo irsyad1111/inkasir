@@ -247,123 +247,164 @@ const IconCalendarOff = ({ size = 20, color = 'currentColor' }) => (
   </svg>
 );
 
+const IconQrcode = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="7" height="7" />
+    <rect x="14" y="3" width="7" height="7" />
+    <rect x="3" y="14" width="7" height="7" />
+    <rect x="14" y="14" width="7" height="7" />
+  </svg>
+);
+
+const IconWallet = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2h-1" />
+  </svg>
+);
+
+const IconAudit = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <line x1="9" y1="9" x2="15" y2="9" />
+    <line x1="9" y1="13" x2="15" y2="13" />
+  </svg>
+);
+
 const getFeaturesList = (appName) => [
   {
-    title: 'Aplikasi Kasir (POS) & QRIS',
+    title: 'POS Kasir Multi-Outlet',
     category: 'POS & PENJUALAN',
     badgeColor: '#FF4F18',
     badgeBg: 'rgba(255, 79, 24, 0.08)',
-    description: `Transaksi kilat dengan tampilan intuitif. Dukung pencatatan tunai, diskon, hingga pembayaran QRIS terintegrasi otomatis.`,
+    description: 'Sistem kasir super cepat, scan barcode, split bills, printer thermal/bluetooth, diskon, dan serah terima shift kasir.',
     icon: <IconCreditCard size={24} color="#FF4F18" />,
     iconBg: 'rgba(255, 79, 24, 0.06)'
   },
   {
-    title: 'Manajemen Stok & Opname',
-    category: 'INVENTARIS',
-    badgeColor: '#0EA5E9',
-    badgeBg: 'rgba(14, 165, 233, 0.08)',
-    description: 'Pantau stok real-time, terima notifikasi otomatis saat stok menipis, dan lakukan audit stock opname tanpa menutup toko.',
-    icon: <IconBox size={24} color="#0EA5E9" />,
-    iconBg: 'rgba(14, 165, 233, 0.06)'
-  },
-  {
-    title: 'Manajemen Member & Pelanggan',
-    category: 'FITUR UTAMA',
-    badgeColor: '#10B981',
-    badgeBg: 'rgba(16, 185, 129, 0.08)',
-    description: 'Catat database pelanggan, kelola poin belanja (loyalty program), dan berikan promo khusus untuk meningkatkan repeat order.',
-    icon: <IconUsers size={24} color="#10B981" />,
-    iconBg: 'rgba(16, 185, 129, 0.06)'
-  },
-  {
-    title: 'Struk WhatsApp Otomatis',
-    category: 'FITUR TAMBAHAN',
-    badgeColor: '#10B981',
-    badgeBg: 'rgba(16, 185, 129, 0.08)',
-    description: 'Kirim struk belanja digital secara instan ke WhatsApp pelanggan Anda. Lebih hemat biaya kertas dan ramah lingkungan.',
-    icon: <IconWhatsapp size={24} color="#10B981" />,
-    iconBg: 'rgba(16, 185, 129, 0.06)'
-  },
-  {
-    title: 'CRM & Poin Loyalitas',
-    category: 'CRM & PELANGGAN',
-    badgeColor: '#8B5CF6',
-    badgeBg: 'rgba(139, 92, 246, 0.08)',
-    description: 'Kelola data pelanggan, catat riwayat belanja, dan berikan akumulasi poin loyalitas reward otomatis di setiap transaksi.',
-    icon: <IconAward size={24} color="#8B5CF6" />,
-    iconBg: 'rgba(139, 92, 246, 0.06)'
-  },
-  {
-    title: 'Multi-Cabang & Multi-Outlet',
-    category: 'POS & PENJUALAN',
-    badgeColor: '#FF4F18',
-    badgeBg: 'rgba(255, 79, 24, 0.08)',
-    description: 'Kelola dan pantau kinerja operasional banyak outlet cabang toko secara terpusat dalam satu dasbor.',
-    icon: <IconBuildingStore size={24} color="#FF4F18" />,
-    iconBg: 'rgba(255, 79, 24, 0.06)'
-  },
-  {
-    title: 'Sinkronisasi Stok Tiktok',
-    category: 'INTEGRASI',
-    badgeColor: '#EC4899',
-    badgeBg: 'rgba(236, 72, 153, 0.08)',
-    description: 'Sambungkan stok fisik toko offline dengan toko online Tiktok. Stok online sinkron otomatis saat kasir bertransaksi.',
-    icon: <IconTiktok size={24} color="#EC4899" />,
-    iconBg: 'rgba(236, 72, 153, 0.06)'
-  },
-  {
-    title: 'Absensi Selfie & Deteksi GPS',
-    category: 'MANAJEMEN KARYAWAN',
-    badgeColor: '#F59E0B',
-    badgeBg: 'rgba(245, 158, 11, 0.08)',
-    description: 'Verifikasi kehadiran staf dengan verifikasi foto selfie dan lokasi GPS yang presisi saat masuk atau pulang kerja.',
-    icon: <IconCamera size={24} color="#F59E0B" />,
-    iconBg: 'rgba(245, 158, 11, 0.06)'
-  },
-  {
-    title: 'Manajemen Shift Kasir',
-    category: 'POS & PENJUALAN',
-    badgeColor: '#FF4F18',
-    badgeBg: 'rgba(255, 79, 24, 0.08)',
-    description: 'Kelola kas awal shift, pantau uang masuk, dan mudahkan proses serah terima kasir di setiap akhir shift dengan aman.',
-    icon: <IconUsers size={24} color="#FF4F18" />,
-    iconBg: 'rgba(255, 79, 24, 0.06)'
-  },
-  {
-    title: 'Sistem Penggajian (Payroll)',
-    category: 'MANAJEMEN KARYAWAN',
-    badgeColor: '#F59E0B',
-    badgeBg: 'rgba(245, 158, 11, 0.08)',
-    description: 'Penghitungan gaji bulanan staf toko secara otomatis berdasarkan data kehadiran, bonus penjualan, dan denda terlambat.',
-    icon: <IconDollarSign size={24} color="#F59E0B" />,
-    iconBg: 'rgba(245, 158, 11, 0.06)'
-  },
-  {
-    title: 'Pengaturan Printer Bluetooth',
-    category: 'KONEKTIVITAS',
-    badgeColor: '#64748B',
-    badgeBg: 'rgba(100, 116, 139, 0.08)',
-    description: 'Hubungkan printer thermal Bluetooth atau LAN dengan mudah. Atur format struk belanja ukuran 58mm atau 80mm.',
-    icon: <IconPrinter size={24} color="#64748B" />,
-    iconBg: 'rgba(100, 116, 139, 0.06)'
-  },
-  {
-    title: 'Analisis & Prediksi AI',
+    title: 'Dashboard & Analisis AI',
     category: 'ANALISIS DATA',
     badgeColor: '#4F46E5',
     badgeBg: 'rgba(79, 70, 229, 0.08)',
-    description: 'Dapatkan prediksi produk paling laku dan analisis tren bisnis mendatang dengan algoritma kecerdasan buatan (AI).',
+    description: 'Lacak performa bisnis harian secara terpadu. InKasir AI Analyst memproses omset, laba, dan stok secara cerdas.',
     icon: <IconCpu size={24} color="#4F46E5" />,
     iconBg: 'rgba(79, 70, 229, 0.06)'
   },
   {
-    title: 'Lacak Produk Kadaluarsa',
-    category: 'MANAJEMEN PRODUK',
+    title: 'Multi-Outlet & Cabang',
+    category: 'MANAJEMEN OUTLET',
+    badgeColor: '#FF4F18',
+    badgeBg: 'rgba(255, 79, 24, 0.08)',
+    description: 'Kelola operasional dan sinkronkan data penjualan banyak cabang toko secara terpusat dalam satu dasbor.',
+    icon: <IconBuildingStore size={24} color="#FF4F18" />,
+    iconBg: 'rgba(255, 79, 24, 0.06)'
+  },
+  {
+    title: 'F&B QR Order (Dine-in/Meja)',
+    category: 'F&B FITUR',
+    badgeColor: '#0EA5E9',
+    badgeBg: 'rgba(14, 165, 233, 0.08)',
+    description: 'Sistem pemesanan mandiri pelanggan via scan QR meja. Mengurangi antrean dan mempercepat pesanan masuk dapur.',
+    icon: <IconQrcode size={24} color="#0EA5E9" />,
+    iconBg: 'rgba(14, 165, 233, 0.06)'
+  },
+  {
+    title: 'Manajemen Produk & Stok',
+    category: 'INVENTARIS',
+    badgeColor: '#0EA5E9',
+    badgeBg: 'rgba(14, 165, 233, 0.08)',
+    description: 'Kelola ribuan SKU produk, atur kategori, pantau stok masuk/keluar, dan lacak produk kadaluarsa secara otomatis.',
+    icon: <IconBox size={24} color="#0EA5E9" />,
+    iconBg: 'rgba(14, 165, 233, 0.06)'
+  },
+  {
+    title: 'Gudang & Purchase Order',
+    category: 'INVENTARIS',
+    badgeColor: '#0EA5E9',
+    badgeBg: 'rgba(14, 165, 233, 0.08)',
+    description: 'Pencatatan Purchase Order (PO) pemasok, stock opname digital tanpa tutup toko, dan riwayat penyesuaian stok.',
+    icon: <IconFileText size={24} color="#0EA5E9" />,
+    iconBg: 'rgba(14, 165, 233, 0.06)'
+  },
+  {
+    title: 'Kepegawaian & Shift',
+    category: 'MANAJEMEN KARYAWAN',
+    badgeColor: '#F59E0B',
+    badgeBg: 'rgba(245, 158, 11, 0.08)',
+    description: 'Kelola data staf kasir dan manajer, pembagian shift kerja, hingga laporan detail serah terima uang masing-masing tim.',
+    icon: <IconUsers size={24} color="#F59E0B" />,
+    iconBg: 'rgba(245, 158, 11, 0.06)'
+  },
+  {
+    title: 'Absensi Selfie & GPS',
+    category: 'MANAJEMEN KARYAWAN',
+    badgeColor: '#F59E0B',
+    badgeBg: 'rgba(245, 158, 11, 0.08)',
+    description: 'Verifikasi kehadiran karyawan dengan foto selfie (face check) dan deteksi GPS presisi langsung dari handphone.',
+    icon: <IconCamera size={24} color="#F59E0B" />,
+    iconBg: 'rgba(245, 158, 11, 0.06)'
+  },
+  {
+    title: 'Loyalty & Poin Member',
+    category: 'CRM & PELANGGAN',
+    badgeColor: '#8B5CF6',
+    badgeBg: 'rgba(139, 92, 246, 0.08)',
+    description: 'Sistem membership otomatis dengan tingkat tiering (Silver, Gold, Platinum) dan kalkulasi cashback poin loyalitas.',
+    icon: <IconAward size={24} color="#8B5CF6" />,
+    iconBg: 'rgba(139, 92, 246, 0.06)'
+  },
+  {
+    title: 'Kasbon & Piutang',
+    category: 'FINANSIAL',
     badgeColor: '#EF4444',
     badgeBg: 'rgba(239, 68, 68, 0.08)',
-    description: 'Pantau tanggal kadaluarsa produk secara otomatis. Terima peringatan dini untuk produk yang akan atau sudah kadaluarsa sebelum merugikan bisnis Anda.',
-    icon: <IconCalendarOff size={24} color="#EF4444" />,
+    description: 'Catat piutang pelanggan (kasbon) secara tertib dengan rekaman history jatuh tempo yang terintegrasi di meja kasir.',
+    icon: <IconList size={24} color="#EF4444" />,
     iconBg: 'rgba(239, 68, 68, 0.06)'
+  },
+  {
+    title: 'Keuangan Pribadi (Wallet)',
+    category: 'FINANSIAL',
+    badgeColor: '#8B5CF6',
+    badgeBg: 'rgba(139, 92, 246, 0.08)',
+    description: 'Catat pengeluaran & pemasukan non-operasional toko secara terpisah untuk menjaga kesehatan finansial owner.',
+    icon: <IconWallet size={24} color="#8B5CF6" />,
+    iconBg: 'rgba(139, 92, 246, 0.06)'
+  },
+  {
+    title: 'WhatsApp Gateway & Blast',
+    category: 'KOMUNIKASI',
+    badgeColor: '#10B981',
+    badgeBg: 'rgba(16, 185, 129, 0.08)',
+    description: 'Hubungkan WhatsApp toko Anda untuk kirim struk belanja otomatis, notifikasi stok, dan blast promosi massal yang aman.',
+    icon: <IconWhatsapp size={24} color="#10B981" />,
+    iconBg: 'rgba(16, 185, 129, 0.06)'
+  },
+  {
+    title: 'QRIS Terpusat (Xendit)',
+    category: 'PEMBAYARAN DIGITAL',
+    badgeColor: '#FF4F18',
+    badgeBg: 'rgba(255, 79, 24, 0.08)',
+    description: 'Terima pembayaran digital nontunai (GoPay, OVO, Dana, ShopeePay) dengan QRIS Terpusat yang didukung oleh Xendit.',
+    icon: <IconShield size={24} color="#FF4F18" />,
+    iconBg: 'rgba(255, 79, 24, 0.06)'
+  },
+  {
+    title: 'Rekap Kas Harian (EOD)',
+    category: 'FINANSIAL',
+    badgeColor: '#10B981',
+    badgeBg: 'rgba(16, 185, 129, 0.08)',
+    description: 'Tutup buku kas harian kasir secara otomatis untuk pencocokan uang fisik dan mendeteksi selisih kas dengan cepat.',
+    icon: <IconAudit size={24} color="#10B981" />,
+    iconBg: 'rgba(16, 185, 129, 0.06)'
+  },
+  {
+    title: 'Sinkronisasi Offline',
+    category: 'KONEKTIVITAS',
+    badgeColor: '#64748B',
+    badgeBg: 'rgba(100, 116, 139, 0.08)',
+    description: 'Tetap bisa bertransaksi kasir meskipun internet terputus. Data otomatis disinkronkan ke cloud saat online kembali.',
+    icon: <IconWifi size={24} color="#64748B" />,
+    iconBg: 'rgba(100, 116, 139, 0.06)'
   }
 ];
 

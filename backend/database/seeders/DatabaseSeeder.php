@@ -160,7 +160,7 @@ class DatabaseSeeder extends Seeder
                 'has_manual_transaction' => true,
                 'has_kasbon' => true,
                 'has_personal_finance' => true,
-                'features' => ['QRIS Terpusat Otomatis', 'Analisis Bisnis AI (AI Analyst)', 'Gudang & Opname Lengkap', 'Pemesanan Mandiri Meja F&B QR Order', 'Loyalty Member & Kasbon', 'Multi-Outlet & Perangkat Tanpa Batas'],
+                'features' => ['QRIS Terpusat Otomatis (Xendit)', 'Analisis Bisnis AI (AI Analyst)', 'Gudang & Opname Lengkap', 'Pemesanan Mandiri Meja F&B QR Order', 'Loyalty Member & Kasbon', 'Multi-Outlet & Perangkat Tanpa Batas'],
                 'is_active' => true,
                 'sort_order' => 3,
             ]
