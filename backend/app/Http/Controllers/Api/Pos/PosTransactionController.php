@@ -978,8 +978,9 @@ class PosTransactionController extends Controller
 
                 foreach ($transaction->items as $item) {
                     $prodName = $item->product_name ?? $item->product?->name ?? 'Produk';
+                    $qtyFloat = (float) $item->quantity;
                     $waMessage .= "• {$prodName}\n"
-                        . "  {$item->quantity} x Rp " . number_format($item->unit_price, 0, ',', '.') . " = Rp " . number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 0, ',', '.') . "\n";
+                        . "  {$qtyFloat} x Rp " . number_format($item->unit_price, 0, ',', '.') . " = Rp " . number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 0, ',', '.') . "\n";
                 }
 
                 $waMessage .= "---------------------------------\n"
@@ -1149,7 +1150,8 @@ class PosTransactionController extends Controller
                 }
                 
                 // Quantity x Price and Subtotal
-                $qtyPriceText = $item->quantity . ' x ' . number_format($item->unit_price, 0, ',', '.');
+                $qtyFloat = (float) $item->quantity;
+                $qtyPriceText = $qtyFloat . ' x ' . number_format($item->unit_price, 0, ',', '.');
                 $subtotalText = number_format($item->subtotal ?? ($item->quantity * $item->unit_price), 0, ',', '.');
                 $lines[] = ['type' => 'spread', 'left' => '  ' . $qtyPriceText, 'right' => $subtotalText, 'font' => 3];
             }
@@ -1459,8 +1461,9 @@ class PosTransactionController extends Controller
                 $prodName  = $item->product_name ?? $item->product?->name ?? 'Produk';
                 $unitPrice = number_format($item->unit_price ?? 0, 0, ',', '.');
                 $subtotal  = number_format($item->subtotal ?? ($item->quantity * ($item->unit_price ?? 0)), 0, ',', '.');
+                $qtyFloat  = (float) $item->quantity;
                 $lines[] = ['text' => '  ' . $prodName];
-                $lines[] = ['text' => '  ' . $item->quantity . ' x Rp ' . $unitPrice . ' = Rp ' . $subtotal];
+                $lines[] = ['text' => '  ' . $qtyFloat . ' x Rp ' . $unitPrice . ' = Rp ' . $subtotal];
             }
 
             $lines[] = ['text' => str_repeat('-', 32)];
