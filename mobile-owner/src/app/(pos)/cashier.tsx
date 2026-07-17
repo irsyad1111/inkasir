@@ -2115,8 +2115,9 @@ export default function CashierScreen() {
 
       // Duitku / Online payment: tampilkan QR modal
       if (response.data?.is_ipaymu === true) {
+        const paymentUrl = response.data.payment_url || response.data.ipaymu_url;
         setIpaymuData({
-          url: response.data.payment_url || response.data.ipaymu_url,
+          url: paymentUrl,
           qr_string: response.data.qr_string,
           ipaymu_id: response.data.reference || response.data.ipaymu_id,
           transaction_id: createdOrder?.id,
@@ -2130,6 +2131,11 @@ export default function CashierScreen() {
         setMobileCartVisible(false);
         clearCart();
         fetchProducts();
+
+        // Buka URL pembayaran otomatis
+        if (paymentUrl) {
+          Linking.openURL(paymentUrl).catch(err => console.error("Gagal membuka URL pembayaran:", err));
+        }
         return;
       }
 
@@ -2887,6 +2893,31 @@ export default function CashierScreen() {
                           <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' }}>
                             Buka link pembayaran di HP pelanggan untuk membayar
                           </Text>
+
+                          <TouchableOpacity
+                            onPress={() => Linking.openURL(ipaymuData.url)}
+                            style={{
+                              marginTop: 14,
+                              backgroundColor: '#2563EB',
+                              paddingVertical: 10,
+                              paddingHorizontal: 20,
+                              borderRadius: 8,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: 8,
+                              shadowColor: '#000',
+                              shadowOffset: { width: 0, height: 2 },
+                              shadowOpacity: 0.1,
+                              shadowRadius: 4,
+                              elevation: 2,
+                            }}
+                          >
+                            <MaterialCommunityIcons name="open-in-new" size={16} color="#FFF" />
+                            <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>
+                              Buka Halaman Pembayaran
+                            </Text>
+                          </TouchableOpacity>
                         </View>
                       ) : (
                         <View style={{
