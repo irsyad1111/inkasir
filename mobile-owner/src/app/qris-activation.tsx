@@ -46,6 +46,12 @@ export default function QrisActivationScreen() {
   const [bankAccountNumber, setBankAccountNumber] = useState('');
   const [bankAccountName, setBankAccountName] = useState('');
 
+  // Available Banks
+  const [availableBanks, setAvailableBanks] = useState<{ bank_name: string; bank_code: string }[]>([]);
+  const [bankPickerVisible, setBankPickerVisible] = useState(false);
+  const [bankPickerTarget, setBankPickerTarget] = useState<'withdraw' | 'change'>('withdraw');
+  const [bankPickerSearch, setBankPickerSearch] = useState('');
+
   // Mutation states
   const [balanceHistoryCash, setBalanceHistoryCash] = useState<any[]>([]);
   const [balanceHistoryCashLoading, setBalanceHistoryCashLoading] = useState(false);
@@ -119,7 +125,17 @@ export default function QrisActivationScreen() {
 
   useEffect(() => {
     fetchQrisStatus();
+    fetchAvailableBanks();
   }, []);
+
+  const fetchAvailableBanks = async () => {
+    try {
+      const { data } = await api.get('/admin/qris/withdraw/available-banks');
+      setAvailableBanks(data || []);
+    } catch (e) {
+      console.log('Failed to fetch available banks:', e);
+    }
+  };
 
   const createFormFile = (uri: string) => {
     const filename = uri.split('/').pop() || 'image.jpg';
@@ -795,12 +811,15 @@ export default function QrisActivationScreen() {
               ) : (
                 <View>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Penerima *</Text>
-                  <TextInput
-                    placeholder="Contoh: BCA, Mandiri, BRI"
-                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
-                    value={bankName}
-                    onChangeText={setBankName}
-                  />
+                  <TouchableOpacity
+                    onPress={() => { setBankPickerTarget('withdraw'); setBankPickerSearch(''); setBankPickerVisible(true); }}
+                    style={{ borderWidth: 1.2, borderColor: bankName ? '#FF750F' : '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, backgroundColor: '#fafafa', marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
+                    <Text style={{ fontSize: 14, color: bankName ? '#0f172a' : '#a0aec0' }}>
+                      {bankName || 'Pilih bank penerima...'}
+                    </Text>
+                    <MaterialCommunityIcons name="chevron-down" size={18} color="#94a3b8" />
+                  </TouchableOpacity>
 
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Bank *</Text>
                   <TextInput
@@ -866,12 +885,15 @@ export default function QrisActivationScreen() {
               {!otpSent ? (
                 <View>
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nama Bank Baru *</Text>
-                  <TextInput
-                    placeholder="Contoh: BCA, Mandiri, BRI"
-                    style={{ borderWidth: 1.2, borderColor: '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, fontSize: 14, backgroundColor: '#fafafa', marginBottom: 14 }}
-                    value={newBankName}
-                    onChangeText={setNewBankName}
-                  />
+                  <TouchableOpacity
+                    onPress={() => { setBankPickerTarget('change'); setBankPickerSearch(''); setBankPickerVisible(true); }}
+                    style={{ borderWidth: 1.2, borderColor: newBankName ? '#FF750F' : '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, backgroundColor: '#fafafa', marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                  >
+                    <Text style={{ fontSize: 14, color: newBankName ? '#0f172a' : '#a0aec0' }}>
+                      {newBankName || 'Pilih bank baru...'}
+                    </Text>
+                    <MaterialCommunityIcons name="chevron-down" size={18} color="#94a3b8" />
+                  </TouchableOpacity>
 
                   <Text style={{ fontSize: 12, fontWeight: '700', color: '#4a5568', marginBottom: 6 }}>Nomor Rekening Baru *</Text>
                   <TextInput
@@ -970,6 +992,84 @@ export default function QrisActivationScreen() {
               style={{ width: '100%', height: '80%', resizeMode: 'contain' }} 
             />
           )}
+        </View>
+      </Modal>
+
+      {/* BANK PICKER MODAL */}
+      <Modal
+        visible={bankPickerVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setBankPickerVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
+          <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '80%' }}>
+            {/* Header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' }}>
+              <Text style={{ fontSize: 16, fontWeight: '800', color: '#0f172a' }}>Pilih Bank</Text>
+              <TouchableOpacity onPress={() => setBankPickerVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color="#64748b" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Search */}
+            <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 10, paddingHorizontal: 12, height: 42 }}>
+                <MaterialCommunityIcons name="magnify" size={18} color="#94a3b8" />
+                <TextInput
+                  placeholder="Cari nama bank..."
+                  style={{ flex: 1, marginLeft: 8, fontSize: 14, color: '#0f172a' }}
+                  value={bankPickerSearch}
+                  onChangeText={setBankPickerSearch}
+                  autoCorrect={false}
+                />
+                {bankPickerSearch.length > 0 && (
+                  <TouchableOpacity onPress={() => setBankPickerSearch('')}>
+                    <MaterialCommunityIcons name="close-circle" size={16} color="#94a3b8" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+
+            {/* List */}
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {availableBanks
+                .filter(b => b.bank_name.toLowerCase().includes(bankPickerSearch.toLowerCase()))
+                .map((bank) => {
+                  const isSelected = bankPickerTarget === 'withdraw' ? bankName === bank.bank_name : newBankName === bank.bank_name;
+                  return (
+                    <TouchableOpacity
+                      key={bank.bank_code}
+                      onPress={() => {
+                        if (bankPickerTarget === 'withdraw') {
+                          setBankName(bank.bank_name);
+                        } else {
+                          setNewBankName(bank.bank_name);
+                        }
+                        setBankPickerVisible(false);
+                      }}
+                      style={{
+                        flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+                        paddingHorizontal: 20, paddingVertical: 14,
+                        borderBottomWidth: 1, borderBottomColor: '#f8fafc',
+                        backgroundColor: isSelected ? '#fff7ed' : '#fff'
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                        <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: isSelected ? '#FF750F' : '#f1f5f9', alignItems: 'center', justifyContent: 'center' }}>
+                          <MaterialCommunityIcons name="bank" size={18} color={isSelected ? '#fff' : '#64748b'} />
+                        </View>
+                        <Text style={{ fontSize: 14, fontWeight: isSelected ? '700' : '500', color: isSelected ? '#FF750F' : '#0f172a' }}>
+                          {bank.bank_name}
+                        </Text>
+                      </View>
+                      {isSelected && <MaterialCommunityIcons name="check-circle" size={20} color="#FF750F" />}
+                    </TouchableOpacity>
+                  );
+                })}
+              <View style={{ height: 32 }} />
+            </ScrollView>
+          </View>
         </View>
       </Modal>
     </SafeAreaView>

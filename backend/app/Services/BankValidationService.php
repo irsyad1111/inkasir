@@ -117,4 +117,65 @@ class BankValidationService
 
         return $code;
     }
+
+    /**
+     * Get the list of all available banks supported by the validation API.
+     */
+    public function getAvailableBanks(): array
+    {
+        $cacheKey = 'bank_validation_available_banks';
+        $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        if ($cached) {
+            return $cached;
+        }
+
+        $apiKey = env('API_CO_ID_KEY') ?: SystemSetting::getVal('api_co_id_key');
+        if (empty($apiKey)) {
+            return $this->getDefaultBanks();
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'x-api-co-id' => $apiKey,
+                'Accept' => 'application/json',
+            ])->timeout(10)->get('https://use.api.co.id/validation/bank/available');
+
+            if ($response->successful()) {
+                $resData = $response->json();
+                $banks = $resData['data']['banks'] ?? [];
+                if (!empty($banks)) {
+                    // Cache the results for 24 hours
+                    \Illuminate\Support\Facades\Cache::put($cacheKey, $banks, 86400);
+                    return $banks;
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error("BankValidation getAvailableBanks error: " . $e->getMessage());
+        }
+
+        return $this->getDefaultBanks();
+    }
+
+    /**
+     * Fallback default major Indonesian banks if API fails or API key is not yet set.
+     */
+    private function getDefaultBanks(): array
+    {
+        return [
+            ['bank_name' => 'BCA (BANK CENTRAL ASIA)', 'bank_code' => 'bank_bca'],
+            ['bank_name' => 'MANDIRI (BANK MANDIRI)', 'bank_code' => 'bank_mandiri'],
+            ['bank_name' => 'BRI (BANK RAKYAT INDONESIA)', 'bank_code' => 'bank_bri'],
+            ['bank_name' => 'BNI (BANK NEGARA INDONESIA)', 'bank_code' => 'bank_bni'],
+            ['bank_name' => 'BSI (BANK SYARIAH INDONESIA)', 'bank_code' => 'bank_bsm'],
+            ['bank_name' => 'SEABANK', 'bank_code' => 'bank_kesejahteraan_ekonomi'],
+            ['bank_name' => 'DANAMON', 'bank_code' => 'bank_danamon'],
+            ['bank_name' => 'CIMB NIAGA', 'bank_code' => 'bank_cimb'],
+            ['bank_name' => 'PERMATA', 'bank_code' => 'bank_permata'],
+            ['bank_name' => 'JAGO', 'bank_code' => 'bank_jago'],
+            ['bank_name' => 'ALADIN', 'bank_code' => 'bank_aladin'],
+            ['bank_name' => 'BTPN / JENIUS', 'bank_code' => 'bank_btpn'],
+            ['bank_name' => 'BANK RAYA', 'bank_code' => 'bank_raya'],
+            ['bank_name' => 'NEO COMMERCE', 'bank_code' => 'bank_neo_commerce'],
+        ];
+    }
 }

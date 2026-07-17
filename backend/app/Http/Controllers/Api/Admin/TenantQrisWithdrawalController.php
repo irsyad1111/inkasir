@@ -192,4 +192,11 @@ class TenantQrisWithdrawalController extends Controller
             'withdraw_bank_account_name' => $tenant->withdraw_bank_account_name,
         ]);
     }
+
+    public function availableBanks(Request $request)
+    {
+        $validator = app(\App\Services\BankValidationService::class);
+        $banks = $validator->getAvailableBanks();
+        return response()->json($banks);
+    }
 }

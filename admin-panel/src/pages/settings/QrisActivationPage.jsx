@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Form, Input, Button, Upload, Alert, Space, Typography, Tag, Row, Col, Spin, message, Statistic, Divider, Modal, Table } from 'antd';
+import { Card, Form, Input, Button, Upload, Alert, Space, Typography, Tag, Row, Col, Spin, message, Statistic, Divider, Modal, Table, Select } from 'antd';
 import { SafetyCertificateOutlined, UploadOutlined, CreditCardOutlined, InboxOutlined, CheckCircleOutlined, InfoCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -81,11 +81,23 @@ export default function QrisActivationPage() {
     }
   };
 
+  const [availableBanks, setAvailableBanks] = useState([]);
+
+  const fetchAvailableBanks = async () => {
+    try {
+      const { data } = await axios.get('/admin/qris/withdraw/available-banks');
+      setAvailableBanks(data || []);
+    } catch (e) {
+      console.error('Failed to fetch available banks:', e);
+    }
+  };
+
   useEffect(() => {
     fetchQrisStatus();
     fetchWithdrawals();
     fetchBalanceHistoryCash();
     fetchBalanceHistoryHolding();
+    fetchAvailableBanks();
   }, []);
 
   useEffect(() => {
@@ -774,9 +786,21 @@ export default function QrisActivationPage() {
               <Form.Item
                 label="Nama Bank Penerima"
                 name="bank_name"
-                rules={[{ required: true, message: 'Harap isi nama bank!' }]}
+                rules={[{ required: true, message: 'Harap pilih nama bank!' }]}
               >
-                <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
+                <Select
+                  showSearch
+                  placeholder="Pilih bank penerima..."
+                  optionFilterProp="children"
+                  filterOption={(input, option) =>
+                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                  options={availableBanks.map(b => ({
+                    value: b.bank_name,
+                    label: b.bank_name
+                  }))}
+                  style={{ borderRadius: 8 }}
+                />
               </Form.Item>
 
               <Form.Item
@@ -831,9 +855,21 @@ export default function QrisActivationPage() {
               <Form.Item
                 label="Nama Bank Baru"
                 name="bank_name"
-                rules={[{ required: true, message: 'Harap isi nama bank!' }]}
+                rules={[{ required: true, message: 'Harap pilih nama bank baru!' }]}
               >
-                <Input placeholder="Contoh: BCA, Mandiri, BRI, BNI" style={{ borderRadius: 8 }} />
+                <Select
+                  showSearch
+                  placeholder="Pilih bank baru..."
+                  optionFilterProp="children"
+                  filterOption={(input, option) =>
+                    (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                  }
+                  options={availableBanks.map(b => ({
+                    value: b.bank_name,
+                    label: b.bank_name
+                  }))}
+                  style={{ borderRadius: 8 }}
+                />
               </Form.Item>
 
               <Form.Item
