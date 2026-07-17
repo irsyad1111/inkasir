@@ -56,9 +56,16 @@ class SimulateXenditDisbursement extends Command
             'account_holder_name' => $withdrawal->bank_account_name,
         ];
 
-        // Instantiate Request programmatically
-        $request = new Request([], $payload);
-        $request->setMethod('POST');
+        // Instantiate Request programmatically with raw content body to support application/json
+        $request = Request::create(
+            '/api/payment/xendit/callback',
+            'POST',
+            [],
+            [],
+            [],
+            [],
+            json_encode($payload)
+        );
         $request->headers->set('Content-Type', 'application/json');
 
         // Pass the actual webhook token to bypass validation check
