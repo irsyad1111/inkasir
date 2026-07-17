@@ -1063,13 +1063,24 @@ export default function CashierScreen() {
       msg += `Layanan: +Rp ${Math.round(serviceCharge).toLocaleString('id-ID')}\n`;
     }
     
+    const payment = order.payments?.[0] || {};
+    const payData = typeof payment.payment_data === 'string' ? JSON.parse(payment.payment_data) : (payment.payment_data || {});
+    const adminFee = Number(payData.admin_fee || 0);
+
     const grandTotalAmount = order.grand_total || order.total || order.total_amount || 0;
-    msg += `*TOTAL: Rp ${Math.round(grandTotalAmount).toLocaleString('id-ID')}*\n`;
+    
+    if (adminFee > 0) {
+      msg += `TOTAL BELANJA: Rp ${Math.round(grandTotalAmount).toLocaleString('id-ID')}\n`;
+      msg += `Biaya Admin QRIS: +Rp ${adminFee.toLocaleString('id-ID')}\n`;
+      msg += `---------------------------------\n`;
+      msg += `*TOTAL BAYAR: Rp ${Math.round(grandTotalAmount + adminFee).toLocaleString('id-ID')}*\n`;
+    } else {
+      msg += `*TOTAL: Rp ${Math.round(grandTotalAmount).toLocaleString('id-ID')}*\n`;
+    }
     msg += `---------------------------------\n`;
     
-    const payment = order.payments?.[0] || {};
     const rawMethod = payment.method || order.payment_method || 'cash';
-    const payAmount = payment.amount || order.pay_amount || grandTotalAmount;
+    const payAmount = payment.amount || order.pay_amount || (grandTotalAmount + adminFee);
     const method = rawMethod;
 
     let methodLabel = rawMethod.toUpperCase();
@@ -1079,12 +1090,14 @@ export default function CashierScreen() {
     else if (rawMethod.toLowerCase() === 'qris_ipaymu' || rawMethod.toLowerCase() === 'ipaymu') methodLabel = 'QRIS';
 
     msg += `Metode Bayar: ${methodLabel}\n`;
-    msg += `Bayar: Rp ${Math.round(payAmount).toLocaleString('id-ID')}\n`;
     
-    if (method.toLowerCase() === 'cash' || method.toLowerCase() === 'tunai') {
+    const displayPayAmount = adminFee > 0 && payAmount === grandTotalAmount ? (grandTotalAmount + adminFee) : payAmount;
+    msg += `Bayar: Rp ${Math.round(displayPayAmount).toLocaleString('id-ID')}\n`;
+    
+    if (method.toLowerCase() === 'cash' || method.toLowerCase() === 'tunai' || adminFee > 0) {
       const change = (order.change_amount !== undefined && order.change_amount !== null)
         ? Number(order.change_amount)
-        : Math.max(0, payAmount - grandTotalAmount);
+        : Math.max(0, displayPayAmount - (grandTotalAmount + adminFee));
       msg += `Kembalian: Rp ${Math.round(change).toLocaleString('id-ID')}\n`;
     }
     
