@@ -229,11 +229,17 @@ export function buildReceiptTemplate(order: any, storeSettings: any, paperSize: 
   const payment = order.payments?.[0] || {};
   const method = payment.method || order.payment_method || 'cash';
   const payLabel = method.toUpperCase();
-  const payAmount = payment.amount || order.pay_amount || grandTotalAmount;
+  const payData = typeof payment.payment_data === 'string' ? JSON.parse(payment.payment_data) : (payment.payment_data || {});
+  const adminFee = Number(payData.admin_fee || 0);
+  const payAmount = payData.payment_amount || payment.amount || order.pay_amount || grandTotalAmount;
   
   receipt += `<L>${formatLine('Pembayaran', payLabel, width)}</L>\n`;
   if (payment.reference) {
     receipt += `<L>Ref        : ${payment.reference}</L>\n`;
+  }
+  if (adminFee > 0) {
+    receipt += `<L>${formatLine('Biaya Admin', formatCurrencyRaw(adminFee), width)}</L>\n`;
+    receipt += `<L>${formatLine('Total Bayar', formatCurrencyRaw(Number(grandTotalAmount) + adminFee), width)}</L>\n`;
   }
   receipt += `<L>${formatLine('Diterima', formatCurrencyRaw(payAmount), width)}</L>\n`;
 

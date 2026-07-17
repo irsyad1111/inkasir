@@ -255,11 +255,14 @@ class XenditPlatformTest extends TestCase
         $response = $this->withHeaders([
             'x-callback-token' => 'xendit_webhook_secret_token'
         ])->postJson('/api/payment/xendit/callback', [
-            'id' => 'qrpy_mocked_payment_8888',
-            'qr_id' => 'qr_mocked_code_9999',
-            'external_id' => 'TMP-9999',
-            'status' => 'COMPLETED',
-            'amount' => 25500
+            'event' => 'qr.payment',
+            'data' => [
+                'id' => 'qrpy_mocked_payment_8888',
+                'qr_id' => 'qr_mocked_code_9999',
+                'external_id' => 'TMP-9999',
+                'status' => 'COMPLETED',
+                'amount' => 25500
+            ]
         ]);
 
         $response->assertStatus(200);

@@ -247,6 +247,24 @@ export default function TransactionDetailScreen() {
             </View>
           )}
 
+          {Number(tx.payments?.[0]?.payment_data?.admin_fee || 0) > 0 && (
+            <>
+              <View style={styles.receiptTotalRow}>
+                <Text style={styles.receiptInfoText}>BIAYA ADMIN QRIS</Text>
+                <Text style={[styles.receiptInfoValue, { color: '#EF4444' }]}>
+                  +{formatCurrency(tx.payments[0].payment_data.admin_fee)}
+                </Text>
+              </View>
+              <View style={[styles.receiptTotalRow, { backgroundColor: '#F0FDF4', borderRadius: 6, paddingVertical: 6, paddingHorizontal: 2, marginTop: 4 }]}>
+                <Text style={[styles.receiptInfoText, { fontWeight: '700', color: '#059669' }]}>TOTAL BAYAR</Text>
+                <Text style={[styles.receiptInfoValue, { fontWeight: '800', color: '#059669' }]}>
+                  {formatCurrency(Number(tx.total) + Number(tx.payments[0].payment_data.admin_fee))}
+                </Text>
+              </View>
+            </>
+          )}
+
+
           <View style={styles.receiptDashDivider} />
 
           {/* Footer and Simulated Barcode */}

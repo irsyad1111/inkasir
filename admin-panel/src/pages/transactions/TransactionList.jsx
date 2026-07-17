@@ -424,9 +424,28 @@ export default function TransactionList() {
                 ))}
                 <Divider style={{ margin: '8px 0' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Text strong style={{ fontSize: 16 }}>TOTAL</Text>
-                  <Text strong style={{ fontSize: 18, color: '#059669' }}>{fmt(detail.total)}</Text>
+                  <Text strong style={{ fontSize: 16 }}>
+                    {Number(detail.payments?.[0]?.payment_data?.admin_fee || 0) > 0 ? 'TOTAL BELANJA' : 'TOTAL'}
+                  </Text>
+                  <Text strong style={{ fontSize: 18, color: Number(detail.payments?.[0]?.payment_data?.admin_fee || 0) > 0 ? undefined : '#059669' }}>
+                    {fmt(detail.total)}
+                  </Text>
                 </div>
+                {Number(detail.payments?.[0]?.payment_data?.admin_fee || 0) > 0 && (
+                  <>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginTop: 4 }}>
+                      <Text type="secondary">Biaya Admin QRIS</Text>
+                      <Text>{fmt(detail.payments[0].payment_data.admin_fee)}</Text>
+                    </div>
+                    <Divider style={{ margin: '4px 0' }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Text strong style={{ fontSize: 16 }}>TOTAL BAYAR</Text>
+                      <Text strong style={{ fontSize: 18, color: '#059669' }}>
+                        {fmt(Number(detail.total) + Number(detail.payments[0].payment_data.admin_fee))}
+                      </Text>
+                    </div>
+                  </>
+                )}
                 <div className="page-toolbar">
                   <Text type="secondary">Bayar ({detail.payments?.map(p => p.method).join(', ')})</Text>
                   <Text>{fmt(detail.paid_amount)}</Text>

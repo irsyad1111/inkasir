@@ -1654,13 +1654,35 @@ export default function TransactionReport() {
               )}
 
               <Col span={10} style={{ textAlign: 'right' }}>
-                <Title level={4} style={{ margin: 0, fontWeight: 800 }}>Total Akhir:</Title>
+                <Title level={4} style={{ margin: 0, fontWeight: 800 }}>
+                  {Number(selectedTx.payments?.[0]?.payment_data?.admin_fee || 0) > 0 ? 'Total Belanja:' : 'Total Akhir:'}
+                </Title>
               </Col>
               <Col span={8} style={{ textAlign: 'right' }}>
                 <Title level={4} style={{ margin: 0, fontWeight: 800, color: token.colorPrimary }}>
                   {formatIDR(selectedTx.total)}
                 </Title>
               </Col>
+
+              {Number(selectedTx.payments?.[0]?.payment_data?.admin_fee || 0) > 0 && (
+                <>
+                  <Col span={10} style={{ textAlign: 'right', marginTop: 4 }}>
+                    <Text type="secondary">Biaya Admin QRIS:</Text>
+                  </Col>
+                  <Col span={8} style={{ textAlign: 'right', marginTop: 4 }}>
+                    <Text strong>{formatIDR(selectedTx.payments[0].payment_data.admin_fee)}</Text>
+                  </Col>
+                  
+                  <Col span={10} style={{ textAlign: 'right', marginTop: 4 }}>
+                    <Title level={4} style={{ margin: 0, fontWeight: 800 }}>Total Bayar:</Title>
+                  </Col>
+                  <Col span={8} style={{ textAlign: 'right', marginTop: 4 }}>
+                    <Title level={4} style={{ margin: 0, fontWeight: 800, color: '#059669' }}>
+                      {formatIDR(parseFloat(selectedTx.total) + parseFloat(selectedTx.payments[0].payment_data.admin_fee))}
+                    </Title>
+                  </Col>
+                </>
+              )}
 
               <Col span={10} style={{ textAlign: 'right', marginTop: 8 }}>
                 <Text type="secondary">Dibayar:</Text>

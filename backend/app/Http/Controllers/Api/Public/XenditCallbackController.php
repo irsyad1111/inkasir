@@ -55,20 +55,28 @@ class XenditCallbackController extends Controller
             }
 
             // 2. Handle Invoice Paid or QR Code Payment event
-            $invoiceId = $payload['id'] ?? null;
-            $qrId = $payload['qr_id'] ?? null;
-            $externalId = $payload['external_id'] ?? null;
-            $status = $payload['status'] ?? null;
+            // For QR Code payment events (qr.payment), fields are nested under 'data'
+            // For legacy Invoice events, fields are at root level
+            $data = ($event === 'qr.payment' && isset($payload['data']))
+                ? $payload['data']
+                : $payload;
+
+            $invoiceId = $data['id'] ?? null;
+            $qrId      = $data['qr_id'] ?? $data['qr_code_id'] ?? null;
+            $externalId = $data['reference_id'] ?? $data['external_id'] ?? null;
+            $status     = $data['status'] ?? null;
 
             Log::info("Xendit Webhook received: InvoiceID/PaymentID: {$invoiceId}, QRID: {$qrId}, ExternalID: {$externalId}, Status: {$status}");
+            Log::debug("Xendit Webhook full data: " . json_encode($data));
 
             // Reference identifier is either $qrId (for QR payments) or $invoiceId (for invoice payments)
             $refId = $qrId ?? $invoiceId;
 
             if (!$refId || !$externalId) {
-                Log::info("Xendit Webhook: Ignored generic/unhandled event. Event: {$event}");
+                Log::info("Xendit Webhook: Ignored generic/unhandled event. Event: {$event}. RefId: {$refId}, ExtId: {$externalId}");
                 return response()->json(['message' => 'Ignored generic event'], 200); // Return 200 OK so Xendit stops retrying
             }
+
 
             if ($status === 'PAID' || $status === 'SETTLED' || $status === 'COMPLETED' || $status === 'SUCCEEDED') {
                 // Find transaction by reference (Invoice/QR ID) or temp_ref (external_id)
