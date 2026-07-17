@@ -31,13 +31,19 @@ class SimulateXenditDisbursement extends Command
         $withdrawalId = $this->argument('withdrawal_id');
         $status = $this->argument('status');
 
-        $withdrawal = TenantQrisWithdrawal::find($withdrawalId);
+        $id = $withdrawalId;
+        if (str_contains($withdrawalId, 'WD-')) {
+            $parts = explode('-', $withdrawalId);
+            $id = isset($parts[1]) ? (int) $parts[1] : null;
+        }
+
+        $withdrawal = TenantQrisWithdrawal::find($id);
         if (!$withdrawal) {
-            $this->error("Withdrawal with ID {$withdrawalId} not found.");
+            $this->error("Withdrawal with ID {$withdrawalId} (Parsed ID: {$id}) not found.");
             return 1;
         }
 
-        $this->info("Simulating callback for Withdrawal ID: {$withdrawalId} (Status: {$status})...");
+        $this->info("Simulating callback for Withdrawal ID: {$withdrawal->id} (Status: {$status})...");
 
         // Build the callback payload mimicking Xendit
         $payload = [
