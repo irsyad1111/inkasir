@@ -51,6 +51,7 @@ export default function AdminLayout() {
   const [hasActiveSub, setHasActiveSub] = useState(true);
   const [pendingPoCount, setPendingPoCount] = useState(0);
   const [businessType, setBusinessType] = useState('retail');
+  const [qrisEnabled, setQrisEnabled] = useState(true);
 
   useEffect(() => {
     if (user && user.roles?.[0] !== 'super_admin') {
@@ -86,6 +87,9 @@ export default function AdminLayout() {
           document.title = res.data.app_name;
         }
         if (res.data?.app_logo) setAppLogo(res.data.app_logo);
+        if (res.data && res.data.qris_activation_enabled !== undefined) {
+          setQrisEnabled(res.data.qris_activation_enabled !== '0');
+        }
       })
       .catch(() => {});
   }, []);
@@ -280,6 +284,18 @@ export default function AdminLayout() {
     const isOwnerOrSuper = user?.roles?.includes('super_admin') || user?.roles?.includes('admin');
     
     let filtered = items;
+    if (!qrisEnabled) {
+      filtered = filtered.map(item => {
+        if (item.key === 'settings_parent') {
+          return {
+            ...item,
+            children: (item.children || []).filter(child => child.key !== '/admin/settings/qris')
+          };
+        }
+        return item;
+      });
+    }
+
     if (!isOwnerOrSuper) {
       const userPerms = user?.permissions || [];
       

@@ -500,6 +500,7 @@ export default function DashboardScreen() {
   const [allMenusOpen, setAllMenusOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [blogs, setBlogs] = useState<any[]>([]);
+  const [globalQrisEnabled, setGlobalQrisEnabled] = useState(true);
   const [selectedBlog, setSelectedBlog] = useState<any>(null);
   const [blogModalVisible, setBlogModalVisible] = useState(false);
 
@@ -784,6 +785,10 @@ export default function DashboardScreen() {
         } else {
           setHasActiveSub(true);
           setActivePlan(plan || null);
+        }
+
+        if (aggregatedData.system_settings && aggregatedData.system_settings.qris_activation_enabled !== undefined) {
+          setGlobalQrisEnabled(aggregatedData.system_settings.qris_activation_enabled !== '0');
         }
 
         // Fetch active modules to check inabsen
@@ -1168,6 +1173,9 @@ export default function DashboardScreen() {
       });
     }
     // For owners/admins: show ALL items (license-locked ones still shown with lock icon)
+    if (!globalQrisEnabled) {
+      filtered = filtered.filter(item => item.label !== 'QRIS Terpusat');
+    }
 
     return sortMenuItems(filtered);
   };

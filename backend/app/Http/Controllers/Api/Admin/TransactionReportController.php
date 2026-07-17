@@ -340,16 +340,17 @@ class TransactionReportController extends Controller
             ->count();
 
         // 5. Public System Settings (Cached for 10 minutes)
-        $systemSettings = \Illuminate\Support\Facades\Cache::remember('public_system_settings_aggregated', 600, function () {
+        $systemSettings = \Illuminate\Support\Facades\Cache::remember('public_system_settings_aggregated_v2', 600, function () {
             $settingsQuery = \Illuminate\Support\Facades\DB::table('system_settings')->pluck('value', 'key')->all();
             $appLogo = $settingsQuery['app_logo'] ?? null;
             $popupImage = $settingsQuery['home_popup_image'] ?? null;
             $baseUrl = request()->schemeAndHttpHost() . '/storage/';
             return [
-                'home_popup_enabled' => $settingsQuery['home_popup_enabled'] ?? '0',
-                'home_popup_image'   => $popupImage ? $baseUrl . $popupImage : null,
-                'app_logo'           => $appLogo ? $baseUrl . $appLogo : null,
-                'app_name'           => $settingsQuery['app_name'] ?? 'InKasir',
+                'home_popup_enabled'      => $settingsQuery['home_popup_enabled'] ?? '0',
+                'home_popup_image'        => $popupImage ? $baseUrl . $popupImage : null,
+                'app_logo'                => $appLogo ? $baseUrl . $appLogo : null,
+                'app_name'                => $settingsQuery['app_name'] ?? 'InKasir',
+                'qris_activation_enabled' => $settingsQuery['qris_activation_enabled'] ?? '1',
             ];
         });
 
