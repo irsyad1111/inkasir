@@ -2830,7 +2830,9 @@ export default function CashierScreen() {
       
                       {ipaymuData?.ipaymu_id && (
                         <View style={{ marginBottom: 16, alignItems: 'center', backgroundColor: '#F3F4F6', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5E7EB' }}>
-                          <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>No. Referensi Tripay/Duitku:</Text>
+                          <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>
+                            {ipaymuData.is_shared ? 'No. Referensi Xendit:' : 'No. Referensi Tripay/Duitku:'}
+                          </Text>
                           <Text style={{ fontSize: 14, color: '#111827', fontWeight: '800', fontFamily: 'monospace', marginTop: 2 }}>{ipaymuData.ipaymu_id}</Text>
                         </View>
                       )}

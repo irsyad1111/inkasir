@@ -260,10 +260,15 @@ class PosTransactionController extends Controller
                 $rawResult = null;
 
                 if ($gateway === 'xendit') {
+                    $platformFeePercent = (float) \App\Models\SystemSetting::getVal('xendit_platform_fee_percent', '2');
+                    $adminFee = (int) round(($grandTotal * $platformFeePercent) / 100);
+                    $paymentAmount = (int) ($grandTotal + $adminFee);
+
                     $xendit = app(\App\Services\XenditPlatformService::class);
                     $xenditRes = $xendit->createQrisInvoice(
                         $tempCode,
-                        $grandTotal,
+                        $paymentAmount,
+                        $adminFee,
                         $tenant,
                         $buyerEmail,
                         $buyerPhone,
@@ -354,6 +359,9 @@ class PosTransactionController extends Controller
                 $adminFee = 0;
                 if ($gateway === 'tripay' && $rawResult) {
                     $adminFee = (int)($rawResult['fee_customer'] ?? $rawResult['total_fee'] ?? 0);
+                } elseif ($gateway === 'xendit') {
+                    $platformFeePercent = (float) \App\Models\SystemSetting::getVal('xendit_platform_fee_percent', '2');
+                    $adminFee = (int) round(($grandTotal * $platformFeePercent) / 100);
                 }
                 $paymentAmount = (int)($grandTotal + $adminFee);
 

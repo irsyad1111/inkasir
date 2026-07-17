@@ -85,6 +85,7 @@ class XenditPlatformService
     public function createQrisInvoice(
         string $orderCode,
         float $amount,
+        float $feeAmount,
         Tenant $tenant,
         string $email,
         string $phone,
@@ -99,10 +100,6 @@ class XenditPlatformService
                 Log::error("Xendit: Tenant ID {$tenant->id} has no registered sub-account ID.");
                 return null;
             }
-
-            // Calculate Platform Fee (Split Payment)
-            $platformFeePercent = (float) SystemSetting::getVal('xendit_platform_fee_percent', '2');
-            $feeAmount = round(($amount * $platformFeePercent) / 100);
 
             $payload = [
                 'external_id'     => $orderCode,
