@@ -31,7 +31,7 @@ class XenditPlatformService
         ];
 
         if ($subAccountId) {
-            $headers['for-sub-account'] = $subAccountId;
+            $headers['for-user-id'] = $subAccountId;
         }
 
         return $headers;
