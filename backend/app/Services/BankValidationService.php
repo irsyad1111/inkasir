@@ -42,7 +42,18 @@ class BankValidationService
             ]);
 
             if ($response->failed()) {
-                Log::error("BankValidation: API error: " . $response->body());
+                $body = $response->body();
+                Log::error("BankValidation: API error: " . $body);
+
+                // If api.co.id API quota is exceeded or subscription is inactive, bypass validation instead of blocking users.
+                if (str_contains($body, 'quota_exceeded') || str_contains($body, 'subscription') || $response->status() === 429) {
+                    Log::warning("BankValidation: API quota exceeded or service limited. Bypassing validation.");
+                    return [
+                        'success' => true,
+                        'message' => 'Validasi bank dilewati karena batas kuota layanan terlampaui.'
+                    ];
+                }
+
                 return [
                     'success' => false,
                     'message' => 'Gagal memverifikasi rekening ke server perbankan. Silakan coba beberapa saat lagi.'
