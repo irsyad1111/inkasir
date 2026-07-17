@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -49,6 +49,7 @@ export default function TransactionDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [tx, setTx] = useState<any>(null);
   const [deleting, setDeleting] = useState(false);
+  const [refModalVisible, setRefModalVisible] = useState(false);
 
   const handleDelete = () => {
     Alert.alert(
@@ -241,9 +242,19 @@ export default function TransactionDetailScreen() {
           {tx.payments?.[0]?.reference && (
             <View style={styles.receiptTotalRow}>
               <Text style={styles.receiptInfoText}>NO. REFERENSI</Text>
-              <Text style={[styles.receiptInfoValue, { fontFamily: 'monospace' }]}>
-                {tx.payments[0].reference}
-              </Text>
+              <TouchableOpacity
+                onPress={() => setRefModalVisible(true)}
+                style={{
+                  paddingVertical: 4,
+                  paddingHorizontal: 12,
+                  backgroundColor: '#FFF7ED',
+                  borderRadius: 6,
+                  borderWidth: 1,
+                  borderColor: '#FFEDD5'
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: '800', color: '#f06209' }}>Lihat</Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -299,6 +310,38 @@ export default function TransactionDetailScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <Modal
+        visible={refModalVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setRefModalVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: '#fff', width: '100%', borderRadius: 16, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 10, elevation: 5 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <Text style={{ fontSize: 16, fontWeight: '900', color: '#2A1C15' }}>Detail Nomor Referensi</Text>
+              <TouchableOpacity onPress={() => setRefModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={24} color="#8A7A71" />
+              </TouchableOpacity>
+            </View>
+            <View style={{ backgroundColor: '#F8FAF5', padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#E6EFE0', marginBottom: 20 }}>
+              <Text style={{ fontSize: 14, fontFamily: 'monospace', color: '#2A1C15', textAlign: 'center', fontWeight: '700' }} selectable={true}>
+                {tx?.payments?.[0]?.reference || '-'}
+              </Text>
+            </View>
+            <Button
+              mode="contained"
+              onPress={() => setRefModalVisible(false)}
+              buttonColor={BRAND}
+              labelStyle={{ fontWeight: '800', color: '#fff' }}
+              style={{ borderRadius: 8 }}
+            >
+              Tutup
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
