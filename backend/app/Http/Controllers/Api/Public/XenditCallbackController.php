@@ -38,6 +38,7 @@ class XenditCallbackController extends Controller
             Log::info("Xendit Webhook received: InvoiceID: {$invoiceId}, ExternalID: {$externalId}, Status: {$status}");
 
             if (!$invoiceId || !$externalId) {
+                Log::warning("Xendit Webhook: Missing invoiceId or externalId. Payload: " . json_encode($payload));
                 return response()->json(['message' => 'Invalid webhook payload'], 400);
             }
 
