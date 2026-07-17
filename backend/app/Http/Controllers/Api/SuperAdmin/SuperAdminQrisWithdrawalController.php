@@ -83,8 +83,8 @@ class SuperAdminQrisWithdrawalController extends Controller
         }
 
         $withdrawal->update([
-            'status' => 'approved',
-            'paid_at' => now(),
+            'status' => $isAuto ? 'processing' : 'approved',
+            'paid_at' => $isAuto ? null : now(),
             'payment_receipt' => $receipt ?? 'Transfer Manual #' . $withdrawal->id,
         ]);
 

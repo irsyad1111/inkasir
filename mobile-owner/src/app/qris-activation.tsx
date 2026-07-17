@@ -514,6 +514,11 @@ export default function QrisActivationScreen() {
                             <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
                           </View>
                         )}
+                        {w.status === 'processing' && (
+                          <View style={{ backgroundColor: '#e6f7ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                            <Text style={{ color: '#1890ff', fontSize: 10, fontWeight: '700' }}>DIPROSES</Text>
+                          </View>
+                        )}
                         {w.status === 'pending' && (
                           <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
                             <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>

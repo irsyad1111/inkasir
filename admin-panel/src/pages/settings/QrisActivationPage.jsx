@@ -480,6 +480,7 @@ export default function QrisActivationPage() {
                       let color = 'gold';
                       let label = 'PENDING';
                       if (status === 'approved') { color = 'green'; label = 'SELESAI'; }
+                      if (status === 'processing') { color = 'blue'; label = 'DIPROSES'; }
                       if (status === 'rejected') { color = 'red'; label = 'DITOLAK'; }
 
                       const isFile = record.payment_receipt && (

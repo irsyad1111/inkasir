@@ -252,6 +252,7 @@ export default function SuperAdminQrisVerification() {
         let color = 'gold';
         let text = 'PENDING';
         if (status === 'approved') { color = 'green'; text = 'SELESAI'; }
+        if (status === 'processing') { color = 'blue'; text = 'DIPROSES'; }
         if (status === 'rejected') { color = 'red'; text = 'DITOLAK'; }
 
         const isFile = record.payment_receipt && (

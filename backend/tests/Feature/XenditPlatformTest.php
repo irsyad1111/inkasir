@@ -389,7 +389,7 @@ class XenditPlatformTest extends TestCase
         $response->assertStatus(200);
 
         $withdrawal->refresh();
-        $this->assertEquals('approved', $withdrawal->status);
+        $this->assertEquals('processing', $withdrawal->status);
         $this->assertEquals('Xendit Disbursement ID: disb_mocked_payout_1111', $withdrawal->payment_receipt);
     }
 

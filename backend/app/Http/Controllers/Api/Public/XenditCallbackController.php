@@ -71,6 +71,8 @@ class XenditCallbackController extends Controller
                         if ($status === 'COMPLETED') {
                             if (!$alreadyProcessed) {
                                 $withdrawal->update([
+                                    'status' => 'approved',
+                                    'paid_at' => now(),
                                     'payment_receipt' => ($withdrawal->payment_receipt ? $withdrawal->payment_receipt . ' | ' : '') . 'Callback Processed: Success',
                                 ]);
 
