@@ -342,4 +342,69 @@ class XenditPlatformService
             return null;
         }
     }
+
+    /**
+     * Get balance for a sub-account (or master if no sub-account ID is passed).
+     * 
+     * @param string|null $subAccountId
+     * @param string $accountType CASH or HOLDING
+     * @return float
+     */
+    public function getBalance(?string $subAccountId = null, string $accountType = 'CASH'): float
+    {
+        try {
+            $url = 'https://api.xendit.co/balance';
+            $url .= '?account_type=' . urlencode($accountType);
+
+            Log::info("Xendit: Fetching {$accountType} balance for sub-account: " . ($subAccountId ?? 'Master'));
+
+            $response = Http::withHeaders($this->getHeaders($subAccountId))
+                ->get($url);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return (float) ($data['balance'] ?? 0);
+            }
+
+            Log::error("Xendit: Failed to fetch balance: " . $response->body());
+            return 0.0;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (getBalance): " . $e->getMessage());
+            return 0.0;
+        }
+    }
+
+    /**
+     * Get transaction history for a sub-account.
+     * 
+     * @param string|null $subAccountId
+     * @param array $filters
+     * @return array|null
+     */
+    public function getTransactions(?string $subAccountId = null, array $filters = []): ?array
+    {
+        try {
+            $url = 'https://api.xendit.co/transactions';
+
+            $queryParams = http_build_query($filters);
+            if (!empty($queryParams)) {
+                $url .= '?' . $queryParams;
+            }
+
+            Log::info("Xendit: Fetching transactions for sub-account: " . ($subAccountId ?? 'Master'));
+
+            $response = Http::withHeaders($this->getHeaders($subAccountId))
+                ->get($url);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("Xendit: Failed to fetch transactions: " . $response->body());
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (getTransactions): " . $e->getMessage());
+            return null;
+        }
+    }
 }

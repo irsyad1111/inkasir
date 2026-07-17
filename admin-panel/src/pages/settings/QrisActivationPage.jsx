@@ -22,6 +22,10 @@ export default function QrisActivationPage() {
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawForm] = Form.useForm();
 
+  const [balanceHistory, setBalanceHistory] = useState([]);
+  const [balanceHistoryLoading, setBalanceHistoryLoading] = useState(false);
+  const [activeTabKey, setActiveTabKey] = useState('mutations');
+
   const fetchQrisStatus = async () => {
     setLoading(true);
     try {
@@ -43,9 +47,22 @@ export default function QrisActivationPage() {
     }
   };
 
+  const fetchBalanceHistory = async () => {
+    setBalanceHistoryLoading(true);
+    try {
+      const { data } = await axios.get('/admin/qris/balance-history');
+      setBalanceHistory(data || []);
+    } catch (error) {
+      console.error('Failed to fetch balance history:', error);
+    } finally {
+      setBalanceHistoryLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchQrisStatus();
     fetchWithdrawals();
+    fetchBalanceHistory();
   }, []);
 
   useEffect(() => {
@@ -203,37 +220,51 @@ export default function QrisActivationPage() {
       {qris_status === 'approved' && (
         <Space direction="vertical" size={24} style={{ width: '100%' }}>
           <Row gutter={16}>
-            <Col span={12}>
-              <Card style={{ borderRadius: 16, border: '1px solid #d9f7be', background: '#f6ffed' }}>
+            <Col span={8}>
+              <Card style={{ borderRadius: 16, border: '1px solid #d9f7be', background: '#f6ffed', height: '100%' }}>
                 <Statistic
                   title={<span style={{ color: '#52c41a', fontWeight: 600 }}>Status Layanan QRIS</span>}
                   value="AKTIF / TERVERIFIKASI"
                   formatter={(val) => (
                     <Space>
                       <CheckCircleOutlined style={{ color: '#52c41a' }} />
-                      <span style={{ fontSize: 16, fontWeight: 800, color: '#3f8600' }}>{val}</span>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: '#3f8600' }}>{val}</span>
                     </Space>
                   )}
                 />
               </Card>
             </Col>
-            <Col span={12}>
-              <Card style={{ borderRadius: 16, border: '1px solid #ffe7ba', background: '#fffbe6' }}>
+            <Col span={8}>
+              <Card style={{ borderRadius: 16, border: '1px solid #ffe7ba', background: '#fffbe6', height: '100%' }}>
                 <Statistic
-                  title={<span style={{ color: '#d46b08', fontWeight: 600 }}>Saldo QRIS Toko Anda</span>}
+                  title={<span style={{ color: '#d46b08', fontWeight: 600 }}>Saldo QRIS Utama</span>}
                   value={qris_balance}
                   precision={0}
                   prefix="Rp"
-                  valueStyle={{ color: '#d46b08', fontWeight: 800 }}
+                  valueStyle={{ color: '#d46b08', fontWeight: 800, fontSize: 20 }}
                 />
                 <Button 
                   type="primary" 
                   size="small" 
-                  style={{ marginTop: 12, borderRadius: 6, background: '#FF750F', border: 'none' }}
+                  style={{ marginTop: 8, borderRadius: 6, background: '#FF750F', border: 'none' }}
                   onClick={() => setWithdrawModalOpen(true)}
                 >
                   Tarik Dana
                 </Button>
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card style={{ borderRadius: 16, border: '1px solid #adc6ff', background: '#f0f5ff', height: '100%' }}>
+                <Statistic
+                  title={<span style={{ color: '#1d39c4', fontWeight: 600 }}>Saldo Tertunda (Holding)</span>}
+                  value={qrisData?.pending_balance || 0}
+                  precision={0}
+                  prefix="Rp"
+                  valueStyle={{ color: '#1d39c4', fontWeight: 800, fontSize: 20 }}
+                />
+                <div style={{ marginTop: 8, fontSize: 10, color: '#595959', lineHeight: '14px' }}>
+                  Kliring otomatis ke saldo utama oleh Xendit.
+                </div>
               </Card>
             </Col>
           </Row>
@@ -255,89 +286,169 @@ export default function QrisActivationPage() {
             </Row>
           </Card>
 
-          <Card title="Riwayat Penarikan Dana QRIS" style={{ borderRadius: 16 }}>
-            <Table
-              size="small"
-              dataSource={withdrawals}
-              rowKey="id"
-              columns={[
-                {
-                  title: 'Tanggal',
-                  dataIndex: 'created_at',
-                  key: 'created_at',
-                  render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                },
-                {
-                  title: 'Nominal',
-                  key: 'amount_breakdown',
-                  render: (_, record) => (
-                    <div>
-                      <div style={{ fontSize: 12 }}>Kotor: <strong>Rp {Number(record.amount).toLocaleString('id-ID')}</strong></div>
-                      <div style={{ fontSize: 11, color: '#ff4d4f' }}>Admin: -Rp {Number(record.admin_fee || 0).toLocaleString('id-ID')}</div>
-                      <div style={{ fontSize: 12, color: '#52c41a', fontWeight: 'bold' }}>Bersih: Rp {Number(record.net_amount || record.amount).toLocaleString('id-ID')}</div>
-                    </div>
-                  )
-                },
-                {
-                  title: 'Tujuan Transfer',
-                  key: 'bank',
-                  render: (_, record) => (
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{record.bank_name}</div>
-                      <div style={{ fontSize: 12, color: '#555' }}>No. Rek: {record.bank_account_number}</div>
-                      <div style={{ fontSize: 11, color: '#666', fontStyle: 'italic' }}>a.n. {record.bank_account_name}</div>
-                    </div>
-                  )
-                },
-                {
-                  title: 'Status',
-                  dataIndex: 'status',
-                  key: 'status',
-                  render: (status, record) => {
-                    let color = 'gold';
-                    let label = 'PENDING';
-                    if (status === 'approved') { color = 'green'; label = 'SELESAI'; }
-                    if (status === 'rejected') { color = 'red'; label = 'DITOLAK'; }
-
-                    const isFile = record.payment_receipt && (
-                      record.payment_receipt.includes('qris_withdrawals/') ||
-                      record.payment_receipt.toLowerCase().endsWith('.jpg') ||
-                      record.payment_receipt.toLowerCase().endsWith('.jpeg') ||
-                      record.payment_receipt.toLowerCase().endsWith('.png')
-                    );
-
-                    let receiptNode = null;
-                    if (record.payment_receipt) {
-                      if (isFile) {
-                        const baseUrl = axios.defaults.baseURL || window.location.origin;
-                        const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : window.location.origin;
-                        const fullUrl = record.payment_receipt.startsWith('http') ? record.payment_receipt : `${apiOrigin}/storage/${record.payment_receipt}`;
-                        receiptNode = (
-                          <Button 
-                            type="link" 
-                            onClick={() => setPreviewImage(fullUrl)}
-                            style={{ padding: 0, height: 'auto', fontWeight: 600, color: '#1890ff', textDecoration: 'underline' }}
-                          >
-                            Lihat Bukti Transfer
-                          </Button>
-                        );
-                      } else {
-                        receiptNode = <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>;
-                      }
+          <Card 
+            title="Aktivitas Keuangan QRIS" 
+            style={{ borderRadius: 16 }}
+            tabList={[
+              { key: 'mutations', tab: 'Riwayat Transaksi Saldo (Mutasi Xendit)' },
+              { key: 'withdrawals', tab: 'Riwayat Penarikan Dana' }
+            ]}
+            activeTabKey={activeTabKey}
+            onTabChange={(key) => setActiveTabKey(key)}
+          >
+            {activeTabKey === 'mutations' ? (
+              <Table
+                size="small"
+                loading={balanceHistoryLoading}
+                dataSource={balanceHistory}
+                rowKey="id"
+                columns={[
+                  {
+                    title: 'Tanggal',
+                    dataIndex: 'created',
+                    key: 'created',
+                    render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  },
+                  {
+                    title: 'Tipe',
+                    dataIndex: 'type',
+                    key: 'type',
+                    render: (val) => {
+                      let color = 'blue';
+                      if (val === 'PAYMENT') color = 'green';
+                      if (val === 'DISBURSEMENT') color = 'orange';
+                      if (val === 'TRANSFER') color = 'purple';
+                      return <Tag color={color}>{val}</Tag>;
                     }
-
-                    return (
-                      <Space direction="vertical" size={2}>
-                        <Tag color={color}>{label}</Tag>
-                        {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
-                        {receiptNode}
-                      </Space>
-                    );
+                  },
+                  {
+                    title: 'Nominal',
+                    key: 'amount_details',
+                    render: (_, record) => {
+                      const isCredit = record.type === 'PAYMENT' || (record.type === 'TRANSFER' && record.amount > 0);
+                      const sign = isCredit ? '+' : '';
+                      const color = isCredit ? '#52c41a' : '#ff4d4f';
+                      return (
+                        <span style={{ color, fontWeight: 'bold' }}>
+                          {sign}Rp {Number(record.amount).toLocaleString('id-ID')}
+                        </span>
+                      );
+                    }
+                  },
+                  {
+                    title: 'Biaya Admin',
+                    dataIndex: 'fee',
+                    key: 'fee',
+                    render: (val) => val ? `Rp ${Number(val).toLocaleString('id-ID')}` : '-'
+                  },
+                  {
+                    title: 'Status',
+                    dataIndex: 'status',
+                    key: 'status',
+                    render: (val) => {
+                      let color = 'gold';
+                      if (val === 'SUCCESS' || val === 'SUCCESSFUL') color = 'green';
+                      if (val === 'FAILED') color = 'red';
+                      return <Tag color={color}>{val}</Tag>;
+                    }
+                  },
+                  {
+                    title: 'Saluran / Referensi',
+                    key: 'channel',
+                    render: (_, record) => (
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 500 }}>{record.channel_category || '-'}</div>
+                        <div style={{ fontSize: 10, color: '#8c8c8c' }}>Ref: {record.reference_id || record.id}</div>
+                      </div>
+                    )
                   }
-                }
-              ]}
-              locale={{ emptyText: 'Belum ada riwayat penarikan dana.' }}
-            />
+                ]}
+                locale={{ emptyText: 'Belum ada riwayat transaksi saldo.' }}
+              />
+            ) : (
+              <Table
+                size="small"
+                dataSource={withdrawals}
+                rowKey="id"
+                columns={[
+                  {
+                    title: 'Tanggal',
+                    dataIndex: 'created_at',
+                    key: 'created_at',
+                    render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                  },
+                  {
+                    title: 'Nominal',
+                    key: 'amount_breakdown',
+                    render: (_, record) => (
+                      <div>
+                        <div style={{ fontSize: 12 }}>Kotor: <strong>Rp {Number(record.amount).toLocaleString('id-ID')}</strong></div>
+                        <div style={{ fontSize: 11, color: '#ff4d4f' }}>Admin: -Rp {Number(record.admin_fee || 0).toLocaleString('id-ID')}</div>
+                        <div style={{ fontSize: 12, color: '#52c41a', fontWeight: 'bold' }}>Bersih: Rp {Number(record.net_amount || record.amount).toLocaleString('id-ID')}</div>
+                      </div>
+                    )
+                  },
+                  {
+                    title: 'Tujuan Transfer',
+                    key: 'bank',
+                    render: (_, record) => (
+                      <div>
+                        <div style={{ fontWeight: 600 }}>{record.bank_name}</div>
+                        <div style={{ fontSize: 12, color: '#555' }}>No. Rek: {record.bank_account_number}</div>
+                        <div style={{ fontSize: 11, color: '#666', fontStyle: 'italic' }}>a.n. {record.bank_account_name}</div>
+                      </div>
+                    )
+                  },
+                  {
+                    title: 'Status',
+                    dataIndex: 'status',
+                    key: 'status',
+                    render: (status, record) => {
+                      let color = 'gold';
+                      let label = 'PENDING';
+                      if (status === 'approved') { color = 'green'; label = 'SELESAI'; }
+                      if (status === 'rejected') { color = 'red'; label = 'DITOLAK'; }
+
+                      const isFile = record.payment_receipt && (
+                        record.payment_receipt.includes('qris_withdrawals/') ||
+                        record.payment_receipt.toLowerCase().endsWith('.jpg') ||
+                        record.payment_receipt.toLowerCase().endsWith('.jpeg') ||
+                        record.payment_receipt.toLowerCase().endsWith('.png')
+                      );
+
+                      let receiptNode = null;
+                      if (record.payment_receipt) {
+                        if (isFile) {
+                          const baseUrl = axios.defaults.baseURL || window.location.origin;
+                          const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : window.location.origin;
+                          const fullUrl = record.payment_receipt.startsWith('http') ? record.payment_receipt : `${apiOrigin}/storage/${record.payment_receipt}`;
+                          receiptNode = (
+                            <Button 
+                              type="link" 
+                              onClick={() => setPreviewImage(fullUrl)}
+                              style={{ padding: 0, height: 'auto', fontWeight: 600, color: '#1890ff', textDecoration: 'underline' }}
+                            >
+                              Lihat Bukti Transfer
+                            </Button>
+                          );
+                        } else {
+                          receiptNode = <span style={{ fontSize: 11, color: '#333' }}>Ref: {record.payment_receipt}</span>;
+                        }
+                      }
+
+                      return (
+                        <Space direction="vertical" size={2}>
+                          <Tag color={color}>{label}</Tag>
+                          {record.rejection_reason && <span style={{ fontSize: 11, color: 'red' }}>Ket: {record.rejection_reason}</span>}
+                          {receiptNode}
+                        </Space>
+                      );
+                    }
+                  }
+                ]}
+                locale={{ emptyText: 'Belum ada riwayat penarikan dana.' }}
+              />
+            )}
           </Card>
         </Space>
       )}

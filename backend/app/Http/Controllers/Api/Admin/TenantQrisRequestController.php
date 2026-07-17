@@ -39,9 +39,24 @@ class TenantQrisRequestController extends Controller
         $activeSub = $tenant->activeSubscription()->with('plan')->first();
         $featuresSharedQris = $activeSub && $activeSub->plan ? (bool)$activeSub->plan->has_shared_qris : false;
 
+        $qrisBalance = (float) $tenant->qris_balance;
+        $pendingBalance = 0.0;
+
+        if ($tenant->qris_status === 'approved' && !empty($tenant->xendit_sub_account_id)) {
+            $xendit = app(\App\Services\XenditPlatformService::class);
+            $cashBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'CASH');
+            $holdingBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'HOLDING');
+            
+            // Sync database
+            $tenant->update(['qris_balance' => $cashBalance]);
+            $qrisBalance = $cashBalance;
+            $pendingBalance = $holdingBalance;
+        }
+
         return response()->json([
             'qris_status' => $tenant->qris_status,
-            'qris_balance' => (float)$tenant->qris_balance,
+            'qris_balance' => $qrisBalance,
+            'pending_balance' => $pendingBalance,
             'qris_withdrawal_fee' => (float) \App\Models\SystemSetting::getVal('qris_withdrawal_fee', 5000),
             'features_shared_qris' => $featuresSharedQris,
             'withdraw_bank_name' => $tenant->withdraw_bank_name,
@@ -112,5 +127,34 @@ class TenantQrisRequestController extends Controller
             'message' => 'Permohonan aktivasi QRIS berhasil dikirim. Harap tunggu verifikasi Super Admin.',
             'request' => $qrisRequest
         ]);
+    }
+
+    public function getBalanceHistory(Request $request)
+    {
+        $tenantId = $this->resolveTenantId($request);
+        if (!$tenantId) {
+            return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
+        }
+
+        $tenant = Tenant::findOrFail($tenantId);
+        if (empty($tenant->xendit_sub_account_id)) {
+            return response()->json([]);
+        }
+
+        $xendit = app(\App\Services\XenditPlatformService::class);
+        
+        $filters = [];
+        if ($request->limit) {
+            $filters['limit'] = (int) $request->limit;
+        } else {
+            $filters['limit'] = 20; // Default limit
+        }
+
+        $transactionsData = $xendit->getTransactions($tenant->xendit_sub_account_id, $filters);
+        
+        // Return only the data list from the transaction response
+        $list = $transactionsData['data'] ?? [];
+
+        return response()->json($list);
     }
 }

@@ -387,4 +387,67 @@ class XenditPlatformTest extends TestCase
         $this->assertEquals('approved', $withdrawal->status);
         $this->assertEquals('Xendit Disbursement ID: disb_mocked_payout_1111', $withdrawal->payment_receipt);
     }
+
+    /**
+     * Test QRIS Status endpoint retrieves and syncs balance from Xendit.
+     */
+    public function test_get_qris_status_syncs_balance_from_xendit()
+    {
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+            'qris_balance' => 10000
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/balance?account_type=CASH' => Http::response([
+                'balance' => 75000
+            ], 200),
+            'https://api.xendit.co/balance?account_type=HOLDING' => Http::response([
+                'balance' => 20000
+            ], 200),
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->getJson('/api/admin/qris/status');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('qris_balance', 75000);
+        $response->assertJsonPath('pending_balance', 20000);
+
+        $this->tenant->refresh();
+        $this->assertEquals(75000, $this->tenant->qris_balance);
+    }
+
+    /**
+     * Test QRIS Balance History endpoint retrieves transaction list from Xendit.
+     */
+    public function test_get_qris_balance_history()
+    {
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/transactions?limit=20' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'txn_123',
+                        'type' => 'PAYMENT',
+                        'amount' => 25000,
+                        'status' => 'SUCCESS',
+                        'created' => '2026-07-17T12:00:00Z',
+                    ]
+                ]
+            ], 200)
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->getJson('/api/admin/qris/balance-history');
+
+        $response->assertStatus(200);
+        $response->assertJsonCount(1);
+        $response->assertJsonPath('0.id', 'txn_123');
+    }
 }

@@ -215,6 +215,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
     Route::middleware(['ensure.tenant.active', 'check.admin.access'])->prefix('admin')->group(function () {
         // QRIS Activation Request
         Route::get('qris/status', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'getStatus']);
+        Route::get('qris/balance-history', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'getBalanceHistory']);
         Route::post('qris/request', [\App\Http\Controllers\Api\Admin\TenantQrisRequestController::class, 'submitRequest']);
         Route::get('qris/withdrawals', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'index']);
         Route::post('qris/withdraw', [\App\Http\Controllers\Api\Admin\TenantQrisWithdrawalController::class, 'store']);

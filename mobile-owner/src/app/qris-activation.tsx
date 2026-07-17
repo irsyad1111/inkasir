@@ -46,12 +46,29 @@ export default function QrisActivationScreen() {
   const [bankAccountNumber, setBankAccountNumber] = useState('');
   const [bankAccountName, setBankAccountName] = useState('');
 
+  // Mutation states
+  const [balanceHistory, setBalanceHistory] = useState<any[]>([]);
+  const [balanceHistoryLoading, setBalanceHistoryLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'mutations' | 'withdrawals'>('mutations');
+
   const fetchWithdrawals = async () => {
     try {
       const { data } = await api.get('/admin/qris/withdrawals');
       setWithdrawals(data || []);
     } catch (e) {
       console.log('Failed fetching withdrawals list:', e);
+    }
+  };
+
+  const fetchBalanceHistory = async () => {
+    setBalanceHistoryLoading(true);
+    try {
+      const { data } = await api.get('/admin/qris/balance-history');
+      setBalanceHistory(data || []);
+    } catch (e) {
+      console.log('Failed fetching balance history:', e);
+    } finally {
+      setBalanceHistoryLoading(false);
     }
   };
 
@@ -67,6 +84,7 @@ export default function QrisActivationScreen() {
       }
       if (data?.qris_status === 'approved') {
         fetchWithdrawals();
+        fetchBalanceHistory();
       }
     } catch (e) {
       console.log('Failed fetching QRIS status:', e);
@@ -288,17 +306,28 @@ export default function QrisActivationScreen() {
           </View>
 
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceTitle}>Saldo QRIS Toko Anda</Text>
+            <Text style={styles.balanceTitle}>Saldo QRIS Utama</Text>
             <Text style={styles.balanceVal}>
               Rp {Number(qrisData.qris_balance || 0).toLocaleString('id-ID')}
             </Text>
-            <TouchableOpacity 
-              style={styles.drawBtn}
-              activeOpacity={0.8}
-              onPress={() => setWithdrawModalVisible(true)}
-            >
-              <Text style={styles.drawBtnText}>Tarik Dana</Text>
-            </TouchableOpacity>
+            
+            <View style={{ height: 1, backgroundColor: '#FFE7D9', marginVertical: 12 }} />
+            
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <View>
+                <Text style={{ fontSize: 11, color: '#f06209', fontWeight: '500' }}>Saldo Tertunda (Holding)</Text>
+                <Text style={{ fontSize: 14, color: '#f06209', fontWeight: '700', marginTop: 2 }}>
+                  Rp {Number(qrisData.pending_balance || 0).toLocaleString('id-ID')}
+                </Text>
+              </View>
+              <TouchableOpacity 
+                style={[styles.drawBtn, { marginTop: 0, paddingHorizontal: 16 }]}
+                activeOpacity={0.8}
+                onPress={() => setWithdrawModalVisible(true)}
+              >
+                <Text style={styles.drawBtnText}>Tarik Dana</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.formCard}>
@@ -318,84 +347,153 @@ export default function QrisActivationScreen() {
           </View>
 
           <View style={[styles.formCard, { marginTop: 16 }]}>
-            <Text style={styles.cardHeader}>Riwayat Penarikan Dana</Text>
-            {withdrawals.length === 0 ? (
-              <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat penarikan dana.</Text>
-            ) : (
-              withdrawals.map((w: any) => (
-                <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <View>
-                      <Text style={{ fontSize: 11, color: '#8C7A6B' }}>
-                        Nominal Kotor: <Text style={{ fontWeight: '700', color: '#2A1C15' }}>Rp {Number(w.amount).toLocaleString('id-ID')}</Text>
-                      </Text>
-                      <Text style={{ fontSize: 11, color: '#ef4444' }}>
-                        Biaya Admin: -Rp {Number(w.admin_fee || 0).toLocaleString('id-ID')}
-                      </Text>
-                      <Text style={{ fontSize: 11, color: '#16a34a', fontWeight: 'bold' }}>
-                        Uang Bersih: Rp {Number(w.net_amount || w.amount).toLocaleString('id-ID')}
-                      </Text>
-                    </View>
-                    <View>
-                      {w.status === 'approved' && (
-                        <View style={{ backgroundColor: '#e6ffed', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                          <Text style={{ color: '#237804', fontSize: 10, fontWeight: '700' }}>SELESAI</Text>
-                        </View>
-                      )}
-                      {w.status === 'rejected' && (
-                        <View style={{ backgroundColor: '#ffeef0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                          <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
-                        </View>
-                      )}
-                      {w.status === 'pending' && (
-                        <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
-                          <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-                  <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 4 }}>
-                    {new Date(w.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </Text>
-                  <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
-                    Transfer Ke: {w.bank_name} - {w.bank_account_number} (a.n. {w.bank_account_name})
-                  </Text>
-                  {w.rejection_reason && (
-                    <Text style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontStyle: 'italic' }}>
-                      Ket ditolak: {w.rejection_reason}
-                    </Text>
-                  )}
-                  {w.payment_receipt && (
-                    <View style={{ marginTop: 4 }}>
-                      {(() => {
-                        const isFile = w.payment_receipt.includes('qris_withdrawals/') ||
-                          w.payment_receipt.toLowerCase().endsWith('.jpg') ||
-                          w.payment_receipt.toLowerCase().endsWith('.jpeg') ||
-                          w.payment_receipt.toLowerCase().endsWith('.png');
+            {/* Tab Header */}
+            <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#f4eae1', marginBottom: 12 }}>
+              <TouchableOpacity 
+                style={{ flex: 1, paddingBottom: 10, borderBottomWidth: activeTab === 'mutations' ? 2 : 0, borderBottomColor: BRAND }}
+                onPress={() => setActiveTab('mutations')}
+              >
+                <Text style={{ textAlign: 'center', fontWeight: 'bold', color: activeTab === 'mutations' ? BRAND : '#8C7A6B', fontSize: 12 }}>
+                  Mutasi Saldo (Xendit)
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={{ flex: 1, paddingBottom: 10, borderBottomWidth: activeTab === 'withdrawals' ? 2 : 0, borderBottomColor: BRAND }}
+                onPress={() => setActiveTab('withdrawals')}
+              >
+                <Text style={{ textAlign: 'center', fontWeight: 'bold', color: activeTab === 'withdrawals' ? BRAND : '#8C7A6B', fontSize: 12 }}>
+                  Riwayat Penarikan
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-                        if (isFile) {
-                          const baseUrl = api.defaults.baseURL || '';
-                          const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : '';
-                          const fullUrl = w.payment_receipt.startsWith('http') ? w.payment_receipt : `${apiOrigin}/storage/${w.payment_receipt}`;
-                          return (
-                            <TouchableOpacity onPress={() => setPreviewImage(fullUrl)}>
-                              <Text style={{ fontSize: 11, color: '#0284c7', fontWeight: '700', textDecorationLine: 'underline' }}>
-                                Lihat Bukti Transfer
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        } else {
-                          return (
-                            <Text style={{ fontSize: 11, color: '#10b981' }}>
-                              Ref Transfer: {w.payment_receipt}
+            {activeTab === 'mutations' ? (
+              balanceHistoryLoading ? (
+                <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 20 }} />
+              ) : balanceHistory.length === 0 ? (
+                <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat transaksi saldo.</Text>
+              ) : (
+                balanceHistory.map((w: any) => {
+                  const isCredit = w.type === 'PAYMENT' || (w.type === 'TRANSFER' && w.amount > 0);
+                  const sign = isCredit ? '+' : '';
+                  const color = isCredit ? '#16a34a' : '#ef4444';
+                  
+                  return (
+                    <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <View style={{ flex: 1, paddingRight: 8 }}>
+                          <Text style={{ fontWeight: '700', color: '#2A1C15', fontSize: 12 }}>
+                            {w.type}
+                          </Text>
+                          <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
+                            Channel: {w.channel_category || '-'}
+                          </Text>
+                          {w.fee ? (
+                            <Text style={{ fontSize: 10, color: '#ef4444' }}>
+                              Biaya: -Rp {Number(w.fee).toLocaleString('id-ID')}
                             </Text>
-                          );
-                        }
-                      })()}
+                          ) : null}
+                          <Text style={{ fontSize: 10, color: '#8C7A6B' }}>
+                            Ref: {w.reference_id || w.id}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text style={{ fontSize: 13, color, fontWeight: 'bold' }}>
+                            {sign}Rp {Number(w.amount).toLocaleString('id-ID')}
+                          </Text>
+                          <View style={{ backgroundColor: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#e6ffed' : '#fffbe6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
+                            <Text style={{ color: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#237804' : '#d46b08', fontSize: 9, fontWeight: '700' }}>
+                              {w.status}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+                      <Text style={{ fontSize: 10, color: '#8C7A6B', marginTop: 4 }}>
+                        {new Date(w.created).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </Text>
                     </View>
-                  )}
-                </View>
-              ))
+                  );
+                })
+              )
+            ) : (
+              withdrawals.length === 0 ? (
+                <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat penarikan dana.</Text>
+              ) : (
+                withdrawals.map((w: any) => (
+                  <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <View>
+                        <Text style={{ fontSize: 11, color: '#8C7A6B' }}>
+                          Nominal Kotor: <Text style={{ fontWeight: '700', color: '#2A1C15' }}>Rp {Number(w.amount).toLocaleString('id-ID')}</Text>
+                        </Text>
+                        <Text style={{ fontSize: 11, color: '#ef4444' }}>
+                          Biaya Admin: -Rp {Number(w.admin_fee || 0).toLocaleString('id-ID')}
+                        </Text>
+                        <Text style={{ fontSize: 11, color: '#16a34a', fontWeight: 'bold' }}>
+                          Uang Bersih: Rp {Number(w.net_amount || w.amount).toLocaleString('id-ID')}
+                        </Text>
+                      </View>
+                      <View>
+                        {w.status === 'approved' && (
+                          <View style={{ backgroundColor: '#e6ffed', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                            <Text style={{ color: '#237804', fontSize: 10, fontWeight: '700' }}>SELESAI</Text>
+                          </View>
+                        )}
+                        {w.status === 'rejected' && (
+                          <View style={{ backgroundColor: '#ffeef0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                            <Text style={{ color: '#b91c1c', fontSize: 10, fontWeight: '700' }}>DITOLAK</Text>
+                          </View>
+                        )}
+                        {w.status === 'pending' && (
+                          <View style={{ backgroundColor: '#fffbe6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 }}>
+                            <Text style={{ color: '#d46b08', fontSize: 10, fontWeight: '700' }}>PENDING</Text>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 4 }}>
+                      {new Date(w.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
+                      Transfer Ke: {w.bank_name} - {w.bank_account_number} (a.n. {w.bank_account_name})
+                    </Text>
+                    {w.rejection_reason && (
+                      <Text style={{ fontSize: 11, color: '#b91c1c', marginTop: 2, fontStyle: 'italic' }}>
+                        Ket ditolak: {w.rejection_reason}
+                      </Text>
+                    )}
+                    {w.payment_receipt && (
+                      <View style={{ marginTop: 4 }}>
+                        {(() => {
+                          const isFile = w.payment_receipt.includes('qris_withdrawals/') ||
+                            w.payment_receipt.toLowerCase().endsWith('.jpg') ||
+                            w.payment_receipt.toLowerCase().endsWith('.jpeg') ||
+                            w.payment_receipt.toLowerCase().endsWith('.png');
+
+                          if (isFile) {
+                            const baseUrl = api.defaults.baseURL || '';
+                            const apiOrigin = baseUrl.startsWith('http') ? new URL(baseUrl).origin : '';
+                            const fullUrl = w.payment_receipt.startsWith('http') ? w.payment_receipt : `${apiOrigin}/storage/${w.payment_receipt}`;
+                            return (
+                              <TouchableOpacity onPress={() => setPreviewImage(fullUrl)}>
+                                <Text style={{ fontSize: 11, color: '#0284c7', fontWeight: '700', textDecorationLine: 'underline' }}>
+                                  Lihat Bukti Transfer
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          } else {
+                            return (
+                              <Text style={{ fontSize: 11, color: '#10b981' }}>
+                                Ref Transfer: {w.payment_receipt}
+                              </Text>
+                            );
+                          }
+                        })()}
+                      </View>
+                    )}
+                  </View>
+                ))
+              )
             )}
           </View>
           <View style={{ height: 40 }} />
