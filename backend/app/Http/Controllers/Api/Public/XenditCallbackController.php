@@ -31,6 +31,30 @@ class XenditCallbackController extends Controller
             }
 
             $payload = $request->all();
+            $event = $payload['event'] ?? null;
+
+            Log::info("Xendit Webhook received event: {$event}");
+
+            // 1. Handle Sub-Account events (account.created, account.updated)
+            if (in_array($event, ['account.created', 'account.updated'])) {
+                $subAccountData = $payload['data'] ?? [];
+                $subAccountId = $subAccountData['id'] ?? null;
+                $status = $subAccountData['status'] ?? null;
+
+                if ($subAccountId) {
+                    $tenant = \App\Models\Tenant::where('xendit_sub_account_id', $subAccountId)->first();
+                    if ($tenant) {
+                        $tenant->update([
+                            'xendit_sub_account_status' => strtolower($status)
+                        ]);
+                        Log::info("Xendit Webhook: Updated Tenant ID {$tenant->id} status to {$status}");
+                    }
+                }
+
+                return response()->json(['message' => 'Account webhook handled successfully']);
+            }
+
+            // 2. Handle Invoice Paid event
             $invoiceId = $payload['id'] ?? null;
             $externalId = $payload['external_id'] ?? null;
             $status = $payload['status'] ?? null;
@@ -38,8 +62,8 @@ class XenditCallbackController extends Controller
             Log::info("Xendit Webhook received: InvoiceID: {$invoiceId}, ExternalID: {$externalId}, Status: {$status}");
 
             if (!$invoiceId || !$externalId) {
-                Log::warning("Xendit Webhook: Missing invoiceId or externalId. Payload: " . json_encode($payload));
-                return response()->json(['message' => 'Invalid webhook payload'], 400);
+                Log::info("Xendit Webhook: Ignored generic/unhandled event. Event: {$event}");
+                return response()->json(['message' => 'Ignored generic event'], 200); // Return 200 OK so Xendit stops retrying
             }
 
             if ($status === 'PAID' || $status === 'SETTLED') {
