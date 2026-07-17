@@ -161,10 +161,6 @@ class TenantQrisRequestController extends Controller
             $filters['limit'] = 20; // Default limit
         }
 
-        if ($request->account_type) {
-            $filters['account_types'] = [$request->account_type];
-        }
-
         $transactionsData = $xendit->getTransactions($tenant->xendit_sub_account_id, $filters);
         
         if ($transactionsData === null) {
@@ -175,6 +171,18 @@ class TenantQrisRequestController extends Controller
         
         // Return only the data list from the transaction response
         $list = $transactionsData['data'] ?? [];
+
+        if ($request->account_type === 'CASH') {
+            $list = array_values(array_filter($list, function ($item) {
+                $type = $item['type'] ?? '';
+                return in_array($type, ['TRANSFER', 'DISBURSEMENT', 'TRANSFER_IN', 'TRANSFER_OUT', 'WITHDRAWAL']);
+            }));
+        } elseif ($request->account_type === 'HOLDING') {
+            $list = array_values(array_filter($list, function ($item) {
+                $type = $item['type'] ?? '';
+                return in_array($type, ['PAYMENT']);
+            }));
+        }
 
         return response()->json($list);
     }
