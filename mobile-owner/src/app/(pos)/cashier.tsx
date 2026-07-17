@@ -2132,11 +2132,6 @@ export default function CashierScreen() {
         setMobileCartVisible(false);
         clearCart();
         fetchProducts();
-
-        // Buka URL pembayaran otomatis
-        if (paymentUrl) {
-          Linking.openURL(paymentUrl).catch(err => console.error("Gagal membuka URL pembayaran:", err));
-        }
         return;
       }
 
