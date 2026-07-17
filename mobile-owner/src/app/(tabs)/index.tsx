@@ -938,13 +938,17 @@ export default function DashboardScreen() {
       // 7. Public Blogs (handled independently)
 
       // 3c. Pending Table Orders count
-      try {
-        const tableOrdersRes = await api.get('/admin/table-orders');
-        const pendingOrders = tableOrdersRes.data?.data || [];
-        const pendingCount = pendingOrders.filter((o: any) => o.status === 'pending').length;
-        setPendingTableOrdersCount(pendingCount);
-      } catch (err) {
-        console.log('Failed to fetch table orders count:', err);
+      if (activePlan?.has_fnb_features) {
+        try {
+          const tableOrdersRes = await api.get('/admin/table-orders');
+          const pendingOrders = tableOrdersRes.data?.data || [];
+          const pendingCount = pendingOrders.filter((o: any) => o.status === 'pending').length;
+          setPendingTableOrdersCount(pendingCount);
+        } catch (err) {
+          console.log('Failed to fetch table orders count:', err);
+        }
+      } else {
+        setPendingTableOrdersCount(0);
       }
 
     } catch (e: any) {

@@ -66,10 +66,9 @@ class EnsureTenantIsActive
             }
 
             $endDate = \Carbon\Carbon::parse($activeSub->end_date)->endOfDay();
-            $today = now();
-            $daysRemaining = max(0, $today->diffInDays($endDate, false));
+            $isExpired = now()->greaterThan($endDate);
 
-            if ($daysRemaining <= 0) {
+            if ($isExpired) {
                 // Langganan habis. Cek apakah ini trial paket non-starter (Lite / Premium)
                 $currentPlan = $activeSub->plan;
                 $isTrial = $currentPlan && $currentPlan->slug !== 'starter' && $tenant->status === 'trial';
@@ -102,7 +101,6 @@ class EnsureTenantIsActive
                         // Lanjutkan request dengan subscription baru
                         $activeSub = $newSub;
                         $endDate = \Carbon\Carbon::parse($activeSub->end_date)->endOfDay();
-                        $daysRemaining = max(0, $today->diffInDays($endDate, false));
                     } else {
                         return response()->json([
                             'message' => 'Langganan toko Anda sudah berakhir atau kedaluwarsa.',
