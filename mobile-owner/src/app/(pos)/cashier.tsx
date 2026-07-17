@@ -3728,13 +3728,50 @@ export default function CashierScreen() {
                               </Text>
                             </View>
                           )}
-                          <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
-                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
-                            <Text style={{ fontSize: 18, fontWeight: '900', color: '#f06209' }}>
-                              Rp {Math.round(successOrder?.total || successOrder?.grand_total || successOrder?.total_amount || 0).toLocaleString('id-ID')}
-                            </Text>
-                          </View>
+                          {(() => {
+                            const payment = successOrder?.payments?.[0] || {};
+                            const payData = typeof payment.payment_data === 'string' ? JSON.parse(payment.payment_data) : (payment.payment_data || {});
+                            const adminFee = Number(payData.admin_fee || 0);
+                            const totalAmount = Number(successOrder?.total || successOrder?.grand_total || successOrder?.total_amount || 0);
+
+                            if (adminFee > 0) {
+                              return (
+                                <>
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Total Belanja</Text>
+                                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#2A1C15' }}>
+                                      Rp {totalAmount.toLocaleString('id-ID')}
+                                    </Text>
+                                  </View>
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#8A7A71' }}>Biaya Admin QRIS</Text>
+                                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#EF4444' }}>
+                                      +Rp {adminFee.toLocaleString('id-ID')}
+                                    </Text>
+                                  </View>
+                                  <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Bayar</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#059669' }}>
+                                      Rp {(totalAmount + adminFee).toLocaleString('id-ID')}
+                                    </Text>
+                                  </View>
+                                </>
+                              );
+                            } else {
+                              return (
+                                <>
+                                  <View style={{ height: 1, backgroundColor: '#F4EAE1', marginVertical: 8 }} />
+                                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>Total Pembayaran</Text>
+                                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#f06209' }}>
+                                      Rp {totalAmount.toLocaleString('id-ID')}
+                                    </Text>
+                                  </View>
+                                </>
+                              );
+                            }
+                          })()}
                         </View>
       
                         {/* WhatsApp Sending Area */}

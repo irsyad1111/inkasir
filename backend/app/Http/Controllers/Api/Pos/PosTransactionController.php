@@ -993,18 +993,30 @@ class PosTransactionController extends Controller
                     $waMessage .= "{$taxLabel}: +Rp " . number_format($transaction->tax_amount + $transaction->service_charge, 0, ',', '.') . "\n";
                 }
 
-                $waMessage .= "TOTAL: Rp " . number_format($transaction->total, 0, ',', '.') . "\n";
+                $payment = $transaction->payments->first();
+                $payData = $payment ? ($payment->payment_data ?? []) : [];
+                $adminFee = (float) ($payData['admin_fee'] ?? 0);
+
+                if ($adminFee > 0) {
+                    $waMessage .= "Biaya Admin QRIS: +Rp " . number_format($adminFee, 0, ',', '.') . "\n";
+                    $waMessage .= "TOTAL BAYAR: Rp " . number_format($transaction->total + $adminFee, 0, ',', '.') . "\n";
+                } else {
+                    $waMessage .= "TOTAL: Rp " . number_format($transaction->total, 0, ',', '.') . "\n";
+                }
 
                 $paidAmount = 0;
                 foreach ($transaction->payments as $p) {
-                    $paidAmount += $p->amount;
-                    $waMessage .= "Bayar (" . strtoupper($p->method) . "): Rp " . number_format($p->amount, 0, ',', '.') . "\n";
+                    $pData = $p->payment_data ?? [];
+                    $pAdminFee = (float) ($pData['admin_fee'] ?? 0);
+                    $pPayAmount = $pData['payment_amount'] ?? ($p->amount + $pAdminFee);
+                    $paidAmount += $pPayAmount;
+                    $waMessage .= "Bayar (" . strtoupper($p->method === 'qris_shared' ? 'QRIS TERPUSAT' : $p->method) . "): Rp " . number_format($pPayAmount, 0, ',', '.') . "\n";
                 }
                 if ($paidAmount == 0) {
-                    $paidAmount = $transaction->total;
+                    $paidAmount = $transaction->total + $adminFee;
                     $waMessage .= "Bayar: Rp " . number_format($paidAmount, 0, ',', '.') . "\n";
                 }
-                $changeAmount = $transaction->change_amount ?? max(0, $paidAmount - $transaction->total);
+                $changeAmount = $transaction->change_amount ?? max(0, $paidAmount - ($transaction->total + $adminFee));
                 $waMessage .= "Kembalian: Rp " . number_format($changeAmount, 0, ',', '.') . "\n\n";
 
                 $footerText = $settings['receipt_footer'] ?? 'Terima kasih telah berbelanja di outlet kami!';
@@ -1160,18 +1172,41 @@ class PosTransactionController extends Controller
 
             $lines[] = ['type' => 'double-divider'];
 
-            // TOTAL
-            $lines[] = ['type' => 'spread', 'left' => 'TOTAL', 'right' => number_format($transaction->total, 0, ',', '.'), 'font' => 3];
+            $payment = $transaction->payments->first();
+            $payData = $payment ? ($payment->payment_data ?? []) : [];
+            $adminFee = (float) ($payData['admin_fee'] ?? 0);
+
+            if ($adminFee > 0) {
+                $lines[] = ['type' => 'spread', 'left' => 'TOTAL BELANJA', 'right' => number_format($transaction->total, 0, ',', '.'), 'font' => 3];
+                $lines[] = ['type' => 'spread', 'left' => 'Biaya Admin QRIS', 'right' => '+' . number_format($adminFee, 0, ',', '.'), 'font' => 3];
+                $lines[] = ['type' => 'double-divider'];
+                $lines[] = ['type' => 'spread', 'left' => 'TOTAL BAYAR', 'right' => number_format($transaction->total + $adminFee, 0, ',', '.'), 'font' => 3];
+            } else {
+                $lines[] = ['type' => 'spread', 'left' => 'TOTAL', 'right' => number_format($transaction->total, 0, ',', '.'), 'font' => 3];
+            }
 
             $lines[] = ['type' => 'double-divider'];
 
             // Payments
             $payments = $transaction->payments ?? [];
             foreach ($payments as $p) {
-                $lines[] = ['type' => 'spread', 'left' => 'Bayar (' . strtoupper($p->method) . ')', 'right' => number_format($p->amount, 0, ',', '.'), 'font' => 3];
+                $pData = $p->payment_data ?? [];
+                $pAdminFee = (float) ($pData['admin_fee'] ?? 0);
+                $pPayAmount = $pData['payment_amount'] ?? ($p->amount + $pAdminFee);
+                $lines[] = ['type' => 'spread', 'left' => 'Bayar (' . strtoupper($p->method === 'qris_shared' ? 'QRIS TERPUSAT' : $p->method) . ')', 'right' => number_format($pPayAmount, 0, ',', '.'), 'font' => 3];
             }
             if ($transaction->change_amount !== null && $transaction->change_amount !== '') {
-                $lines[] = ['type' => 'spread', 'left' => 'Kembalian', 'right' => number_format($transaction->change_amount, 0, ',', '.'), 'font' => 3];
+                $paidAmount = 0;
+                foreach ($payments as $p) {
+                    $pData = $p->payment_data ?? [];
+                    $pAdminFee = (float) ($pData['admin_fee'] ?? 0);
+                    $paidAmount += $pData['payment_amount'] ?? ($p->amount + $pAdminFee);
+                }
+                if ($paidAmount == 0) {
+                    $paidAmount = $transaction->total + $adminFee;
+                }
+                $changeAmount = $transaction->change_amount ?? max(0, $paidAmount - ($transaction->total + $adminFee));
+                $lines[] = ['type' => 'spread', 'left' => 'Kembalian', 'right' => number_format($changeAmount, 0, ',', '.'), 'font' => 3];
             }
 
             // Poin
@@ -1438,13 +1473,27 @@ class PosTransactionController extends Controller
                 $lines[] = ['text' => $taxLabel . '    : +Rp ' . number_format($transaction->tax_amount, 0, ',', '.')];
             }
             $grandTotal = $transaction->grand_total ?? $transaction->total ?? 0;
-            $lines[] = ['text' => 'TOTAL    : Rp ' . number_format($grandTotal, 0, ',', '.'), 'bold' => true];
             $payment = $transaction->payments->first();
-            $payAmount = $payment?->amount ?? $grandTotal;
-            $method = strtoupper($payment?->method ?? $transaction->payment_method ?? 'TUNAI');
+            $payData = $payment ? ($payment->payment_data ?? []) : [];
+            $adminFee = (float) ($payData['admin_fee'] ?? 0);
+
+            if ($adminFee > 0) {
+                $lines[] = ['text' => 'TOTAL BELANJA: Rp ' . number_format($grandTotal, 0, ',', '.')];
+                $lines[] = ['text' => 'Biaya Admin: +Rp ' . number_format($adminFee, 0, ',', '.')];
+                $lines[] = ['text' => str_repeat('-', 32)];
+                $lines[] = ['text' => 'TOTAL BAYAR  : Rp ' . number_format($grandTotal + $adminFee, 0, ',', '.'), 'bold' => true];
+            } else {
+                $lines[] = ['text' => 'TOTAL    : Rp ' . number_format($grandTotal, 0, ',', '.'), 'bold' => true];
+            }
+
+            $payAmount = $payData['payment_amount'] ?? ($payment?->amount ?? $grandTotal);
+            if ($adminFee > 0 && !isset($payData['payment_amount'])) {
+                $payAmount = $grandTotal + $adminFee;
+            }
+            $method = strtoupper($payment?->method === 'qris_shared' ? 'QRIS TERPUSAT' : ($payment?->method ?? $transaction->payment_method ?? 'TUNAI'));
             $lines[] = ['text' => 'Bayar    : Rp ' . number_format($payAmount, 0, ',', '.')];
             $lines[] = ['text' => 'Metode   : ' . $method];
-            $change = max(0, $payAmount - $grandTotal);
+            $change = max(0, $payAmount - ($grandTotal + $adminFee));
             if ($change > 0) $lines[] = ['text' => 'Kembali  : Rp ' . number_format($change, 0, ',', '.')];
             $lines[] = ['text' => str_repeat('-', 32)];
             $footer = $settings['receipt_footer'] ?? 'Terima Kasih! Selamat Berbelanja Kembali';
