@@ -22,10 +22,15 @@ export default function QrisActivationPage() {
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawForm] = Form.useForm();
 
-  const [balanceHistory, setBalanceHistory] = useState([]);
-  const [balanceHistoryLoading, setBalanceHistoryLoading] = useState(false);
-  const [balanceHistoryError, setBalanceHistoryError] = useState(null);
-  const [activeTabKey, setActiveTabKey] = useState('mutations');
+  const [balanceHistoryCash, setBalanceHistoryCash] = useState([]);
+  const [balanceHistoryCashLoading, setBalanceHistoryCashLoading] = useState(false);
+  const [balanceHistoryCashError, setBalanceHistoryCashError] = useState(null);
+
+  const [balanceHistoryHolding, setBalanceHistoryHolding] = useState([]);
+  const [balanceHistoryHoldingLoading, setBalanceHistoryHoldingLoading] = useState(false);
+  const [balanceHistoryHoldingError, setBalanceHistoryHoldingError] = useState(null);
+
+  const [activeTabKey, setActiveTabKey] = useState('mutations_cash');
 
   const fetchQrisStatus = async () => {
     setLoading(true);
@@ -48,24 +53,39 @@ export default function QrisActivationPage() {
     }
   };
 
-  const fetchBalanceHistory = async () => {
-    setBalanceHistoryLoading(true);
-    setBalanceHistoryError(null);
+  const fetchBalanceHistoryCash = async () => {
+    setBalanceHistoryCashLoading(true);
+    setBalanceHistoryCashError(null);
     try {
-      const { data } = await axios.get('/admin/qris/balance-history');
-      setBalanceHistory(data || []);
+      const { data } = await axios.get('/admin/qris/balance-history?account_type=CASH');
+      setBalanceHistoryCash(data || []);
     } catch (error) {
-      console.error('Failed to fetch balance history:', error);
-      setBalanceHistoryError(error.response?.data?.message || 'Gagal memuat riwayat mutasi dari Xendit.');
+      console.error('Failed to fetch cash balance history:', error);
+      setBalanceHistoryCashError(error.response?.data?.message || 'Gagal memuat riwayat mutasi saldo utama.');
     } finally {
-      setBalanceHistoryLoading(false);
+      setBalanceHistoryCashLoading(false);
+    }
+  };
+
+  const fetchBalanceHistoryHolding = async () => {
+    setBalanceHistoryHoldingLoading(true);
+    setBalanceHistoryHoldingError(null);
+    try {
+      const { data } = await axios.get('/admin/qris/balance-history?account_type=HOLDING');
+      setBalanceHistoryHolding(data || []);
+    } catch (error) {
+      console.error('Failed to fetch holding balance history:', error);
+      setBalanceHistoryHoldingError(error.response?.data?.message || 'Gagal memuat riwayat mutasi saldo tertunda.');
+    } finally {
+      setBalanceHistoryHoldingLoading(false);
     }
   };
 
   useEffect(() => {
     fetchQrisStatus();
     fetchWithdrawals();
-    fetchBalanceHistory();
+    fetchBalanceHistoryCash();
+    fetchBalanceHistoryHolding();
   }, []);
 
   useEffect(() => {
@@ -212,6 +232,71 @@ export default function QrisActivationPage() {
 
   const { qris_status, qris_balance, last_request } = qrisData;
 
+  const mutationColumns = [
+    {
+      title: 'Tanggal',
+      dataIndex: 'created',
+      key: 'created',
+      render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    },
+    {
+      title: 'Tipe',
+      dataIndex: 'type',
+      key: 'type',
+      render: (val) => {
+        let color = 'blue';
+        if (val === 'PAYMENT') color = 'green';
+        if (val === 'DISBURSEMENT') color = 'orange';
+        if (val === 'TRANSFER') color = 'purple';
+        return <Tag color={color}>{val}</Tag>;
+      }
+    },
+    {
+      title: 'Nominal',
+      key: 'amount_details',
+      render: (_, record) => {
+        const isCredit = record.type === 'PAYMENT' || (record.type === 'TRANSFER' && record.amount > 0);
+        const sign = isCredit ? '+' : '';
+        const color = isCredit ? '#52c41a' : '#ff4d4f';
+        return (
+          <span style={{ color, fontWeight: 'bold' }}>
+            {sign}Rp {Number(record.amount).toLocaleString('id-ID')}
+          </span>
+        );
+      }
+    },
+    {
+      title: 'Biaya Admin',
+      dataIndex: 'fee',
+      key: 'fee',
+      render: (val) => {
+        const num = Number(val);
+        return (!isNaN(num) && num > 0) ? `Rp ${num.toLocaleString('id-ID')}` : '-';
+      }
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (val) => {
+        let color = 'gold';
+        if (val === 'SUCCESS' || val === 'SUCCESSFUL') color = 'green';
+        if (val === 'FAILED') color = 'red';
+        return <Tag color={color}>{val}</Tag>;
+      }
+    },
+    {
+      title: 'Saluran / Referensi',
+      key: 'channel',
+      render: (_, record) => (
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 500 }}>{record.channel_category || '-'}</div>
+          <div style={{ fontSize: 10, color: '#8c8c8c' }}>Ref: {record.reference_id || record.id}</div>
+        </div>
+      )
+    }
+  ];
+
   return (
     <div style={{ padding: '24px', maxWidth: 800, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
@@ -302,18 +387,19 @@ export default function QrisActivationPage() {
             title="Aktivitas Keuangan QRIS" 
             style={{ borderRadius: 16 }}
             tabList={[
-              { key: 'mutations', tab: 'Riwayat Transaksi Saldo (Mutasi Xendit)' },
+              { key: 'mutations_cash', tab: 'Mutasi Saldo Utama (CASH)' },
+              { key: 'mutations_holding', tab: 'Mutasi Saldo Tertunda (HOLDING)' },
               { key: 'withdrawals', tab: 'Riwayat Penarikan Dana' }
             ]}
             activeTabKey={activeTabKey}
             onTabChange={(key) => setActiveTabKey(key)}
           >
-            {activeTabKey === 'mutations' ? (
+            {activeTabKey === 'mutations_cash' && (
               <>
-                {balanceHistoryError && (
+                {balanceHistoryCashError && (
                   <Alert 
-                    message="Gagal Sinkronisasi Mutasi"
-                    description={balanceHistoryError}
+                    message="Gagal Sinkronisasi Mutasi Saldo Utama"
+                    description={balanceHistoryCashError}
                     type="warning"
                     showIcon
                     style={{ marginBottom: 16, borderRadius: 8 }}
@@ -321,74 +407,38 @@ export default function QrisActivationPage() {
                 )}
                 <Table
                   size="small"
-                  loading={balanceHistoryLoading}
-                dataSource={balanceHistory}
-                rowKey="id"
-                columns={[
-                  {
-                    title: 'Tanggal',
-                    dataIndex: 'created',
-                    key: 'created',
-                    render: (val) => new Date(val).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                  },
-                  {
-                    title: 'Tipe',
-                    dataIndex: 'type',
-                    key: 'type',
-                    render: (val) => {
-                      let color = 'blue';
-                      if (val === 'PAYMENT') color = 'green';
-                      if (val === 'DISBURSEMENT') color = 'orange';
-                      if (val === 'TRANSFER') color = 'purple';
-                      return <Tag color={color}>{val}</Tag>;
-                    }
-                  },
-                  {
-                    title: 'Nominal',
-                    key: 'amount_details',
-                    render: (_, record) => {
-                      const isCredit = record.type === 'PAYMENT' || (record.type === 'TRANSFER' && record.amount > 0);
-                      const sign = isCredit ? '+' : '';
-                      const color = isCredit ? '#52c41a' : '#ff4d4f';
-                      return (
-                        <span style={{ color, fontWeight: 'bold' }}>
-                          {sign}Rp {Number(record.amount).toLocaleString('id-ID')}
-                        </span>
-                      );
-                    }
-                  },
-                  {
-                    title: 'Biaya Admin',
-                    dataIndex: 'fee',
-                    key: 'fee',
-                    render: (val) => val ? `Rp ${Number(val).toLocaleString('id-ID')}` : '-'
-                  },
-                  {
-                    title: 'Status',
-                    dataIndex: 'status',
-                    key: 'status',
-                    render: (val) => {
-                      let color = 'gold';
-                      if (val === 'SUCCESS' || val === 'SUCCESSFUL') color = 'green';
-                      if (val === 'FAILED') color = 'red';
-                      return <Tag color={color}>{val}</Tag>;
-                    }
-                  },
-                  {
-                    title: 'Saluran / Referensi',
-                    key: 'channel',
-                    render: (_, record) => (
-                      <div>
-                        <div style={{ fontSize: 12, fontWeight: 500 }}>{record.channel_category || '-'}</div>
-                        <div style={{ fontSize: 10, color: '#8c8c8c' }}>Ref: {record.reference_id || record.id}</div>
-                      </div>
-                    )
-                  }
-                ]}
-                locale={{ emptyText: 'Belum ada riwayat transaksi saldo.' }}
-              />
+                  loading={balanceHistoryCashLoading}
+                  dataSource={balanceHistoryCash}
+                  rowKey="id"
+                  columns={mutationColumns}
+                  locale={{ emptyText: 'Belum ada riwayat transaksi saldo utama.' }}
+                />
               </>
-            ) : (
+            )}
+
+            {activeTabKey === 'mutations_holding' && (
+              <>
+                {balanceHistoryHoldingError && (
+                  <Alert 
+                    message="Gagal Sinkronisasi Mutasi Saldo Tertunda"
+                    description={balanceHistoryHoldingError}
+                    type="warning"
+                    showIcon
+                    style={{ marginBottom: 16, borderRadius: 8 }}
+                  />
+                )}
+                <Table
+                  size="small"
+                  loading={balanceHistoryHoldingLoading}
+                  dataSource={balanceHistoryHolding}
+                  rowKey="id"
+                  columns={mutationColumns}
+                  locale={{ emptyText: 'Belum ada riwayat transaksi saldo tertunda.' }}
+                />
+              </>
+            )}
+
+            {activeTabKey === 'withdrawals' && (
               <Table
                 size="small"
                 dataSource={withdrawals}

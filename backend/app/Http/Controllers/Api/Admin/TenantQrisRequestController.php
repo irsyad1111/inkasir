@@ -161,6 +161,10 @@ class TenantQrisRequestController extends Controller
             $filters['limit'] = 20; // Default limit
         }
 
+        if ($request->account_type) {
+            $filters['account_types'] = [$request->account_type];
+        }
+
         $transactionsData = $xendit->getTransactions($tenant->xendit_sub_account_id, $filters);
         
         if ($transactionsData === null) {
