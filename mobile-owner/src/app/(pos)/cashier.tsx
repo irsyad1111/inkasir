@@ -28,6 +28,7 @@ import { useAuthStore } from '../../store/authStore';
 import { usePosStore } from '../../store/posStore';
 import { useOfflineStore } from '../../store/offlineStore';
 import * as SecureStore from 'expo-secure-store';
+import { WebView } from 'react-native-webview';
 import api from '../../services/api';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePrinterStore } from '../../store/printerStore';
@@ -2872,27 +2873,49 @@ export default function CashierScreen() {
                           </Text>
                         </View>
                       ) : ipaymuData?.url ? (
-                        <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
-                            <MaterialCommunityIcons name="cellphone-nfc" size={16} color="#B45309" />
-                            <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', textAlign: 'center' }}>
-                              Scan QR untuk membuka halaman pembayaran
-                            </Text>
-                          </View>
-                          <View style={{
-                            borderWidth: 3,
-                            borderColor: '#FCD34D',
-                            borderRadius: 16,
-                            padding: 10,
-                            backgroundColor: '#FFF' }}>
-                            <Image
-                              source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.url)}&format=png&ecc=M` }}
-                              style={{ width: 180, height: 180, borderRadius: 8 }}
-                            />
-                          </View>
-                          <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' }}>
-                            Buka link pembayaran di HP pelanggan untuk membayar
-                          </Text>
+                        <View style={{ alignItems: 'center', marginBottom: 16, width: '100%' }}>
+                          {ipaymuData.is_shared ? (
+                            <View style={{
+                              width: '100%',
+                              height: 380,
+                              borderWidth: 1,
+                              borderColor: '#E5E7EB',
+                              borderRadius: 12,
+                              overflow: 'hidden',
+                              backgroundColor: '#FFF'
+                            }}>
+                              <WebView
+                                source={{ uri: ipaymuData.url }}
+                                style={{ flex: 1 }}
+                                scalesPageToFit={true}
+                                javaScriptEnabled={true}
+                                domStorageEnabled={true}
+                              />
+                            </View>
+                          ) : (
+                            <>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, justifyContent: 'center' }}>
+                                <MaterialCommunityIcons name="cellphone-nfc" size={16} color="#B45309" />
+                                <Text style={{ fontSize: 13, color: '#B45309', fontWeight: '700', textAlign: 'center' }}>
+                                  Scan QR untuk membuka halaman pembayaran
+                                </Text>
+                              </View>
+                              <View style={{
+                                borderWidth: 3,
+                                borderColor: '#FCD34D',
+                                borderRadius: 16,
+                                padding: 10,
+                                backgroundColor: '#FFF' }}>
+                                <Image
+                                  source={{ uri: `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(ipaymuData.url)}&format=png&ecc=M` }}
+                                  style={{ width: 180, height: 180, borderRadius: 8 }}
+                                />
+                              </View>
+                              <Text style={{ fontSize: 11, color: '#6B7280', marginTop: 10, textAlign: 'center' }}>
+                                Buka link pembayaran di HP pelanggan untuk membayar
+                              </Text>
+                            </>
+                          )}
 
                           <TouchableOpacity
                             onPress={() => Linking.openURL(ipaymuData.url)}
@@ -2911,6 +2934,7 @@ export default function CashierScreen() {
                               shadowOpacity: 0.1,
                               shadowRadius: 4,
                               elevation: 2,
+                              width: '80%',
                             }}
                           >
                             <MaterialCommunityIcons name="open-in-new" size={16} color="#FFF" />
