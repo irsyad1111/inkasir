@@ -3,6 +3,7 @@ import { Card, Form, Input, Button, Upload, Alert, Space, Typography, Tag, Row, 
 import { SafetyCertificateOutlined, UploadOutlined, CreditCardOutlined, InboxOutlined, CheckCircleOutlined, InfoCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { getBankMeta } from '../../utils/bankMeta';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -791,14 +792,42 @@ export default function QrisActivationPage() {
                 <Select
                   showSearch
                   placeholder="Pilih bank penerima..."
-                  optionFilterProp="children"
                   filterOption={(input, option) =>
                     (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                   }
                   options={availableBanks.map(b => ({
                     value: b.bank_name,
-                    label: b.bank_name
+                    label: `${b.short_name || b.bank_name} ${b.bank_name}`,
+                    bank: b
                   }))}
+                  optionRender={(opt) => {
+                    const b = opt.data.bank;
+                    const meta = getBankMeta(b.bank_code);
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: 8, background: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span style={{ color: meta.textColor, fontWeight: 800, fontSize: 10, lineHeight: 1, textAlign: 'center' }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{b.short_name || b.bank_name.split(' ')[0]}</div>
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{b.bank_name}</div>
+                        </div>
+                      </div>
+                    );
+                  }}
+                  labelRender={(opt) => {
+                    const b = availableBanks.find(x => x.bank_name === opt.value);
+                    if (!b) return opt.label;
+                    const meta = getBankMeta(b.bank_code);
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ width: 24, height: 24, borderRadius: 6, background: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span style={{ color: meta.textColor, fontWeight: 800, fontSize: 8 }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                        </div>
+                        <span style={{ fontWeight: 600 }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                      </div>
+                    );
+                  }}
                   style={{ borderRadius: 8 }}
                 />
               </Form.Item>
@@ -860,14 +889,42 @@ export default function QrisActivationPage() {
                 <Select
                   showSearch
                   placeholder="Pilih bank baru..."
-                  optionFilterProp="children"
                   filterOption={(input, option) =>
                     (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                   }
                   options={availableBanks.map(b => ({
                     value: b.bank_name,
-                    label: b.bank_name
+                    label: `${b.short_name || b.bank_name} ${b.bank_name}`,
+                    bank: b
                   }))}
+                  optionRender={(opt) => {
+                    const b = opt.data.bank;
+                    const meta = getBankMeta(b.bank_code);
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 36, height: 36, borderRadius: 8, background: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span style={{ color: meta.textColor, fontWeight: 800, fontSize: 10, lineHeight: 1, textAlign: 'center' }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>{b.short_name || b.bank_name.split(' ')[0]}</div>
+                          <div style={{ fontSize: 11, color: '#64748b', marginTop: 1 }}>{b.bank_name}</div>
+                        </div>
+                      </div>
+                    );
+                  }}
+                  labelRender={(opt) => {
+                    const b = availableBanks.find(x => x.bank_name === opt.value);
+                    if (!b) return opt.label;
+                    const meta = getBankMeta(b.bank_code);
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ width: 24, height: 24, borderRadius: 6, background: meta.color, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <span style={{ color: meta.textColor, fontWeight: 800, fontSize: 8 }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                        </div>
+                        <span style={{ fontWeight: 600 }}>{b.short_name || b.bank_name.split(' ')[0]}</span>
+                      </div>
+                    );
+                  }}
                   style={{ borderRadius: 8 }}
                 />
               </Form.Item>

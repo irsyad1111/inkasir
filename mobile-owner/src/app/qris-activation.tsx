@@ -815,9 +815,18 @@ export default function QrisActivationScreen() {
                     onPress={() => { setBankPickerTarget('withdraw'); setBankPickerSearch(''); setBankPickerVisible(true); }}
                     style={{ borderWidth: 1.2, borderColor: bankName ? '#FF750F' : '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, backgroundColor: '#fafafa', marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
                   >
-                    <Text style={{ fontSize: 14, color: bankName ? '#0f172a' : '#a0aec0' }}>
-                      {bankName || 'Pilih bank penerima...'}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      {bankName && (() => {
+                        const found = availableBanks.find(b => b.bank_name === bankName);
+                        const shortLabel = found?.short_name || bankName.split(' ')[0];
+                        const BANK_COLORS: Record<string, string> = { bank_bca: '#0066AE', bank_mandiri: '#003d79', bank_bri: '#00529B', bank_bni: '#f77f00', bank_bsm: '#00833e', bank_btn: '#003087', bank_kesejahteraan_ekonomi: '#2DB34A', bank_danamon: '#EF3340', bank_cimb: '#B40915', bank_permata: '#0055a5' };
+                        const bgColor = found ? (BANK_COLORS[found.bank_code] ?? '#FF750F') : '#FF750F';
+                        return <View style={{ width: 26, height: 26, borderRadius: 6, backgroundColor: bgColor, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 8 }}>{shortLabel}</Text></View>;
+                      })()}
+                      <Text style={{ fontSize: 14, color: bankName ? '#0f172a' : '#a0aec0', fontWeight: bankName ? '600' : '400' }}>
+                        {bankName ? (availableBanks.find(b => b.bank_name === bankName)?.short_name || bankName.split(' ')[0]) : 'Pilih bank penerima...'}
+                      </Text>
+                    </View>
                     <MaterialCommunityIcons name="chevron-down" size={18} color="#94a3b8" />
                   </TouchableOpacity>
 
@@ -889,9 +898,18 @@ export default function QrisActivationScreen() {
                     onPress={() => { setBankPickerTarget('change'); setBankPickerSearch(''); setBankPickerVisible(true); }}
                     style={{ borderWidth: 1.2, borderColor: newBankName ? '#FF750F' : '#cbd5e1', borderRadius: 8, paddingHorizontal: 12, height: 44, backgroundColor: '#fafafa', marginBottom: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
                   >
-                    <Text style={{ fontSize: 14, color: newBankName ? '#0f172a' : '#a0aec0' }}>
-                      {newBankName || 'Pilih bank baru...'}
-                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      {newBankName && (() => {
+                        const found = availableBanks.find(b => b.bank_name === newBankName);
+                        const shortLabel = found?.short_name || newBankName.split(' ')[0];
+                        const BANK_COLORS: Record<string, string> = { bank_bca: '#0066AE', bank_mandiri: '#003d79', bank_bri: '#00529B', bank_bni: '#f77f00', bank_bsm: '#00833e', bank_btn: '#003087', bank_kesejahteraan_ekonomi: '#2DB34A', bank_danamon: '#EF3340', bank_cimb: '#B40915', bank_permata: '#0055a5' };
+                        const bgColor = found ? (BANK_COLORS[found.bank_code] ?? '#FF750F') : '#FF750F';
+                        return <View style={{ width: 26, height: 26, borderRadius: 6, backgroundColor: bgColor, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '900', fontSize: 8 }}>{shortLabel}</Text></View>;
+                      })()}
+                      <Text style={{ fontSize: 14, color: newBankName ? '#0f172a' : '#a0aec0', fontWeight: newBankName ? '600' : '400' }}>
+                        {newBankName ? (availableBanks.find(b => b.bank_name === newBankName)?.short_name || newBankName.split(' ')[0]) : 'Pilih bank baru...'}
+                      </Text>
+                    </View>
                     <MaterialCommunityIcons name="chevron-down" size={18} color="#94a3b8" />
                   </TouchableOpacity>
 
@@ -1034,9 +1052,36 @@ export default function QrisActivationScreen() {
             {/* List */}
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {availableBanks
-                .filter(b => b.bank_name.toLowerCase().includes(bankPickerSearch.toLowerCase()))
+                .filter(b => {
+                  const q = bankPickerSearch.toLowerCase();
+                  return b.bank_name.toLowerCase().includes(q) || (b.short_name || '').toLowerCase().includes(q);
+                })
                 .map((bank) => {
                   const isSelected = bankPickerTarget === 'withdraw' ? bankName === bank.bank_name : newBankName === bank.bank_name;
+                  const shortLabel = bank.short_name || bank.bank_name.split(' ')[0];
+                  const BANK_COLORS: Record<string, { color: string; text: string }> = {
+                    bank_bca: { color: '#0066AE', text: '#fff' },
+                    bank_mandiri: { color: '#003d79', text: '#fff' },
+                    bank_bri: { color: '#00529B', text: '#fff' },
+                    bank_bni: { color: '#f77f00', text: '#fff' },
+                    bank_bsm: { color: '#00833e', text: '#fff' },
+                    bank_btn: { color: '#003087', text: '#fff' },
+                    bank_kesejahteraan_ekonomi: { color: '#2DB34A', text: '#fff' },
+                    bank_danamon: { color: '#EF3340', text: '#fff' },
+                    bank_cimb: { color: '#B40915', text: '#fff' },
+                    bank_permata: { color: '#0055a5', text: '#fff' },
+                    bank_jago: { color: '#3E8EDE', text: '#fff' },
+                    bank_aladin: { color: '#00B5AD', text: '#fff' },
+                    bank_btpn: { color: '#C8102E', text: '#fff' },
+                    bank_raya: { color: '#5D2E8C', text: '#fff' },
+                    bank_neo_commerce: { color: '#01C0B3', text: '#fff' },
+                    bank_dki: { color: '#003580', text: '#fff' },
+                    bank_bjb: { color: '#005BAC', text: '#fff' },
+                    bank_megasyariah: { color: '#D4001A', text: '#fff' },
+                    bank_muamalat: { color: '#006837', text: '#fff' },
+                  };
+                  const meta = BANK_COLORS[bank.bank_code] ?? { color: '#64748b', text: '#fff' };
+                  const badgeColor = isSelected ? '#FF750F' : meta.color;
                   return (
                     <TouchableOpacity
                       key={bank.bank_code}
@@ -1050,18 +1095,21 @@ export default function QrisActivationScreen() {
                       }}
                       style={{
                         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                        paddingHorizontal: 20, paddingVertical: 14,
-                        borderBottomWidth: 1, borderBottomColor: '#f8fafc',
+                        paddingHorizontal: 20, paddingVertical: 12,
+                        borderBottomWidth: 1, borderBottomColor: '#f1f5f9',
                         backgroundColor: isSelected ? '#fff7ed' : '#fff'
                       }}
                     >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: isSelected ? '#FF750F' : '#f1f5f9', alignItems: 'center', justifyContent: 'center' }}>
-                          <MaterialCommunityIcons name="bank" size={18} color={isSelected ? '#fff' : '#64748b'} />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        {/* Colored Badge Logo */}
+                        <View style={{ width: 42, height: 42, borderRadius: 10, backgroundColor: badgeColor, alignItems: 'center', justifyContent: 'center', shadowColor: badgeColor, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 4, elevation: 2 }}>
+                          <Text style={{ color: '#fff', fontWeight: '900', fontSize: shortLabel.length > 4 ? 8 : shortLabel.length > 3 ? 9 : 11, textAlign: 'center', letterSpacing: -0.3 }}>{shortLabel}</Text>
                         </View>
-                        <Text style={{ fontSize: 14, fontWeight: isSelected ? '700' : '500', color: isSelected ? '#FF750F' : '#0f172a' }}>
-                          {bank.bank_name}
-                        </Text>
+                        {/* Names */}
+                        <View>
+                          <Text style={{ fontSize: 14, fontWeight: '700', color: isSelected ? '#FF750F' : '#0f172a' }}>{shortLabel}</Text>
+                          <Text style={{ fontSize: 11, color: '#64748b', marginTop: 1 }} numberOfLines={1}>{bank.bank_name}</Text>
+                        </View>
                       </View>
                       {isSelected && <MaterialCommunityIcons name="check-circle" size={20} color="#FF750F" />}
                     </TouchableOpacity>
