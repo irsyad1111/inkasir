@@ -484,4 +484,84 @@ class XenditPlatformTest extends TestCase
         $this->tenant->refresh();
         $this->assertEquals(10000, $this->tenant->qris_balance); // Not updated to 0
     }
+
+    /**
+     * Test Disbursement webhook callback handles completed transfer successfully.
+     */
+    public function test_disbursement_callback_handles_completed()
+    {
+        $withdrawal = TenantQrisWithdrawal::create([
+            'tenant_id' => $this->tenant->id,
+            'amount' => 50000,
+            'admin_fee' => 5000,
+            'net_amount' => 45000,
+            'bank_name' => 'BCA',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => 'Budi Santoso',
+            'status' => 'approved',
+            'payment_receipt' => 'Xendit Disbursement ID: disb_mocked_111'
+        ]);
+
+        $payload = [
+            'id' => 'disb_mocked_111',
+            'external_id' => 'WD-' . $withdrawal->id . '-123456',
+            'amount' => 45000,
+            'status' => 'COMPLETED',
+            'bank_code' => 'BCA',
+            'account_holder_name' => 'Budi Santoso',
+        ];
+
+        $response = $this->postJson('/api/payment/xendit/callback', $payload, [
+            'x-callback-token' => 'xendit_webhook_secret_token'
+        ]);
+
+        $response->assertStatus(200);
+
+        $withdrawal->refresh();
+        $this->assertStringContainsString('Callback Processed: Success', $withdrawal->payment_receipt);
+    }
+
+    /**
+     * Test Disbursement webhook callback handles failed transfer by reverting status and refunding.
+     */
+    public function test_disbursement_callback_handles_failed()
+    {
+        $this->tenant->update(['qris_balance' => 10000]);
+
+        $withdrawal = TenantQrisWithdrawal::create([
+            'tenant_id' => $this->tenant->id,
+            'amount' => 50000,
+            'admin_fee' => 5000,
+            'net_amount' => 45000,
+            'bank_name' => 'BCA',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => 'Budi Santoso',
+            'status' => 'approved',
+            'payment_receipt' => 'Xendit Disbursement ID: disb_mocked_111'
+        ]);
+
+        $payload = [
+            'id' => 'disb_mocked_111',
+            'external_id' => 'WD-' . $withdrawal->id . '-123456',
+            'amount' => 45000,
+            'status' => 'FAILED',
+            'failure_code' => 'INSUFFICIENT_BALANCE',
+            'bank_code' => 'BCA',
+            'account_holder_name' => 'Budi Santoso',
+        ];
+
+        $response = $this->postJson('/api/payment/xendit/callback', $payload, [
+            'x-callback-token' => 'xendit_webhook_secret_token'
+        ]);
+
+        $response->assertStatus(200);
+
+        $withdrawal->refresh();
+        $this->assertEquals('rejected', $withdrawal->status);
+        $this->assertStringContainsString('Callback Processed: Failed', $withdrawal->payment_receipt);
+        $this->assertStringContainsString('Transfer Gagal: INSUFFICIENT_BALANCE', $withdrawal->rejection_reason);
+
+        $this->tenant->refresh();
+        $this->assertEquals(60000, $this->tenant->qris_balance); // Refunded 50000 + 10000 original
+    }
 }

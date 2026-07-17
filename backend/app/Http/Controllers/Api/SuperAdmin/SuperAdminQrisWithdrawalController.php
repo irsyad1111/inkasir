@@ -37,6 +37,7 @@ class SuperAdminQrisWithdrawalController extends Controller
 
         // Auto-process payout using Xendit XenPlatform if sub-account is available
         $receipt = null;
+        $isAuto = false;
         if ($tenant && !empty($tenant->xendit_sub_account_id)) {
             $xendit = app(\App\Services\XenditPlatformService::class);
             
@@ -70,6 +71,7 @@ class SuperAdminQrisWithdrawalController extends Controller
             }
 
             $receipt = 'Xendit Disbursement ID: ' . $disb['id'];
+            $isAuto = true;
         }
 
         if (!$receipt) {
@@ -86,7 +88,9 @@ class SuperAdminQrisWithdrawalController extends Controller
             'payment_receipt' => $receipt ?? 'Transfer Manual #' . $withdrawal->id,
         ]);
 
-        $this->dispatchWithdrawalNotifications($withdrawal, 'approved');
+        if (!$isAuto) {
+            $this->dispatchWithdrawalNotifications($withdrawal, 'approved');
+        }
 
         return response()->json([
             'message' => 'Permohonan penarikan QRIS berhasil disetujui.',
@@ -185,7 +189,7 @@ class SuperAdminQrisWithdrawalController extends Controller
         ]);
     }
 
-    private function dispatchWithdrawalNotifications(TenantQrisWithdrawal $withdrawal, string $status): void
+    public function dispatchWithdrawalNotifications(TenantQrisWithdrawal $withdrawal, string $status): void
     {
         $tenant = $withdrawal->tenant;
         if (!$tenant) return;

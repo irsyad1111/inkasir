@@ -54,6 +54,59 @@ class XenditCallbackController extends Controller
                 return response()->json(['message' => 'Account webhook handled successfully']);
             }
 
+            // 1b. Handle Disbursement callbacks (external_id starts with 'WD-')
+            if (isset($payload['external_id']) && str_starts_with($payload['external_id'], 'WD-')) {
+                $extId = $payload['external_id'];
+                $parts = explode('-', $extId);
+                $withdrawalId = isset($parts[1]) ? (int) $parts[1] : null;
+                $status = $payload['status'] ?? null;
+
+                Log::info("Xendit Webhook: Received disbursement callback for WD ID {$withdrawalId}, Status: {$status}");
+
+                if ($withdrawalId) {
+                    $withdrawal = \App\Models\TenantQrisWithdrawal::find($withdrawalId);
+                    if ($withdrawal) {
+                        $alreadyProcessed = $withdrawal->payment_receipt && str_contains($withdrawal->payment_receipt, 'Callback Processed');
+
+                        if ($status === 'COMPLETED') {
+                            if (!$alreadyProcessed) {
+                                $withdrawal->update([
+                                    'payment_receipt' => ($withdrawal->payment_receipt ? $withdrawal->payment_receipt . ' | ' : '') . 'Callback Processed: Success',
+                                ]);
+
+                                // Trigger notifications
+                                $superAdminCtrl = app(\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class);
+                                $superAdminCtrl->dispatchWithdrawalNotifications($withdrawal, 'approved');
+                                Log::info("Xendit Webhook: Sent success notifications for Withdrawal ID {$withdrawal->id}");
+                            }
+                        } elseif ($status === 'FAILED') {
+                            if (!$alreadyProcessed) {
+                                \Illuminate\Support\Facades\DB::transaction(function () use ($withdrawal, $payload) {
+                                    $withdrawal->update([
+                                        'status' => 'rejected',
+                                        'rejection_reason' => 'Transfer Gagal: ' . ($payload['failure_code'] ?? 'Kesalahan jaringan bank Xendit'),
+                                        'payment_receipt' => ($withdrawal->payment_receipt ? $withdrawal->payment_receipt . ' | ' : '') . 'Callback Processed: Failed',
+                                    ]);
+
+                                    // Refund balance to tenant
+                                    $tenant = $withdrawal->tenant;
+                                    if ($tenant) {
+                                        $tenant->increment('qris_balance', $withdrawal->amount);
+                                    }
+                                });
+
+                                // Trigger rejection notifications
+                                $superAdminCtrl = app(\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class);
+                                $superAdminCtrl->dispatchWithdrawalNotifications($withdrawal, 'rejected');
+                                Log::info("Xendit Webhook: Reverted and sent rejection notifications for Withdrawal ID {$withdrawal->id}");
+                            }
+                        }
+                    }
+                }
+
+                return response()->json(['message' => 'Disbursement callback handled successfully']);
+            }
+
             // 2. Handle Invoice Paid or QR Code Payment event
             // For QR Code payment events (qr.payment), fields are nested under 'data'
             // For legacy Invoice events, fields are at root level
