@@ -715,21 +715,25 @@ class PosTransactionController extends Controller
 
         // Ambil temp_ref dari payment_data
         $payment = $transaction->payments()->first();
-        $orderId = $payment?->payment_data['temp_ref'] ?? $transaction->transaction_code;
+        $payData = $payment ? $payment->payment_data : [];
+        if (is_string($payData)) {
+            $payData = json_decode($payData, true) ?? [];
+        }
+        $orderId = $payData['temp_ref'] ?? $transaction->transaction_code;
 
         if (!$orderId) {
             return response()->json(['status' => 'unknown', 'message' => 'Data order Duitku tidak ditemukan.']);
         }
 
-        $isShared = $payment?->payment_data['is_shared'] ?? false;
+        $isShared = $payData['is_shared'] ?? false;
 
         if ($isShared) {
             try {
-                $gateway = $payment?->payment_data['gateway'] ?? 'xendit';
+                $gateway = $payData['gateway'] ?? 'xendit';
                 
                 if ($gateway === 'xendit') {
                     $xenditService = app(\App\Services\XenditPlatformService::class);
-                    $reference = $payment?->payment_data['reference'] ?? $payment?->reference;
+                    $reference = $payData['reference'] ?? $payment?->reference;
                     
                     $payments = $xenditService->getQrCodePayments($reference, $tenant->xendit_sub_account_id);
                     $isPaid = false;
@@ -995,7 +999,10 @@ class PosTransactionController extends Controller
                 }
 
                 $payment = $transaction->payments->first();
-                $payData = $payment ? ($payment->payment_data ?? []) : [];
+                $payData = $payment ? $payment->payment_data : [];
+                if (is_string($payData)) {
+                    $payData = json_decode($payData, true) ?? [];
+                }
                 $adminFee = (float) ($payData['admin_fee'] ?? 0);
 
                 if ($adminFee > 0) {
@@ -1008,6 +1015,9 @@ class PosTransactionController extends Controller
                 $paidAmount = 0;
                 foreach ($transaction->payments as $p) {
                     $pData = $p->payment_data ?? [];
+                    if (is_string($pData)) {
+                        $pData = json_decode($pData, true) ?? [];
+                    }
                     $pAdminFee = (float) ($pData['admin_fee'] ?? 0);
                     $pPayAmount = $pData['payment_amount'] ?? ($p->amount + $pAdminFee);
                     $paidAmount += $pPayAmount;
@@ -1175,7 +1185,10 @@ class PosTransactionController extends Controller
             $lines[] = ['type' => 'double-divider'];
 
             $payment = $transaction->payments->first();
-            $payData = $payment ? ($payment->payment_data ?? []) : [];
+            $payData = $payment ? $payment->payment_data : [];
+            if (is_string($payData)) {
+                $payData = json_decode($payData, true) ?? [];
+            }
             $adminFee = (float) ($payData['admin_fee'] ?? 0);
 
             if ($adminFee > 0) {
@@ -1193,6 +1206,9 @@ class PosTransactionController extends Controller
             $payments = $transaction->payments ?? [];
             foreach ($payments as $p) {
                 $pData = $p->payment_data ?? [];
+                if (is_string($pData)) {
+                    $pData = json_decode($pData, true) ?? [];
+                }
                 $pAdminFee = (float) ($pData['admin_fee'] ?? 0);
                 $pPayAmount = $pData['payment_amount'] ?? ($p->amount + $pAdminFee);
                 $lines[] = ['type' => 'spread', 'left' => 'Bayar (' . strtoupper($p->method === 'qris_shared' ? 'QRIS TERPUSAT' : $p->method) . ')', 'right' => number_format($pPayAmount, 0, ',', '.'), 'font' => 3];
@@ -1477,7 +1493,10 @@ class PosTransactionController extends Controller
             }
             $grandTotal = $transaction->grand_total ?? $transaction->total ?? 0;
             $payment = $transaction->payments->first();
-            $payData = $payment ? ($payment->payment_data ?? []) : [];
+            $payData = $payment ? $payment->payment_data : [];
+            if (is_string($payData)) {
+                $payData = json_decode($payData, true) ?? [];
+            }
             $adminFee = (float) ($payData['admin_fee'] ?? 0);
 
             if ($adminFee > 0) {
