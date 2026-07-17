@@ -348,9 +348,9 @@ class XenditPlatformService
      * 
      * @param string|null $subAccountId
      * @param string $accountType CASH or HOLDING
-     * @return float
+     * @return float|null
      */
-    public function getBalance(?string $subAccountId = null, string $accountType = 'CASH'): float
+    public function getBalance(?string $subAccountId = null, string $accountType = 'CASH'): ?float
     {
         try {
             $url = 'https://api.xendit.co/balance';
@@ -367,10 +367,10 @@ class XenditPlatformService
             }
 
             Log::error("Xendit: Failed to fetch balance: " . $response->body());
-            return 0.0;
+            return null;
         } catch (\Exception $e) {
             Log::error("Xendit Exception (getBalance): " . $e->getMessage());
-            return 0.0;
+            return null;
         }
     }
 

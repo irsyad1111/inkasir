@@ -41,22 +41,33 @@ class TenantQrisRequestController extends Controller
 
         $qrisBalance = (float) $tenant->qris_balance;
         $pendingBalance = 0.0;
+        $syncFailed = false;
 
         if ($tenant->qris_status === 'approved' && !empty($tenant->xendit_sub_account_id)) {
             $xendit = app(\App\Services\XenditPlatformService::class);
             $cashBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'CASH');
             $holdingBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'HOLDING');
             
-            // Sync database
-            $tenant->update(['qris_balance' => $cashBalance]);
-            $qrisBalance = $cashBalance;
-            $pendingBalance = $holdingBalance;
+            if ($cashBalance !== null) {
+                // Sync database
+                $tenant->update(['qris_balance' => $cashBalance]);
+                $qrisBalance = $cashBalance;
+            } else {
+                $syncFailed = true;
+            }
+
+            if ($holdingBalance !== null) {
+                $pendingBalance = $holdingBalance;
+            } else {
+                $syncFailed = true;
+            }
         }
 
         return response()->json([
             'qris_status' => $tenant->qris_status,
             'qris_balance' => $qrisBalance,
             'pending_balance' => $pendingBalance,
+            'balance_sync_failed' => $syncFailed,
             'qris_withdrawal_fee' => (float) \App\Models\SystemSetting::getVal('qris_withdrawal_fee', 5000),
             'features_shared_qris' => $featuresSharedQris,
             'withdraw_bank_name' => $tenant->withdraw_bank_name,
@@ -151,6 +162,12 @@ class TenantQrisRequestController extends Controller
         }
 
         $transactionsData = $xendit->getTransactions($tenant->xendit_sub_account_id, $filters);
+        
+        if ($transactionsData === null) {
+            return response()->json([
+                'message' => 'Gagal mengambil riwayat transaksi dari Xendit. Periksa izin API Key Anda.'
+            ], 500);
+        }
         
         // Return only the data list from the transaction response
         $list = $transactionsData['data'] ?? [];

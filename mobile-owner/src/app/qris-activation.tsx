@@ -49,6 +49,7 @@ export default function QrisActivationScreen() {
   // Mutation states
   const [balanceHistory, setBalanceHistory] = useState<any[]>([]);
   const [balanceHistoryLoading, setBalanceHistoryLoading] = useState(false);
+  const [balanceHistoryError, setBalanceHistoryError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'mutations' | 'withdrawals'>('mutations');
 
   const fetchWithdrawals = async () => {
@@ -62,11 +63,13 @@ export default function QrisActivationScreen() {
 
   const fetchBalanceHistory = async () => {
     setBalanceHistoryLoading(true);
+    setBalanceHistoryError(null);
     try {
       const { data } = await api.get('/admin/qris/balance-history');
       setBalanceHistory(data || []);
-    } catch (e) {
+    } catch (e: any) {
       console.log('Failed fetching balance history:', e);
+      setBalanceHistoryError(e.response?.data?.message || 'Gagal memuat riwayat mutasi dari Xendit.');
     } finally {
       setBalanceHistoryLoading(false);
     }
@@ -298,6 +301,13 @@ export default function QrisActivationScreen() {
       ) : qrisData.qris_status === 'approved' ? (
         /* Scenario 2: Active / Approved */
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
+          {qrisData?.balance_sync_failed && (
+            <View style={[styles.statusCard, { borderColor: '#ffe58f', backgroundColor: '#fffbe6', marginBottom: 12 }]}>
+              <Text style={{ color: '#d46b08', fontSize: 11, lineHeight: 16 }}>
+                ⚠️ Gagal mengambil saldo real-time dari Xendit (periksa izin API Key Balance). Menampilkan saldo rekaman lokal.
+              </Text>
+            </View>
+          )}
           <View style={[styles.statusCard, { borderColor: '#d9f7be', backgroundColor: '#f6ffed' }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <MaterialCommunityIcons name="check-circle" size={24} color="#52c41a" />
@@ -370,50 +380,59 @@ export default function QrisActivationScreen() {
             {activeTab === 'mutations' ? (
               balanceHistoryLoading ? (
                 <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 20 }} />
-              ) : balanceHistory.length === 0 ? (
-                <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat transaksi saldo.</Text>
               ) : (
-                balanceHistory.map((w: any) => {
-                  const isCredit = w.type === 'PAYMENT' || (w.type === 'TRANSFER' && w.amount > 0);
-                  const sign = isCredit ? '+' : '';
-                  const color = isCredit ? '#16a34a' : '#ef4444';
-                  
-                  return (
-                    <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <View style={{ flex: 1, paddingRight: 8 }}>
-                          <Text style={{ fontWeight: '700', color: '#2A1C15', fontSize: 12 }}>
-                            {w.type}
-                          </Text>
-                          <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
-                            Channel: {w.channel_category || '-'}
-                          </Text>
-                          {w.fee ? (
-                            <Text style={{ fontSize: 10, color: '#ef4444' }}>
-                              Biaya: -Rp {Number(w.fee).toLocaleString('id-ID')}
-                            </Text>
-                          ) : null}
-                          <Text style={{ fontSize: 10, color: '#8C7A6B' }}>
-                            Ref: {w.reference_id || w.id}
-                          </Text>
-                        </View>
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text style={{ fontSize: 13, color, fontWeight: 'bold' }}>
-                            {sign}Rp {Number(w.amount).toLocaleString('id-ID')}
-                          </Text>
-                          <View style={{ backgroundColor: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#e6ffed' : '#fffbe6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
-                            <Text style={{ color: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#237804' : '#d46b08', fontSize: 9, fontWeight: '700' }}>
-                              {w.status}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                      <Text style={{ fontSize: 10, color: '#8C7A6B', marginTop: 4 }}>
-                        {new Date(w.created).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </Text>
+                <>
+                  {balanceHistoryError && (
+                    <View style={{ backgroundColor: '#fffbe6', borderColor: '#ffe58f', borderWidth: 1, padding: 10, borderRadius: 6, marginBottom: 10 }}>
+                      <Text style={{ color: '#d46b08', fontSize: 11, lineHeight: 16 }}>⚠️ {balanceHistoryError}</Text>
                     </View>
-                  );
-                })
+                  )}
+                  {balanceHistory.length === 0 ? (
+                    <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>Belum ada riwayat transaksi saldo.</Text>
+                  ) : (
+                    balanceHistory.map((w: any) => {
+                      const isCredit = w.type === 'PAYMENT' || (w.type === 'TRANSFER' && w.amount > 0);
+                      const sign = isCredit ? '+' : '';
+                      const color = isCredit ? '#16a34a' : '#ef4444';
+                      
+                      return (
+                        <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <View style={{ flex: 1, paddingRight: 8 }}>
+                              <Text style={{ fontWeight: '700', color: '#2A1C15', fontSize: 12 }}>
+                                {w.type}
+                              </Text>
+                              <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
+                                Channel: {w.channel_category || '-'}
+                              </Text>
+                              {w.fee ? (
+                                <Text style={{ fontSize: 10, color: '#ef4444' }}>
+                                  Biaya: -Rp {Number(w.fee).toLocaleString('id-ID')}
+                                </Text>
+                              ) : null}
+                              <Text style={{ fontSize: 10, color: '#8C7A6B' }}>
+                                Ref: {w.reference_id || w.id}
+                              </Text>
+                            </View>
+                            <View style={{ alignItems: 'flex-end' }}>
+                              <Text style={{ fontSize: 13, color, fontWeight: 'bold' }}>
+                                {sign}Rp {Number(w.amount).toLocaleString('id-ID')}
+                              </Text>
+                              <View style={{ backgroundColor: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#e6ffed' : '#fffbe6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
+                                <Text style={{ color: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#237804' : '#d46b08', fontSize: 9, fontWeight: '700' }}>
+                                  {w.status}
+                                </Text>
+                              </View>
+                            </View>
+                          </View>
+                          <Text style={{ fontSize: 10, color: '#8C7A6B', marginTop: 4 }}>
+                            {new Date(w.created).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </Text>
+                        </View>
+                      );
+                    })
+                  )}
+                </>
               )
             ) : (
               withdrawals.length === 0 ? (

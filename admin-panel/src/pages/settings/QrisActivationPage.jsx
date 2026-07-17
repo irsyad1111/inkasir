@@ -24,6 +24,7 @@ export default function QrisActivationPage() {
 
   const [balanceHistory, setBalanceHistory] = useState([]);
   const [balanceHistoryLoading, setBalanceHistoryLoading] = useState(false);
+  const [balanceHistoryError, setBalanceHistoryError] = useState(null);
   const [activeTabKey, setActiveTabKey] = useState('mutations');
 
   const fetchQrisStatus = async () => {
@@ -49,11 +50,13 @@ export default function QrisActivationPage() {
 
   const fetchBalanceHistory = async () => {
     setBalanceHistoryLoading(true);
+    setBalanceHistoryError(null);
     try {
       const { data } = await axios.get('/admin/qris/balance-history');
       setBalanceHistory(data || []);
     } catch (error) {
       console.error('Failed to fetch balance history:', error);
+      setBalanceHistoryError(error.response?.data?.message || 'Gagal memuat riwayat mutasi dari Xendit.');
     } finally {
       setBalanceHistoryLoading(false);
     }
@@ -219,6 +222,15 @@ export default function QrisActivationPage() {
       {/* Skenario 2: Status QRIS Aktif (Approved) */}
       {qris_status === 'approved' && (
         <Space direction="vertical" size={24} style={{ width: '100%' }}>
+          {qrisData?.balance_sync_failed && (
+            <Alert
+              message="Sinkronisasi Saldo Terbatas"
+              description="Sistem gagal sinkronisasi saldo real-time dari Xendit (kemungkinan karena API Key Xendit Anda kekurangan izin 'Read' untuk Balance). Menampilkan saldo terakhir yang tercatat di basis data lokal."
+              type="warning"
+              showIcon
+              style={{ borderRadius: 10 }}
+            />
+          )}
           <Row gutter={16}>
             <Col span={8}>
               <Card style={{ borderRadius: 16, border: '1px solid #d9f7be', background: '#f6ffed', height: '100%' }}>
@@ -297,9 +309,19 @@ export default function QrisActivationPage() {
             onTabChange={(key) => setActiveTabKey(key)}
           >
             {activeTabKey === 'mutations' ? (
-              <Table
-                size="small"
-                loading={balanceHistoryLoading}
+              <>
+                {balanceHistoryError && (
+                  <Alert 
+                    message="Gagal Sinkronisasi Mutasi"
+                    description={balanceHistoryError}
+                    type="warning"
+                    showIcon
+                    style={{ marginBottom: 16, borderRadius: 8 }}
+                  />
+                )}
+                <Table
+                  size="small"
+                  loading={balanceHistoryLoading}
                 dataSource={balanceHistory}
                 rowKey="id"
                 columns={[
@@ -365,6 +387,7 @@ export default function QrisActivationPage() {
                 ]}
                 locale={{ emptyText: 'Belum ada riwayat transaksi saldo.' }}
               />
+              </>
             ) : (
               <Table
                 size="small"

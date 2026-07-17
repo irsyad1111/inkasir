@@ -414,6 +414,7 @@ class XenditPlatformTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonPath('qris_balance', 75000);
         $response->assertJsonPath('pending_balance', 20000);
+        $response->assertJsonPath('balance_sync_failed', false);
 
         $this->tenant->refresh();
         $this->assertEquals(75000, $this->tenant->qris_balance);
@@ -449,5 +450,33 @@ class XenditPlatformTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonCount(1);
         $response->assertJsonPath('0.id', 'txn_123');
+    }
+
+    /**
+     * Test QRIS Status endpoint handles Xendit balance API failure gracefully.
+     */
+    public function test_get_qris_status_handles_balance_sync_failure()
+    {
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+            'qris_balance' => 10000
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/balance?account_type=CASH' => Http::response([], 403),
+            'https://api.xendit.co/balance?account_type=HOLDING' => Http::response([], 403),
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->getJson('/api/admin/qris/status');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('qris_balance', 10000); // Retains local database balance
+        $response->assertJsonPath('pending_balance', 0);
+        $response->assertJsonPath('balance_sync_failed', true);
+
+        $this->tenant->refresh();
+        $this->assertEquals(10000, $this->tenant->qris_balance); // Not updated to 0
     }
 }
