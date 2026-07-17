@@ -20,6 +20,7 @@ Route::post('account/request-deletion', [\App\Http\Controllers\Api\Auth\DeleteAc
 Route::post('payment/duitku/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'duitkuCallback'])->name('duitku.callback');
 Route::post('payment/midtrans/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'midtransCallback'])->name('midtrans.callback');
 Route::post('payment/tripay/callback', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'tripayCallback'])->name('tripay.callback');
+Route::post('payment/xendit/callback', [\App\Http\Controllers\Api\Public\XenditCallbackController::class, 'handleCallback'])->name('xendit.callback');
 Route::get('public/payment/info', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'getPaymentInfo']);
 Route::get('payment/simulate', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'showSimulator'])->name('payment.simulate');
 Route::post('digiflazz/callback', [\App\Http\Controllers\Api\SuperAdmin\PpobController::class, 'handleCallback']);

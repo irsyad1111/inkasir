@@ -33,10 +33,45 @@ class SuperAdminQrisWithdrawalController extends Controller
             return response()->json(['message' => 'Permohonan penarikan ini sudah diproses.'], 400);
         }
 
-        $receipt = $request->payment_receipt;
-        if ($request->hasFile('payment_receipt_file')) {
-            $path = $request->file('payment_receipt_file')->store('qris_withdrawals', 'public');
-            $receipt = $path;
+        $tenant = $withdrawal->tenant;
+
+        // Auto-process payout using Xendit XenPlatform if sub-account is available
+        $receipt = null;
+        if ($tenant && !empty($tenant->xendit_sub_account_id)) {
+            $xendit = app(\App\Services\XenditPlatformService::class);
+            
+            $disbExternalId = 'WD-' . $withdrawal->id . '-' . time();
+            $bankCode = $withdrawal->bank_name ?? '';
+            $accountNumber = $withdrawal->bank_account_number ?? '';
+            $accountName = $withdrawal->bank_account_name ?? '';
+
+            if (empty($bankCode) || empty($accountNumber)) {
+                return response()->json(['message' => 'Detail rekening bank tujuan penarikan tidak lengkap.'], 422);
+            }
+
+            // Execute payout on Xendit
+            $disb = $xendit->createDisbursement(
+                $tenant,
+                $disbExternalId,
+                (float) $withdrawal->net_amount, // Payout the net amount
+                $bankCode,
+                $accountName,
+                $accountNumber
+            );
+
+            if (!$disb || empty($disb['id'])) {
+                return response()->json(['message' => 'Gagal memproses pencairan dana otomatis via Xendit.'], 502);
+            }
+
+            $receipt = 'Xendit Disbursement ID: ' . $disb['id'];
+        }
+
+        if (!$receipt) {
+            $receipt = $request->payment_receipt;
+            if ($request->hasFile('payment_receipt_file')) {
+                $path = $request->file('payment_receipt_file')->store('qris_withdrawals', 'public');
+                $receipt = $path;
+            }
         }
 
         $withdrawal->update([

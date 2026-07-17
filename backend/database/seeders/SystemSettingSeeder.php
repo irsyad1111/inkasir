@@ -84,5 +84,11 @@ class SystemSettingSeeder extends Seeder
   "universe_domain": "googleapis.com"
 }';
         SystemSetting::setVal('firebase_credentials', $fcmCredentials);
+
+        // 8. Xendit XenPlatform Settings
+        SystemSetting::setVal('xendit_api_key', 'xnd_development_dummy_key_123456');
+        SystemSetting::setVal('xendit_webhook_token', 'xendit_webhook_secret_token_123');
+        SystemSetting::setVal('xendit_sandbox_mode', '1');
+        SystemSetting::setVal('xendit_platform_fee_percent', '2');
     }
 }

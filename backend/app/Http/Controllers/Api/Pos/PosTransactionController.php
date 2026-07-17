@@ -216,9 +216,12 @@ class PosTransactionController extends Controller
                     if ($tenant->qris_status !== 'approved') {
                         return response()->json(['message' => 'Aktivasi QRIS Terpusat belum disetujui oleh Super Admin.'], 403);
                     }
+                    if (empty($tenant->xendit_sub_account_id)) {
+                        return response()->json(['message' => 'Akun QRIS Terpusat Xendit Anda belum terdaftar. Silakan hubungi admin.'], 422);
+                    }
 
-                    // Use Super Admin credentials & active gateway
-                    $gateway = \App\Models\SystemSetting::resolveActiveGateway();
+                    // Use Xendit for shared QRIS
+                    $gateway = 'xendit';
                 } else {
                     $settings = $tenant->settings ?? [];
                     // Validasi setting Duitku milik Tenant
@@ -256,7 +259,25 @@ class PosTransactionController extends Controller
                 $qrString = null;
                 $rawResult = null;
 
-                if ($gateway === 'midtrans') {
+                if ($gateway === 'xendit') {
+                    $xendit = app(\App\Services\XenditPlatformService::class);
+                    $xenditRes = $xendit->createQrisInvoice(
+                        $tempCode,
+                        $grandTotal,
+                        $tenant,
+                        $buyerEmail,
+                        $buyerPhone,
+                        $buyerName
+                    );
+
+                    if (!$xenditRes || empty($xenditRes['invoice_url'])) {
+                        return response()->json(['message' => 'Gagal membuat QRIS Xendit. Silakan coba kembali beberapa saat lagi.'], 502);
+                    }
+
+                    $checkoutUrl = $xenditRes['invoice_url'];
+                    $reference = $xenditRes['id']; // Xendit Invoice ID
+                    $rawResult = $xenditRes;
+                } elseif ($gateway === 'midtrans') {
                     $midtrans = app(\App\Services\MidtransService::class);
                     $midtransRes = $midtrans->createInvoice([
                         'merchantOrderId' => $tempCode,
@@ -366,6 +387,7 @@ class PosTransactionController extends Controller
                             'qr_string'      => $qrString,
                             'raw_result'     => $rawResult,
                             'is_shared'      => $isSharedQris,
+                            'gateway'        => $gateway,
                             'admin_fee'      => $adminFee,
                             'payment_amount' => $paymentAmount,
                             // compatibility keys
@@ -698,6 +720,40 @@ class PosTransactionController extends Controller
 
         if ($isShared) {
             try {
+                $gateway = $payment?->payment_data['gateway'] ?? 'xendit';
+                
+                if ($gateway === 'xendit') {
+                    $xenditService = app(\App\Services\XenditPlatformService::class);
+                    $reference = $payment?->payment_data['reference'];
+                    $result = $xenditService->getInvoiceDetail($reference, $tenant->xendit_sub_account_id);
+                    $status = $result['status'] ?? null;
+                    
+                    if ($status === 'PAID' || $status === 'SETTLED') {
+                        $transaction->update(['status' => 'completed']);
+                        $tenant->increment('qris_balance', (float) $transaction->total);
+                        $this->posService->postCompletedPayment($transaction);
+
+                        if ($payment) {
+                            $payData = $payment->payment_data ?? [];
+                            $payData['real_reference'] = $reference;
+                            $payment->update([
+                                'reference' => $reference,
+                                'payment_data' => $payData
+                            ]);
+                        }
+
+                        return response()->json([
+                            'status'      => 'paid',
+                            'transaction' => $transaction->fresh()->load(['items', 'payments', 'member', 'cashier']),
+                        ]);
+                    }
+                    
+                    return response()->json([
+                        'status'  => ($status === 'EXPIRED' ? 'failed' : 'pending'),
+                        'message' => 'Transaksi belum dibayar.',
+                    ]);
+                }
+                
                 $activeGateway = \App\Models\SystemSetting::resolveActiveGateway();
                 if ($activeGateway === 'tripay') {
                     $tripayService = app(\App\Services\TripayService::class);

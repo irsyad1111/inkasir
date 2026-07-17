@@ -16,6 +16,7 @@ class Tenant extends Model
         'referred_by_sales_id', 'referral_code', 'ppob_balance', 'latitude', 'longitude',
         'qris_status', 'qris_balance',
         'withdraw_bank_name', 'withdraw_bank_account_number', 'withdraw_bank_account_name',
+        'xendit_sub_account_id', 'xendit_sub_account_status',
     ];
 
     protected $casts = [

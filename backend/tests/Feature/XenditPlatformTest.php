@@ -1,0 +1,309 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\Tenant;
+use App\Models\Branch;
+use App\Models\Product;
+use App\Models\SubscriptionPlan;
+use App\Models\TenantSubscription;
+use App\Models\TenantQrisRequest;
+use App\Models\TenantQrisWithdrawal;
+use App\Models\Transaction;
+use App\Models\SystemSetting;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class XenditPlatformTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected Tenant $tenant;
+    protected Branch $branch;
+    protected User $adminUser;
+    protected SubscriptionPlan $premiumPlan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Seed Roles
+        $roles = ['super_admin', 'admin', 'sales'];
+        foreach ($roles as $role) {
+            \Spatie\Permission\Models\Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
+
+        // System Settings for Xendit
+        SystemSetting::setVal('xendit_api_key', 'xnd_test_api_key');
+        SystemSetting::setVal('xendit_webhook_token', 'xendit_webhook_secret_token');
+        SystemSetting::setVal('xendit_sandbox_mode', '1');
+        SystemSetting::setVal('xendit_platform_fee_percent', '2');
+
+        // Create Tenant
+        $this->tenant = Tenant::create([
+            'name' => 'Kopi XenPlatform',
+            'slug' => 'kopi-xenplatform',
+            'email' => 'kopi@xendit.com',
+            'phone' => '08122334455',
+            'status' => 'active',
+        ]);
+
+        // Create Branch
+        $this->branch = Branch::create([
+            'tenant_id' => $this->tenant->id,
+            'code'      => 'MAIN',
+            'name'      => 'Cabang Xendit',
+            'is_main'   => true,
+            'is_active' => true,
+        ]);
+
+        // Create Admin User
+        $this->adminUser = User::create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branch->id,
+            'name'      => 'Admin Xendit',
+            'email'     => 'admin@xendit.com',
+            'password'  => bcrypt('password123'),
+            'status'    => 'active',
+        ]);
+        $this->adminUser->assignRole('admin');
+
+        // Create Premium Plan with QRIS Terpusat active
+        $this->premiumPlan = SubscriptionPlan::create([
+            'name' => 'Premium Plan',
+            'slug' => 'premium',
+            'description' => 'Premium Plan description',
+            'price_monthly' => 149000,
+            'price_yearly' => 1490000,
+            'max_branches' => 999,
+            'max_users' => 999,
+            'max_products' => 9999,
+            'has_shared_qris' => true,
+            'is_active' => true,
+        ]);
+
+        // Add Active Subscription
+        TenantSubscription::create([
+            'tenant_id' => $this->tenant->id,
+            'plan_id' => $this->premiumPlan->id,
+            'billing_cycle' => 'monthly',
+            'amount' => 149000,
+            'final_amount' => 149000,
+            'start_date' => now(),
+            'end_date' => now()->addMonth(),
+            'status' => 'active',
+        ]);
+    }
+
+    /**
+     * Test QRIS Request approval triggers Xendit sub-account creation.
+     */
+    public function test_qris_approval_creates_xendit_subaccount()
+    {
+        Http::fake([
+            'https://api.xendit.co/v2/accounts' => Http::response([
+                'id' => 'acc_mocked_xendit_sub_1234',
+                'type' => 'OWNED',
+                'status' => 'REGISTERED'
+            ], 200)
+        ]);
+
+        $qrisRequest = TenantQrisRequest::create([
+            'tenant_id' => $this->tenant->id,
+            'owner_name' => 'Budi Santoso',
+            'ktp_number' => '1234567890123456',
+            'ktp_image' => 'ktp.jpg',
+            'business_location' => 'Lamongan',
+            'business_image' => 'business.jpg',
+            'status' => 'pending',
+        ]);
+
+        $superAdmin = User::create([
+            'name' => 'Superadmin',
+            'email' => 'superadmin@test.com',
+            'password' => bcrypt('password123'),
+            'status' => 'active',
+        ]);
+        $superAdmin->assignRole('super_admin');
+
+        $response = $this->actingAs($superAdmin)
+            ->postJson("/api/super-admin/qris-verification/{$qrisRequest->id}/approve");
+
+        $response->assertStatus(200);
+
+        $this->tenant->refresh();
+        $this->assertEquals('approved', $this->tenant->qris_status);
+        $this->assertEquals('acc_mocked_xendit_sub_1234', $this->tenant->xendit_sub_account_id);
+        $this->assertEquals('active', $this->tenant->xendit_sub_account_status);
+    }
+
+    /**
+     * Test checkout POS using qris_shared payment method generates Xendit invoice.
+     */
+    public function test_checkout_shared_qris_creates_invoice()
+    {
+        // Pre-approve tenant and set sub-account ID
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234'
+        ]);
+
+        // Open cash register session
+        \App\Models\CashRegister::create([
+            'branch_id' => $this->branch->id,
+            'user_id' => $this->adminUser->id,
+            'opening_cash' => 100000,
+            'status' => 'open',
+            'opened_at' => now(),
+        ]);
+
+        // Create product
+        $product = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'category_id' => null,
+            'name' => 'Kopi Susu Xendit',
+            'sell_price' => 15000,
+            'is_active' => true,
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/v2/invoices' => Http::response([
+                'id' => 'inv_mocked_invoice_9999',
+                'invoice_url' => 'https://checkout.xendit.co/web/inv_mocked_invoice_9999',
+                'status' => 'PENDING'
+            ], 200)
+        ]);
+
+        $payload = [
+            'items' => [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => 2,
+                    'unit_price' => 15000,
+                    'discount_amount' => 0,
+                ]
+            ],
+            'payments' => [
+                [
+                    'method' => 'qris_shared',
+                    'amount' => 30000,
+                ]
+            ]
+        ];
+
+        $response = $this->actingAs($this->adminUser)
+            ->postJson('/api/pos/checkout', $payload);
+
+        $response->assertStatus(201);
+        $response->assertJsonStructure([
+            'message',
+            'payment_url',
+            'reference',
+            'transaction'
+        ]);
+
+        $this->assertEquals('https://checkout.xendit.co/web/inv_mocked_invoice_9999', $response->json('payment_url'));
+        $this->assertEquals('inv_mocked_invoice_9999', $response->json('reference'));
+    }
+
+    /**
+     * Test Xendit Webhook completes transaction and updates tenant's qris_balance.
+     */
+    public function test_webhook_callback_completes_payment()
+    {
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+            'qris_balance' => 10000
+        ]);
+
+        // Create a pending transaction
+        $transaction = Transaction::create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branch->id,
+            'user_id' => $this->adminUser->id,
+            'transaction_code' => 'TRX-TEST-XEN-999',
+            'status' => 'pending',
+            'total' => 25000,
+            'type' => 'sale',
+        ]);
+
+        $transaction->payments()->create([
+            'method' => 'qris_shared',
+            'amount' => 25000,
+            'reference' => 'inv_mocked_invoice_9999',
+            'payment_data' => [
+                'is_shared' => true,
+                'gateway' => 'xendit',
+                'temp_ref' => 'TMP-9999'
+            ]
+        ]);
+
+        // Test webhook with correct token
+        $response = $this->withHeaders([
+            'x-callback-token' => 'xendit_webhook_secret_token'
+        ])->postJson('/api/payment/xendit/callback', [
+            'id' => 'inv_mocked_invoice_9999',
+            'external_id' => 'TMP-9999',
+            'status' => 'PAID',
+            'amount' => 25000
+        ]);
+
+        $response->assertStatus(200);
+
+        $transaction->refresh();
+        $this->assertEquals('completed', $transaction->status);
+
+        $this->tenant->refresh();
+        $this->assertEquals(35000, $this->tenant->qris_balance); // 10000 + 25000
+    }
+
+    /**
+     * Test SuperAdmin withdrawal approval executes Xendit disbursement.
+     */
+    public function test_withdrawal_approval_creates_disbursement()
+    {
+        $this->tenant->update([
+            'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
+            'qris_balance' => 50000
+        ]);
+
+        $withdrawal = TenantQrisWithdrawal::create([
+            'tenant_id' => $this->tenant->id,
+            'amount' => 45000,
+            'admin_fee' => 5000,
+            'net_amount' => 40000,
+            'bank_name' => 'BCA',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => 'Budi Santoso',
+            'status' => 'pending',
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/disbursements' => Http::response([
+                'id' => 'disb_mocked_payout_1111',
+                'status' => 'PENDING',
+                'amount' => 40000
+            ], 200)
+        ]);
+
+        $superAdmin = User::create([
+            'name' => 'Superadmin',
+            'email' => 'superadmin2@test.com',
+            'password' => bcrypt('password123'),
+            'status' => 'active',
+        ]);
+        $superAdmin->assignRole('super_admin');
+
+        $response = $this->actingAs($superAdmin)
+            ->postJson("/api/super-admin/qris-withdrawals/{$withdrawal->id}/approve");
+
+        $response->assertStatus(200);
+
+        $withdrawal->refresh();
+        $this->assertEquals('approved', $withdrawal->status);
+        $this->assertEquals('Xendit Disbursement ID: disb_mocked_payout_1111', $withdrawal->payment_receipt);
+    }
+}
