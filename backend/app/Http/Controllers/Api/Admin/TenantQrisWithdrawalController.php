@@ -56,6 +56,18 @@ class TenantQrisWithdrawalController extends Controller
                 'bank_account_name' => 'required|string|max:100',
             ]);
 
+            // Validate using api.co.id Bank Validation service
+            $validator = app(\App\Services\BankValidationService::class);
+            $validation = $validator->validate(
+                $request->bank_name,
+                $request->bank_account_number,
+                $request->bank_account_name
+            );
+
+            if (!$validation['success']) {
+                return response()->json(['message' => $validation['message']], 422);
+            }
+
             $tenant->update([
                 'withdraw_bank_name' => $request->bank_name,
                 'withdraw_bank_account_number' => $request->bank_account_number,
@@ -152,6 +164,18 @@ class TenantQrisWithdrawalController extends Controller
 
         if (!$res['success']) {
             return response()->json(['message' => $res['message']], 422);
+        }
+
+        // Validate using api.co.id Bank Validation service
+        $validator = app(\App\Services\BankValidationService::class);
+        $validation = $validator->validate(
+            $request->bank_name,
+            $request->bank_account_number,
+            $request->bank_account_name
+        );
+
+        if (!$validation['success']) {
+            return response()->json(['message' => $validation['message']], 422);
         }
 
         // Update permanent bank

@@ -564,4 +564,93 @@ class XenditPlatformTest extends TestCase
         $this->tenant->refresh();
         $this->assertEquals(60000, $this->tenant->qris_balance); // Refunded 50000 + 10000 original
     }
+
+    /**
+     * Test Bank Validation succeeds when api.co.id returns success.
+     */
+    public function test_bank_validation_success()
+    {
+        // Seed API key in System Settings
+        SystemSetting::setVal('api_co_id_key', 'test_api_co_id_secret_key');
+
+        Http::fake([
+            'https://use.api.co.id/validation/bank*' => Http::response([
+                'is_success' => true,
+                'message' => 'Success',
+                'data' => [
+                    'is_valid' => true,
+                    'score' => 10.0,
+                    'name' => 'Budi Santoso',
+                    'message' => 'Validation successful',
+                    'note' => ''
+                ]
+            ], 200)
+        ]);
+
+        // Pre-approve tenant
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'qris_balance' => 50000,
+            'withdraw_bank_name' => null, // clear
+            'withdraw_bank_account_number' => null,
+            'withdraw_bank_account_name' => null,
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->postJson('/api/admin/qris/withdraw', [
+                'bank_name' => 'BCA',
+                'bank_account_number' => '1234567890',
+                'bank_account_name' => 'Budi Santoso',
+                'amount' => 20000,
+            ]);
+
+        $response->assertStatus(200);
+
+        $this->tenant->refresh();
+        $this->assertEquals('BCA', $this->tenant->withdraw_bank_name);
+        $this->assertEquals('1234567890', $this->tenant->withdraw_bank_account_number);
+    }
+
+    /**
+     * Test Bank Validation fails when api.co.id returns invalid.
+     */
+    public function test_bank_validation_failure()
+    {
+        SystemSetting::setVal('api_co_id_key', 'test_api_co_id_secret_key');
+
+        Http::fake([
+            'https://use.api.co.id/validation/bank*' => Http::response([
+                'is_success' => true,
+                'message' => 'Success',
+                'data' => [
+                    'is_valid' => false,
+                    'score' => 2.0,
+                    'name' => null,
+                    'message' => 'Account name mismatch',
+                    'note' => 'Name was not returned on invalid validation'
+                ]
+            ], 200)
+        ]);
+
+        $this->tenant->update([
+            'qris_status' => 'approved',
+            'qris_balance' => 50000,
+            'withdraw_bank_name' => null,
+            'withdraw_bank_account_number' => null,
+            'withdraw_bank_account_name' => null,
+        ]);
+
+        $response = $this->actingAs($this->adminUser)
+            ->postJson('/api/admin/qris/withdraw', [
+                'bank_name' => 'BCA',
+                'bank_account_number' => '1234567890',
+                'bank_account_name' => 'Incorrect Name',
+                'amount' => 20000,
+            ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonFragment([
+            'message' => 'Nomor rekening atau nama pemilik rekening tidak cocok dengan data bank.'
+        ]);
+    }
 }
