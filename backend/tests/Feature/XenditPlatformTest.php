@@ -169,10 +169,10 @@ class XenditPlatformTest extends TestCase
         ]);
 
         Http::fake([
-            'https://api.xendit.co/v2/invoices' => Http::response([
-                'id' => 'inv_mocked_invoice_9999',
-                'invoice_url' => 'https://checkout.xendit.co/web/inv_mocked_invoice_9999',
-                'status' => 'PENDING'
+            'https://api.xendit.co/qr_codes' => Http::response([
+                'id' => 'qr_mocked_code_9999',
+                'qr_string' => '00020101021226570011ID.DANA.WWW...',
+                'status' => 'ACTIVE'
             ], 200)
         ]);
 
@@ -199,13 +199,13 @@ class XenditPlatformTest extends TestCase
         $response->assertStatus(201);
         $response->assertJsonStructure([
             'message',
-            'payment_url',
+            'qr_string',
             'reference',
             'transaction'
         ]);
 
-        $this->assertEquals('https://checkout.xendit.co/web/inv_mocked_invoice_9999', $response->json('payment_url'));
-        $this->assertEquals('inv_mocked_invoice_9999', $response->json('reference'));
+        $this->assertEquals('00020101021226570011ID.DANA.WWW...', $response->json('qr_string'));
+        $this->assertEquals('qr_mocked_code_9999', $response->json('reference'));
     }
 
     /**
@@ -218,6 +218,8 @@ class XenditPlatformTest extends TestCase
             'xendit_sub_account_id' => 'acc_mocked_xendit_sub_1234',
             'qris_balance' => 10000
         ]);
+
+        SystemSetting::setVal('xendit_master_account_id', 'master_123');
 
         // Create a pending transaction
         $transaction = Transaction::create([
@@ -233,22 +235,31 @@ class XenditPlatformTest extends TestCase
         $transaction->payments()->create([
             'method' => 'qris_shared',
             'amount' => 25000,
-            'reference' => 'inv_mocked_invoice_9999',
+            'reference' => 'qr_mocked_code_9999',
             'payment_data' => [
                 'is_shared' => true,
                 'gateway' => 'xendit',
-                'temp_ref' => 'TMP-9999'
+                'temp_ref' => 'TMP-9999',
+                'admin_fee' => 500
             ]
+        ]);
+
+        Http::fake([
+            'https://api.xendit.co/transfers' => Http::response([
+                'id' => 'trf_mocked_123',
+                'status' => 'SUCCESSFUL'
+            ], 200)
         ]);
 
         // Test webhook with correct token
         $response = $this->withHeaders([
             'x-callback-token' => 'xendit_webhook_secret_token'
         ])->postJson('/api/payment/xendit/callback', [
-            'id' => 'inv_mocked_invoice_9999',
+            'id' => 'qrpy_mocked_payment_8888',
+            'qr_id' => 'qr_mocked_code_9999',
             'external_id' => 'TMP-9999',
-            'status' => 'PAID',
-            'amount' => 25000
+            'status' => 'COMPLETED',
+            'amount' => 25500
         ]);
 
         $response->assertStatus(200);

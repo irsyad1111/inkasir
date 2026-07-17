@@ -54,27 +54,31 @@ class XenditCallbackController extends Controller
                 return response()->json(['message' => 'Account webhook handled successfully']);
             }
 
-            // 2. Handle Invoice Paid event
+            // 2. Handle Invoice Paid or QR Code Payment event
             $invoiceId = $payload['id'] ?? null;
+            $qrId = $payload['qr_id'] ?? null;
             $externalId = $payload['external_id'] ?? null;
             $status = $payload['status'] ?? null;
 
-            Log::info("Xendit Webhook received: InvoiceID: {$invoiceId}, ExternalID: {$externalId}, Status: {$status}");
+            Log::info("Xendit Webhook received: InvoiceID/PaymentID: {$invoiceId}, QRID: {$qrId}, ExternalID: {$externalId}, Status: {$status}");
 
-            if (!$invoiceId || !$externalId) {
+            // Reference identifier is either $qrId (for QR payments) or $invoiceId (for invoice payments)
+            $refId = $qrId ?? $invoiceId;
+
+            if (!$refId || !$externalId) {
                 Log::info("Xendit Webhook: Ignored generic/unhandled event. Event: {$event}");
                 return response()->json(['message' => 'Ignored generic event'], 200); // Return 200 OK so Xendit stops retrying
             }
 
-            if ($status === 'PAID' || $status === 'SETTLED') {
-                // Find transaction by reference (Invoice ID) or temp_ref (external_id)
-                $transaction = Transaction::whereHas('payments', function ($q) use ($invoiceId, $externalId) {
-                    $q->where('reference', $invoiceId)
+            if ($status === 'PAID' || $status === 'SETTLED' || $status === 'COMPLETED' || $status === 'SUCCEEDED') {
+                // Find transaction by reference (Invoice/QR ID) or temp_ref (external_id)
+                $transaction = Transaction::whereHas('payments', function ($q) use ($refId, $externalId) {
+                    $q->where('reference', $refId)
                       ->orWhere('payment_data->temp_ref', $externalId);
                 })->first();
 
                 if (!$transaction) {
-                    Log::warning("Xendit Webhook: Transaction not found for Invoice: {$invoiceId}, ExtID: {$externalId}");
+                    Log::warning("Xendit Webhook: Transaction not found for Ref: {$refId}, ExtID: {$externalId}");
                     return response()->json(['message' => 'Transaction not found'], 404);
                 }
 
@@ -95,9 +99,23 @@ class XenditCallbackController extends Controller
                     $payment = $transaction->payments()->first();
                     if ($payment) {
                         $payData = $payment->payment_data ?? [];
-                        $payData['real_reference'] = $invoiceId;
+                        
+                        // Transfer platform fee if not already done
+                        $gateway = $payData['gateway'] ?? 'xendit';
+                        $adminFee = (float) ($payData['admin_fee'] ?? 0);
+                        if ($gateway === 'xendit' && empty($payData['fee_transferred']) && $adminFee > 0 && $tenant) {
+                            $xenditService = app(\App\Services\XenditPlatformService::class);
+                            $xenditService->transferFee(
+                                'FEE-' . $transaction->transaction_code,
+                                $adminFee,
+                                $tenant->xendit_sub_account_id
+                            );
+                            $payData['fee_transferred'] = true;
+                        }
+
+                        $payData['real_reference'] = $invoiceId; // payment event ID
                         $payment->update([
-                            'reference' => $invoiceId,
+                            'reference' => $refId,
                             'payment_data' => $payData
                         ]);
                     }

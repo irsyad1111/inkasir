@@ -90,5 +90,6 @@ class SystemSettingSeeder extends Seeder
         SystemSetting::setVal('xendit_webhook_token', 'xendit_webhook_secret_token_123');
         SystemSetting::setVal('xendit_sandbox_mode', '1');
         SystemSetting::setVal('xendit_platform_fee_percent', '2');
+        SystemSetting::setVal('xendit_master_account_id', '');
     }
 }

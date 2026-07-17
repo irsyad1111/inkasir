@@ -208,4 +208,138 @@ class XenditPlatformService
             return null;
         }
     }
+
+    /**
+     * Create Dynamic QR Code for a tenant sub-account.
+     */
+    public function createDynamicQr(string $orderCode, float $amount, Tenant $tenant): ?array
+    {
+        try {
+            $url = 'https://api.xendit.co/qr_codes';
+
+            $subAccountId = $tenant->xendit_sub_account_id;
+            if (!$subAccountId) {
+                Log::error("Xendit: Tenant ID {$tenant->id} has no registered sub-account ID.");
+                return null;
+            }
+
+            $payload = [
+                'reference_id' => $orderCode,
+                'type'         => 'DYNAMIC',
+                'currency'     => 'IDR',
+                'amount'       => (int) round($amount),
+            ];
+
+            Log::info("Xendit: Creating Dynamic QR Code for Tenant ID: {$tenant->id}, Order: {$orderCode}, Amount: {$amount}");
+
+            $headers = $this->getHeaders($subAccountId);
+            $headers['api-version'] = '2022-07-31';
+
+            $response = Http::withHeaders($headers)
+                ->post($url, $payload);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("Xendit: Failed to create QR Code: " . $response->body());
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (createDynamicQr): " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Transfer funds from sub-account to master account (e.g. platform fees).
+     */
+    public function transferFee(string $reference, float $amount, string $subAccountId): ?array
+    {
+        try {
+            $masterAccountId = SystemSetting::getVal('xendit_master_account_id');
+            if (empty($masterAccountId)) {
+                Log::error("Xendit: Master Account ID (xendit_master_account_id) is not configured in system settings.");
+                return null;
+            }
+
+            $url = 'https://api.xendit.co/transfers';
+            $payload = [
+                'reference'            => $reference,
+                'amount'               => (int) round($amount),
+                'source_user_id'       => $subAccountId,
+                'destination_user_id'  => $masterAccountId,
+            ];
+
+            Log::info("Xendit: Transferring platform fee {$amount} from sub-account {$subAccountId} to master account {$masterAccountId} for ref {$reference}");
+
+            $response = Http::withHeaders($this->getHeaders())
+                ->post($url, $payload);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("Xendit: Failed to transfer fee: " . $response->body());
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (transferFee): " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Get Xendit QR Code details by ID (used for status check).
+     */
+    public function getQrCodeDetail(string $qrId, string $subAccountId): ?array
+    {
+        try {
+            $url = 'https://api.xendit.co/qr_codes/' . $qrId;
+
+            Log::info("Xendit: Checking QR Code {$qrId} for sub-account {$subAccountId}");
+
+            $headers = $this->getHeaders($subAccountId);
+            $headers['api-version'] = '2022-07-31';
+
+            $response = Http::withHeaders($headers)
+                ->get($url);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("Xendit: Failed to fetch QR Code status: " . $response->body());
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (getQrCodeDetail): " . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Get Xendit QR Code payments by QR ID.
+     */
+    public function getQrCodePayments(string $qrId, string $subAccountId): ?array
+    {
+        try {
+            $url = 'https://api.xendit.co/qr_codes/' . $qrId . '/payments';
+
+            Log::info("Xendit: Fetching payments for QR Code {$qrId} and sub-account {$subAccountId}");
+
+            $headers = $this->getHeaders($subAccountId);
+            $headers['api-version'] = '2022-07-31';
+
+            $response = Http::withHeaders($headers)
+                ->get($url);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::error("Xendit: Failed to fetch QR Code payments: " . $response->body());
+            return null;
+        } catch (\Exception $e) {
+            Log::error("Xendit Exception (getQrCodePayments): " . $e->getMessage());
+            return null;
+        }
+    }
 }

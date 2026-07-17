@@ -265,22 +265,19 @@ class PosTransactionController extends Controller
                     $paymentAmount = (int) ($grandTotal + $adminFee);
 
                     $xendit = app(\App\Services\XenditPlatformService::class);
-                    $xenditRes = $xendit->createQrisInvoice(
+                    $xenditRes = $xendit->createDynamicQr(
                         $tempCode,
                         $paymentAmount,
-                        $adminFee,
-                        $tenant,
-                        $buyerEmail,
-                        $buyerPhone,
-                        $buyerName
+                        $tenant
                     );
 
-                    if (!$xenditRes || empty($xenditRes['invoice_url'])) {
+                    if (!$xenditRes || empty($xenditRes['qr_string'])) {
                         return response()->json(['message' => 'Gagal membuat QRIS Xendit. Silakan coba kembali beberapa saat lagi.'], 502);
                     }
 
-                    $checkoutUrl = $xenditRes['invoice_url'];
-                    $reference = $xenditRes['id']; // Xendit Invoice ID
+                    $checkoutUrl = null;
+                    $reference = $xenditRes['id']; // Xendit QR Code ID
+                    $qrString = $xenditRes['qr_string'];
                     $rawResult = $xenditRes;
                 } elseif ($gateway === 'midtrans') {
                     $midtrans = app(\App\Services\MidtransService::class);
@@ -351,7 +348,7 @@ class PosTransactionController extends Controller
                         ?? null;
                 }
 
-                if (empty($checkoutUrl)) {
+                if (empty($checkoutUrl) && empty($qrString)) {
                     return response()->json(['message' => 'Gagal mendapatkan link/data pembayaran QRIS.'], 422);
                 }
 
@@ -733,17 +730,43 @@ class PosTransactionController extends Controller
                 if ($gateway === 'xendit') {
                     $xenditService = app(\App\Services\XenditPlatformService::class);
                     $reference = $payment?->payment_data['reference'];
-                    $result = $xenditService->getInvoiceDetail($reference, $tenant->xendit_sub_account_id);
-                    $status = $result['status'] ?? null;
                     
-                    if ($status === 'PAID' || $status === 'SETTLED') {
+                    $payments = $xenditService->getQrCodePayments($reference, $tenant->xendit_sub_account_id);
+                    $isPaid = false;
+                    $paymentId = null;
+                    if ($payments && is_array($payments)) {
+                        $items = $payments['data'] ?? $payments;
+                        if (is_array($items)) {
+                            foreach ($items as $p) {
+                                $pStatus = $p['status'] ?? '';
+                                if ($pStatus === 'SUCCEEDED' || $pStatus === 'COMPLETED') {
+                                    $isPaid = true;
+                                    $paymentId = $p['id'] ?? null;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    
+                    if ($isPaid) {
                         $transaction->update(['status' => 'completed']);
                         $tenant->increment('qris_balance', (float) $transaction->total);
                         $this->posService->postCompletedPayment($transaction);
 
                         if ($payment) {
                             $payData = $payment->payment_data ?? [];
-                            $payData['real_reference'] = $reference;
+                            $adminFee = (float) ($payData['admin_fee'] ?? 0);
+                            
+                            if (empty($payData['fee_transferred']) && $adminFee > 0) {
+                                $xenditService->transferFee(
+                                    'FEE-' . $transaction->transaction_code,
+                                    $adminFee,
+                                    $tenant->xendit_sub_account_id
+                                );
+                                $payData['fee_transferred'] = true;
+                            }
+                            
+                            $payData['real_reference'] = $paymentId;
                             $payment->update([
                                 'reference' => $reference,
                                 'payment_data' => $payData
@@ -756,8 +779,11 @@ class PosTransactionController extends Controller
                         ]);
                     }
                     
+                    $qrDetail = $xenditService->getQrCodeDetail($reference, $tenant->xendit_sub_account_id);
+                    $status = $qrDetail['status'] ?? null;
+                    
                     return response()->json([
-                        'status'  => ($status === 'EXPIRED' ? 'failed' : 'pending'),
+                        'status'  => ($status === 'INACTIVE' ? 'failed' : 'pending'),
                         'message' => 'Transaksi belum dibayar.',
                     ]);
                 }
