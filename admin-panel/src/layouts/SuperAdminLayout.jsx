@@ -56,6 +56,7 @@ export default function SuperAdminLayout() {
   const [appLogo, setAppLogo] = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [pendingQrisCount, setPendingQrisCount] = useState(0);
+  const [pendingWithdrawCount, setPendingWithdrawCount] = useState(0);
 
   const fetchPendingCount = async () => {
     try {
@@ -73,6 +74,15 @@ export default function SuperAdminLayout() {
       setPendingQrisCount(data.total || 0);
     } catch (e) {
       console.error('Error fetching pending QRIS count:', e);
+    }
+  };
+
+  const fetchPendingWithdrawCount = async () => {
+    try {
+      const { data } = await axios.get('/super-admin/qris-withdrawals/pending-count');
+      setPendingWithdrawCount(data.total || 0);
+    } catch (e) {
+      console.error('Error fetching pending withdrawals count:', e);
     }
   };
 
@@ -112,14 +122,17 @@ export default function SuperAdminLayout() {
   useEffect(() => {
     fetchPendingCount();
     fetchPendingQrisCount();
+    fetchPendingWithdrawCount();
     const handleUpdatePending = () => {
       fetchPendingCount();
       fetchPendingQrisCount();
+      fetchPendingWithdrawCount();
     };
     window.addEventListener('pending-count-updated', handleUpdatePending);
     const interval = setInterval(() => {
       fetchPendingCount();
       fetchPendingQrisCount();
+      fetchPendingWithdrawCount();
     }, 30000); // 30 seconds polling
     return () => {
       window.removeEventListener('pending-count-updated', handleUpdatePending);
@@ -145,16 +158,16 @@ export default function SuperAdminLayout() {
       {
         key: '/superadmin/qris-verification',
         icon: (
-          <Badge count={pendingQrisCount} size="small" offset={[10, 0]} dot={collapsed}>
+          <Badge count={pendingQrisCount + pendingWithdrawCount} size="small" offset={[10, 0]} dot={collapsed}>
             <CheckSquareOutlined />
           </Badge>
         ),
         label: (
           <span>
             Verifikasi QRIS
-            {!collapsed && pendingQrisCount > 0 && (
+            {!collapsed && (pendingQrisCount + pendingWithdrawCount) > 0 && (
               <Badge
-                count={pendingQrisCount}
+                count={pendingQrisCount + pendingWithdrawCount}
                 size="small"
                 style={{ marginLeft: 8, backgroundColor: '#FF4D4F', color: '#fff', boxShadow: 'none' }}
               />

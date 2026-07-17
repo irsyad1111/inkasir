@@ -145,6 +145,7 @@ export default function SuperAdminQrisVerification() {
       setIsPayModalOpen(false);
       payForm.resetFields();
       fetchWithdrawals(withdrawPagination.current);
+      window.dispatchEvent(new Event('pending-count-updated'));
     } catch (error) {
       message.error(error.response?.data?.message || 'Gagal menyetujui penarikan.');
     } finally {
@@ -163,6 +164,7 @@ export default function SuperAdminQrisVerification() {
       setIsRejectWithdrawModalOpen(false);
       rejectWithdrawForm.resetFields();
       fetchWithdrawals(withdrawPagination.current);
+      window.dispatchEvent(new Event('pending-count-updated'));
     } catch (error) {
       message.error(error.response?.data?.message || 'Gagal menolak penarikan.');
     } finally {
@@ -183,6 +185,7 @@ export default function SuperAdminQrisVerification() {
       message.success(data.message || 'Permohonan QRIS disetujui.');
       setIsModalOpen(false);
       fetchRequests(pagination.current);
+      window.dispatchEvent(new Event('pending-count-updated'));
     } catch (error) {
       message.error(error.response?.data?.message || 'Gagal menyetujui permohonan.');
     } finally {
@@ -202,6 +205,7 @@ export default function SuperAdminQrisVerification() {
       setIsModalOpen(false);
       rejectForm.resetFields();
       fetchRequests(pagination.current);
+      window.dispatchEvent(new Event('pending-count-updated'));
     } catch (error) {
       message.error(error.response?.data?.message || 'Gagal menolak permohonan.');
     } finally {

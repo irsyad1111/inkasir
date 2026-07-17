@@ -393,4 +393,10 @@ class SuperAdminQrisWithdrawalController extends Controller
             'transactions' => $paginated
         ]);
     }
+
+    public function pendingCount(Request $request)
+    {
+        $count = TenantQrisWithdrawal::where('status', 'pending')->count();
+        return response()->json(['total' => $count]);
+    }
 }

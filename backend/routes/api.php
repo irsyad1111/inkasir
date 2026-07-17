@@ -97,6 +97,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
 
         // QRIS Withdrawals Management
         Route::prefix('qris-withdrawals')->group(function () {
+            Route::get('pending-count', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'pendingCount']);
             Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'index']);
             Route::get('qris-transactions', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'sharedQrisTransactions']);
             Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SuperAdminQrisWithdrawalController::class, 'approve']);
