@@ -871,6 +871,67 @@ export default function SuperAdminSettings() {
                       }}
                     </Form.Item>
 
+                    <div style={{ background: '#f8fafc', padding: '24px', borderRadius: 12, border: '1px solid #e2e8f0', marginBottom: 24 }}>
+                      <Title level={5} style={{ marginBottom: 16, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f06209' }}></span>
+                        Konfigurasi Xendit (Shared QRIS POS)
+                      </Title>
+                      <Row gutter={16}>
+                        <Col span={24}>
+                          <Form.Item
+                            name="xendit_master_account_id"
+                            label="Xendit Master Account Business ID"
+                            extra="Business ID Akun Utama Xendit (Master/Platform Account) untuk menampung transfer platform fee."
+                          >
+                            <Input placeholder="Contoh: 6a5a3ae133b14088ef659f01" size="large" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      <Row gutter={16}>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            name="xendit_sandbox_mode"
+                            label="Mode Sandbox (Testing)"
+                          >
+                            <Select size="large">
+                              <Select.Option value="1">Sandbox (Testing)</Select.Option>
+                              <Select.Option value="0">Production (Live)</Select.Option>
+                            </Select>
+                          </Form.Item>
+                        </Col>
+                        <Col xs={24} md={12}>
+                          <Form.Item
+                            name="xendit_platform_fee_percent"
+                            label="Persentase Fee Platform (%)"
+                            extra="Admin fee yang ditarik dari sub-account untuk ditransfer ke Master Account."
+                          >
+                            <InputNumber min={0} max={100} style={{ width: '100%' }} size="large" placeholder="Contoh: 2" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      <Row gutter={16}>
+                        <Col span={24}>
+                          <Form.Item
+                            name="xendit_api_key"
+                            label="Xendit Secret API Key (Master Account)"
+                          >
+                            <Input.Password placeholder="xnd_development_..." size="large" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                      <Row gutter={16}>
+                        <Col span={24}>
+                          <Form.Item
+                            name="xendit_webhook_token"
+                            label="Xendit Webhook Secret Token"
+                            extra="Digunakan untuk memvalidasi callback webhook dari Xendit."
+                          >
+                            <Input.Password placeholder="Token webhook dari Dashboard Xendit" size="large" />
+                          </Form.Item>
+                        </Col>
+                      </Row>
+                    </div>
+
                     <Form.Item noStyle dependencies={['payment_gateway_manual_enabled']}>
                       {({ getFieldValue }) => {
                         const enabled = getFieldValue('payment_gateway_manual_enabled');

@@ -106,6 +106,11 @@ class SystemSettingsController extends Controller
             'tripay_sandbox'                       => '1',
             'manual_payment_instructions'          => "Silakan transfer pembayaran Anda ke rekening bank berikut:\n\n🏦 **Bank Central Asia (BCA)**\nNo. Rekening: **1234-567-890**\nAtas Nama: **PT InKasir POS Indonesia**\n\n🏦 **Bank Mandiri**\nNo. Rekening: **0987-654-321**\nAtas Nama: **PT InKasir POS Indonesia**\n\nSetelah melakukan transfer, silakan konfirmasi pembayaran Anda dengan mengirimkan bukti transfer melalui WhatsApp ke Admin CS kami di link bawah ini.",
             'qris_withdrawal_fee'                  => '5000',
+            'xendit_api_key'                       => '',
+            'xendit_webhook_token'                 => '',
+            'xendit_sandbox_mode'                  => '1',
+            'xendit_platform_fee_percent'          => '2',
+            'xendit_master_account_id'             => '',
         ];
     }
 
@@ -228,6 +233,11 @@ class SystemSettingsController extends Controller
             'manual_payment_instructions'          => 'nullable|string',
             'rapidapi_key'                         => 'nullable|string|max:255',
             'rapidapi_host'                        => 'nullable|string|max:255',
+            'xendit_api_key'                       => 'nullable|string|max:255',
+            'xendit_webhook_token'                 => 'nullable|string|max:255',
+            'xendit_sandbox_mode'                  => 'nullable|string|in:0,1',
+            'xendit_platform_fee_percent'          => 'nullable|numeric|min:0|max:100',
+            'xendit_master_account_id'             => 'nullable|string|max:255',
         ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());
