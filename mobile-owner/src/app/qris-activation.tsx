@@ -402,22 +402,29 @@ export default function QrisActivationScreen() {
           </View>
 
           <View style={styles.balanceCard}>
-            <Text style={styles.balanceTitle}>Saldo QRIS Utama</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 4 }}>
+              <Text style={styles.balanceTitle}>Saldo QRIS Utama</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#e6f7ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 }}>
+                <Text style={{ fontSize: 8, fontWeight: '700', color: '#1890ff', marginRight: 4 }}>powered by</Text>
+                <Text style={{ fontSize: 9, fontWeight: '900', color: '#096dd9', letterSpacing: 0.5 }}>xendit</Text>
+              </View>
+            </View>
+
             <Text style={styles.balanceVal}>
               Rp {Number(qrisData.qris_balance || 0).toLocaleString('id-ID')}
             </Text>
             
-            <View style={{ height: 1, backgroundColor: '#FFE7D9', marginVertical: 12 }} />
+            <View style={{ height: 1, backgroundColor: '#FFE7D9', marginVertical: 14, width: '100%' }} />
             
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
               <View>
-                <Text style={{ fontSize: 11, color: '#f06209', fontWeight: '500' }}>Saldo Tertunda (Holding)</Text>
-                <Text style={{ fontSize: 14, color: '#f06209', fontWeight: '700', marginTop: 2 }}>
+                <Text style={{ fontSize: 10, color: '#8C7A6B', fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 }}>Saldo Tertunda (Holding)</Text>
+                <Text style={{ fontSize: 16, color: '#f06209', fontWeight: '800', marginTop: 2 }}>
                   Rp {Number(qrisData.pending_balance || 0).toLocaleString('id-ID')}
                 </Text>
               </View>
               <TouchableOpacity 
-                style={[styles.drawBtn, { marginTop: 0, paddingHorizontal: 16 }]}
+                style={[styles.drawBtn, { marginTop: 0, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }]}
                 activeOpacity={0.8}
                 onPress={() => setWithdrawModalVisible(true)}
               >
@@ -1061,7 +1068,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: '#FFE8DB',
     marginBottom: 16,
-    alignItems: 'center'
+    alignItems: 'stretch'
   },
   balanceTitle: {
     fontSize: 12,
