@@ -63,6 +63,12 @@ class SuperAdminQrisWithdrawalController extends Controller
                 return response()->json(['message' => 'Gagal memproses pencairan dana otomatis via Xendit.'], 502);
             }
 
+            // Transfer internal admin fee from sub-account to master account in Xendit
+            if ($withdrawal->admin_fee > 0) {
+                $transferRef = 'FEE-WD-' . $withdrawal->id . '-' . time();
+                $xendit->transferFee($transferRef, (float) $withdrawal->admin_fee, $tenant->xendit_sub_account_id);
+            }
+
             $receipt = 'Xendit Disbursement ID: ' . $disb['id'];
         }
 

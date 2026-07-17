@@ -367,7 +367,12 @@ class XenditPlatformTest extends TestCase
                 'id' => 'disb_mocked_payout_1111',
                 'status' => 'PENDING',
                 'amount' => 40000
-            ], 200)
+            ], 200),
+            'https://api.xendit.co/transfers' => Http::response([
+                'id' => 'trf_mocked_fee_1111',
+                'status' => 'SUCCESS',
+                'amount' => 5000
+            ], 200),
         ]);
 
         $superAdmin = User::create([
