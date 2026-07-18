@@ -43,6 +43,7 @@ const getProductPlaceholderColors = (name) => {
 export default function ProductList() {
   const { activePlan } = useAuthStore();
   const [products, setProducts] = useState([]);
+  const [licensePlan, setLicensePlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
@@ -175,6 +176,12 @@ export default function ProductList() {
       if (branchRes.status === 'fulfilled') setBranches(branchRes.value.data || []);
       if (catRes.status === 'fulfilled') setCategories(catRes.value.data || []);
       if (unitRes.status === 'fulfilled') setUnits(unitRes.value.data || []);
+      try {
+        const licRes = await axios.get('/admin/license/check');
+        setLicensePlan(licRes.data?.plan || null);
+      } catch (err) {
+        console.warn('Gagal memuat lisensi untuk bundling:', err);
+      }
     } catch (error) {
       console.error('Failed to load options', error);
     }
@@ -1224,7 +1231,7 @@ export default function ProductList() {
               }
             </Form.Item>
              <Form.Item name="is_bundle" valuePropName="checked" style={{ marginBottom: 0 }}>
-              {activePlan && !activePlan.has_product_bundling ? (
+              {licensePlan && !licensePlan.has_product_bundling ? (
                 <Tooltip title="Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.">
                   <Switch checkedChildren="Produk Bundling / Paket" unCheckedChildren="Bukan Paket" disabled />
                 </Tooltip>
