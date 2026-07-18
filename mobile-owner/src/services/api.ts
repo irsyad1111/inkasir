@@ -62,7 +62,7 @@ const isNetworkOrTimeoutError = (error: any): boolean => {
 
 // ── Request Interceptor ────────────────────────────────────────────────────
 api.interceptors.request.use(
-  (config) => {
+  async (config) => {
     const cfg = config as any;
     cfg.baseURL = DEFAULT_API_URL;
 
@@ -82,12 +82,25 @@ api.interceptors.request.use(
       controller.abort();
     }, timeoutVal);
 
-    // Deteksi idle lama (misal > 60 detik atau baru resume). Jika ya, paksa buka koneksi TCP baru ('Connection': 'close')
-    // untuk menghindari stale socket karena OS / server telah menutup koneksi secara sepihak.
+    const token = useAuthStore.getState().token;
+
+    // Deteksi idle lama (misal > 30 detik). Jika ya, lakukan silent ping untuk membuang stale socket
+    // dan menghangatkan connection pool sebelum mengirim request utama (terutama penting untuk POST/DELETE).
     const now = Date.now();
-    if (now - lastRequestTime > 60000) {
-      cfg.headers = cfg.headers || {};
-      cfg.headers['Connection'] = 'close';
+    if (!cfg.isPing && now - lastRequestTime > 30000) {
+      lastRequestTime = now;
+      try {
+        await axios.get(DEFAULT_API_URL + '/admin/license', {
+          timeout: 2500,
+          isPing: true,
+          headers: {
+            'Authorization': token ? `Bearer ${token}` : '',
+            'Connection': 'close'
+          }
+        } as any);
+      } catch (err: any) {
+        console.log('Stale socket cleared via failed silent ping:', err.message);
+      }
     }
     lastRequestTime = now;
 
@@ -103,7 +116,6 @@ api.interceptors.request.use(
 
     cfg.headers['X-Device-Info'] = cleanInfo || 'Mobile App';
 
-    const token = useAuthStore.getState().token;
     if (token) {
       cfg.headers.Authorization = `Bearer ${token}`;
     }
