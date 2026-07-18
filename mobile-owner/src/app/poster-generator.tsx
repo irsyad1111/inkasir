@@ -123,8 +123,8 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
     });
   </script>` : '';
 
-  const backgroundStyle = theme.bgImage 
-    ? `background-image:url(${theme.bgImage});background-size:1080px 1920px;background-position:center;background-repeat:no-repeat;` 
+  const backgroundStyle = theme.bgImage
+    ? `background-image:url(${theme.bgImage});background-size:1080px 1920px;background-position:center;background-repeat:no-repeat;`
     : `background:linear-gradient(160deg,${c.bg1} 0%,${c.bg2} 60%,${c.bg1} 100%);`;
 
   const orbsStyle = theme.bgImage ? 'display:none;' : '';
@@ -246,7 +246,7 @@ ${forCapture ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Outfit:wght@400;600;700;800;900&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-apple-system,sans-serif;${backgroundStyle}color:${c.text};position:relative}
+html,body{margin:0;padding:0;width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-apple-system,sans-serif;${backgroundStyle}color:${c.text};position:relative}
 .orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;${orbsStyle}}
 .orb-1{width:600px;height:600px;background:${c.accent};top:-100px;left:-150px}
 .orb-2{width:500px;height:500px;background:${c.accent2};bottom:200px;right:-100px}
@@ -441,7 +441,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .tagline-03 {
   position: absolute;
-  top: 300px;
+  top: 500px;
   left: 64px;
   width: 500px;
   font-size: 22px;
@@ -452,7 +452,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   position: absolute;
   top: 40px;
   left: 580px;
-  width: 500px;
+  width: 480px;
   height: 380px;
 }
 .info-tag-03 {
@@ -474,7 +474,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-row-03 {
   position: absolute;
-  left: 144px;
+  left: 180px;
   display: flex;
   flex-direction: column;
 }
@@ -482,16 +482,16 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   top: 104px;
 }
 .row-address-03 {
-  top: 194px;
+  top: 254px;
 }
 .info-label-03 {
-  font-size: 14px;
+  font-size: 30px;
   font-weight: 900;
   color: #f59e0b;
   letter-spacing: 0.5px;
 }
 .info-value-03 {
-  font-size: 25px;
+  font-size: 30px;
   font-weight: 800;
   color: #ffffff;
   margin-top: 4px;
@@ -504,7 +504,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   position: absolute;
   top: 282px;
   left: 220px;
-  display: flex;
+  display: none;
   flex-direction: column;
 }
 .info-thanks-title-03 {
@@ -523,7 +523,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 
 .pricelist-table-03 {
   position: absolute;
-  top: 430px;
+  top: 630px;
   left: 64px;
   width: 952px;
   border-collapse: collapse;
@@ -577,9 +577,9 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .footer-slogans-03 {
   position: absolute;
-  bottom: 84px;
-  left: 0;
-  width: 1080px;
+  bottom: 44px;
+  left: 40px;
+  width: 1000px;
   height: 80px;
 }
 .slogan-03 {
@@ -598,9 +598,9 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   color: #ffd8c2;
   opacity: 0.95;
 }
-.slogan-03-1 { left: 218px; }
+.slogan-03-1 { left: 208px; }
 .slogan-03-2 { left: 462px; }
-.slogan-03-3 { left: 702px; }
+.slogan-03-3 { left: 712px; }
 </style></head><body>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
