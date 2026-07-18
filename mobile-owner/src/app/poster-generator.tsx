@@ -1,0 +1,448 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View, StyleSheet, ScrollView, TouchableOpacity,
+  TextInput as RNTextInput, Platform, Animated, Dimensions
+} from 'react-native';
+import { Text, Snackbar, ActivityIndicator } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system';
+import { WebView } from 'react-native-webview';
+import api from '../services/api';
+import { useAuthStore } from '../store/authStore';
+
+const { width: SCREEN_W } = Dimensions.get('window');
+const BRAND = '#f06209';
+
+const THEMES = [
+  { id: 'midnight', name: 'Midnight Neon', icon: 'lightning-bolt', gradient: ['#0a0a1a', '#1a0a3a'] as [string,string], colors: { bg1: '#0a0a1a', bg2: '#1a0a3a', accent: '#7c3aed', accent2: '#a855f7', card: 'rgba(124,58,237,0.15)', text: '#ffffff', subtext: '#c4b5fd', price: '#f59e0b', storeName: '#a855f7' } },
+  { id: 'sunset', name: 'Sunset Warm', icon: 'weather-sunset', gradient: ['#1c0a00', '#2d1a00'] as [string,string], colors: { bg1: '#1c0a00', bg2: '#2d1a00', accent: '#f06209', accent2: '#f59e0b', card: 'rgba(240,98,9,0.15)', text: '#ffffff', subtext: '#fed7aa', price: '#fbbf24', storeName: '#f59e0b' } },
+  { id: 'ocean', name: 'Ocean Fresh', icon: 'waves', gradient: ['#001628', '#003355'] as [string,string], colors: { bg1: '#001628', bg2: '#003355', accent: '#0ea5e9', accent2: '#38bdf8', card: 'rgba(14,165,233,0.15)', text: '#ffffff', subtext: '#bae6fd', price: '#34d399', storeName: '#38bdf8' } },
+  { id: 'sakura', name: 'Sakura Glam', icon: 'flower-tulip', gradient: ['#1a0010', '#2d001f'] as [string,string], colors: { bg1: '#1a0010', bg2: '#2d001f', accent: '#ec4899', accent2: '#f472b6', card: 'rgba(236,72,153,0.15)', text: '#ffffff', subtext: '#fbcfe8', price: '#fbbf24', storeName: '#f472b6' } },
+  { id: 'emerald', name: 'Emerald Pro', icon: 'leaf', gradient: ['#001208', '#00260f'] as [string,string], colors: { bg1: '#001208', bg2: '#00260f', accent: '#10b981', accent2: '#34d399', card: 'rgba(16,185,129,0.15)', text: '#ffffff', subtext: '#a7f3d0', price: '#fbbf24', storeName: '#34d399' } },
+];
+
+const formatRp = (val: number | string) => {
+  const num = typeof val === 'string' ? parseFloat(String(val)) : val;
+  if (isNaN(num)) return 'Rp 0';
+  return 'Rp ' + Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+
+function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: string, tagline: string, promoText: string) {
+  const c = theme.colors;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+  const productRows = products.slice(0, 12).map((p, i) => `
+    <div class="product-card">
+      <div class="prod-num">${String(i + 1).padStart(2, '0')}</div>
+      <div class="prod-info">
+        <div class="prod-name">${p.name || ''}</div>
+        <div class="prod-cat">${p.category?.name || ''}${p.is_bundle ? ' • Paket' : ''}</div>
+      </div>
+      <div class="prod-price">${formatRp(p.sell_price || p.price || 0)}</div>
+    </div>`).join('');
+
+  return `<!DOCTYPE html><html><head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=1080"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,${c.bg1} 0%,${c.bg2} 60%,${c.bg1} 100%);color:${c.text};position:relative}
+.orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none}
+.orb-1{width:600px;height:600px;background:${c.accent};top:-100px;left:-150px}
+.orb-2{width:500px;height:500px;background:${c.accent2};bottom:200px;right:-100px}
+.grid{position:absolute;inset:0;background-image:linear-gradient(${c.accent}12 1px,transparent 1px),linear-gradient(90deg,${c.accent}12 1px,transparent 1px);background-size:80px 80px}
+.wrapper{position:relative;z-index:10;width:100%;height:100%;display:flex;flex-direction:column;padding:60px 64px 56px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:48px}
+.store-badge{display:flex;align-items:center;gap:18px}
+.store-icon{width:88px;height:88px;background:${c.accent}30;border:2.5px solid ${c.accent};border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:44px}
+.store-name{font-size:36px;font-weight:900;color:${c.storeName};letter-spacing:-.5px;line-height:1.1}
+.store-tagline{font-size:18px;color:${c.subtext};margin-top:4px}
+.date-badge{background:${c.card};border:1px solid ${c.accent}40;border-radius:14px;padding:12px 22px;font-size:17px;color:${c.subtext};font-weight:600}
+.hero{text-align:center;margin-bottom:48px}
+.hero-label{display:inline-block;background:${c.accent}25;border:1px solid ${c.accent}60;color:${c.accent2};font-size:18px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:8px 24px;border-radius:40px;margin-bottom:20px}
+.hero-title{font-size:100px;font-weight:900;line-height:1;letter-spacing:-2px;background:linear-gradient(135deg,${c.text} 0%,${c.accent2} 60%,${c.accent} 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:16px}
+.hero-sub{font-size:26px;color:${c.subtext}}
+.promo-banner{background:linear-gradient(90deg,${c.accent} 0%,${c.accent2} 100%);border-radius:20px;padding:22px 40px;margin-bottom:40px;display:flex;align-items:center;justify-content:center;gap:16px;box-shadow:0 8px 40px ${c.accent}50}
+.promo-text{font-size:28px;font-weight:800;color:#fff}
+.section-title{font-size:22px;font-weight:700;color:${c.subtext};letter-spacing:2.5px;text-transform:uppercase;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.section-title::after{content:'';flex:1;height:1px;background:${c.accent}40}
+.product-card{display:flex;align-items:center;gap:20px;background:${c.card};border:1px solid ${c.accent}25;border-radius:18px;padding:22px 28px;margin-bottom:14px;position:relative;overflow:hidden}
+.product-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,${c.accent} 0%,${c.accent2} 100%);border-radius:4px 0 0 4px}
+.prod-num{font-size:22px;font-weight:900;color:${c.accent};min-width:42px;opacity:.7}
+.prod-info{flex:1}
+.prod-name{font-size:28px;font-weight:800;color:${c.text};line-height:1.2;margin-bottom:4px}
+.prod-cat{font-size:17px;color:${c.subtext}}
+.prod-price{font-size:30px;font-weight:900;color:${c.price};white-space:nowrap}
+.footer{margin-top:auto;padding-top:32px;border-top:1px solid ${c.accent}25;display:flex;align-items:center;justify-content:space-between}
+.footer-dot{width:10px;height:10px;border-radius:50%;background:${c.accent}}
+.footer-info{font-size:18px;color:${c.subtext};font-weight:500}
+.footer-brand{display:flex;align-items:center;gap:10px;background:${c.card};border:1px solid ${c.accent}30;border-radius:40px;padding:10px 22px}
+.footer-brand-text{font-size:17px;font-weight:700;color:${c.accent2}}
+</style></head><body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="grid"></div>
+<div class="wrapper">
+  <div class="header">
+    <div class="store-badge">
+      <div class="store-icon">🏪</div>
+      <div>
+        <div class="store-name">${storeName || 'Toko Anda'}</div>
+        <div class="store-tagline">${tagline || 'Belanja Hemat & Berkualitas'}</div>
+      </div>
+    </div>
+    <div class="date-badge">📅 ${dateStr}</div>
+  </div>
+  <div class="hero">
+    <div class="hero-label">✦ Daftar Harga ✦</div>
+    <div class="hero-title">PRICE LIST</div>
+    <div class="hero-sub">Harga terbaik untuk Anda 🎯</div>
+  </div>
+  ${promoText ? `<div class="promo-banner"><div>🔥</div><div class="promo-text">${promoText}</div><div>🔥</div></div>` : ''}
+  <div class="section-title">✦ Produk Pilihan</div>
+  ${productRows}
+  <div class="footer">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="footer-dot"></div>
+      <div class="footer-info">Harga sewaktu-waktu dapat berubah</div>
+    </div>
+    <div class="footer-brand">
+      <div>⚡</div>
+      <div class="footer-brand-text">Powered by Inkasir</div>
+    </div>
+  </div>
+</div>
+</body></html>`;
+}
+
+export default function PosterGeneratorScreen() {
+  const [step, setStep] = useState<'setup' | 'preview'>('setup');
+  const [products, setProducts] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
+  const [selectedTheme, setSelectedTheme] = useState(THEMES[0]);
+  const [storeName, setStoreName] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [promoText, setPromoText] = useState('');
+  const [filterCatId, setFilterCatId] = useState<number | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [posterHTML, setPosterHTML] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [snackMsg, setSnackMsg] = useState('');
+  const [snackVisible, setSnackVisible] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+    fetchData();
+  }, []);
+
+  const showSnack = (msg: string) => { setSnackMsg(msg); setSnackVisible(true); };
+
+  const fetchData = async () => {
+    setLoadingProducts(true);
+    try {
+      const [prodRes, catRes, storeRes] = await Promise.all([
+        api.get('/admin/products', { params: { per_page: 200, status: 'active' } }),
+        api.get('/admin/categories'),
+        api.get('/admin/store-settings').catch(() => ({ data: null })),
+      ]);
+      setProducts(prodRes.data?.data || prodRes.data || []);
+      setCategories(catRes.data?.data || catRes.data || []);
+      const store = (storeRes as any)?.data?.data || (storeRes as any)?.data;
+      if (store?.name) setStoreName(store.name);
+    } catch (e) {
+      showSnack('Gagal memuat data produk');
+    } finally {
+      setLoadingProducts(false);
+    }
+  };
+
+  const filteredProducts = products.filter(p => {
+    const matchCat = filterCatId === null || p.category_id === filterCatId;
+    const matchSearch = !searchText || p.name?.toLowerCase().includes(searchText.toLowerCase());
+    return matchCat && matchSearch;
+  });
+
+  const toggleProduct = (p: any) => {
+    const exists = selectedProducts.find(sp => sp.id === p.id);
+    if (exists) { setSelectedProducts(prev => prev.filter(sp => sp.id !== p.id)); return; }
+    if (selectedProducts.length >= 12) { showSnack('Maksimal 12 produk per poster'); return; }
+    setSelectedProducts(prev => [...prev, p]);
+  };
+
+  const buildPreview = () => {
+    if (selectedProducts.length === 0) { showSnack('Pilih minimal 1 produk'); return; }
+    setPosterHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText));
+    setStep('preview');
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { uri } = await Print.printToFileAsync({ html: posterHTML, width: 1080, height: 1920, base64: false });
+      const dest = (FileSystem.cacheDirectory || '') + `poster_${selectedTheme.id}_${Date.now()}.pdf`;
+      await FileSystem.moveAsync({ from: uri, to: dest });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(dest, { mimeType: 'application/pdf', dialogTitle: 'Export Poster Produk' });
+        showSnack('✅ Poster berhasil diekspor!');
+      } else {
+        showSnack('Sharing tidak tersedia di perangkat ini');
+      }
+    } catch (e: any) {
+      showSnack('❌ Gagal mengekspor: ' + e.message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  if (step === 'preview') {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#0a0a0f' }}>
+        <StatusBar style="light" />
+        <LinearGradient colors={['#0a0a0f', '#0a0a0f']} style={styles.previewHeader}>
+          <TouchableOpacity onPress={() => setStep('setup')} style={styles.headerBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.previewHeaderTitle}>Preview Poster</Text>
+          <TouchableOpacity onPress={() => setStep('setup')} style={[styles.headerBtn, { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
+            <MaterialCommunityIcons name="pencil" size={18} color="#fff" />
+          </TouchableOpacity>
+        </LinearGradient>
+
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 16, paddingBottom: 120 }}>
+          <View style={{ width: SCREEN_W - 32, height: (SCREEN_W - 32) * (1920 / 1080), borderRadius: 16, overflow: 'hidden', backgroundColor: '#000', shadowColor: selectedTheme.colors.accent, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.5, shadowRadius: 24, elevation: 16 }}>
+            <WebView source={{ html: posterHTML }} style={{ flex: 1 }} scrollEnabled={false} scalesPageToFit originWhitelist={['*']} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
+            <MaterialCommunityIcons name="information-outline" size={15} color="#64748b" />
+            <Text style={{ color: '#64748b', fontSize: 12 }}>1080 × 1920 px (9:16) • Tema: {selectedTheme.name} • {selectedProducts.length} produk</Text>
+          </View>
+        </ScrollView>
+
+        <View style={styles.previewFooter}>
+          <TouchableOpacity style={[styles.exportBtn, exporting && { opacity: 0.6 }]} onPress={handleExport} disabled={exporting} activeOpacity={0.85}>
+            <LinearGradient colors={[selectedTheme.colors.accent, selectedTheme.colors.accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.exportBtnGrad}>
+              {exporting ? <ActivityIndicator color="#fff" size="small" /> : <>
+                <MaterialCommunityIcons name="download" size={22} color="#fff" />
+                <Text style={styles.exportBtnText}>Export Poster (PDF)</Text>
+              </>}
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+
+        <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={3000} style={{ backgroundColor: '#1e293b' }}>{snackMsg}</Snackbar>
+      </View>
+    );
+  }
+
+  return (
+    <Animated.View style={[{ flex: 1, backgroundColor: '#0a0a0f' }, { opacity: fadeAnim }]}>
+      <StatusBar style="light" />
+      <LinearGradient colors={['#0f0f1a', '#0a0a0f']} style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
+          <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
+        </TouchableOpacity>
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.headerTitle}>AI Poster Generator</Text>
+          <Text style={styles.headerSub}>Generate poster promosi produk kekinian</Text>
+        </View>
+        <View style={styles.aiBadge}>
+          <MaterialCommunityIcons name="robot-excited" size={16} color="#a855f7" />
+          <Text style={styles.aiBadgeText}>AI</Text>
+        </View>
+      </LinearGradient>
+
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+
+        {/* TEMA */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="palette" size={18} color="#a855f7" />
+            <Text style={styles.sectionTitle}>Tema Poster</Text>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+            {THEMES.map(theme => (
+              <TouchableOpacity key={theme.id} onPress={() => setSelectedTheme(theme)} activeOpacity={0.8} style={[styles.themeCard, selectedTheme.id === theme.id && { borderColor: theme.colors.accent }]}>
+                <LinearGradient colors={theme.gradient} style={styles.themeGrad}>
+                  <MaterialCommunityIcons name={theme.icon as any} size={28} color={theme.colors.accent} />
+                  <Text style={[styles.themeLabel, { color: theme.colors.accent2 }]}>{theme.name}</Text>
+                </LinearGradient>
+                {selectedTheme.id === theme.id && <View style={[styles.themeCheck, { backgroundColor: theme.colors.accent }]}><MaterialCommunityIcons name="check" size={12} color="#fff" /></View>}
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
+        {/* INFO TOKO */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="store" size={18} color="#0ea5e9" />
+            <Text style={styles.sectionTitle}>Info Toko</Text>
+          </View>
+          <View style={styles.sectionBody}>
+            {[
+              { label: 'Nama Toko', icon: 'store-outline', value: storeName, set: setStoreName, placeholder: 'Nama toko Anda...' },
+              { label: 'Tagline / Slogan', icon: 'format-quote-close', value: tagline, set: setTagline, placeholder: 'Belanja hemat & berkualitas...' },
+              { label: 'Teks Promo (opsional)', icon: 'fire', value: promoText, set: setPromoText, placeholder: 'Diskon 10% Hari Ini!' },
+            ].map((f) => (
+              <View key={f.label} style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>{f.label}</Text>
+                <View style={styles.inputWrap}>
+                  <MaterialCommunityIcons name={f.icon as any} size={18} color="#64748b" />
+                  <RNTextInput value={f.value} onChangeText={f.set} placeholder={f.placeholder} placeholderTextColor="#475569" style={styles.textInput} />
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* PILIH PRODUK */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="package-variant-closed" size={18} color="#10b981" />
+            <Text style={styles.sectionTitle}>Pilih Produk</Text>
+            <View style={styles.countBadge}><Text style={styles.countBadgeText}>{selectedProducts.length}/12</Text></View>
+          </View>
+          <View style={styles.sectionBody}>
+            <View style={styles.inputWrap}>
+              <MaterialCommunityIcons name="magnify" size={18} color="#64748b" />
+              <RNTextInput value={searchText} onChangeText={setSearchText} placeholder="Cari produk..." placeholderTextColor="#475569" style={styles.textInput} />
+              {searchText ? <TouchableOpacity onPress={() => setSearchText('')}><MaterialCommunityIcons name="close-circle" size={16} color="#475569" /></TouchableOpacity> : null}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 4 }}>
+              <TouchableOpacity onPress={() => setFilterCatId(null)} style={[styles.catChip, filterCatId === null && styles.catChipActive]}>
+                <Text style={[styles.catChipText, filterCatId === null && styles.catChipTextActive]}>Semua</Text>
+              </TouchableOpacity>
+              {categories.slice(0, 12).map(cat => (
+                <TouchableOpacity key={cat.id} onPress={() => setFilterCatId(cat.id === filterCatId ? null : cat.id)} style={[styles.catChip, filterCatId === cat.id && styles.catChipActive]}>
+                  <Text style={[styles.catChipText, filterCatId === cat.id && styles.catChipTextActive]}>{cat.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {loadingProducts ? (
+            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+              <ActivityIndicator color={BRAND} />
+              <Text style={{ color: '#64748b', marginTop: 8, fontSize: 13 }}>Memuat produk...</Text>
+            </View>
+          ) : filteredProducts.length === 0 ? (
+            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
+              <MaterialCommunityIcons name="package-variant" size={40} color="#334155" />
+              <Text style={{ color: '#64748b', marginTop: 8, fontSize: 13 }}>Tidak ada produk</Text>
+            </View>
+          ) : (
+            <View style={{ paddingHorizontal: 16, gap: 8, marginTop: 8 }}>
+              {filteredProducts.slice(0, 60).map(p => {
+                const isSelected = !!selectedProducts.find(sp => sp.id === p.id);
+                return (
+                  <TouchableOpacity key={p.id} onPress={() => toggleProduct(p)} activeOpacity={0.8} style={[styles.productRow, isSelected && { backgroundColor: selectedTheme.colors.accent + '22', borderColor: selectedTheme.colors.accent + '66' }]}>
+                    <View style={[styles.checkbox, isSelected && { backgroundColor: selectedTheme.colors.accent, borderColor: selectedTheme.colors.accent }]}>
+                      {isSelected && <MaterialCommunityIcons name="check" size={13} color="#fff" />}
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={styles.productName} numberOfLines={1}>{p.name}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                        <Text style={styles.productCat}>{p.category?.name || '-'}</Text>
+                        {p.is_bundle && <View style={styles.bundleBadge}><Text style={styles.bundleBadgeText}>Paket</Text></View>}
+                      </View>
+                    </View>
+                    <Text style={[styles.productPrice, { color: selectedTheme.colors.price || '#fbbf24' }]}>{formatRp(p.sell_price || p.price || 0)}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        {/* SELECTED STRIP */}
+        {selectedProducts.length > 0 && (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <MaterialCommunityIcons name="star-shooting" size={18} color="#f59e0b" />
+              <Text style={styles.sectionTitle}>Dipilih ({selectedProducts.length})</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 4 }}>
+              {selectedProducts.map((p, i) => (
+                <TouchableOpacity key={p.id} onPress={() => toggleProduct(p)} activeOpacity={0.8} style={[styles.selectedChip, { borderColor: selectedTheme.colors.accent + '60', backgroundColor: selectedTheme.colors.accent + '18' }]}>
+                  <Text style={[styles.chipNum, { color: selectedTheme.colors.accent }]}>{i + 1}</Text>
+                  <Text style={styles.chipName} numberOfLines={1}>{p.name}</Text>
+                  <MaterialCommunityIcons name="close-circle" size={15} color="#64748b" />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* GENERATE BTN */}
+      <View style={styles.footer}>
+        <TouchableOpacity onPress={buildPreview} activeOpacity={0.85} style={{ borderRadius: 16, overflow: 'hidden' }}>
+          <LinearGradient colors={[selectedTheme.colors.accent, selectedTheme.colors.accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.generateBtnGrad}>
+            <MaterialCommunityIcons name="auto-fix" size={22} color="#fff" />
+            <Text style={styles.generateBtnText}>Generate Poster</Text>
+            {selectedProducts.length > 0 && <View style={styles.genBadge}><Text style={styles.genBadgeText}>{selectedProducts.length}</Text></View>}
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+
+      <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={3000} style={{ backgroundColor: '#1e293b', marginBottom: 80 }}>{snackMsg}</Snackbar>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  headerBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center' },
+  headerTitle: { fontSize: 18, fontWeight: '900', color: '#fff', letterSpacing: -0.3 },
+  headerSub: { fontSize: 12, color: '#64748b', marginTop: 1, fontWeight: '500' },
+  aiBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(168,85,247,0.15)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.35)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
+  aiBadgeText: { fontSize: 12, fontWeight: '800', color: '#a855f7', letterSpacing: 0.5 },
+  section: { marginTop: 20 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 12 },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#e2e8f0', flex: 1, letterSpacing: -0.2 },
+  sectionBody: { paddingHorizontal: 16, gap: 10 },
+  themeCard: { width: 104, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', position: 'relative' },
+  themeGrad: { padding: 16, alignItems: 'center', gap: 8 },
+  themeLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  themeCheck: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  inputGroup: { gap: 6 },
+  inputLabel: { fontSize: 11, fontWeight: '700', color: '#94a3b8', letterSpacing: 0.3, textTransform: 'uppercase' },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingHorizontal: 14, height: 48 },
+  textInput: { flex: 1, color: '#e2e8f0', fontSize: 14, fontWeight: '500' },
+  catChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  catChipActive: { backgroundColor: BRAND + '25', borderColor: BRAND + '70' },
+  catChipText: { fontSize: 12, fontWeight: '600', color: '#64748b' },
+  catChipTextActive: { color: BRAND },
+  productRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
+  productName: { fontSize: 14, fontWeight: '700', color: '#e2e8f0' },
+  productCat: { fontSize: 11, color: '#64748b', fontWeight: '500' },
+  productPrice: { fontSize: 14, fontWeight: '900' },
+  bundleBadge: { backgroundColor: 'rgba(124,58,237,0.2)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  bundleBadgeText: { fontSize: 9, fontWeight: '700', color: '#a855f7' },
+  selectedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
+  chipNum: { fontSize: 12, fontWeight: '900' },
+  chipName: { fontSize: 12, fontWeight: '600', color: '#cbd5e1', maxWidth: 100 },
+  countBadge: { backgroundColor: 'rgba(16,185,129,0.2)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
+  countBadgeText: { fontSize: 11, fontWeight: '800', color: '#34d399' },
+  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingVertical: 12, paddingBottom: Platform.OS === 'ios' ? 28 : 12, backgroundColor: 'rgba(10,10,15,0.95)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  generateBtnGrad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16, borderRadius: 16 },
+  generateBtnText: { fontSize: 16, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
+  genBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
+  genBadgeText: { fontSize: 12, fontWeight: '900', color: '#fff' },
+  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  previewHeaderTitle: { fontSize: 16, fontWeight: '900', color: '#fff', flex: 1, textAlign: 'center' },
+  previewFooter: { padding: 16, paddingBottom: Platform.OS === 'ios' ? 28 : 16, backgroundColor: 'rgba(10,10,15,0.97)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  exportBtn: { borderRadius: 16, overflow: 'hidden' },
+  exportBtnGrad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16, borderRadius: 16 },
+  exportBtnText: { fontSize: 16, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
+});

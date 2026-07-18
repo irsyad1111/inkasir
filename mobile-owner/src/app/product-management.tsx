@@ -2051,8 +2051,23 @@ export default function ProductManagementScreen() {
         <Text style={[styles.whiteHeaderTitle, { color: '#f06209', fontWeight: '900' }]}>
           Kelola Produk
         </Text>
-        <View style={{ width: 40 }} />
+        <TouchableOpacity
+          onPress={() => router.push('/poster-generator' as any)}
+          style={{
+            width: 40, height: 40,
+            borderRadius: 12,
+            backgroundColor: '#FAF5FF',
+            borderWidth: 1.2,
+            borderColor: '#E9D5FF',
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons name="auto-fix" size={20} color="#7c3aed" />
+        </TouchableOpacity>
       </View>
+
 
       <View style={styles.listSubHeader}>
         {/* Customized Search Input & Filter Button */}
