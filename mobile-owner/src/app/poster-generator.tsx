@@ -188,17 +188,32 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
   } else {
     const tableRows = products.slice(0, 15).map((p, i) => `
       <tr>
-        <td class="col-no-03">${i + 1}</td>
+        <td class="col-no-03"><span class="number-circle-03">${i + 1}</span></td>
         <td class="col-name-03">${p.name || ''}${p.is_bundle ? ' <span class="badge-bundle-03">Paket</span>' : ''}</td>
         <td class="col-price-03">${formatRp(p.sell_price || p.price || 0)}</td>
       </tr>
     `).join('');
 
     contentHtml = `
+      <div class="tagline-03">${tagline || 'Belanja Hemat, Kualitas Terjamin!'}</div>
+
       <div class="store-info-03">
-        <div class="info-val-03 val-name">${storeName || ''}</div>
-        <div class="info-val-03 val-address">${storeAddress || ''}</div>
-        <div class="info-val-03 val-tagline">${tagline || ''}</div>
+        <div class="info-tag-03">INFORMASI TOKO</div>
+        
+        <div class="info-row-03 row-name-03">
+          <div class="info-label-03">NAMA TOKO</div>
+          <div class="info-value-03">${storeName || 'Toko Anda'}</div>
+        </div>
+
+        <div class="info-row-03 row-address-03">
+          <div class="info-label-03">ALAMAT TOKO</div>
+          <div class="info-value-03">${storeAddress || 'Padenganploso'}</div>
+        </div>
+
+        <div class="info-thanks-container-03">
+          <div class="info-thanks-title-03">Terima Kasih</div>
+          <div class="info-thanks-sub-03">Selamat Berbelanja!</div>
+        </div>
       </div>
 
       <table class="pricelist-table-03">
@@ -208,9 +223,18 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
       </table>
 
       <div class="footer-slogans-03">
-        <div class="slogan-03 slogan-03-1">${promoText || 'Pasti Puas'}</div>
-        <div class="slogan-03 slogan-03-2">Kualitas Terjamin</div>
-        <div class="slogan-03 slogan-03-3">Pelayanan Ramah</div>
+        <div class="slogan-03 slogan-03-1">
+          <div>Harga Terjangkau</div>
+          <div class="slogan-sub-03">Kualitas Terbaik</div>
+        </div>
+        <div class="slogan-03 slogan-03-2">
+          <div>Produk Original</div>
+          <div class="slogan-sub-03">100% Terjamin</div>
+        </div>
+        <div class="slogan-03 slogan-03-3">
+          <div>Pelayanan Ramah</div>
+          <div class="slogan-sub-03">Belanja Nyaman</div>
+        </div>
       </div>
     `;
   }
@@ -415,36 +439,87 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   width: 1080px;
   height: 1920px;
 }
+.tagline-03 {
+  position: absolute;
+  top: 288px;
+  left: 64px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #2a1c15;
+}
 .store-info-03 {
   position: absolute;
-  top: 50px;
+  top: 40px;
   right: 64px;
   width: 420px;
   height: 280px;
 }
-.info-val-03 {
+.info-tag-03 {
   position: absolute;
-  left: 98px;
+  top: 0;
+  right: 24px;
+  width: 200px;
+  height: 34px;
+  background-color: #f59e0b;
   color: #ffffff;
-  font-size: 20px;
+  font-size: 14px;
+  font-weight: 900;
+  border-radius: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.info-row-03 {
+  position: absolute;
+  left: 80px;
+  display: flex;
+  flex-direction: column;
+}
+.row-name-03 {
+  top: 56px;
+}
+.row-address-03 {
+  top: 138px;
+}
+.info-label-03 {
+  font-size: 13px;
+  font-weight: 900;
+  color: #f59e0b;
+  letter-spacing: 0.5px;
+}
+.info-value-03 {
+  font-size: 22px;
   font-weight: 800;
+  color: #ffffff;
+  margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   width: 320px;
 }
-.val-name {
-  top: 22px;
+.info-thanks-container-03 {
+  position: absolute;
+  top: 218px;
+  left: 176px;
+  display: flex;
+  flex-direction: column;
 }
-.val-address {
-  top: 108px;
+.info-thanks-title-03 {
+  font-family: 'Caveat', cursive;
+  font-size: 32px;
+  font-weight: 700;
+  color: #f59e0b;
+  line-height: 1;
 }
-.val-tagline {
-  top: 198px;
-  left: 110px;
-  color: #2a1c15;
+.info-thanks-sub-03 {
+  font-size: 18px;
   font-weight: 900;
+  color: #ffffff;
+  margin-top: 2px;
 }
+
 .pricelist-table-03 {
   position: absolute;
   top: 560px;
@@ -467,6 +542,18 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   width: 118px;
   text-align: center;
 }
+.number-circle-03 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background-color: #08483b;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 800;
+}
 .col-name-03 {
   text-align: left;
   padding-left: 20px !important;
@@ -475,12 +562,12 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   width: 320px;
   text-align: right;
   padding-right: 40px !important;
-  color: ${c.price};
+  color: #1c2e24;
   font-weight: 900;
 }
 .badge-bundle-03 {
-  background: ${c.accent}18;
-  color: ${c.accent};
+  background: #0f5a4718;
+  color: #0f5a47;
   font-size: 15px;
   padding: 3px 8px;
   border-radius: 5px;
@@ -493,20 +580,26 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   bottom: 84px;
   left: 0;
   width: 1080px;
-  height: 60px;
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 800;
+  height: 80px;
 }
 .slogan-03 {
   position: absolute;
-  top: 14px;
-  white-space: nowrap;
-  text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
 }
-.slogan-03-1 { left: 240px; }
-.slogan-03-2 { left: 510px; }
-.slogan-03-3 { left: 776px; }
+.slogan-sub-03 {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.9;
+}
+.slogan-03-1 { left: 218px; }
+.slogan-03-2 { left: 462px; }
+.slogan-03-3 { left: 702px; }
 </style></head><body>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
