@@ -90,16 +90,23 @@ api.interceptors.request.use(
     if (!cfg.isPing && now - lastRequestTime > 30000) {
       lastRequestTime = now;
       try {
-        await axios.get(DEFAULT_API_URL + '/admin/license', {
-          timeout: 2500,
-          isPing: true,
+        const pingController = new AbortController();
+        const pingTimeout = setTimeout(() => {
+          pingController.abort();
+        }, 2000); // Batasi maksimal 2 detik untuk deteksi koneksi mati
+
+        await fetch(DEFAULT_API_URL + '/admin/license', {
+          method: 'GET',
+          signal: pingController.signal,
           headers: {
             'Authorization': token ? `Bearer ${token}` : '',
-            'Connection': 'close'
+            'Connection': 'close',
+            'Accept': 'application/json'
           }
-        } as any);
+        });
+        clearTimeout(pingTimeout);
       } catch (err: any) {
-        console.log('Stale socket cleared via failed silent ping:', err.message);
+        console.log('Stale socket cleared via silent ping error/timeout:', err.message);
       }
     }
     lastRequestTime = now;
