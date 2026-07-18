@@ -452,11 +452,11 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   top: 40px;
   right: 64px;
   width: 420px;
-  height: 280px;
+  height: 380px;
 }
 .info-tag-03 {
   position: absolute;
-  top: 0;
+  top: 10px;
   right: 24px;
   width: 200px;
   height: 34px;
@@ -478,10 +478,10 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   flex-direction: column;
 }
 .row-name-03 {
-  top: 60px;
+  top: 100px;
 }
 .row-address-03 {
-  top: 146px;
+  top: 200px;
 }
 .info-label-03 {
   font-size: 13px;
@@ -501,7 +501,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-thanks-container-03 {
   position: absolute;
-  top: 236px;
+  top: 290px;
   left: 176px;
   display: flex;
   flex-direction: column;
