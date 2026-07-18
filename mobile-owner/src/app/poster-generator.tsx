@@ -13,14 +13,15 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import api from '../services/api';
 import { DEFAULT_POSTER_BG } from '../utils/defaultPosterBg';
+import { MODERN_02_BG } from '../utils/modern02Bg';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BRAND = '#f06209';
 
 const THEMES = [
   {
-    id: 'inkasir_orange',
-    name: 'Inkasir Orange (Default)',
+    id: 'modern_01',
+    name: 'Modern 01',
     icon: 'star',
     gradient: ['#ffe5d9', '#ffcab0'] as [string, string],
     bgImage: DEFAULT_POSTER_BG,
@@ -40,11 +41,27 @@ const THEMES = [
       dateBorder: 'rgba(255, 255, 255, 0.3)'
     }
   },
-  { id: 'midnight', name: 'Midnight Neon', icon: 'lightning-bolt', gradient: ['#0a0a1a', '#1a0a3a'] as [string,string], colors: { bg1: '#0a0a1a', bg2: '#1a0a3a', accent: '#7c3aed', accent2: '#a855f7', card: 'rgba(124,58,237,0.15)', text: '#ffffff', subtext: '#c4b5fd', price: '#f59e0b', storeName: '#a855f7' } },
-  { id: 'sunset', name: 'Sunset Warm', icon: 'weather-sunset', gradient: ['#1c0a00', '#2d1a00'] as [string,string], colors: { bg1: '#1c0a00', bg2: '#2d1a00', accent: '#f06209', accent2: '#f59e0b', card: 'rgba(240,98,9,0.15)', text: '#ffffff', subtext: '#fed7aa', price: '#fbbf24', storeName: '#f59e0b' } },
-  { id: 'ocean', name: 'Ocean Fresh', icon: 'waves', gradient: ['#001628', '#003355'] as [string,string], colors: { bg1: '#001628', bg2: '#003355', accent: '#0ea5e9', accent2: '#38bdf8', card: 'rgba(14,165,233,0.15)', text: '#ffffff', subtext: '#bae6fd', price: '#34d399', storeName: '#38bdf8' } },
-  { id: 'sakura', name: 'Sakura Glam', icon: 'flower-tulip', gradient: ['#1a0010', '#2d001f'] as [string,string], colors: { bg1: '#1a0010', bg2: '#2d001f', accent: '#ec4899', accent2: '#f472b6', card: 'rgba(236,72,153,0.15)', text: '#ffffff', subtext: '#fbcfe8', price: '#fbbf24', storeName: '#f472b6' } },
-  { id: 'emerald', name: 'Emerald Pro', icon: 'leaf', gradient: ['#001208', '#00260f'] as [string,string], colors: { bg1: '#001208', bg2: '#00260f', accent: '#10b981', accent2: '#34d399', card: 'rgba(16,185,129,0.15)', text: '#ffffff', subtext: '#a7f3d0', price: '#fbbf24', storeName: '#34d399' } },
+  {
+    id: 'modern_02',
+    name: 'Modern 02',
+    icon: 'palette',
+    gradient: ['#e6f0ed', '#c7ded6'] as [string, string],
+    bgImage: MODERN_02_BG,
+    colors: {
+      bg1: '#e6f0ed',
+      bg2: '#c7ded6',
+      accent: '#0f5a47', // Emerald green
+      accent2: '#c3a166', // Gold accent
+      card: 'rgba(255, 255, 255, 0.88)',
+      text: '#1c2e24',
+      subtext: '#596c61',
+      price: '#0f5a47',
+      storeName: '#ffffff',
+      headerTagline: '#d4e3dc',
+      dateText: '#ffffff',
+      dateBg: 'rgba(15, 90, 71, 0.25)',
+    }
+  }
 ];
 
 const formatRp = (val: number | string) => {
@@ -58,7 +75,7 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
   const c = theme.colors;
   const now = new Date();
   const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-  const isDefaultTheme = theme.id === 'inkasir_orange';
+  const isTableLayout = theme.id === 'modern_01' || theme.id === 'modern_02';
 
   // html2canvas capture script injected only when exporting
   const captureScript = forCapture ? `
@@ -90,7 +107,7 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
   const gridStyle = theme.bgImage ? 'display:none;' : '';
 
   let contentHtml = '';
-  if (isDefaultTheme) {
+  if (isTableLayout) {
     const tableRows = products.slice(0, 15).map((p, i) => `
       <tr>
         <td class="col-no">${i + 1}</td>
@@ -233,7 +250,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 .pricelist-sub-title {
   font-size: 64px;
   font-weight: 900;
-  color: #f06209;
+  color: ${c.accent};
   letter-spacing: 4px;
   margin-top: 8px;
   display: flex;
@@ -244,7 +261,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 /* Store info */
 .store-info-box {
   background: #ffffff;
-  border: 2.5px solid #f06209;
+  border: 2.5px solid ${c.accent};
   border-radius: 28px;
   padding: 16px 28px;
   margin-bottom: 28px;
@@ -256,12 +273,12 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   padding: 10px 0;
 }
 .info-row:not(:last-child) {
-  border-bottom: 1.5px solid #ffe8db;
+  border-bottom: 1.5px solid ${c.accent}30;
 }
 .info-icon {
   width: 44px;
   height: 44px;
-  background: #f06209;
+  background: ${c.accent};
   color: #ffffff;
   border-radius: 50%;
   display: flex;
@@ -293,13 +310,13 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   width: 100%;
   border-collapse: collapse;
   background: #ffffff;
-  border: 2.5px solid #f06209;
+  border: 2.5px solid ${c.accent};
   border-radius: 28px;
   overflow: hidden;
   margin-bottom: 28px;
 }
 .pricelist-table th {
-  background: #f06209;
+  background: ${c.accent};
   color: #ffffff;
   font-size: 22px;
   font-weight: 900;
@@ -312,7 +329,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   font-size: 22px;
   font-weight: 700;
   color: #2a1c15;
-  border-bottom: 1.5px solid #fce8dd;
+  border-bottom: 1.5px solid ${c.accent}30;
 }
 .pricelist-table tr:last-child td {
   border-bottom: none;
@@ -320,22 +337,22 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 .col-no {
   width: 90px;
   text-align: center;
-  border-right: 2.5px solid #fce8dd;
+  border-right: 2.5px solid ${c.accent}30;
 }
 .col-name {
   text-align: left;
-  border-right: 2.5px solid #fce8dd;
+  border-right: 2.5px solid ${c.accent}30;
 }
 .col-price {
   width: 280px;
   text-align: right;
   padding-right: 28px !important;
   font-weight: 900;
-  color: #e24c00;
+  color: ${c.price};
 }
 .badge-bundle {
-  background: rgba(240, 98, 9, 0.1);
-  color: #f06209;
+  background: ${c.accent}15;
+  color: ${c.accent};
   font-size: 14px;
   padding: 2px 6px;
   border-radius: 4px;
@@ -353,7 +370,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 .thank-you-title {
   font-family: 'Caveat', cursive;
   font-size: 56px;
-  color: #f06209;
+  color: ${c.accent};
   font-weight: 700;
   margin-bottom: 2px;
 }
@@ -366,7 +383,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 .thank-you-line {
   width: 160px;
   height: 4px;
-  background: #f06209;
+  background: ${c.accent};
   border-radius: 2px;
   margin: 0 auto;
 }
@@ -375,20 +392,20 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 <div class="orb orb-2"></div>
 <div class="grid"></div>
 <div class="wrapper">
-  ${isDefaultTheme ? `
+  ${isTableLayout ? `
     <div class="header-default">
       <div class="pricelist-main-title">PRICELIST</div>
       <div class="pricelist-sub-title">
         <svg width="30" height="24" viewBox="0 0 30 24" style="vertical-align: middle; margin-right: 12px;">
-          <path d="M10,12 L2,10" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
-          <path d="M12,9 L5,3" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
-          <path d="M14,7 L11,1" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M10,12 L2,10" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M12,9 L5,3" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M14,7 L11,1" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
         </svg>
         PRODUK
         <svg width="30" height="24" viewBox="0 0 30 24" style="vertical-align: middle; margin-left: 12px;">
-          <path d="M20,12 L28,10" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
-          <path d="M18,9 L25,3" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
-          <path d="M16,7 L19,1" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M20,12 L28,10" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M18,9 L25,3" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
+          <path d="M16,7 L19,1" stroke="${c.accent}" stroke-width="3" stroke-linecap="round"/>
         </svg>
       </div>
     </div>
@@ -468,7 +485,7 @@ export default function PosterGeneratorScreen() {
   const toggleProduct = (p: any) => {
     const exists = selectedProducts.find(sp => sp.id === p.id);
     if (exists) { setSelectedProducts(prev => prev.filter(sp => sp.id !== p.id)); return; }
-    const limit = selectedTheme.id === 'inkasir_orange' ? 15 : 12;
+    const limit = 15;
     if (selectedProducts.length >= limit) { showSnack(`Maksimal ${limit} produk untuk tema ini`); return; }
     setSelectedProducts(prev => [...prev, p]);
   };
@@ -647,7 +664,7 @@ export default function PosterGeneratorScreen() {
           <View style={styles.sectionHeader}>
             <MaterialCommunityIcons name="package-variant-closed" size={18} color="#10b981" />
             <Text style={styles.sectionTitle}>Pilih Produk</Text>
-            <View style={styles.countBadge}><Text style={styles.countBadgeText}>{selectedProducts.length}/{selectedTheme.id === 'inkasir_orange' ? 15 : 12}</Text></View>
+            <View style={styles.countBadge}><Text style={styles.countBadgeText}>{selectedProducts.length}/15</Text></View>
           </View>
           <View style={styles.sectionBody}>
             <View style={styles.inputWrap}>
