@@ -277,10 +277,26 @@ export default function PosCashier() {
   const [updatingTableId, setUpdatingTableId] = useState(null);
 
   const posAxios = useCallback(() => {
-    const inst = axios.create({ baseURL: getApiBaseURL(), headers: { Accept: 'application/json' } });
+    const inst = axios.create({
+      baseURL: getApiBaseURL(),
+      timeout: 20000, // 20 detik timeout untuk mencegah spinner menggantung selamanya (loading terus)
+      headers: { Accept: 'application/json' }
+    });
     inst.defaults.headers.common['Authorization'] = `Bearer ${posToken}`;
+    
+    // Interceptor untuk menangani token kadaluarsa / tidak sah (401 Unauthorized)
+    inst.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response && error.response.status === 401) {
+          logoutPos();
+          navigate('/pos/login', { replace: true });
+        }
+        return Promise.reject(error);
+      }
+    );
     return inst;
-  }, [posToken]);
+  }, [posToken, logoutPos, navigate]);
 
   const startCountdown = () => {
     setCountdown(60);
@@ -1014,7 +1030,8 @@ export default function PosCashier() {
       fetchProducts();
     } catch (err) {
       console.error(err);
-      message.error(err.response?.data?.message || 'Transaksi gagal diproses');
+      const isTimeout = err.code === 'ECONNABORTED' || err.message?.includes('timeout');
+      message.error(isTimeout ? 'Koneksi lambat/timeout. Silakan coba klik Selesai lagi.' : (err.response?.data?.message || 'Transaksi gagal diproses'));
     } finally {
       setPaying(false);
     }

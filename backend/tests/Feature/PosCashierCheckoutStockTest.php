@@ -453,4 +453,128 @@ class PosCashierCheckoutStockTest extends TestCase
         $this->assertEquals(3000, $data['transaction']['tax_amount']);
         $this->assertEquals(33000, $data['transaction']['total']);
     }
+
+    public function test_checkout_bundle_product_deducts_component_stocks(): void
+    {
+        // 1. Open cash register
+        $register = CashRegister::create([
+            'branch_id' => $this->branch->id,
+            'user_id' => $this->cashier->id,
+            'opening_cash' => 100000,
+            'status' => 'open',
+            'opened_at' => now(),
+        ]);
+
+        // 2. Create components (child products)
+        $component1 = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Component Product A',
+            'base_price' => 5000,
+            'sell_price' => 7000,
+            'track_stock' => true,
+            'allow_negative_stock' => false,
+            'is_active' => true,
+        ]);
+
+        $component2 = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Component Product B',
+            'base_price' => 3000,
+            'sell_price' => 5000,
+            'track_stock' => true,
+            'allow_negative_stock' => false,
+            'is_active' => true,
+        ]);
+
+        // Set initial stock for components
+        Stock::create([
+            'product_id' => $component1->id,
+            'branch_id' => $this->branch->id,
+            'quantity' => 10.00,
+            'min_stock' => 0,
+        ]);
+
+        Stock::create([
+            'product_id' => $component2->id,
+            'branch_id' => $this->branch->id,
+            'quantity' => 5.00,
+            'min_stock' => 0,
+        ]);
+
+        // 3. Create bundle product
+        $bundle = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Paket Hemat AB',
+            'base_price' => 7000,
+            'sell_price' => 10000,
+            'track_stock' => false,
+            'is_active' => true,
+            'is_bundle' => true,
+        ]);
+
+        // Add bundle components: 2x Component A, 1x Component B
+        $bundle->bundleComponents()->create([
+            'tenant_id' => $this->tenant->id,
+            'child_product_id' => $component1->id,
+            'quantity' => 2.00,
+        ]);
+
+        $bundle->bundleComponents()->create([
+            'tenant_id' => $this->tenant->id,
+            'child_product_id' => $component2->id,
+            'quantity' => 1.00,
+        ]);
+
+        // 4. Assert bundle dynamic stock calculation
+        // Component 1 has 10 stock, needs 2 per bundle -> 10/2 = 5 bundles possible
+        // Component 2 has 5 stock, needs 1 per bundle -> 5/1 = 5 bundles possible
+        // So total bundle stock should be 5
+        $this->assertEquals(5.00, $bundle->getStockForBranch($this->branch->id));
+
+        // 5. Checkout the bundle
+        $payload = [
+            'items' => [
+                [
+                    'product_id' => $bundle->id,
+                    'quantity' => 2, // Check out 2 bundles
+                    'unit_price' => 10000,
+                    'discount_amount' => 0,
+                ]
+            ],
+            'payments' => [
+                [
+                    'method' => 'cash',
+                    'amount' => 20000,
+                ]
+            ],
+            'paid_amount' => 20000,
+        ];
+
+        $response = $this->actingAs($this->cashier, 'sanctum')
+            ->postJson('/api/pos/checkout', $payload);
+
+        $response->assertStatus(201);
+
+        // 6. Verify stocks after checkout
+        // Component 1 should be: 10 - (2 * 2) = 6
+        // Component 2 should be: 5 - (2 * 1) = 3
+        $this->assertEquals(6.00, Stock::where('product_id', $component1->id)->where('branch_id', $this->branch->id)->value('quantity'));
+        $this->assertEquals(3.00, Stock::where('product_id', $component2->id)->where('branch_id', $this->branch->id)->value('quantity'));
+
+        // New bundle dynamic stock should be: min(6/2, 3/1) = 3
+        $this->assertEquals(3.00, $bundle->getStockForBranch($this->branch->id));
+
+        // Verify stock mutations were created
+        $this->assertDatabaseHas('stock_mutations', [
+            'product_id' => $component1->id,
+            'branch_id' => $this->branch->id,
+            'quantity' => -4.00,
+        ]);
+
+        $this->assertDatabaseHas('stock_mutations', [
+            'product_id' => $component2->id,
+            'branch_id' => $this->branch->id,
+            'quantity' => -2.00,
+        ]);
+    }
 }

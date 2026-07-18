@@ -118,6 +118,13 @@ export default function ProductManagementScreen() {
 
   // Dynamic Product Variants List
   const [prodVariants, setProdVariants] = useState<any[]>([]);
+  const [allProductsForBundle, setAllProductsForBundle] = useState<any[]>([]);
+  const [prodIsBundle, setProdIsBundle] = useState(false);
+  const [prodBundleItems, setProdBundleItems] = useState<any[]>([]);
+  const [activeBundleItemIndex, setActiveBundleItemIndex] = useState<number | null>(null);
+  const [bundleProductPickerVisible, setBundleProductPickerVisible] = useState(false);
+  const [bundleVariantPickerVisible, setBundleVariantPickerVisible] = useState(false);
+  const [activeBundleItemVariants, setActiveBundleItemVariants] = useState<any[]>([]);
 
   // SKU duplicate check + camera scanner
   const [skuScannerOpen, setSkuScannerOpen] = useState(false);
@@ -323,12 +330,18 @@ export default function ProductManagementScreen() {
     }
   };
 
-  const handleOpenProductDetail = (prod: any) => {
+  const handleOpenProductDetail = async (prod: any) => {
     setSelectedProduct(prod);
     setDetailDialogVisible(true);
+    try {
+      const { data } = await api.get(`/admin/products/${prod.id}`);
+      setSelectedProduct(data);
+    } catch (err) {
+      console.warn('Gagal memuat detail produk untuk modal:', err);
+    }
   };
 
-  const handleOpenEditProduct = (prod: any) => {
+  const handleOpenEditProduct = async (prod: any) => {
     setEditingProduct(prod);
     setProdName(prod.name || '');
     setProdSku(prod.sku || '');
@@ -352,7 +365,32 @@ export default function ProductManagementScreen() {
     // SKU of existing product is valid for itself
     setSkuCheckResult(prod.sku ? { available: true } : null);
     setSkuChecking(false);
+    
+    // Set bundle default states
+    setProdIsBundle(!!prod.is_bundle);
+    setProdBundleItems([]);
+
     setViewMode('edit_product');
+
+    // Fetch full detailed product details to get bundle components
+    try {
+      const { data } = await api.get(`/admin/products/${prod.id}`);
+      setProdIsBundle(!!data.is_bundle);
+      const mappedBundleItems = (data.bundle_components || []).map((comp: any) => {
+        const childProd = allProductsForBundle.find(p => p.id === comp.child_product_id);
+        return {
+          child_product_id: comp.child_product_id,
+          child_product_name: childProd ? childProd.name : `Produk #${comp.child_product_id}`,
+          child_product_variants: childProd ? childProd.variants : [],
+          child_variant_id: comp.child_variant_id,
+          child_variant_label: comp.child_variant ? `${comp.child_variant.name} ${comp.child_variant.value}` : '',
+          quantity: String(parseFloat(comp.quantity)),
+        };
+      });
+      setProdBundleItems(mappedBundleItems);
+    } catch (err) {
+      console.warn('Gagal memuat detail produk untuk bundling:', err);
+    }
   };
 
   const handleDeleteProduct = (prod: any) => {
@@ -428,6 +466,10 @@ export default function ProductManagementScreen() {
       const prodArr = prodRes.data.data ? prodRes.data.data : prodRes.data;
       setProducts(prodArr || []);
 
+      const allProdRes = await api.get('/admin/products?per_page=1000');
+      const allProdArr = allProdRes.data.data ? allProdRes.data.data : allProdRes.data;
+      setAllProductsForBundle(allProdArr || []);
+
       const branchRes = await api.get('/admin/branches/all');
       setBranches(branchRes.data || []);
       if (branchRes.data && branchRes.data.length > 0) {
@@ -491,8 +533,21 @@ export default function ProductManagementScreen() {
       formData.append('is_active', prodIsActive ? '1' : '0');
       if (prodExpiryDate) formData.append('expiry_date', prodExpiryDate);
       if (prodBranchId) formData.append('branch_id', String(prodBranchId));
+      
+      formData.append('is_bundle', prodIsBundle ? '1' : '0');
+      if (prodIsBundle && prodBundleItems.length > 0) {
+        prodBundleItems.forEach((item, index) => {
+          if (item.child_product_id) {
+            formData.append(`bundle_items[${index}][child_product_id]`, String(item.child_product_id));
+            if (item.child_variant_id) {
+              formData.append(`bundle_items[${index}][child_variant_id]`, String(item.child_variant_id));
+            }
+            formData.append(`bundle_items[${index}][quantity]`, String(item.quantity || 1));
+          }
+        });
+      }
 
-      if (prodVariants.length > 0) {
+      if (prodVariants.length > 0 && !prodIsBundle) {
         prodVariants.forEach((v, index) => {
           if (v.id) {
             formData.append(`variants[${index}][id]`, String(v.id));
@@ -544,6 +599,8 @@ export default function ProductManagementScreen() {
       setProdVariants([]);
       setSelectedImageUri(null);
       setSkuCheckResult(null);
+      setProdIsBundle(false);
+      setProdBundleItems([]);
 
       loadData();
     } catch (e: any) {
@@ -1032,21 +1089,41 @@ export default function ProductManagementScreen() {
             )}
           </View>
 
-          {/* Lacak Stok Toggle Switch */}
+          {/* Produk Bundling / Paket Toggle Switch */}
           <View style={styles.toggleRow}>
             <View style={styles.toggleLeft}>
-              <MaterialCommunityIcons name="package-variant-closed" size={22} color="#D34106" style={{ marginRight: 10 }} />
-              <Text style={styles.toggleText}>Lacak Stok Produk</Text>
+              <MaterialCommunityIcons name="gift-outline" size={22} color="#D34106" style={{ marginRight: 10 }} />
+              <Text style={styles.toggleText}>Produk Bundling / Paket</Text>
             </View>
             <Switch
-              value={prodTrackStock}
-              onValueChange={setProdTrackStock}
+              value={prodIsBundle}
+              onValueChange={(val) => {
+                setProdIsBundle(val);
+                if (val) {
+                  setProdTrackStock(false);
+                }
+              }}
               trackColor={{ false: '#E2D8D0', true: '#F9D1C5' }}
-              thumbColor={prodTrackStock ? '#D34106' : '#C4B4A9'}
+              thumbColor={prodIsBundle ? '#D34106' : '#C4B4A9'}
             />
           </View>
 
-          {prodTrackStock && (
+          {!prodIsBundle && (
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleLeft}>
+                <MaterialCommunityIcons name="package-variant-closed" size={22} color="#D34106" style={{ marginRight: 10 }} />
+                <Text style={styles.toggleText}>Lacak Stok Produk</Text>
+              </View>
+              <Switch
+                value={prodTrackStock}
+                onValueChange={setProdTrackStock}
+                trackColor={{ false: '#E2D8D0', true: '#F9D1C5' }}
+                thumbColor={prodTrackStock ? '#D34106' : '#C4B4A9'}
+              />
+            </View>
+          )}
+
+          {prodTrackStock && !prodIsBundle && (
             <View style={[styles.priceInputRow, { marginTop: 10 }]}>
               {editingProduct ? (
                 <View style={{ flex: 1, marginRight: 10 }}>
@@ -1187,110 +1264,218 @@ export default function ProductManagementScreen() {
             />
           </View>
 
-          {/* ── SECTION VARIAN PRODUK (OPSIONAL) ── */}
-          <View style={styles.variantSectionHeader}>
-            <Text style={styles.variantSectionTitle}>Varian / Variasi Produk</Text>
-            <Text style={styles.variantSectionSubtitle}>
-              Opsional - untuk produk yang memiliki ukuran, warna, rasa, dsb.
-            </Text>
-          </View>
-
-          {prodVariants.map((v, index) => (
-            <View key={index} style={styles.variantCard}>
-              <View style={styles.variantCardHeader}>
-                <Text style={styles.variantCardNumber}>Varian #{index + 1}</Text>
-                <TouchableOpacity onPress={() => handleRemoveVariant(index)} style={styles.variantRemoveBtn}>
-                  <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
-                </TouchableOpacity>
+          {/* ── SECTION BUNDLING PRODUK (PAKET) ── */}
+          {prodIsBundle && (
+            <View>
+              <View style={styles.variantSectionHeader}>
+                <Text style={styles.variantSectionTitle}>Komponen Paket / Bundling</Text>
+                <Text style={styles.variantSectionSubtitle}>
+                  Tentukan produk-produk fisik penyusun paket bundling ini.
+                </Text>
               </View>
 
-              <View style={styles.priceInputRow}>
-                <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.customLabel}>Nama Varian *</Text>
-                  <RNTextInput
-                    value={v.name}
-                    onChangeText={(val) => handleUpdateVariant(index, 'name', val)}
-                    style={styles.customInput}
-                    placeholder="Cth: Ukuran"
-                    placeholderTextColor="#A78B7A"
-                  />
-                </View>
+              {prodBundleItems.map((item, index) => (
+                <View key={index} style={styles.variantCard}>
+                  <View style={styles.variantCardHeader}>
+                    <Text style={styles.variantCardNumber}>Komponen #{index + 1}</Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        const updated = prodBundleItems.filter((_, idx) => idx !== index);
+                        setProdBundleItems(updated);
+                      }}
+                      style={styles.variantRemoveBtn}
+                    >
+                      <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
+                    </TouchableOpacity>
+                  </View>
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.customLabel}>Nilai Varian *</Text>
-                  <RNTextInput
-                    value={v.value}
-                    onChangeText={(val) => handleUpdateVariant(index, 'value', val)}
-                    style={styles.customInput}
-                    placeholder="Cth: L, XL, M"
-                    placeholderTextColor="#A78B7A"
-                  />
-                </View>
-              </View>
+                  <View style={{ gap: 10 }}>
+                    {/* Select Product Trigger */}
+                    <View>
+                      <Text style={styles.customLabel}>Pilih Produk *</Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setActiveBundleItemIndex(index);
+                          setBundleProductPickerVisible(true);
+                        }}
+                        style={[styles.customInput, { justifyContent: 'center' }]}
+                      >
+                        <Text style={{ color: item.child_product_id ? '#1E293B' : '#A78B7A', fontWeight: '600' }}>
+                          {item.child_product_name || 'Ketuk untuk memilih produk...'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
 
-              <View style={styles.priceInputRow}>
-                <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.customLabel}>Harga Modal Tambahan</Text>
-                  <View style={styles.currencyInputWrapper}>
-                    <Text style={styles.currencyPrefix}>Rp</Text>
-                    <RNTextInput
-                      value={formatInputMoney(v.base_price)}
-                      onChangeText={(val) => handleUpdateVariant(index, 'base_price', parseInputMoney(val))}
-                      style={styles.currencyInput}
-                      keyboardType="numeric"
-                      placeholder="0"
-                      placeholderTextColor="#A78B7A"
-                    />
+                    {/* Select Variant Trigger (if product has variants) */}
+                    {item.child_product_variants && item.child_product_variants.length > 0 && (
+                      <View>
+                        <Text style={styles.customLabel}>Pilih Varian (Jika Ada)</Text>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setActiveBundleItemIndex(index);
+                            setActiveBundleItemVariants(item.child_product_variants || []);
+                            setBundleVariantPickerVisible(true);
+                          }}
+                          style={[styles.customInput, { justifyContent: 'center' }]}
+                        >
+                          <Text style={{ color: item.child_variant_id ? '#1E293B' : '#A78B7A', fontWeight: '600' }}>
+                            {item.child_variant_label || 'Pilih varian...'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+
+                    {/* Quantity Input */}
+                    <View>
+                      <Text style={styles.customLabel}>Jumlah *</Text>
+                      <RNTextInput
+                        value={item.quantity}
+                        onChangeText={(val) => {
+                          const updated = [...prodBundleItems];
+                          updated[index] = { ...updated[index], quantity: val };
+                          setProdBundleItems(updated);
+                        }}
+                        style={styles.customInput}
+                        keyboardType="numeric"
+                        placeholder="1"
+                        placeholderTextColor="#A78B7A"
+                      />
+                    </View>
                   </View>
                 </View>
+              ))}
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.customLabel}>Harga Jual Tambahan</Text>
-                  <View style={styles.currencyInputWrapper}>
-                    <Text style={styles.currencyPrefix}>Rp</Text>
-                    <RNTextInput
-                      value={formatInputMoney(v.sell_price)}
-                      onChangeText={(val) => handleUpdateVariant(index, 'sell_price', parseInputMoney(val))}
-                      style={styles.currencyInput}
-                      keyboardType="numeric"
-                      placeholder="0"
-                      placeholderTextColor="#A78B7A"
-                    />
-                  </View>
-                </View>
-              </View>
-
-              <View style={styles.variantSwitchRow}>
-                <Text style={styles.variantSwitchLabel}>Lacak Stok Varian ini</Text>
-                <Switch
-                  value={!!v.track_stock}
-                  onValueChange={(val) => handleUpdateVariant(index, 'track_stock', val)}
-                  trackColor={{ false: '#E2D8D0', true: '#F9D1C5' }}
-                  thumbColor={v.track_stock ? '#D34106' : '#C4B4A9'}
-                />
-              </View>
-
-              {/* Tampilkan Stok Awal Varian hanya jika Lacak Stok aktif DAN sedang membuat produk baru */}
-              {!!v.track_stock && !editingProduct && (
-                <View style={{ marginTop: 8 }}>
-                  <Text style={styles.customLabel}>Stok Awal Varian</Text>
-                  <RNTextInput
-                    value={String(v.initial_stock || '0')}
-                    onChangeText={(val) => handleUpdateVariant(index, 'initial_stock', val)}
-                    style={styles.customInput}
-                    keyboardType="numeric"
-                    placeholder="0"
-                    placeholderTextColor="#A78B7A"
-                  />
-                </View>
-              )}
+              <TouchableOpacity
+                onPress={() => {
+                  setProdBundleItems([
+                    ...prodBundleItems,
+                    {
+                      child_product_id: null,
+                      child_product_name: '',
+                      child_product_variants: [],
+                      child_variant_id: null,
+                      child_variant_label: '',
+                      quantity: '1',
+                    }
+                  ]);
+                }}
+                style={styles.variantAddBtn}
+                activeOpacity={0.8}
+              >
+                <MaterialCommunityIcons name="plus" size={20} color="#f06209" style={{ marginRight: 6 }} />
+                <Text style={styles.variantAddBtnText}>Tambah Produk Penyusun</Text>
+              </TouchableOpacity>
             </View>
-          ))}
+          )}
 
-          <TouchableOpacity onPress={handleAddVariant} style={styles.variantAddBtn} activeOpacity={0.8}>
-            <MaterialCommunityIcons name="plus" size={20} color="#f06209" style={{ marginRight: 6 }} />
-            <Text style={styles.variantAddBtnText}>Tambah Varian Baru</Text>
-          </TouchableOpacity>
+          {/* ── SECTION VARIAN PRODUK (OPSIONAL) ── */}
+          {!prodIsBundle && (
+            <View>
+              <View style={styles.variantSectionHeader}>
+                <Text style={styles.variantSectionTitle}>Varian / Variasi Produk</Text>
+                <Text style={styles.variantSectionSubtitle}>
+                  Opsional - untuk produk yang memiliki ukuran, warna, rasa, dsb.
+                </Text>
+              </View>
+
+              {prodVariants.map((v, index) => (
+                <View key={index} style={styles.variantCard}>
+                  <View style={styles.variantCardHeader}>
+                    <Text style={styles.variantCardNumber}>Varian #{index + 1}</Text>
+                    <TouchableOpacity onPress={() => handleRemoveVariant(index)} style={styles.variantRemoveBtn}>
+                      <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.priceInputRow}>
+                    <View style={{ flex: 1, marginRight: 10 }}>
+                      <Text style={styles.customLabel}>Nama Varian *</Text>
+                      <RNTextInput
+                        value={v.name}
+                        onChangeText={(val) => handleUpdateVariant(index, 'name', val)}
+                        style={styles.customInput}
+                        placeholder="Cth: Ukuran"
+                        placeholderTextColor="#A78B7A"
+                      />
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customLabel}>Nilai Varian *</Text>
+                      <RNTextInput
+                        value={v.value}
+                        onChangeText={(val) => handleUpdateVariant(index, 'value', val)}
+                        style={styles.customInput}
+                        placeholder="Cth: L, XL, M"
+                        placeholderTextColor="#A78B7A"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={styles.priceInputRow}>
+                    <View style={{ flex: 1, marginRight: 10 }}>
+                      <Text style={styles.customLabel}>Harga Modal Tambahan</Text>
+                      <View style={styles.currencyInputWrapper}>
+                        <Text style={styles.currencyPrefix}>Rp</Text>
+                        <RNTextInput
+                          value={formatInputMoney(v.base_price)}
+                          onChangeText={(val) => handleUpdateVariant(index, 'base_price', parseInputMoney(val))}
+                          style={styles.currencyInput}
+                          keyboardType="numeric"
+                          placeholder="0"
+                          placeholderTextColor="#A78B7A"
+                        />
+                      </View>
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.customLabel}>Harga Jual Tambahan</Text>
+                      <View style={styles.currencyInputWrapper}>
+                        <Text style={styles.currencyPrefix}>Rp</Text>
+                        <RNTextInput
+                          value={formatInputMoney(v.sell_price)}
+                          onChangeText={(val) => handleUpdateVariant(index, 'sell_price', parseInputMoney(val))}
+                          style={styles.currencyInput}
+                          keyboardType="numeric"
+                          placeholder="0"
+                          placeholderTextColor="#A78B7A"
+                        />
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.variantSwitchRow}>
+                    <Text style={styles.variantSwitchLabel}>Lacak Stok Varian ini</Text>
+                    <Switch
+                      value={!!v.track_stock}
+                      onValueChange={(val) => handleUpdateVariant(index, 'track_stock', val)}
+                      trackColor={{ false: '#E2D8D0', true: '#F9D1C5' }}
+                      thumbColor={v.track_stock ? '#D34106' : '#C4B4A9'}
+                    />
+                  </View>
+
+                  {/* Tampilkan Stok Awal Varian hanya jika Lacak Stok aktif DAN sedang membuat produk baru */}
+                  {!!v.track_stock && !editingProduct && (
+                    <View style={{ marginTop: 8 }}>
+                      <Text style={styles.customLabel}>Stok Awal Varian</Text>
+                      <RNTextInput
+                        value={String(v.initial_stock || '0')}
+                        onChangeText={(val) => handleUpdateVariant(index, 'initial_stock', val)}
+                        style={styles.customInput}
+                        keyboardType="numeric"
+                        placeholder="0"
+                        placeholderTextColor="#A78B7A"
+                      />
+                    </View>
+                  )}
+                </View>
+              ))}
+
+              <TouchableOpacity onPress={handleAddVariant} style={styles.variantAddBtn} activeOpacity={0.8}>
+                <MaterialCommunityIcons name="plus" size={20} color="#f06209" style={{ marginRight: 6 }} />
+                <Text style={styles.variantAddBtnText}>Tambah Varian Baru</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </ScrollView>
 
         {/* Sticky Action Footer */}
@@ -1562,6 +1747,134 @@ export default function ProductManagementScreen() {
                 <Button textColor="#64748B" onPress={() => setCustomDatePickerOpen(false)}>Batal</Button>
                 <Button textColor={BRAND} onPress={confirmDateSelection}>Pilih</Button>
               </View>
+            </View>
+          </Dialog>
+        </Portal>
+
+        {/* dialog for Select Bundle Component Product */}
+        <Portal>
+          <Dialog
+            visible={bundleProductPickerVisible}
+            onDismiss={() => {
+              setBundleProductPickerVisible(false);
+              setCategorySearchQuery('');
+            }}
+            style={styles.dialog}
+          >
+            <View style={{ paddingVertical: 10 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+                <Text style={styles.dialogTitle}>Pilih Produk Komponen</Text>
+              </View>
+
+              <View style={{ paddingHorizontal: 20, marginBottom: 10 }}>
+                <View style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: '#F1F5F9',
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  height: 40
+                }}>
+                  <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
+                  <RNTextInput
+                    placeholder="Cari produk..."
+                    value={categorySearchQuery}
+                    onChangeText={setCategorySearchQuery}
+                    style={{ flex: 1, marginLeft: 8, fontSize: 13, color: '#1E293B', fontWeight: '600' }}
+                    placeholderTextColor="#A78B7A"
+                  />
+                </View>
+              </View>
+
+              <ScrollView style={{ maxHeight: 300 }}>
+                {allProductsForBundle
+                  .filter(p => p.id !== editingProduct?.id)
+                  .filter(p => p.name.toLowerCase().includes(categorySearchQuery.toLowerCase()))
+                  .map((p) => (
+                    <TouchableOpacity
+                      key={p.id}
+                      style={{
+                        paddingVertical: 12,
+                        paddingHorizontal: 20,
+                        borderBottomWidth: 1,
+                        borderBottomColor: '#F1F5F9',
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center'
+                      }}
+                      onPress={() => {
+                        if (activeBundleItemIndex !== null) {
+                          const updated = [...prodBundleItems];
+                          updated[activeBundleItemIndex] = {
+                            ...updated[activeBundleItemIndex],
+                            child_product_id: p.id,
+                            child_product_name: p.name,
+                            child_product_variants: p.variants || [],
+                            child_variant_id: null,
+                            child_variant_label: '',
+                          };
+                          setProdBundleItems(updated);
+                        }
+                        setBundleProductPickerVisible(false);
+                        setCategorySearchQuery('');
+                      }}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#334155' }}>
+                        {p.name}
+                      </Text>
+                      {p.sku ? (
+                        <Text style={{ fontSize: 11, color: '#64748B' }}>
+                          {p.sku}
+                        </Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  ))}
+              </ScrollView>
+            </View>
+          </Dialog>
+        </Portal>
+
+        {/* dialog for Select Bundle Component Variant */}
+        <Portal>
+          <Dialog
+            visible={bundleVariantPickerVisible}
+            onDismiss={() => setBundleVariantPickerVisible(false)}
+            style={styles.dialog}
+          >
+            <View style={{ paddingVertical: 10 }}>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+                <Text style={styles.dialogTitle}>Pilih Varian Komponen</Text>
+              </View>
+
+              <ScrollView style={{ maxHeight: 300 }}>
+                {activeBundleItemVariants.map((v) => (
+                  <TouchableOpacity
+                    key={v.id}
+                    style={{
+                      paddingVertical: 12,
+                      paddingHorizontal: 20,
+                      borderBottomWidth: 1,
+                      borderBottomColor: '#F1F5F9',
+                    }}
+                    onPress={() => {
+                      if (activeBundleItemIndex !== null) {
+                        const updated = [...prodBundleItems];
+                        updated[activeBundleItemIndex] = {
+                          ...updated[activeBundleItemIndex],
+                          child_variant_id: v.id,
+                          child_variant_label: `${v.name} ${v.value}`,
+                        };
+                        setProdBundleItems(updated);
+                      }
+                      setBundleVariantPickerVisible(false);
+                    }}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: '#334155' }}>
+                      {v.name} {v.value}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
             </View>
           </Dialog>
         </Portal>
@@ -2052,6 +2365,8 @@ export default function ProductManagementScreen() {
             setSelectedImageUri(null);
             setNameSuggestions([]);
             setLoadingSuggestions(false);
+            setProdIsBundle(false);
+            setProdBundleItems([]);
             setViewMode('add_product');
           }}
           activeOpacity={0.9}
@@ -2129,18 +2444,23 @@ export default function ProductManagementScreen() {
                       </View>
                     </Card.Content>
                   </Card>
-
-                  {/* Stock Metrics */}
                   <Text style={styles.detailSectionTitle}>Kontrol Inventori & Stok</Text>
                   <Card style={styles.detailMetricCard} mode="contained">
                     <Card.Content style={{ padding: 12 }}>
                       <View style={styles.detailMetricRow}>
                         <Text style={styles.detailMetricLabel}>Sistem Lacak Stok</Text>
-                        <Text style={[styles.detailMetricLabel, { color: selectedProduct.track_stock ? '#10B981' : '#64748B' }]}>
-                          {selectedProduct.track_stock ? 'Ya (Aktif)' : 'Tidak (Non-Fisik)'}
+                        <Text style={[styles.detailMetricLabel, { color: selectedProduct.is_bundle ? '#7E22CE' : (selectedProduct.track_stock ? '#10B981' : '#64748B') }]}>
+                          {selectedProduct.is_bundle ? 'Paket Bundling' : (selectedProduct.track_stock ? 'Ya (Aktif)' : 'Tidak (Non-Fisik)')}
                         </Text>
                       </View>
-                      {selectedProduct.track_stock && (
+                      {selectedProduct.is_bundle ? (
+                        <View style={styles.detailMetricRow}>
+                          <Text style={[styles.detailMetricLabel, { fontWeight: '800', color: '#1E293B' }]}>Stok Virtual (Dihitung)</Text>
+                          <Text style={styles.detailMetricValueStock}>
+                            {selectedProduct.stock_quantity ?? 0} Unit
+                          </Text>
+                        </View>
+                      ) : selectedProduct.track_stock ? (
                         <>
                           <View style={styles.detailMetricRow}>
                             <Text style={styles.detailMetricLabel}>Batas Stok Minimum</Text>
@@ -2153,36 +2473,32 @@ export default function ProductManagementScreen() {
                             </Text>
                           </View>
                         </>
-                      )}
+                      ) : null}
                     </Card.Content>
                   </Card>
 
-                  {/* Variants */}
-                  {selectedProduct.variants && selectedProduct.variants.length > 0 && (
+                  {/* Bundle Components list */}
+                  {selectedProduct.is_bundle && selectedProduct.bundle_components && selectedProduct.bundle_components.length > 0 && (
                     <>
-                      <Text style={styles.detailSectionTitle}>Variasi Produk ({selectedProduct.variants.length})</Text>
-                      {selectedProduct.variants.map((v: any, i: number) => (
+                      <Text style={styles.detailSectionTitle}>Komponen Paket ({selectedProduct.bundle_components.length})</Text>
+                      {selectedProduct.bundle_components.map((comp: any, i: number) => (
                         <Card key={i} style={styles.detailVariantCard} mode="contained">
                           <View style={styles.detailVariantCardContent}>
-                            <View>
+                            <View style={{ flex: 1 }}>
                               <Text style={styles.detailVariantTitle}>
-                                {v.name}: {v.value}
+                                {comp.child_product?.name || `Produk #${comp.child_product_id}`}
                               </Text>
-                              <Text style={styles.detailVariantSub}>
-                                Modal: {formatCurrency(v.base_price)} • Jual: {formatCurrency(v.sell_price)}
+                              {comp.child_variant && (
+                                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                                  Varian: {comp.child_variant.name} {comp.child_variant.value}
+                                </Text>
+                              )}
+                            </View>
+                            <View style={styles.detailVariantBadge}>
+                              <Text style={styles.detailVariantBadgeText}>
+                                Qty: {parseFloat(comp.quantity)}
                               </Text>
                             </View>
-                            {v.track_stock && (
-                              <View style={styles.detailVariantBadge}>
-                                <Text style={styles.detailVariantBadgeText}>
-                                  Stok: {Number(
-                                    (selectedProduct.stocks || [])
-                                      .filter((s: any) => s.variant_id === v.id)
-                                      .reduce((sum: number, s: any) => sum + Number(s.quantity || 0), 0)
-                                  )}
-                                </Text>
-                              </View>
-                            )}
                           </View>
                         </Card>
                       ))}

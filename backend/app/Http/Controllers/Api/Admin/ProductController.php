@@ -96,6 +96,7 @@ class ProductController extends Controller
             'allow_negative_stock' => 'boolean',
             'min_stock_alert'      => 'nullable|integer|min:0',
             'is_active'            => 'boolean',
+            'is_bundle'            => 'boolean',
             'is_service'           => 'boolean',
             'initial_stock'        => 'nullable|numeric|min:0',
             'branch_id'            => 'nullable|exists:branches,id',
@@ -109,6 +110,10 @@ class ProductController extends Controller
             'variants.*.additional_price' => 'nullable|numeric',
             'variants.*.track_stock'    => 'nullable',
             'variants.*.initial_stock'  => 'nullable|numeric|min:0',
+            'bundle_items'              => 'nullable|array',
+            'bundle_items.*.child_product_id' => 'required_with:bundle_items|exists:products,id',
+            'bundle_items.*.child_variant_id' => 'nullable|exists:product_variants,id',
+            'bundle_items.*.quantity'   => 'required_with:bundle_items|numeric|min:0.01',
         ]);
 
         return DB::transaction(function () use ($data, $tenantId, $request) {
@@ -143,11 +148,33 @@ class ProductController extends Controller
                 }
             }
 
+            // Extract bundle items from data to avoid mass assignment issue on Product model
+            $bundleItems = $data['bundle_items'] ?? null;
+            if (isset($data['bundle_items'])) {
+                unset($data['bundle_items']);
+            }
+
             $product = Product::create(array_merge($data, ['tenant_id' => $tenantId]));
 
-            // Buat variants jika ada
+            if (!empty($product->is_bundle)) {
+                // Bundles do not track physical stock directly
+                $product->update(['track_stock' => false]);
+                
+                if (!empty($bundleItems)) {
+                    foreach ($bundleItems as $item) {
+                        $product->bundleComponents()->create([
+                            'tenant_id'        => $tenantId,
+                            'child_product_id' => $item['child_product_id'],
+                            'child_variant_id' => $item['child_variant_id'] ?? null,
+                            'quantity'         => $item['quantity'],
+                        ]);
+                    }
+                }
+            }
+
+            // Buat variants jika ada (hanya jika produk bukan bundle)
             $branchId = $data['branch_id'] ?? $request->user()->branch_id;
-            if (!empty($data['variants'])) {
+            if (!empty($data['variants']) && empty($product->is_bundle)) {
                 foreach ($data['variants'] as $variantData) {
                     // Pisahkan field DB dari field non-DB (initial_stock)
                     $variantDbData = [
@@ -187,9 +214,9 @@ class ProductController extends Controller
                 }
             }
 
-            // Inisialisasi stok awal produk (hanya jika produk tidak punya varian yang track_stock)
+            // Inisialisasi stok awal produk (hanya jika produk tidak punya varian yang track_stock dan bukan bundle)
             $hasVariantStock = !empty($data['variants']) && collect($data['variants'])->where('track_stock', true)->isNotEmpty();
-            if (!$hasVariantStock && $product->track_stock) {
+            if (!$hasVariantStock && $product->track_stock && empty($product->is_bundle)) {
                 if ($branchId) {
                     $initStock = isset($data['initial_stock']) ? $data['initial_stock'] : 0;
                     Stock::create([
@@ -226,7 +253,10 @@ class ProductController extends Controller
     public function show(Request $request, Product $product)
     {
         $this->authorizeTenant($request, $product->tenant_id);
-        return response()->json($product->load(['category', 'unit', 'supplier', 'variants', 'stocks', 'prices']));
+        return response()->json($product->load([
+            'category', 'supplier', 'unit', 'variants', 'stocks',
+            'bundleComponents.childProduct', 'bundleComponents.childVariant'
+        ]));
     }
 
     public function update(Request $request, Product $product)
@@ -255,6 +285,7 @@ class ProductController extends Controller
             'tax_rate'          => 'nullable|numeric|min:0|max:100',
             'tax_type'          => 'nullable|in:inclusive,exclusive,none',
             'is_active'         => 'boolean',
+            'is_bundle'         => 'boolean',
             'min_stock_alert'   => 'nullable|integer|min:0',
             'description'       => 'nullable|string',
             'branch_id'         => 'nullable|exists:branches,id',
@@ -269,6 +300,10 @@ class ProductController extends Controller
             'variants.*.additional_price' => 'nullable|numeric',
             'variants.*.track_stock'      => 'nullable',
             'variants.*.initial_stock'    => 'nullable|numeric|min:0',
+            'bundle_items'              => 'nullable|array',
+            'bundle_items.*.child_product_id' => 'required_with:bundle_items|exists:products,id',
+            'bundle_items.*.child_variant_id' => 'nullable|exists:product_variants,id',
+            'bundle_items.*.quantity'   => 'required_with:bundle_items|numeric|min:0.01',
         ]);
 
         if ($request->hasFile('image')) {
@@ -339,8 +374,16 @@ class ProductController extends Controller
         }
 
         return DB::transaction(function () use ($product, $data, $variantBranchId, $request) {
-            // Update variants jika ada
-            if (isset($data['variants'])) {
+            $bundleItems = $data['bundle_items'] ?? null;
+            $hasBundleItemsKey = array_key_exists('bundle_items', $data);
+            if ($hasBundleItemsKey) {
+                unset($data['bundle_items']);
+            }
+
+            // Update variants jika ada (hanya jika produk bukan bundle)
+            $isBundle = isset($data['is_bundle']) ? (bool)$data['is_bundle'] : (bool)$product->is_bundle;
+            
+            if (isset($data['variants']) && !$isBundle) {
                 $keepVariantIds = [];
                 foreach ($data['variants'] as $variantData) {
                     $variantDbData = [
@@ -393,9 +436,42 @@ class ProductController extends Controller
             }
 
             unset($data['variants']);
+            
+            if ($isBundle) {
+                // Bundles do not track physical stock directly
+                $data['track_stock'] = false;
+                // Delete all variants if product becomes a bundle
+                $product->variants()->delete();
+                $product->stocks()->delete();
+            }
+
             $product->update($data);
 
-            return response()->json(['message' => 'Produk diperbarui.', 'product' => $product->load(['category', 'unit', 'variants', 'stocks'])]);
+            // Sync bundle items
+            if ($isBundle && $hasBundleItemsKey) {
+                $product->bundleComponents()->delete();
+                if (!empty($bundleItems)) {
+                    foreach ($bundleItems as $item) {
+                        $product->bundleComponents()->create([
+                            'tenant_id'        => $product->tenant_id,
+                            'child_product_id' => $item['child_product_id'],
+                            'child_variant_id' => $item['child_variant_id'] ?? null,
+                            'quantity'         => $item['quantity'],
+                        ]);
+                    }
+                }
+            } elseif (!$isBundle) {
+                // If it is no longer a bundle, clear components
+                $product->bundleComponents()->delete();
+            }
+
+            return response()->json([
+                'message' => 'Produk diperbarui.',
+                'product' => $product->load([
+                    'category', 'unit', 'variants', 'stocks',
+                    'bundleComponents.childProduct', 'bundleComponents.childVariant'
+                ])
+            ]);
         });
     }
 
@@ -484,12 +560,13 @@ class ProductController extends Controller
                     'tax_rate'       => $p->tax_rate,
                     'tax_type'       => $p->tax_type,
                     'unit'           => $p->unit?->abbreviation,
-                    'stock_quantity' => $p->getStockForBranch($branchId),
+                    'stock_quantity' => ($p->is_bundle || $p->track_stock) ? $p->getStockForBranch($branchId) : null,
                     'has_variants'   => $hasVariants,
                     'variants'       => $hasVariants ? $p->getVariantStocksForBranch($branchId) : [],
                     'image'          => $p->image,
                     'tiktok_product_id' => $p->tiktok_product_id,
                     'tiktok_sku_id'     => $p->tiktok_sku_id,
+                    'is_bundle'      => (bool)$p->is_bundle,
                 ];
             });
 

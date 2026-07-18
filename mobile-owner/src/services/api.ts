@@ -9,7 +9,7 @@ export const DEFAULT_API_URL = 'https://backend.inkasir.com/api';
 
 const api = axios.create({
   baseURL: DEFAULT_API_URL,
-  timeout: 20000, // 20 detik — sedikit lebih panjang untuk koneksi lambat setelah idle
+  timeout: 10000, // 10 detik timeout — optimal untuk koneksi mobile agar tidak menggantung lama
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -28,11 +28,16 @@ export const clearCustomApiUrl = async () => { /* disabled */ };
 // Ini memperbaiki bug "api mati setelah idle" karena OS menutup koneksi TCP
 // yang sudah lama diam saat layar mati / app di-minimize.
 let lastAppState: AppStateStatus = 'active';
+let lastRequestTime = Date.now();
+
 AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
   if (lastAppState !== 'active' && nextAppState === 'active') {
     // App baru saja kembali dari background/inactive — paksa baseURL di-set ulang
     // agar Axios tidak menggunakan koneksi TCP lama yang sudah mati (stale).
     api.defaults.baseURL = DEFAULT_API_URL;
+    // Set lastRequestTime ke 0 agar request pertama setelah resume otomatis
+    // menggunakan 'Connection': 'close' untuk membersihkan koneksi mati.
+    lastRequestTime = 0;
   }
   lastAppState = nextAppState;
 });
@@ -48,15 +53,43 @@ const isNetworkOrTimeoutError = (error: any): boolean => {
     code === 'ENOTFOUND' ||      // DNS gagal
     code === 'ETIMEDOUT' ||      // Timeout di level OS
     code === 'ERR_NETWORK' ||    // Generic network error (React Native)
+    code === 'ERR_CANCELED' ||   // Request dibatalkan oleh AbortController (timeout JS)
     error.message?.includes('Network Error') ||
-    error.message?.includes('timeout')
+    error.message?.includes('timeout') ||
+    error.message?.includes('canceled')
   );
 };
 
 // ── Request Interceptor ────────────────────────────────────────────────────
 api.interceptors.request.use(
   (config) => {
-    config.baseURL = DEFAULT_API_URL;
+    const cfg = config as any;
+    cfg.baseURL = DEFAULT_API_URL;
+
+    // Bersihkan JS timeout yang tersisa dari percobaan sebelumnya (jika retry)
+    if (cfg.timeoutId) {
+      clearTimeout(cfg.timeoutId);
+    }
+
+    // Buat AbortController untuk membatalkan request secara manual di sisi JS
+    // karena properti timeout bawaan Axios sering tidak direspon oleh React Native / OS
+    const controller = new AbortController();
+    cfg.signal = controller.signal;
+
+    // Setel timer JS manual untuk membatalkan request setelah timeout
+    const timeoutVal = cfg.timeout || 10000;
+    cfg.timeoutId = setTimeout(() => {
+      controller.abort();
+    }, timeoutVal);
+
+    // Deteksi idle lama (misal > 60 detik atau baru resume). Jika ya, paksa buka koneksi TCP baru ('Connection': 'close')
+    // untuk menghindari stale socket karena OS / server telah menutup koneksi secara sepihak.
+    const now = Date.now();
+    if (now - lastRequestTime > 60000) {
+      cfg.headers = cfg.headers || {};
+      cfg.headers['Connection'] = 'close';
+    }
+    lastRequestTime = now;
 
     // Attach device info for diagnostic logging (sanitized for OkHttp / HTTP headers compatibility)
     const devBrand = Device.brand || '';
@@ -68,11 +101,11 @@ api.interceptors.request.use(
     const rawInfo = `${devBrand} ${devModel} ${devOs} ${devVer}`;
     const cleanInfo = rawInfo.replace(/[^a-zA-Z0-9\s\.\-]/g, '').replace(/\s+/g, ' ').trim();
 
-    config.headers['X-Device-Info'] = cleanInfo || 'Mobile App';
+    cfg.headers['X-Device-Info'] = cleanInfo || 'Mobile App';
 
     const token = useAuthStore.getState().token;
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      cfg.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
@@ -82,29 +115,40 @@ api.interceptors.request.use(
 // ── Response Interceptor ───────────────────────────────────────────────────
 api.interceptors.response.use(
   (response) => {
+    const cfg = response.config as any;
+    if (cfg && cfg.timeoutId) {
+      clearTimeout(cfg.timeoutId);
+    }
     useOfflineStore.getState().setIsOffline(false);
     return response;
   },
   async (error) => {
-    const config = error.config;
+    const cfg = error.config as any;
+    if (cfg && cfg.timeoutId) {
+      clearTimeout(cfg.timeoutId);
+    }
 
     // ── Auto-retry on Network/Timeout Error (stale connection after idle/sleep) ──
-    // Retry hingga 3x dengan jeda eksponensial untuk menangani koneksi TCP
+    // Retry hingga 2x dengan jeda eksponensial untuk menangani koneksi TCP
     // yang mati karena HP idle terlalu lama / layar mati.
-    if (isNetworkOrTimeoutError(error) && config) {
-      config._retryCount = config._retryCount ?? 0;
+    if (isNetworkOrTimeoutError(error) && cfg) {
+      cfg._retryCount = cfg._retryCount ?? 0;
 
-      if (config._retryCount < 3) {
-        config._retryCount += 1;
+      if (cfg._retryCount < 2) { // Hanya retry 2x untuk menghindari waktu tunggu terlalu lama (max 20-30 detik)
+        cfg._retryCount += 1;
 
-        // Jeda eksponensial: 500ms → 1000ms → 2000ms
-        const delay = 500 * Math.pow(2, config._retryCount - 1);
+        // Jeda eksponensial: 500ms → 1000ms
+        const delay = 500 * Math.pow(2, cfg._retryCount - 1);
         await new Promise(resolve => setTimeout(resolve, delay));
 
         // Reset timeout agar request baru mendapat jendela waktu yang segar
-        config.timeout = 20000;
+        cfg.timeout = 10000;
 
-        return api(config);
+        // Paksa tutup koneksi lama dan buka TCP socket segar di level OkHttp/NSURLSession pada request retry
+        cfg.headers = cfg.headers || {};
+        cfg.headers['Connection'] = 'close';
+
+        return api(cfg);
       }
 
       // Semua retry habis — tandai sebagai offline

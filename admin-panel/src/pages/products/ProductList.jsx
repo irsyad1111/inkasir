@@ -81,6 +81,7 @@ export default function ProductList() {
   const [nameSuggestions, setNameSuggestions] = useState([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const nameDebounceRef = useRef(null);
+  const [allProductsList, setAllProductsList] = useState([]);
 
   const handleNameSearch = (value) => {
     if (nameDebounceRef.current) clearTimeout(nameDebounceRef.current);
@@ -245,34 +246,71 @@ export default function ProductList() {
     fetchProducts(1, searchText, defaultFilters);
   };
 
-  const handleOpenModal = (record = null) => {
-    setEditingItem(record);
+  const fetchAllProductsForBundle = async () => {
+    try {
+      const { data } = await axios.get('/admin/products', { params: { per_page: 1000 } });
+      setAllProductsList(data.data || []);
+    } catch (err) {
+      console.error('Failed to fetch products for bundling:', err);
+    }
+  };
+
+  const handleOpenModal = async (record = null) => {
     setFileList([]);
     setSkuCheckResult(null);
     setSkuChecking(false);
     setNameSuggestions([]);
     setSuggestionsLoading(false);
     if (skuDebounceRef.current) clearTimeout(skuDebounceRef.current);
+    
+    // Fetch all products for bundling dropdown
+    fetchAllProductsForBundle();
+
     if (record) {
-      const stockBranchId = record.stocks?.[0]?.branch_id ?? undefined;
-      form.setFieldsValue({
-        ...record,
-        branch_id: stockBranchId,
-        is_active: record.is_active ? true : false,
-        track_stock: record.track_stock ? true : false,
-        expiry_date: record.expiry_date ? dayjs(record.expiry_date).format('YYYY-MM-DD') : null,
-        image: record.image ? [{
-          uid: '-1',
-          name: 'image.jpg',
-          status: 'done',
-          url: getStorageURL(record.image),
-        }] : [],
-        variants: record.variants || [],
-      });
-      if (record.sku) setSkuCheckResult({ available: true });
+      setEditingItem(record);
+      try {
+        const { data } = await axios.get(`/admin/products/${record.id}`);
+        const fullProduct = data;
+        const stockBranchId = fullProduct.stocks?.[0]?.branch_id ?? undefined;
+        
+        const mappedBundleItems = (fullProduct.bundle_components || []).map(comp => ({
+          child_product_id: comp.child_product_id,
+          child_variant_id: comp.child_variant_id,
+          quantity: parseFloat(comp.quantity),
+        }));
+
+        form.setFieldsValue({
+          ...fullProduct,
+          branch_id: stockBranchId,
+          is_active: fullProduct.is_active ? true : false,
+          is_bundle: fullProduct.is_bundle ? true : false,
+          track_stock: fullProduct.track_stock ? true : false,
+          expiry_date: fullProduct.expiry_date ? dayjs(fullProduct.expiry_date).format('YYYY-MM-DD') : null,
+          image: fullProduct.image ? [{
+            uid: '-1',
+            name: 'image.jpg',
+            status: 'done',
+            url: getStorageURL(fullProduct.image),
+          }] : [],
+          variants: fullProduct.variants || [],
+          bundle_items: mappedBundleItems,
+        });
+
+        if (fullProduct.sku) setSkuCheckResult({ available: true });
+      } catch (err) {
+        message.error('Gagal memuat detail produk.');
+      }
     } else {
+      setEditingItem(null);
       form.resetFields();
-      form.setFieldsValue({ is_active: true, track_stock: true, image: [], variants: [] });
+      form.setFieldsValue({
+        is_active: true,
+        is_bundle: false,
+        track_stock: true,
+        image: [],
+        variants: [],
+        bundle_items: []
+      });
     }
     setIsModalOpen(true);
   };
@@ -294,7 +332,7 @@ export default function ProductList() {
       
       // Append text fields
       Object.keys(values).forEach(key => {
-        if (values[key] !== undefined && values[key] !== null && key !== 'image' && key !== 'variants' && key !== 'expiry_date') {
+        if (values[key] !== undefined && values[key] !== null && key !== 'image' && key !== 'variants' && key !== 'expiry_date' && key !== 'bundle_items') {
           if (typeof values[key] === 'boolean') {
             formData.append(key, values[key] ? 1 : 0);
           } else {
@@ -309,6 +347,19 @@ export default function ProductList() {
           ? values.expiry_date
           : dayjs(values.expiry_date).format('YYYY-MM-DD');
         formData.append('expiry_date', dateStr);
+      }
+
+      // Handle Bundle items array
+      if (values.is_bundle && values.bundle_items && values.bundle_items.length > 0) {
+        values.bundle_items.forEach((item, index) => {
+          if (item && item.child_product_id) {
+            formData.append(`bundle_items[${index}][child_product_id]`, item.child_product_id);
+            if (item.child_variant_id) {
+              formData.append(`bundle_items[${index}][child_variant_id]`, item.child_variant_id);
+            }
+            formData.append(`bundle_items[${index}][quantity]`, item.quantity || 1);
+          }
+        });
       }
 
       // Handle Variants array
@@ -479,6 +530,7 @@ export default function ProductList() {
       title: 'Stok',
       key: 'stock',
       render: (_, record) => {
+        if (record.is_bundle) return <Tag color="purple">Paket Bundling</Tag>;
         if (!record.track_stock) return <Tag color="default">Non-Fisik</Tag>;
 
         // Total stok = jumlah semua baris (semua varian)
@@ -923,105 +975,255 @@ export default function ProductList() {
             </Col>
           </Row>
 
-          {!editingItem && (
-             <Row gutter={16}>
-               <Col span={12}>
-                 <Form.Item name="initial_stock" label="Stok Awal Cabang" tooltip="Stok awal tidak bisa diubah setelah produk dibuat.">
-                   <InputNumber style={{ width: '100%' }} min={0} />
-                 </Form.Item>
-               </Col>
-             </Row>
-          )}
+          <Form.Item
+            shouldUpdate={(prev, cur) => prev.is_bundle !== cur.is_bundle}
+            noStyle
+          >
+            {({ getFieldValue }) =>
+              !getFieldValue('is_bundle') ? (
+                <>
+                  {!editingItem && (
+                     <Row gutter={16}>
+                       <Col span={12}>
+                         <Form.Item name="initial_stock" label="Stok Awal Cabang" tooltip="Stok awal tidak bisa diubah setelah produk dibuat.">
+                           <InputNumber style={{ width: '100%' }} min={0} />
+                         </Form.Item>
+                       </Col>
+                     </Row>
+                  )}
 
-          <Row gutter={16}>
-            <Col xs={24} md={12}>
-              <Form.Item name="min_stock_alert" label="Batas Minimum Alerter" tooltip="Batas minimum stok untuk memicu peringatan.">
-                <InputNumber style={{ width: '100%' }} min={0} placeholder="5" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={12}>
-              <Form.Item name="expiry_date" label={<span><CalendarOutlined style={{ marginRight: 6, color: '#fa8c16' }} />Tanggal Kadaluarsa (Opsional)</span>} tooltip="Isi jika produk ini memiliki tanggal kadaluarsa.">
-                <Input type="date" style={{ width: '100%' }} />
-              </Form.Item>
-            </Col>
-          </Row>
-
-          <Divider orientation="left">Varian Produk <span style={{ fontSize: 12, color: '#888' }}>(Opsional — untuk produk dengan ukuran, warna, dll)</span></Divider>
-          
-          <Form.List name="variants">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map(({ key, name, ...restField }) => (
-                  <div key={key} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', marginBottom: 10, background: '#fafafa' }}>
-                    {/* Simpan ID varian lama agar tidak hilang dan terhapus saat disubmit */}
-                    <Form.Item {...restField} name={[name, 'id']} noStyle>
-                      <input type="hidden" />
-                    </Form.Item>
-                    <Row gutter={10} align="middle">
-                      <Col span={3}>
-                        <Form.Item {...restField} name={[name, 'name']} label="Nama Varian *" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
-                          <Input placeholder="Cth: Ukuran" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={3}>
-                        <Form.Item {...restField} name={[name, 'value']} label="Nilai Varian *" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
-                          <Input placeholder="Cth: XL" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={5}>
-                        <Form.Item {...restField} name={[name, 'base_price']} label="Modal Tambahan" style={{ marginBottom: 0 }}>
-                          <InputNumber placeholder="0" style={{ width: '100%' }} formatter={v => `Rp ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={v => v.replace(/Rp\s?|(,*)/g, '')} />
-                        </Form.Item>
-                      </Col>
-                      <Col span={5}>
-                        <Form.Item {...restField} name={[name, 'sell_price']} label="Jual Tambahan" style={{ marginBottom: 0 }}>
-                          <InputNumber placeholder="0" style={{ width: '100%' }} formatter={v => `Rp ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={v => v.replace(/Rp\s?|(,*)/g, '')} />
-                        </Form.Item>
-                      </Col>
-                      <Col span={3} style={{ textAlign: 'center' }}>
-                        <Form.Item {...restField} name={[name, 'track_stock']} label="Lacak Stok" valuePropName="checked" style={{ marginBottom: 0 }}>
-                          <Switch checkedChildren="Ya" unCheckedChildren="Tidak" />
-                        </Form.Item>
-                      </Col>
-                      <Col span={1} style={{ textAlign: 'right', paddingTop: 28 }}>
-                        <MinusCircleOutlined onClick={() => remove(name)} style={{ color: '#ff4d4f', fontSize: 16, cursor: 'pointer' }} />
-                      </Col>
-                    </Row>
-                    {/* Tampilkan input stok awal hanya jika ini produk baru */}
-                    {!editingItem && (
-                      <Form.Item
-                        shouldUpdate={(prev, cur) => prev.variants?.[name]?.track_stock !== cur.variants?.[name]?.track_stock}
-                        noStyle
-                      >
-                        {({ getFieldValue }) =>
-                          getFieldValue(['variants', name, 'track_stock']) ? (
-                            <Row gutter={12} style={{ marginTop: 8 }}>
-                              <Col span={8}>
-                                <Form.Item {...restField} name={[name, 'initial_stock']} label="Stok Awal Varian" style={{ marginBottom: 0 }}>
-                                  <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
-                                </Form.Item>
-                              </Col>
-                            </Row>
-                          ) : null
-                        }
+                  <Row gutter={16}>
+                    <Col xs={24} md={12}>
+                      <Form.Item name="min_stock_alert" label="Batas Minimum Alerter" tooltip="Batas minimum stok untuk memicu peringatan.">
+                        <InputNumber style={{ width: '100%' }} min={0} placeholder="5" />
                       </Form.Item>
-                    )}
-                  </div>
-                ))}
-                <Form.Item>
-                  <Button type="dashed" onClick={() => add({ track_stock: false })} block icon={<PlusOutlined />}>
-                    Tambah Varian
-                  </Button>
-                </Form.Item>
-              </>
-            )}
-          </Form.List>
+                    </Col>
+                    <Col xs={24} md={12}>
+                      <Form.Item name="expiry_date" label={<span><CalendarOutlined style={{ marginRight: 6, color: '#fa8c16' }} />Tanggal Kadaluarsa (Opsional)</span>} tooltip="Isi jika produk ini memiliki tanggal kadaluarsa.">
+                        <Input type="date" style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                </>
+              ) : (
+                <Row gutter={16}>
+                  <Col xs={24} md={12}>
+                    <Form.Item name="expiry_date" label={<span><CalendarOutlined style={{ marginRight: 6, color: '#fa8c16' }} />Tanggal Kadaluarsa (Opsional)</span>} tooltip="Isi jika produk ini memiliki tanggal kadaluarsa.">
+                      <Input type="date" style={{ width: '100%' }} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+              )
+            }
+          </Form.Item>
+
+          <Form.Item
+            shouldUpdate={(prev, cur) => prev.is_bundle !== cur.is_bundle}
+            noStyle
+          >
+            {({ getFieldValue }) => {
+              const isBundle = getFieldValue('is_bundle');
+              if (isBundle) {
+                return (
+                  <>
+                    <Divider orientation="left">
+                      Komponen Bundling / Paket <span style={{ fontSize: 12, color: '#888' }}>(Tentukan produk penyusun paket hemat ini)</span>
+                    </Divider>
+                    <Form.List name="bundle_items">
+                      {(fields, { add, remove }) => (
+                        <>
+                          {fields.map(({ key, name, ...restField }) => (
+                            <div key={key} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', marginBottom: 10, background: '#fafafa' }}>
+                              <Row gutter={10} align="middle">
+                                <Col span={10}>
+                                  <Form.Item
+                                    {...restField}
+                                    name={[name, 'child_product_id']}
+                                    label="Pilih Produk *"
+                                    rules={[{ required: true, message: 'Produk wajib diisi' }]}
+                                    style={{ marginBottom: 0 }}
+                                  >
+                                    <Select
+                                      showSearch
+                                      placeholder="Pilih produk..."
+                                      optionFilterProp="children"
+                                      filterOption={(input, option) =>
+                                        (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
+                                      }
+                                      options={allProductsList
+                                        .filter(p => p.id !== editingItem?.id)
+                                        .map(p => ({
+                                          value: p.id,
+                                          label: p.name,
+                                        }))
+                                      }
+                                    />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={8}>
+                                  <Form.Item
+                                    noStyle
+                                    shouldUpdate={(prev, cur) =>
+                                      prev.bundle_items?.[name]?.child_product_id !== cur.bundle_items?.[name]?.child_product_id
+                                    }
+                                  >
+                                    {({ getFieldValue: getInnerFieldValue }) => {
+                                      const childProductId = getInnerFieldValue(['bundle_items', name, 'child_product_id']);
+                                      const childProduct = allProductsList.find(p => p.id === childProductId);
+                                      const hasVariants = childProduct?.variants && childProduct.variants.length > 0;
+                                      
+                                      if (hasVariants) {
+                                        return (
+                                          <Form.Item
+                                            {...restField}
+                                            name={[name, 'child_variant_id']}
+                                            label="Pilih Varian (Jika Ada)"
+                                            style={{ marginBottom: 0 }}
+                                          >
+                                            <Select
+                                              placeholder="Pilih varian..."
+                                              options={childProduct.variants.map(v => ({
+                                                value: v.id,
+                                                label: `${v.name} ${v.value}`,
+                                              }))}
+                                              allowClear
+                                            />
+                                          </Form.Item>
+                                        );
+                                      }
+                                      return (
+                                        <div style={{ display: 'none' }}>
+                                          <Form.Item {...restField} name={[name, 'child_variant_id']} noStyle>
+                                            <input type="hidden" />
+                                          </Form.Item>
+                                        </div>
+                                      );
+                                    }}
+                                  </Form.Item>
+                                </Col>
+                                <Col span={4}>
+                                  <Form.Item
+                                    {...restField}
+                                    name={[name, 'quantity']}
+                                    label="Jumlah *"
+                                    rules={[{ required: true, message: 'Jumlah wajib diisi' }]}
+                                    style={{ marginBottom: 0 }}
+                                  >
+                                    <InputNumber min={0.01} style={{ width: '100%' }} placeholder="1" />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={2} style={{ textAlign: 'right', paddingTop: 28 }}>
+                                  <MinusCircleOutlined onClick={() => remove(name)} style={{ color: '#ff4d4f', fontSize: 16, cursor: 'pointer' }} />
+                                </Col>
+                              </Row>
+                            </div>
+                          ))}
+                          <Form.Item>
+                            <Button type="dashed" onClick={() => add()} block icon={<PlusOutlined />}>
+                              Tambah Produk Penyusun
+                            </Button>
+                          </Form.Item>
+                        </>
+                      )}
+                    </Form.List>
+                  </>
+                );
+              } else {
+                return (
+                  <>
+                    <Divider orientation="left">Varian Produk <span style={{ fontSize: 12, color: '#888' }}>(Opsional — untuk produk dengan ukuran, warna, dll)</span></Divider>
+                    
+                    <Form.List name="variants">
+                      {(fields, { add, remove }) => (
+                        <>
+                          {fields.map(({ key, name, ...restField }) => (
+                            <div key={key} style={{ border: '1px solid #f0f0f0', borderRadius: 8, padding: '12px 16px', marginBottom: 10, background: '#fafafa' }}>
+                              {/* Simpan ID varian lama agar tidak hilang dan terhapus saat disubmit */}
+                              <Form.Item {...restField} name={[name, 'id']} noStyle>
+                                <input type="hidden" />
+                              </Form.Item>
+                              <Row gutter={10} align="middle">
+                                <Col span={3}>
+                                  <Form.Item {...restField} name={[name, 'name']} label="Nama Varian *" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+                                    <Input placeholder="Cth: Ukuran" />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={3}>
+                                  <Form.Item {...restField} name={[name, 'value']} label="Nilai Varian *" rules={[{ required: true }]} style={{ marginBottom: 0 }}>
+                                    <Input placeholder="Cth: XL" />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={5}>
+                                  <Form.Item {...restField} name={[name, 'base_price']} label="Modal Tambahan" style={{ marginBottom: 0 }}>
+                                    <InputNumber placeholder="0" style={{ width: '100%' }} formatter={v => `Rp ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={v => v.replace(/Rp\s?|(,*)/g, '')} />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={5}>
+                                  <Form.Item {...restField} name={[name, 'sell_price']} label="Jual Tambahan" style={{ marginBottom: 0 }}>
+                                    <InputNumber placeholder="0" style={{ width: '100%' }} formatter={v => `Rp ${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} parser={v => v.replace(/Rp\s?|(,*)/g, '')} />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={3} style={{ textAlign: 'center' }}>
+                                  <Form.Item {...restField} name={[name, 'track_stock']} label="Lacak Stok" valuePropName="checked" style={{ marginBottom: 0 }}>
+                                    <Switch checkedChildren="Ya" unCheckedChildren="Tidak" />
+                                  </Form.Item>
+                                </Col>
+                                <Col span={1} style={{ textAlign: 'right', paddingTop: 28 }}>
+                                  <MinusCircleOutlined onClick={() => remove(name)} style={{ color: '#ff4d4f', fontSize: 16, cursor: 'pointer' }} />
+                                </Col>
+                              </Row>
+                              {/* Tampilkan input stok awal hanya jika ini produk baru */}
+                              {!editingItem && (
+                                <Form.Item
+                                  shouldUpdate={(prev, cur) => prev.variants?.[name]?.track_stock !== cur.variants?.[name]?.track_stock}
+                                  noStyle
+                                >
+                                  {({ getFieldValue: getInnerFieldValue }) =>
+                                    getInnerFieldValue(['variants', name, 'track_stock']) ? (
+                                      <Row gutter={12} style={{ marginTop: 8 }}>
+                                        <Col span={8}>
+                                          <Form.Item {...restField} name={[name, 'initial_stock']} label="Stok Awal Varian" style={{ marginBottom: 0 }}>
+                                            <InputNumber min={0} style={{ width: '100%' }} placeholder="0" />
+                                          </Form.Item>
+                                        </Col>
+                                      </Row>
+                                    ) : null
+                                  }
+                                </Form.Item>
+                              )}
+                            </div>
+                          ))}
+                          <Form.Item>
+                            <Button type="dashed" onClick={() => add({ track_stock: false })} block icon={<PlusOutlined />}>
+                              Tambah Varian
+                            </Button>
+                          </Form.Item>
+                        </>
+                      )}
+                    </Form.List>
+                  </>
+                );
+              }
+            }}
+          </Form.Item>
 
           <Divider />
 
-          <Space size="large">
-            <Form.Item name="track_stock" valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch checkedChildren="Lacak Stok Produk" unCheckedChildren="Non-Fisik" />
+          <Space size="large" wrap>
+            <Form.Item
+              noStyle
+              shouldUpdate={(prev, cur) => prev.is_bundle !== cur.is_bundle}
+            >
+              {({ getFieldValue }) =>
+                !getFieldValue('is_bundle') ? (
+                  <Form.Item name="track_stock" valuePropName="checked" style={{ marginBottom: 0 }}>
+                    <Switch checkedChildren="Lacak Stok Produk" unCheckedChildren="Non-Fisik" />
+                  </Form.Item>
+                ) : null
+              }
+            </Form.Item>
+            <Form.Item name="is_bundle" valuePropName="checked" style={{ marginBottom: 0 }}>
+              <Switch checkedChildren="Produk Bundling / Paket" unCheckedChildren="Bukan Paket" />
             </Form.Item>
             <Form.Item name="is_active" valuePropName="checked" style={{ marginBottom: 0 }}>
               <Switch checkedChildren="Aktif & Dijual" unCheckedChildren="Non-aktif" />

@@ -204,6 +204,91 @@ class PosService
             // Cek apakah perlu track stok
             if (!$product) continue;
 
+            if ($product->is_bundle) {
+                // Deduct stock for all child components
+                $components = $product->bundleComponents()->get();
+                foreach ($components as $component) {
+                    $childProduct = Product::find($component->child_product_id);
+                    if (!$childProduct) continue;
+
+                    $childVariantId = $component->child_variant_id;
+
+                    // Skip deduction if component product doesn't track stock
+                    if ($childVariantId) {
+                        $variant = \App\Models\ProductVariant::find($childVariantId);
+                        if (!$variant || !$variant->track_stock) continue;
+                    } else {
+                        if (!$childProduct->track_stock) continue;
+                    }
+
+                    // Query stock for component product/variant
+                    $stockQuery = ['product_id' => $childProduct->id, 'branch_id' => $branchId];
+                    if ($childVariantId) {
+                        $stockQuery['variant_id'] = $childVariantId;
+                        $stock = Stock::firstOrCreate(
+                            $stockQuery,
+                            ['quantity' => 0, 'min_stock' => 0]
+                        );
+                    } else {
+                        $stock = Stock::where('product_id', $childProduct->id)
+                            ->where('branch_id', $branchId)
+                            ->whereNull('variant_id')
+                            ->first();
+                        if (!$stock) {
+                            $stock = Stock::create(array_merge($stockQuery, ['quantity' => 0, 'min_stock' => 0]));
+                        }
+                    }
+
+                    $before = (float) $stock->quantity;
+                    // Deduct: item.quantity * component.quantity
+                    $deductQty = (float)$item['quantity'] * (float)$component->quantity;
+                    $after  = $before - $deductQty;
+
+                    if ($after < 0 && !$childProduct->allow_negative_stock) {
+                        $variantLabel = $childVariantId
+                            ? (\App\Models\ProductVariant::find($childVariantId)?->value ?? "varian #{$childVariantId}")
+                            : '';
+                        $label = $childProduct->name . ($variantLabel ? " ({$variantLabel})" : '');
+                        throw new \Exception("Stok komponen {$label} tidak mencukupi untuk paket {$product->name}. Sisa: {$before}");
+                    }
+
+                    $stock->update(['quantity' => $after]);
+
+                    // Sync stock to TikTok if it is a TikTok-synced product
+                    if ($childProduct && !empty($childProduct->tiktok_product_id) && !empty($childProduct->tiktok_sku_id)) {
+                        try {
+                            $tenant = \App\Models\Tenant::find($transaction->tenant_id);
+                            if ($tenant) {
+                                \Illuminate\Support\Facades\Http::timeout(3)->post("http://127.0.0.1:8001/api/internal/tiktok/sync-product-stock?tenant={$tenant->slug}", [
+                                    'product_id' => $childProduct->id,
+                                    'tiktok_product_id' => $childProduct->tiktok_product_id,
+                                    'tiktok_sku_id' => $childProduct->tiktok_sku_id,
+                                    'branch_id' => $branchId,
+                                    'quantity' => $after
+                                ]);
+                            }
+                        } catch (\Exception $e) {
+                            \Illuminate\Support\Facades\Log::warning("TikTok stock sync failed: " . $e->getMessage());
+                        }
+                    }
+
+                    // Record stock mutation for the component
+                    \App\Models\StockMutation::create([
+                        'product_id'      => $childProduct->id,
+                        'branch_id'       => $branchId,
+                        'user_id'         => $userId,
+                        'type'            => 'sale',
+                        'quantity'        => -$deductQty,
+                        'quantity_before' => $before,
+                        'quantity_after'  => $after,
+                        'notes'           => "Penjualan paket '{$product->name}' (No. Transaksi: {$transaction->receipt_number})",
+                    ]);
+                }
+                
+                // Done processing bundle components
+                continue;
+            }
+
             if ($variantId) {
                 // Produk punya varian — cek track_stock di level varian
                 $variant = \App\Models\ProductVariant::find($variantId);

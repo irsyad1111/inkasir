@@ -92,6 +92,7 @@ interface Product {
   tiktok_sku_id?: string;
   wholesale_price?: number | null;
   wholesale_min_qty?: number | null;
+  is_bundle?: boolean;
 }
 
 interface Category {
@@ -4512,17 +4513,29 @@ export default function CashierScreen() {
                                   <Text style={{ fontSize: 11, color: '#A39081', marginTop: 2 }}>
                                     SKU: {p.sku || '-'} • Barcode: {p.barcode || '-'}
                                   </Text>
-                                  <View
-                                    style={{
-                                      alignSelf: 'flex-start',
-                                      marginTop: 6,
-                                      paddingVertical: 2,
-                                      paddingHorizontal: 6,
-                                      borderRadius: 4,
-                                      backgroundColor: stockBg
-                                    }}
-                                  >
-                                    <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>{stockLabel}</Text>
+                                  <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}>
+                                    {p.is_bundle && (
+                                      <View
+                                        style={{
+                                          paddingVertical: 2,
+                                          paddingHorizontal: 6,
+                                          borderRadius: 4,
+                                          backgroundColor: '#F3E8FF'
+                                        }}
+                                      >
+                                        <Text style={{ fontSize: 10, fontWeight: '800', color: '#7E22CE' }}>Paket</Text>
+                                      </View>
+                                    )}
+                                    <View
+                                      style={{
+                                        paddingVertical: 2,
+                                        paddingHorizontal: 6,
+                                        borderRadius: 4,
+                                        backgroundColor: stockBg
+                                      }}
+                                    >
+                                      <Text style={{ fontSize: 10, fontWeight: '700', color: stockColor }}>{stockLabel}</Text>
+                                    </View>
                                   </View>
                                 </View>
       
@@ -6420,6 +6433,15 @@ export default function CashierScreen() {
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
                           <Text style={[styles.productStock, overrideStyles.productStock, viewMode === 'grid' && { fontSize: stockFontSize, marginTop: 0 }]}>Stok: {prod.stock_quantity ?? '∞'} {prod.unit || 'pcs'}</Text>
+                          {prod.is_bundle ? (
+                            <View style={{
+                              backgroundColor: '#7E22CE',
+                              paddingHorizontal: 4,
+                              paddingVertical: 1,
+                              borderRadius: 4 }}>
+                              <Text style={{ color: '#ffffff', fontSize: 8, fontWeight: '800' }}>PAKET</Text>
+                            </View>
+                          ) : null}
                           {prod.tiktok_product_id ? (
                             <View style={{
                               backgroundColor: '#000000',

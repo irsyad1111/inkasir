@@ -14,12 +14,13 @@ class Product extends Model
         'tenant_id', 'category_id', 'supplier_id', 'unit_id',
         'barcode', 'tiktok_product_id', 'tiktok_sku_id', 'sku', 'name', 'description', 'image',
         'base_price', 'sell_price', 'min_sell_price', 'wholesale_price', 'wholesale_min_qty',
-        'tax_rate', 'tax_type', 'is_active', 'is_service', 'track_stock',
+        'tax_rate', 'tax_type', 'is_active', 'is_bundle', 'is_service', 'track_stock',
         'allow_negative_stock', 'min_stock_alert', 'expiry_date',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_bundle' => 'boolean',
         'is_service' => 'boolean',
         'track_stock' => 'boolean',
         'allow_negative_stock' => 'boolean',
@@ -71,15 +72,64 @@ class Product extends Model
         return $this->hasMany(StockMutation::class);
     }
 
+    public function bundleComponents()
+    {
+        return $this->hasMany(ProductBundle::class, 'parent_product_id');
+    }
+
+    public function asComponentInBundles()
+    {
+        return $this->hasMany(ProductBundle::class, 'child_product_id');
+    }
+
     /**
      * Total stok produk di branch (semua varian dijumlah).
      * Untuk produk tanpa varian, mengambil stok langsung.
+     * Untuk bundle, menghitung stok secara dinamis berdasarkan komponennya.
      */
     public function getStockForBranch($branchId): float
     {
+        if ($this->is_bundle) {
+            return $this->getBundleStockForBranch($branchId);
+        }
         return (float) $this->stocks()
             ->where('branch_id', $branchId)
             ->sum('quantity');
+    }
+
+    /**
+     * Hitung stok bundle secara dinamis berdasarkan stok komponen-komponennya.
+     */
+    public function getBundleStockForBranch($branchId): float
+    {
+        $components = $this->bundleComponents()->with('childProduct')->get();
+        if ($components->isEmpty()) {
+            return 0;
+        }
+
+        $minStock = null;
+        foreach ($components as $component) {
+            $childProduct = $component->childProduct;
+            if (!$childProduct) continue;
+
+            $childVariantId = $component->child_variant_id;
+            
+            $stockQuery = $childProduct->stocks()->where('branch_id', $branchId);
+            if ($childVariantId) {
+                $stockQuery->where('variant_id', $childVariantId);
+            } else {
+                $stockQuery->whereNull('variant_id');
+            }
+            
+            $stockQty = (float) ($stockQuery->value('quantity') ?? 0);
+            
+            $possibleBundles = floor($stockQty / (float) $component->quantity);
+            if ($minStock === null || $possibleBundles < $minStock) {
+                $minStock = $possibleBundles;
+            }
+        }
+
+        return $minStock !== null ? max(0, $minStock) : 0;
     }
 
     /**
