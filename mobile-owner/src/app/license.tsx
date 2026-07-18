@@ -375,6 +375,7 @@ export default function LicenseScreen() {
                     { key: 'has_manual_transaction',   label: 'Transaksi Manual (Custom Nominal)',  icon: 'calculator' },
                     { key: 'has_kasbon',               label: 'Kasbon & Cicilan Piutang',          icon: 'account-cash' },
                     { key: 'has_personal_finance',     label: 'Keuangan Pribadi',                  icon: 'piggy-bank' },
+                    { key: 'has_product_bundling',     label: 'Bundling Produk / Paket',            icon: 'gift-outline' },
                     { key: 'has_shared_qris',          label: 'QRIS Terpusat',                     icon: 'qrcode' },
                     { key: 'has_report_sales',         label: 'Laporan Penjualan',                 icon: 'chart-line' },
                     { key: 'has_report_po',            label: 'Laporan Stok & Purchase Order',     icon: 'package-variant' },
