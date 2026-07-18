@@ -83,6 +83,7 @@ class DatabaseSeeder extends Seeder
                 'has_manual_transaction' => true, // Hanya manual & tunai
                 'has_kasbon' => false,
                 'has_personal_finance' => false,
+                'has_product_bundling' => false,
                 'features' => ['1 Perangkat Kasir', 'Limit 100 Transaksi / Bulan', 'Riwayat Laporan 14 Hari', 'Nota WA dengan Watermark', 'Pembayaran Tunai & QRIS Manual'],
                 'is_active' => true,
                 'sort_order' => 1,
@@ -121,6 +122,7 @@ class DatabaseSeeder extends Seeder
                 'has_manual_transaction' => true, // QRIS manual & transfer manual
                 'has_kasbon' => false,
                 'has_personal_finance' => true,
+                'has_product_bundling' => false,
                 'features' => ['Hingga 3 Perangkat Kasir', 'Transaksi Tanpa Batas', 'Riwayat Laporan Penuh', 'Nota WA Tanpa Watermark', 'QRIS Manual & Transfer Manual', 'Absensi Karyawan Dasar'],
                 'is_active' => true,
                 'sort_order' => 2,
@@ -160,6 +162,7 @@ class DatabaseSeeder extends Seeder
                 'has_manual_transaction' => true,
                 'has_kasbon' => true,
                 'has_personal_finance' => true,
+                'has_product_bundling' => true,
                 'features' => ['QRIS Terpusat Otomatis (Xendit)', 'Analisis Bisnis AI (AI Analyst)', 'Gudang & Opname Lengkap', 'Pemesanan Mandiri Meja F&B QR Order', 'Loyalty Member & Kasbon', 'Multi-Outlet & Perangkat Tanpa Batas'],
                 'is_active' => true,
                 'sort_order' => 3,

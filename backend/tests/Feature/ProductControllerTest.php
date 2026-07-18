@@ -148,4 +148,72 @@ class ProductControllerTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $p1->id]);
         $this->assertDatabaseHas('products', ['id' => $p2->id]);
     }
+
+    public function test_cannot_create_bundle_product_if_not_supported_by_plan(): void
+    {
+        // Get the current subscription plan of tenant
+        $activeSub = TenantSubscription::where('tenant_id', $this->tenant->id)->first();
+        $plan = $activeSub->plan;
+        
+        // Disable bundling on plan
+        $plan->update(['has_product_bundling' => false]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->postJson('/api/admin/products', [
+                'name' => 'Bundle Paket Hemat',
+                'base_price' => 10000,
+                'sell_price' => 15000,
+                'is_bundle' => true,
+                'bundle_items' => [
+                    [
+                        'child_product_id' => 1,
+                        'quantity' => 2,
+                    ]
+                ]
+            ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonFragment([
+            'message' => 'Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.'
+        ]);
+    }
+
+    public function test_can_create_bundle_product_if_supported_by_plan(): void
+    {
+        // Create a child product first so exists check passes
+        $child = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Child Product',
+            'base_price' => 5000,
+            'sell_price' => 8000,
+            'track_stock' => false,
+        ]);
+
+        // Get the current subscription plan of tenant
+        $activeSub = TenantSubscription::where('tenant_id', $this->tenant->id)->first();
+        $plan = $activeSub->plan;
+        
+        // Enable bundling on plan
+        $plan->update(['has_product_bundling' => true]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->postJson('/api/admin/products', [
+                'name' => 'Bundle Paket Hemat',
+                'base_price' => 10000,
+                'sell_price' => 15000,
+                'is_bundle' => true,
+                'bundle_items' => [
+                    [
+                        'child_product_id' => $child->id,
+                        'quantity' => 2,
+                    ]
+                ]
+            ]);
+
+        $response->assertStatus(201);
+        $this->assertDatabaseHas('products', [
+            'name' => 'Bundle Paket Hemat',
+            'is_bundle' => true,
+        ]);
+    }
 }

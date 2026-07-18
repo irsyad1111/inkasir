@@ -20,6 +20,7 @@ class SubscriptionPlan extends Model
         'has_manual_transaction',
         'has_kasbon',
         'has_personal_finance',
+        'has_product_bundling',
         'features', 'is_active', 'sort_order', 'has_trial', 'trial_days',
     ];
 
@@ -48,6 +49,7 @@ class SubscriptionPlan extends Model
         'has_manual_transaction' => 'boolean',
         'has_kasbon'        => 'boolean',
         'has_personal_finance' => 'boolean',
+        'has_product_bundling' => 'boolean',
         'has_trial'         => 'boolean',
         'trial_days'        => 'integer',
         'price_monthly'     => 'decimal:2',

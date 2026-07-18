@@ -77,6 +77,10 @@ class ProductController extends Controller
             return response()->json(['message' => "Limitasi paket terlampaui. Maksimal master produk Anda adalah {$max}."], 422);
         }
 
+        if (!$this->checkBundlingLimit($request)) {
+            return response()->json(['message' => 'Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.'], 422);
+        }
+
         $data = $request->validate([
             'name'                 => 'required|string|max:200',
             'barcode'              => 'nullable|string|max:50',
@@ -269,6 +273,10 @@ class ProductController extends Controller
         }
 
         $this->authorizeTenant($request, $product->tenant_id);
+
+        if (!$this->checkBundlingLimit($request)) {
+            return response()->json(['message' => 'Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.'], 422);
+        }
 
         $data = $request->validate([
             'name'           => 'sometimes|string|max:200',
@@ -637,5 +645,29 @@ class ProductController extends Controller
         if ($request->user()->tenant_id !== $tenantId && !$request->user()->hasRole('super_admin')) {
             abort(403, 'Unauthorized');
         }
+    }
+
+    private function checkBundlingLimit(Request $request)
+    {
+        $isBundle = $request->boolean('is_bundle');
+        if ($isBundle) {
+            $tenantId = $request->user()->tenant_id;
+            $tenant = \App\Models\Tenant::find($tenantId);
+            $sub = $tenant->activeSubscription()->with('plan')->first();
+            
+            $hasBundling = false;
+            if ($sub && $sub->plan) {
+                $hasBundling = (bool) $sub->plan->has_product_bundling;
+            } else {
+                $starterPlan = \App\Models\SubscriptionPlan::where('slug', 'starter')->first();
+                if ($starterPlan) {
+                    $hasBundling = (bool) $starterPlan->has_product_bundling;
+                }
+            }
+            if (!$hasBundling) {
+                return false;
+            }
+        }
+        return true;
     }
 }
