@@ -474,7 +474,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-row-03 {
   position: absolute;
-  left: 120px;
+  left: 144px;
   display: flex;
   flex-direction: column;
 }
@@ -485,37 +485,37 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   top: 194px;
 }
 .info-label-03 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 900;
   color: #f59e0b;
   letter-spacing: 0.5px;
 }
 .info-value-03 {
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 800;
   color: #ffffff;
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  width: 320px;
+  width: 300px;
 }
 .info-thanks-container-03 {
   position: absolute;
   top: 282px;
-  left: 200px;
+  left: 220px;
   display: flex;
   flex-direction: column;
 }
 .info-thanks-title-03 {
   font-family: 'Caveat', cursive;
-  font-size: 32px;
+  font-size: 38px;
   font-weight: 700;
   color: #f59e0b;
   line-height: 1;
 }
 .info-thanks-sub-03 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 900;
   color: #ffffff;
   margin-top: 2px;
