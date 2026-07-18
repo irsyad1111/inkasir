@@ -15,6 +15,7 @@ import api from '../services/api';
 import { DEFAULT_POSTER_BG } from '../utils/defaultPosterBg';
 import { MODERN_02_BG } from '../utils/modern02Bg';
 import { MODERN_03_BG } from '../utils/modern03Bg';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BRAND = '#f06209';
@@ -741,7 +742,7 @@ export default function PosterGeneratorScreen() {
 
   if (step === 'preview') {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0a0a0f' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#0a0a0f' }} edges={['top', 'bottom']}>
         <StatusBar style="light" />
         <LinearGradient colors={['#0a0a0f', '#0a0a0f']} style={styles.previewHeader}>
           <TouchableOpacity onPress={() => setStep('setup')} style={styles.headerBtn}>
@@ -796,28 +797,29 @@ export default function PosterGeneratorScreen() {
         )}
 
         <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={4000} style={{ backgroundColor: '#1e293b' }}>{snackMsg}</Snackbar>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <Animated.View style={[{ flex: 1, backgroundColor: '#0a0a0f' }, { opacity: fadeAnim }]}>
-      <StatusBar style="light" />
-      <LinearGradient colors={['#0f0f1a', '#0a0a0f']} style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-          <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
-        </TouchableOpacity>
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.headerTitle}>AI Poster Generator</Text>
-          <Text style={styles.headerSub}>Generate poster promosi produk kekinian</Text>
-        </View>
-        <View style={styles.aiBadge}>
-          <MaterialCommunityIcons name="robot-excited" size={16} color="#a855f7" />
-          <Text style={styles.aiBadgeText}>AI</Text>
-        </View>
-      </LinearGradient>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#0a0a0f' }} edges={['top', 'bottom']}>
+      <Animated.View style={[{ flex: 1 }, { opacity: fadeAnim }]}>
+        <StatusBar style="light" />
+        <LinearGradient colors={['#0f0f1a', '#0a0a0f']} style={styles.header}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
+          </TouchableOpacity>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={styles.headerTitle}>AI Poster Generator</Text>
+            <Text style={styles.headerSub}>Generate poster promosi produk kekinian</Text>
+          </View>
+          <View style={styles.aiBadge}>
+            <MaterialCommunityIcons name="robot-excited" size={16} color="#a855f7" />
+            <Text style={styles.aiBadgeText}>AI</Text>
+          </View>
+        </LinearGradient>
 
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
 
         {/* TEMA */}
         <View style={styles.section}>
@@ -953,12 +955,13 @@ export default function PosterGeneratorScreen() {
       </View>
 
       <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={3000} style={{ backgroundColor: '#1e293b', marginBottom: 80 }}>{snackMsg}</Snackbar>
-    </Animated.View>
+      </Animated.View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 16, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   headerBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#fff', letterSpacing: -0.3 },
   headerSub: { fontSize: 12, color: '#64748b', marginTop: 1, fontWeight: '500' },
@@ -997,7 +1000,7 @@ const styles = StyleSheet.create({
   generateBtnText: { fontSize: 16, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
   genBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
   genBadgeText: { fontSize: 12, fontWeight: '900', color: '#fff' },
-  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Platform.OS === 'ios' ? 54 : 36, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
+  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 16, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
   previewHeaderTitle: { fontSize: 16, fontWeight: '900', color: '#fff', flex: 1, textAlign: 'center' },
   previewFooter: { padding: 16, paddingBottom: Platform.OS === 'ios' ? 28 : 16, backgroundColor: 'rgba(10,10,15,0.97)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
   exportBtn: { borderRadius: 16, overflow: 'hidden' },
