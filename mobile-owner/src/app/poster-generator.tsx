@@ -12,11 +12,34 @@ import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import api from '../services/api';
+import { DEFAULT_POSTER_BG } from '../utils/defaultPosterBg';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BRAND = '#f06209';
 
 const THEMES = [
+  {
+    id: 'inkasir_orange',
+    name: 'Inkasir Orange (Default)',
+    icon: 'star',
+    gradient: ['#ffe5d9', '#ffcab0'] as [string, string],
+    bgImage: DEFAULT_POSTER_BG,
+    colors: {
+      bg1: '#fff4ed',
+      bg2: '#ffd8c2',
+      accent: '#f06209',
+      accent2: '#ff8c42',
+      card: 'rgba(255, 255, 255, 0.85)',
+      text: '#2a1c15',
+      subtext: '#6b5a50',
+      price: '#f06209',
+      storeName: '#ffffff',
+      headerTagline: '#ffe5d9',
+      dateText: '#ffffff',
+      dateBg: 'rgba(255, 255, 255, 0.2)',
+      dateBorder: 'rgba(255, 255, 255, 0.3)'
+    }
+  },
   { id: 'midnight', name: 'Midnight Neon', icon: 'lightning-bolt', gradient: ['#0a0a1a', '#1a0a3a'] as [string,string], colors: { bg1: '#0a0a1a', bg2: '#1a0a3a', accent: '#7c3aed', accent2: '#a855f7', card: 'rgba(124,58,237,0.15)', text: '#ffffff', subtext: '#c4b5fd', price: '#f59e0b', storeName: '#a855f7' } },
   { id: 'sunset', name: 'Sunset Warm', icon: 'weather-sunset', gradient: ['#1c0a00', '#2d1a00'] as [string,string], colors: { bg1: '#1c0a00', bg2: '#2d1a00', accent: '#f06209', accent2: '#f59e0b', card: 'rgba(240,98,9,0.15)', text: '#ffffff', subtext: '#fed7aa', price: '#fbbf24', storeName: '#f59e0b' } },
   { id: 'ocean', name: 'Ocean Fresh', icon: 'waves', gradient: ['#001628', '#003355'] as [string,string], colors: { bg1: '#001628', bg2: '#003355', accent: '#0ea5e9', accent2: '#38bdf8', card: 'rgba(14,165,233,0.15)', text: '#ffffff', subtext: '#bae6fd', price: '#34d399', storeName: '#38bdf8' } },
@@ -67,24 +90,31 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
     });
   </script>` : '';
 
+  const backgroundStyle = theme.bgImage 
+    ? `background-image:url(${theme.bgImage});background-size:1080px 1920px;background-position:center;background-repeat:no-repeat;` 
+    : `background:linear-gradient(160deg,${c.bg1} 0%,${c.bg2} 60%,${c.bg1} 100%);`;
+
+  const orbsStyle = theme.bgImage ? 'display:none;' : '';
+  const gridStyle = theme.bgImage ? 'display:none;' : '';
+
   return `<!DOCTYPE html><html><head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=1080"/>
 ${forCapture ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>' : ''}
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,${c.bg1} 0%,${c.bg2} 60%,${c.bg1} 100%);color:${c.text};position:relative}
-.orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none}
+body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;${backgroundStyle}color:${c.text};position:relative}
+.orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;${orbsStyle}}
 .orb-1{width:600px;height:600px;background:${c.accent};top:-100px;left:-150px}
 .orb-2{width:500px;height:500px;background:${c.accent2};bottom:200px;right:-100px}
-.grid{position:absolute;inset:0;background-image:linear-gradient(${c.accent}12 1px,transparent 1px),linear-gradient(90deg,${c.accent}12 1px,transparent 1px);background-size:80px 80px}
+.grid{position:absolute;inset:0;background-image:linear-gradient(${c.accent}12 1px,transparent 1px),linear-gradient(90deg,${c.accent}12 1px,transparent 1px);background-size:80px 80px;${gridStyle}}
 .wrapper{position:relative;z-index:10;width:100%;height:100%;display:flex;flex-direction:column;padding:60px 64px 56px}
 .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:48px}
 .store-badge{display:flex;align-items:center;gap:18px}
 .store-icon{width:88px;height:88px;background:${c.accent}30;border:2.5px solid ${c.accent};border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:44px}
 .store-name{font-size:36px;font-weight:900;color:${c.storeName};letter-spacing:-.5px;line-height:1.1}
-.store-tagline{font-size:18px;color:${c.subtext};margin-top:4px}
-.date-badge{background:${c.card};border:1px solid ${c.accent}40;border-radius:14px;padding:12px 22px;font-size:17px;color:${c.subtext};font-weight:600}
+.store-tagline{font-size:18px;color:${(theme as any).colors.headerTagline || c.subtext};margin-top:4px}
+.date-badge{background:${(theme as any).colors.dateBg || c.card};border:1px solid ${(theme as any).colors.dateBorder || c.accent + '40'};border-radius:14px;padding:12px 22px;font-size:17px;color:${(theme as any).colors.dateText || c.subtext};font-weight:600}
 .hero{text-align:center;margin-bottom:48px}
 .hero-label{display:inline-block;background:${c.accent}25;border:1px solid ${c.accent}60;color:${c.accent2};font-size:18px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:8px 24px;border-radius:40px;margin-bottom:20px}
 .hero-title{font-size:100px;font-weight:900;line-height:1;letter-spacing:-2px;background:linear-gradient(135deg,${c.text} 0%,${c.accent2} 60%,${c.accent} 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:16px}
