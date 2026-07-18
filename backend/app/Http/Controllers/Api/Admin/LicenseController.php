@@ -119,6 +119,8 @@ class LicenseController extends Controller
                 'has_report_finance'  => (bool) $plan->has_report_finance,
                 'has_manual_transaction' => (bool) $plan->has_manual_transaction,
                 'has_kasbon'          => (bool) $plan->has_kasbon,
+                'has_personal_finance' => (bool) $plan->has_personal_finance,
+                'has_product_bundling' => (bool) $plan->has_product_bundling,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ] : null,
         ]);
@@ -218,6 +220,8 @@ class LicenseController extends Controller
                 'has_report_finance'  => (bool) $plan->has_report_finance,
                 'has_manual_transaction' => (bool) $plan->has_manual_transaction,
                 'has_kasbon'          => (bool) $plan->has_kasbon,
+                'has_personal_finance' => (bool) $plan->has_personal_finance,
+                'has_product_bundling' => (bool) $plan->has_product_bundling,
                 'features'        => is_array($plan->features) ? $plan->features : json_decode($plan->features ?? '[]', true),
             ];
         });

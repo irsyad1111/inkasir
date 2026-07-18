@@ -125,6 +125,7 @@ export default function ProductManagementScreen() {
   const [bundleProductPickerVisible, setBundleProductPickerVisible] = useState(false);
   const [bundleVariantPickerVisible, setBundleVariantPickerVisible] = useState(false);
   const [activeBundleItemVariants, setActiveBundleItemVariants] = useState<any[]>([]);
+  const [licensePlan, setLicensePlan] = useState<any>(null);
 
   // SKU duplicate check + camera scanner
   const [skuScannerOpen, setSkuScannerOpen] = useState(false);
@@ -461,6 +462,14 @@ export default function ProductManagementScreen() {
       const catRes = await api.get('/admin/categories');
       const catArr = catRes.data.data ? catRes.data.data : catRes.data;
       setCategories(catArr || []);
+
+      try {
+        const licRes = await api.get('/admin/license/check');
+        const plan = licRes.data?.plan;
+        setLicensePlan(plan || null);
+      } catch (err) {
+        console.warn('Gagal memuat info lisensi untuk bundling:', err);
+      }
 
       const prodRes = await api.get('/admin/products?with_stock=1');
       const prodArr = prodRes.data.data ? prodRes.data.data : prodRes.data;
@@ -1103,10 +1112,17 @@ export default function ProductManagementScreen() {
                   setProdTrackStock(false);
                 }
               }}
+              disabled={licensePlan && !licensePlan.has_product_bundling}
               trackColor={{ false: '#E2D8D0', true: '#F9D1C5' }}
               thumbColor={prodIsBundle ? '#D34106' : '#C4B4A9'}
             />
           </View>
+
+          {licensePlan && !licensePlan.has_product_bundling && (
+            <Text style={{ fontSize: 11, color: '#EF4444', marginTop: -8, marginBottom: 12, paddingLeft: 32, fontStyle: 'italic' }}>
+              Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.
+            </Text>
+          )}
 
           {!prodIsBundle && (
             <View style={styles.toggleRow}>

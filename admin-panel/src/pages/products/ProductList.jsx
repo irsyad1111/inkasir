@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Table, Button, Input, Space, Tag, Modal, Form, InputNumber, Switch, message, Card, Upload, Image, Typography, Divider, Select, Row, Col, Badge, Popover, Tooltip, Alert, AutoComplete, DatePicker } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, UploadOutlined, MinusCircleOutlined, FilterOutlined, WarningOutlined, LoadingOutlined, BarcodeOutlined, CalendarOutlined } from '@ant-design/icons';
 import axios from 'axios';
-import { getStorageURL } from '../../store/authStore';
+import { getStorageURL, useAuthStore } from '../../store/authStore';
 import dayjs from 'dayjs';
 
 const { Text } = Typography;
@@ -41,6 +41,7 @@ const getProductPlaceholderColors = (name) => {
 };
 
 export default function ProductList() {
+  const { activePlan } = useAuthStore();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
@@ -1222,8 +1223,14 @@ export default function ProductList() {
                 ) : null
               }
             </Form.Item>
-            <Form.Item name="is_bundle" valuePropName="checked" style={{ marginBottom: 0 }}>
-              <Switch checkedChildren="Produk Bundling / Paket" unCheckedChildren="Bukan Paket" />
+             <Form.Item name="is_bundle" valuePropName="checked" style={{ marginBottom: 0 }}>
+              {activePlan && !activePlan.has_product_bundling ? (
+                <Tooltip title="Fitur produk bundling tidak tersedia pada paket lisensi Anda. Silakan upgrade lisensi Anda.">
+                  <Switch checkedChildren="Produk Bundling / Paket" unCheckedChildren="Bukan Paket" disabled />
+                </Tooltip>
+              ) : (
+                <Switch checkedChildren="Produk Bundling / Paket" unCheckedChildren="Bukan Paket" />
+              )}
             </Form.Item>
             <Form.Item name="is_active" valuePropName="checked" style={{ marginBottom: 0 }}>
               <Switch checkedChildren="Aktif & Dijual" unCheckedChildren="Non-aktif" />
