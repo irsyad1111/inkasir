@@ -177,7 +177,7 @@ export default function ProductList() {
       if (catRes.status === 'fulfilled') setCategories(catRes.value.data || []);
       if (unitRes.status === 'fulfilled') setUnits(unitRes.value.data || []);
       try {
-        const licRes = await axios.get('/admin/license/check');
+        const licRes = await axios.get('/admin/license');
         setLicensePlan(licRes.data?.plan || null);
       } catch (err) {
         console.warn('Gagal memuat lisensi untuk bundling:', err);

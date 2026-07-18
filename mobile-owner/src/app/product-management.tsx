@@ -464,7 +464,7 @@ export default function ProductManagementScreen() {
       setCategories(catArr || []);
 
       try {
-        const licRes = await api.get('/admin/license/check');
+        const licRes = await api.get('/admin/license');
         const plan = licRes.data?.plan;
         setLicensePlan(plan || null);
       } catch (err) {
