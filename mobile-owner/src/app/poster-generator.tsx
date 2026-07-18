@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, StyleSheet, ScrollView, TouchableOpacity,
   TextInput as RNTextInput, Platform, Animated, Dimensions
@@ -8,12 +8,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import * as FileSystem from 'expo-file-system';
-import { WebView } from 'react-native-webview';
+import * as FileSystem from 'expo-file-system/legacy';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import api from '../services/api';
-import { useAuthStore } from '../store/authStore';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BRAND = '#f06209';
@@ -32,7 +30,8 @@ const formatRp = (val: number | string) => {
   return 'Rp ' + Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
-function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: string, tagline: string, promoText: string) {
+// Injects html2canvas from CDN and auto-captures the poster as base64 PNG on load
+function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: string, tagline: string, promoText: string, forCapture = false) {
   const c = theme.colors;
   const now = new Date();
   const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -46,9 +45,32 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
       <div class="prod-price">${formatRp(p.sell_price || p.price || 0)}</div>
     </div>`).join('');
 
+  // html2canvas capture script injected only when exporting
+  const captureScript = forCapture ? `
+  <script>
+    window.addEventListener('load', function() {
+      // Wait for fonts/orbs
+      setTimeout(function() {
+        html2canvas(document.body, {
+          width: 1080, height: 1920,
+          scale: 1,
+          useCORS: true,
+          logging: false,
+          backgroundColor: null
+        }).then(function(canvas) {
+          var base64 = canvas.toDataURL('image/png', 1.0);
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'PNG_CAPTURE', data: base64 }));
+        }).catch(function(err) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'PNG_ERROR', message: err.message }));
+        });
+      }, 600);
+    });
+  </script>` : '';
+
   return `<!DOCTYPE html><html><head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=1080"/>
+${forCapture ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>' : ''}
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(160deg,${c.bg1} 0%,${c.bg2} 60%,${c.bg1} 100%);color:${c.text};position:relative}
@@ -117,6 +139,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-sys
     </div>
   </div>
 </div>
+${captureScript}
 </body></html>`;
 }
 
@@ -133,10 +156,13 @@ export default function PosterGeneratorScreen() {
   const [filterCatId, setFilterCatId] = useState<number | null>(null);
   const [searchText, setSearchText] = useState('');
   const [posterHTML, setPosterHTML] = useState('');
+  const [captureHTML, setCaptureHTML] = useState(''); // HTML with html2canvas injected
   const [exporting, setExporting] = useState(false);
+  const [capturingPng, setCapturingPng] = useState(false); // hidden WebView for PNG capture
   const [snackMsg, setSnackMsg] = useState('');
   const [snackVisible, setSnackVisible] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const captureWebViewRef = useRef<any>(null);
 
   useEffect(() => {
     Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
@@ -183,25 +209,45 @@ export default function PosterGeneratorScreen() {
     setStep('preview');
   };
 
-  const handleExport = async () => {
+  // Triggered when user taps Export PNG → loads hidden WebView with html2canvas
+  const handleExport = () => {
+    if (exporting || capturingPng) return;
+    showSnack('⏳ Memproses poster... harap tunggu sebentar');
+    // Build the capture HTML with html2canvas CDN injected
+    setCaptureHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText, true));
+    setCapturingPng(true);
     setExporting(true);
+  };
+
+  // Handler for messages from the hidden capture WebView
+  const onCaptureMessage = useCallback(async (event: WebViewMessageEvent) => {
     try {
-      const { uri } = await Print.printToFileAsync({ html: posterHTML, width: 1080, height: 1920, base64: false });
-      const dest = (FileSystem.cacheDirectory || '') + `poster_${selectedTheme.id}_${Date.now()}.pdf`;
-      await FileSystem.moveAsync({ from: uri, to: dest });
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(dest, { mimeType: 'application/pdf', dialogTitle: 'Export Poster Produk' });
-        showSnack('✅ Poster berhasil diekspor!');
-      } else {
-        showSnack('Sharing tidak tersedia di perangkat ini');
+      const msg = JSON.parse(event.nativeEvent.data);
+      if (msg.type === 'PNG_CAPTURE') {
+        const base64Data = msg.data.replace(/^data:image\/png;base64,/, '');
+        const fileName = `poster_${selectedTheme.id}_${Date.now()}.png`;
+        const filePath = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + fileName;
+        await FileSystem.writeAsStringAsync(filePath, base64Data, { encoding: FileSystem.EncodingType.Base64 });
+        setCapturingPng(false);
+        setExporting(false);
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(filePath, { mimeType: 'image/png', dialogTitle: 'Simpan Poster PNG', UTI: 'public.png' });
+          showSnack('✅ Poster PNG berhasil diekspor!');
+        } else {
+          showSnack('Sharing tidak tersedia di perangkat ini');
+        }
+      } else if (msg.type === 'PNG_ERROR') {
+        setCapturingPng(false);
+        setExporting(false);
+        showSnack('❌ Gagal render PNG: ' + msg.message);
       }
     } catch (e: any) {
-      showSnack('❌ Gagal mengekspor: ' + e.message);
-    } finally {
+      setCapturingPng(false);
       setExporting(false);
+      showSnack('❌ Error saat ekspor: ' + e.message);
     }
-  };
+  }, [selectedTheme, selectedProducts, storeName, tagline, promoText]);
 
   if (step === 'preview') {
     return (
@@ -230,15 +276,36 @@ export default function PosterGeneratorScreen() {
         <View style={styles.previewFooter}>
           <TouchableOpacity style={[styles.exportBtn, exporting && { opacity: 0.6 }]} onPress={handleExport} disabled={exporting} activeOpacity={0.85}>
             <LinearGradient colors={[selectedTheme.colors.accent, selectedTheme.colors.accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.exportBtnGrad}>
-              {exporting ? <ActivityIndicator color="#fff" size="small" /> : <>
-                <MaterialCommunityIcons name="download" size={22} color="#fff" />
-                <Text style={styles.exportBtnText}>Export Poster (PDF)</Text>
-              </>}
+              {exporting ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <ActivityIndicator color="#fff" size="small" />
+                  <Text style={styles.exportBtnText}>Memproses PNG...</Text>
+                </View>
+              ) : (
+                <>
+                  <MaterialCommunityIcons name="image-outline" size={22} color="#fff" />
+                  <Text style={styles.exportBtnText}>Export Poster PNG</Text>
+                </>
+              )}
             </LinearGradient>
           </TouchableOpacity>
         </View>
 
-        <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={3000} style={{ backgroundColor: '#1e293b' }}>{snackMsg}</Snackbar>
+        {/* Hidden WebView for html2canvas PNG capture */}
+        {capturingPng && (
+          <View style={{ position: 'absolute', width: 1080, height: 1920, opacity: 0, pointerEvents: 'none' }}>
+            <WebView
+              ref={captureWebViewRef}
+              source={{ html: captureHTML }}
+              javaScriptEnabled
+              originWhitelist={['*']}
+              onMessage={onCaptureMessage}
+              style={{ width: 1080, height: 1920 }}
+            />
+          </View>
+        )}
+
+        <Snackbar visible={snackVisible} onDismiss={() => setSnackVisible(false)} duration={4000} style={{ backgroundColor: '#1e293b' }}>{snackMsg}</Snackbar>
       </View>
     );
   }
