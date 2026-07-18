@@ -150,6 +150,7 @@ class PosTransactionController extends Controller
             'discount_amount'         => 'nullable|numeric|min:0',
             'discount_type'           => 'nullable|string',
             'discount_ref'            => 'nullable|string',
+            'tax_amount'              => 'nullable|numeric|min:0',
             'service_charge'          => 'nullable|numeric|min:0',
             'payments'                => 'required|array|min:1',
             'payments.*.method'       => 'required|string',
@@ -157,6 +158,9 @@ class PosTransactionController extends Controller
             'paid_amount'             => 'nullable|numeric|min:0',
             'point_value'             => 'nullable|numeric|min:0',
             'notes'                   => 'nullable|string',
+            'local_id'                => 'nullable|string|max:255',
+            'device_id'               => 'nullable|string|max:255',
+            'receipt_number'          => 'nullable|string|max:255',
             // FnB fields
             'order_type'              => 'nullable|in:dine_in,takeaway',
             'table_number'            => 'nullable|string|max:50',

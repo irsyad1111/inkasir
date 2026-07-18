@@ -434,6 +434,38 @@ export default function LicensePage() {
                       {limitLabel(plan.max_products, 'Produk')}
                     </Text>
                   </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>
+                      <CreditCardOutlined style={{ marginRight: 6 }} />Limit Transaksi Bulanan
+                    </Text>
+                    <Text style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>
+                      {plan.max_transactions_monthly === 0 ? 'Tak Terbatas' : `${Number(plan.max_transactions_monthly).toLocaleString('id-ID')} Transaksi`}
+                    </Text>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>
+                      <CalendarOutlined style={{ marginRight: 6 }} />Riwayat Laporan
+                    </Text>
+                    <Text style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>
+                      {plan.max_report_history_days === 0 ? 'Selamanya (Tak Terbatas)' : `${plan.max_report_history_days} Hari`}
+                    </Text>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>
+                      <ClockCircleOutlined style={{ marginRight: 6 }} />Limit WhatsApp Harian
+                    </Text>
+                    <Text style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>
+                      {plan.max_wa_daily_limit === 0 ? 'Tak Terbatas' : `${plan.max_wa_daily_limit} Pesan / Hari`}
+                    </Text>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13 }}>
+                      <WarningOutlined style={{ marginRight: 6 }} />Watermark Struk WhatsApp
+                    </Text>
+                    <Text style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>
+                      {plan.has_wa_watermark ? 'Ya (Ada Watermark)' : 'Tidak (Branding Bersih)'}
+                    </Text>
+                  </div>
                   <Divider style={{ margin: '8px 0', borderColor: 'rgba(255,255,255,0.1)' }} />
                   {[
                     { key: 'has_member',             label: 'Member & Poin Loyalty' },
@@ -625,6 +657,28 @@ export default function LicensePage() {
                       <div className="page-toolbar">
                         <Text style={{ fontSize: 13 }}><ShoppingOutlined style={{ marginRight: 4 }} /> Produk</Text>
                         <Text strong style={{ fontSize: 13 }}>{limitLabel(opt.max_products, '')}</Text>
+                      </div>
+                      <div className="page-toolbar">
+                        <Text style={{ fontSize: 13 }}><CreditCardOutlined style={{ marginRight: 4 }} /> Limit Transaksi</Text>
+                        <Text strong style={{ fontSize: 13 }}>
+                          {opt.max_transactions_monthly === 0 ? 'Tak Terbatas' : `${Number(opt.max_transactions_monthly).toLocaleString('id-ID')} / bln`}
+                        </Text>
+                      </div>
+                      <div className="page-toolbar">
+                        <Text style={{ fontSize: 13 }}><CalendarOutlined style={{ marginRight: 4 }} /> Riwayat Laporan</Text>
+                        <Text strong style={{ fontSize: 13 }}>
+                          {opt.max_report_history_days === 0 ? 'Selamanya' : `${opt.max_report_history_days} hari`}
+                        </Text>
+                      </div>
+                      <div className="page-toolbar">
+                        <Text style={{ fontSize: 13 }}><ClockCircleOutlined style={{ marginRight: 4 }} /> Limit WhatsApp</Text>
+                        <Text strong style={{ fontSize: 13 }}>
+                          {opt.max_wa_daily_limit === 0 ? 'Tak Terbatas' : `${opt.max_wa_daily_limit} / hari`}
+                        </Text>
+                      </div>
+                      <div className="page-toolbar">
+                        <Text style={{ fontSize: 13 }}><WarningOutlined style={{ marginRight: 4 }} /> Watermark WA</Text>
+                        <Text strong style={{ fontSize: 13 }}>{opt.has_wa_watermark ? 'Ya (Ada)' : 'Tidak (Bersih)'}</Text>
                       </div>
                       {(opt.features || []).map((f) => (
                         <div key={f} style={{ display: 'flex', gap: 8, fontSize: 12, color: '#475569', marginBottom: 6 }}>

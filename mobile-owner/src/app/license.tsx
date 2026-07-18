@@ -328,6 +328,38 @@ export default function LicenseScreen() {
                     </Text>
                   </View>
 
+                  <View style={styles.featureItem}>
+                    <MaterialCommunityIcons name="credit-card-outline" size={20} color="#8B5CF6" />
+                    <Text style={styles.featureText}>Limit Transaksi Bulanan</Text>
+                    <Text style={{ fontWeight: '800', color: '#2A1C15', fontSize: 13 }}>
+                      {plan.max_transactions_monthly === 0 ? 'Tak Terbatas' : `${Number(plan.max_transactions_monthly).toLocaleString('id-ID')} Trx`}
+                    </Text>
+                  </View>
+
+                  <View style={styles.featureItem}>
+                    <MaterialCommunityIcons name="calendar-range" size={20} color="#8B5CF6" />
+                    <Text style={styles.featureText}>Riwayat Laporan</Text>
+                    <Text style={{ fontWeight: '800', color: '#2A1C15', fontSize: 13 }}>
+                      {plan.max_report_history_days === 0 ? 'Selamanya' : `${plan.max_report_history_days} Hari`}
+                    </Text>
+                  </View>
+
+                  <View style={styles.featureItem}>
+                    <MaterialCommunityIcons name="whatsapp" size={20} color="#8B5CF6" />
+                    <Text style={styles.featureText}>Limit WhatsApp Harian</Text>
+                    <Text style={{ fontWeight: '800', color: '#2A1C15', fontSize: 13 }}>
+                      {plan.max_wa_daily_limit === 0 ? 'Tak Terbatas' : `${plan.max_wa_daily_limit} Pesan`}
+                    </Text>
+                  </View>
+
+                  <View style={styles.featureItem}>
+                    <MaterialCommunityIcons name="watermark" size={20} color="#8B5CF6" />
+                    <Text style={styles.featureText}>Watermark Struk WA</Text>
+                    <Text style={{ fontWeight: '800', color: '#2A1C15', fontSize: 13 }}>
+                      {plan.has_wa_watermark ? 'Ya (Ada)' : 'Tidak (Bersih)'}
+                    </Text>
+                  </View>
+
                   <Text style={[styles.featuresTitle, { marginTop: 20 }]}>STATUS FITUR FUNGSIONAL</Text>
 
                   {[

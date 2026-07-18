@@ -25,7 +25,10 @@ import { useAuthStore, getApiBaseURL, getStorageURL } from '../../store/authStor
 
 const { Text, Title } = Typography;
 
-const fmt = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
+const fmt = (n) => {
+  const num = Number(n || 0);
+  return num < 0 ? `-Rp ${Math.abs(num).toLocaleString('id-ID')}` : `Rp ${num.toLocaleString('id-ID')}`;
+};
 
 // Compute active payment methods dinamis dari store settings
 const getActivePaymentMethods = (settings) => {
@@ -1133,9 +1136,9 @@ export default function PosCashier() {
     : 0;
   const actualPointsRedeemed = Math.min(pointsRedeemed, maxPointsAllowed);
   const pointValue = usePoints ? actualPointsRedeemed * (pointConfig?.redeem_rate || 1000) : 0;
-
   const grandTotal = Math.max(0, subtotalAfterDiscount + taxAmount - pointValue);
-  const change = Math.max(0, cashInput - grandTotal);
+
+  const change = cashInput - grandTotal;
 
   // ─── Cashier Custom Theme Options ───
   const settings = storeSettings?.settings ?? {};
@@ -3370,20 +3373,24 @@ export default function PosCashier() {
 
                 {/* Kembalian Info */}
                 {(() => {
-                  const price = selectedPpobProduct.final_price || (Number(selectedPpobProduct.base_price) + Number(selectedPpobProduct.admin_fee));
-                  return ppobCashInput >= price && (
+                  const changeAmount = ppobCashInput - price;
+                  return ppobCashInput > 0 && (
                     <div style={{
                       marginTop: 14,
                       padding: '12px 16px',
-                      background: '#FDF3EE',
+                      background: changeAmount < 0 ? '#FEF2F2' : '#FDF3EE',
                       borderRadius: 10,
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      border: '1px solid #cbd5e1'
+                      border: changeAmount < 0 ? '1px solid #FCA5A5' : '1px solid #cbd5e1'
                     }}>
-                      <span style={{ color: '#8B2900', fontSize: 13, fontWeight: 600 }}>Uang Kembalian</span>
-                      <span style={{ color: '#C23A00', fontSize: 18, fontWeight: 700 }}>{fmt(ppobCashInput - price)}</span>
+                      <span style={{ color: changeAmount < 0 ? '#991B1B' : '#8B2900', fontSize: 13, fontWeight: 600 }}>
+                        {changeAmount < 0 ? 'Kekurangan Uang' : 'Uang Kembalian'}
+                      </span>
+                      <span style={{ color: changeAmount < 0 ? '#EF4444' : '#C23A00', fontSize: 18, fontWeight: 700 }}>
+                        {fmt(changeAmount)}
+                      </span>
                     </div>
                   );
                 })()}
@@ -3596,20 +3603,23 @@ export default function PosCashier() {
                 ))}
               </div>
 
-              {/* Kembalian Info */}
-              {cashInput >= grandTotal && (
+              {cashInput > 0 && (
                 <div style={{
                   marginTop: 14,
                   padding: '12px 16px',
-                  background: '#FDF3EE',
+                  background: change < 0 ? '#FEF2F2' : '#FDF3EE',
                   borderRadius: 10,
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  border: '1px solid #cbd5e1'
+                  border: change < 0 ? '1px solid #FCA5A5' : '1px solid #cbd5e1'
                 }}>
-                  <span style={{ color: '#8B2900', fontSize: 13, fontWeight: 600 }}>Uang Kembalian</span>
-                  <span style={{ color: '#C23A00', fontSize: 18, fontWeight: 700 }}>{fmt(change)}</span>
+                  <span style={{ color: change < 0 ? '#991B1B' : '#8B2900', fontSize: 13, fontWeight: 600 }}>
+                    {change < 0 ? 'Kekurangan Uang' : 'Uang Kembalian'}
+                  </span>
+                  <span style={{ color: change < 0 ? '#EF4444' : '#C23A00', fontSize: 18, fontWeight: 700 }}>
+                    {fmt(change)}
+                  </span>
                 </div>
               )}
             </div>

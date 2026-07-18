@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, Switch, TouchableOpacity,
-  Image as RNImage, Platform, StatusBar as RNStatusBar, Modal as RNModal
+  Image as RNImage, Platform, StatusBar as RNStatusBar, Modal as RNModal, Vibration
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {
@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { loadBeepSound, playBeepSound, unloadBeepSound } from '../utils/sound-utility';
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
 
@@ -451,6 +452,7 @@ export default function ProductManagementScreen() {
 
   useEffect(() => {
     loadData();
+    loadBeepSound();
   }, []);
 
   const onRefresh = async () => {
@@ -1327,9 +1329,13 @@ export default function ProductManagementScreen() {
                     barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
                   onBarcodeScanned={({ data }) => {
                     if (data) {
+                      Vibration.vibrate(100);
+                      playBeepSound();
                       setProdSku(data);
                       checkSkuDuplicate(data, editingProduct?.id);
-                      setSkuScannerOpen(false);
+                      setTimeout(() => {
+                        setSkuScannerOpen(false);
+                      }, 150);
                       showToast(`Barcode terdeteksi: ${data}`);
                     }
                   }}
@@ -2543,11 +2549,15 @@ export default function ProductManagementScreen() {
                 facing={skuCameraFacing}
                 barcodeScannerSettings={{
                   barcodeTypes: ['qr', 'ean13', 'ean8', 'code128', 'code39', 'upc_a', 'upc_e'] }}
-                onBarcodeScanned={({ data }) => {
+                 onBarcodeScanned={({ data }) => {
                   if (data) {
+                    Vibration.vibrate(100);
+                    playBeepSound();
                     setProdSku(data);
                     checkSkuDuplicate(data, editingProduct?.id);
-                    setSkuScannerOpen(false);
+                    setTimeout(() => {
+                      setSkuScannerOpen(false);
+                    }, 150);
                     showToast(`Barcode terdeteksi: ${data}`);
                   }
                 }}

@@ -412,4 +412,45 @@ class PosCashierCheckoutStockTest extends TestCase
         $this->assertEquals(2, $data2['transaction']['queue_number']);
         $this->assertEquals('takeaway', $data2['transaction']['order_type']);
     }
+
+    public function test_checkout_with_tax_amount_saves_tax_correctly(): void
+    {
+        // 1. Open cash register
+        $register = CashRegister::create([
+            'branch_id' => $this->branch->id,
+            'user_id' => $this->cashier->id,
+            'opening_cash' => 100000,
+            'status' => 'open',
+            'opened_at' => now(),
+        ]);
+
+        // 2. Perform checkout with tax_amount
+        $payload = [
+            'items' => [
+                [
+                    'product_id' => $this->product->id,
+                    'quantity' => 2,
+                    'unit_price' => 15000,
+                    'discount_amount' => 0,
+                ]
+            ],
+            'tax_amount' => 3000, // e.g. 10% tax
+            'payments' => [
+                [
+                    'method' => 'cash',
+                    'amount' => 33000,
+                ]
+            ],
+            'paid_amount' => 33000,
+        ];
+
+        $response = $this->actingAs($this->cashier, 'sanctum')
+            ->postJson('/api/pos/checkout', $payload);
+
+        $response->assertStatus(201);
+        $data = $response->json();
+        
+        $this->assertEquals(3000, $data['transaction']['tax_amount']);
+        $this->assertEquals(33000, $data['transaction']['total']);
+    }
 }

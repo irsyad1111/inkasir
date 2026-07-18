@@ -34,6 +34,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePrinterStore } from '../../store/printerStore';
 import { printReceipt, printQueueTicket, printKitchenSlip } from '../../utils/printer-utility';
 import axios from 'axios';
+import { loadBeepSound, playBeepSound, unloadBeepSound } from '../../utils/sound-utility';
+import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Contacts from 'expo-contacts';
@@ -534,6 +536,10 @@ export default function CashierScreen() {
   const [barcodeTorchEnabled, setBarcodeTorchEnabled] = useState(false);
   const isScanningRef = useRef(false);
 
+  useEffect(() => {
+    loadBeepSound();
+  }, []);
+
   // Fitur Struk Sukses & Berbagi WA
   const [successModalVisible, setSuccessModalVisible] = useState(false);
   const [successOrder, setSuccessOrder] = useState<any>(null);
@@ -749,6 +755,7 @@ export default function CashierScreen() {
 
     try {
       Vibration.vibrate(100);
+      playBeepSound();
 
       // Check if it's a Resto QR Table Order transaction code
       if (barcodeData && (barcodeData.startsWith('TRX-') || barcodeData.includes('TRX'))) {
@@ -795,7 +802,9 @@ export default function CashierScreen() {
       if (matchedProduct) {
         // Add to cart
         addToCart(matchedProduct);
-        setBarcodeScannerOpen(false);
+        setTimeout(() => {
+          setBarcodeScannerOpen(false);
+        }, 150);
         // Show brief success alert
         setScannedProductName(matchedProduct.name);
         setScanSuccessVisible(true);
@@ -1896,7 +1905,7 @@ export default function CashierScreen() {
   const grandTotal = Math.max(0, subtotalAfterDiscount + taxAmount - pointValue);
 
   const parsedCashInput = parseInt(cashInput.replace(/\./g, ''), 10) || 0;
-  const change = Math.max(0, parsedCashInput - grandTotal);
+  const change = parsedCashInput - grandTotal;
   /**
    * Cetak slip nomor antrian secara otomatis untuk usaha F&B.
    * Dipanggil setelah checkout berhasil — error dicetak ke console saja
@@ -2543,13 +2552,15 @@ export default function CashierScreen() {
 
   const formatCurrency = (val: number | string) => {
     const num = Math.round(Number(val || 0));
-    const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return `Rp ${formatted}`;
+    const isNegative = num < 0;
+    const absNum = Math.abs(num);
+    const formatted = String(absNum).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return isNegative ? `-Rp ${formatted}` : `Rp ${formatted}`;
   };
 
   // Quick cash buttons helper
   const handleQuickCash = useCallback((amt: number) => {
-    Vibration.vibrate(8);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setCashInput(String(amt).replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
   }, []);
 
@@ -2560,7 +2571,7 @@ export default function CashierScreen() {
   }, []);
 
   const handleNumpadPress = useCallback((val: string) => {
-    Vibration.vibrate(8);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setCashInput(prev => {
       let currentRaw = prev.replace(/\D/g, '');
       if (val === 'C') {
@@ -2609,7 +2620,7 @@ export default function CashierScreen() {
                           <Text style={styles.cartItemName}>{item.name}</Text>
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                             <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
-                            {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
+                            {!!(item.wholesale_price && item.quantity >= item.wholesale_min_qty) && (
                               <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                                 <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
                               </View>
@@ -3092,7 +3103,7 @@ export default function CashierScreen() {
                         {/* Quick amount chips */}
                         <View style={styles.payQuickRow}>
                           {[{ label: 'Pas', value: grandTotal }, { label: '20rb', value: 20000 }, { label: '50rb', value: 50000 }, { label: '100rb', value: 100000 }].map((q) => (
-                            <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} style={styles.payQuickBtn} activeOpacity={0.75}>
+                            <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} delayPressIn={0} style={styles.payQuickBtn} activeOpacity={0.75}>
                               <Text style={styles.payQuickBtnText}>{q.label}</Text>
                             </TouchableOpacity>
                           ))}
@@ -3100,9 +3111,13 @@ export default function CashierScreen() {
       
                         {/* Kembalian — muncul segera saat ada input (tampil perubahan real-time) */}
                         {parsedCashInput > 0 && (
-                          <View style={styles.payChangeBox}>
-                            <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
-                            <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
+                          <View style={[styles.payChangeBox, change < 0 && { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }]}>
+                            <Text style={[styles.payChangeLabel, change < 0 && { color: '#991B1B' }]}>
+                              {change < 0 ? 'KURANG' : 'KEMBALIAN'}
+                            </Text>
+                            <Text style={[styles.payChangeValue, change < 0 && { color: '#EF4444' }]}>
+                              {formatCurrency(change)}
+                            </Text>
                           </View>
                         )}
       
@@ -3110,63 +3125,65 @@ export default function CashierScreen() {
                         <View style={styles.payNumpadArea}>
                           {/* Number grid */}
                           <View style={{ flex: 3 }}>
-                            {[['1','2','3'],['4','5','6'],['7','8','9'],['00','0','000']].map((row, ri) => (
+                            {[
+                              ['1', '2', '3'],
+                              ['4', '5', '6'],
+                              ['7', '8', '9'],
+                              ['00', '0', '000'],
+                            ].map((row, ri) => (
                               <View key={ri} style={styles.payNumpadRow}>
-                                {row.map((num) => (
-                                  <Pressable
-                                    key={num}
-                                    onPress={() => handleNumpadPress(num)}
-                                    style={({ pressed }) => [
-                                      styles.payNumpadBtn,
-                                      pressed && styles.payNumpadBtnPressed,
-                                    ]}
+                                {row.map((val) => (
+                                  <TouchableOpacity
+                                    key={val}
+                                    onPress={() => handleNumpadPress(val)}
+                                    delayPressIn={0}
+                                    style={styles.payNumpadBtn}
+                                    activeOpacity={0.7}
                                   >
-                                    <Text style={styles.payNumpadBtnText}>{num}</Text>
-                                  </Pressable>
+                                    <Text style={styles.payNumpadBtnText}>{val}</Text>
+                                  </TouchableOpacity>
                                 ))}
                               </View>
                             ))}
                           </View>
       
-                          {/* Right action column */}
-                          <View style={{ flex: 1 }}>
-                            {/* DEL */}
-                            <Pressable
+                          {/* Right col: Backspace & Check */}
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <TouchableOpacity
                               onPress={() => handleNumpadPress('DEL')}
-                              style={({ pressed }) => [
-                                styles.payActionBtnDel,
-                                pressed && { backgroundColor: '#EAD5C8' },
-                              ]}
+                              delayPressIn={0}
+                              style={styles.payActionBtnDel}
+                              activeOpacity={0.7}
                             >
-                              <MaterialCommunityIcons name="backspace-outline" size={28} color="#5C4A41" />
-                            </Pressable>
-                            {/* CLEAR */}
-                            <Pressable
+                              <MaterialCommunityIcons name="backspace-outline" size={24} color="#5C4A41" />
+                            </TouchableOpacity>
+                            <TouchableOpacity
                               onPress={() => handleNumpadPress('C')}
-                              style={({ pressed }) => [
-                                styles.payActionBtnClear,
-                                pressed && { backgroundColor: '#FECACA' },
-                              ]}
+                              delayPressIn={0}
+                              style={styles.payActionBtnClear}
+                              activeOpacity={0.7}
                             >
-                              <Text style={styles.payActionBtnClearText}>C</Text>
-                            </Pressable>
-                            {/* BAYAR — fills remaining */}
-                            <Pressable
+                              <Text style={{ fontSize: 20, fontWeight: '900', color: '#EF4444' }}>C</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
                               onPress={handleCheckout}
                               disabled={paying}
-                              style={({ pressed }) => [
+                              style={[
                                 styles.payActionBtnPay,
-                                { backgroundColor: themePrimary },
-                                btnStyle === 'rounded' && { borderRadius: 999 },
-                                pressed && { opacity: 0.8 },
+                                { backgroundColor: themePrimary, flex: 2 },
+                                btnStyle === 'rounded' && { borderRadius: 999 }
                               ]}
+                              activeOpacity={0.8}
                             >
                               {paying ? (
-                                <ActivityIndicator color="#fff" size="large" />
+                                <ActivityIndicator color="#fff" />
                               ) : (
-                                <Text style={styles.payActionBtnPayText}>BAYAR</Text>
+                                <>
+                                  <MaterialCommunityIcons name="check" size={26} color="#fff" />
+                                  <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900', marginTop: 4 }}>SELESAI</Text>
+                                </>
                               )}
-                            </Pressable>
+                            </TouchableOpacity>
                           </View>
                         </View>
       
@@ -5373,7 +5390,7 @@ export default function CashierScreen() {
                 <Text style={styles.cartItemName}>{item.name}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                   <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
-                  {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
+                  {!!(item.wholesale_price && item.quantity >= item.wholesale_min_qty) && (
                     <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                       <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
                     </View>
@@ -5709,7 +5726,7 @@ export default function CashierScreen() {
               {/* Quick amount chips */}
               <View style={styles.payQuickRow}>
                 {[{ label: 'Pas', value: grandTotal }, { label: '20rb', value: 20000 }, { label: '50rb', value: 50000 }, { label: '100rb', value: 100000 }].map((q) => (
-                  <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} style={styles.payQuickBtn} activeOpacity={0.75}>
+                  <TouchableOpacity key={q.label} onPress={() => handleQuickCash(q.value)} delayPressIn={0} style={styles.payQuickBtn} activeOpacity={0.75}>
                     <Text style={styles.payQuickBtnText}>{q.label}</Text>
                   </TouchableOpacity>
                 ))}
@@ -5717,9 +5734,13 @@ export default function CashierScreen() {
 
               {/* Kembalian — muncul segera saat ada input (tampil perubahan real-time) */}
               {parsedCashInput > 0 && (
-                <View style={styles.payChangeBox}>
-                  <Text style={styles.payChangeLabel}>KEMBALIAN</Text>
-                  <Text style={styles.payChangeValue}>{formatCurrency(change)}</Text>
+                <View style={[styles.payChangeBox, change < 0 && { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }]}>
+                  <Text style={[styles.payChangeLabel, change < 0 && { color: '#991B1B' }]}>
+                    {change < 0 ? 'KURANG' : 'KEMBALIAN'}
+                  </Text>
+                  <Text style={[styles.payChangeValue, change < 0 && { color: '#EF4444' }]}>
+                    {formatCurrency(change)}
+                  </Text>
                 </View>
               )}
 
@@ -5738,6 +5759,7 @@ export default function CashierScreen() {
                         <TouchableOpacity
                           key={val}
                           onPress={() => handleNumpadPress(val)}
+                          delayPressIn={0}
                           style={styles.payNumpadBtn}
                           activeOpacity={0.7}
                         >
@@ -5749,32 +5771,38 @@ export default function CashierScreen() {
                 </View>
 
                 {/* Right col: Backspace & Check */}
-                <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ flex: 1, gap: 2 }}>
                   <TouchableOpacity
                     onPress={() => handleNumpadPress('DEL')}
-                    style={[styles.payNumpadBtn, { backgroundColor: '#F3EFEA', flex: 1 }]}
+                    delayPressIn={0}
+                    style={styles.payActionBtnDel}
                     activeOpacity={0.7}
                   >
-                    <MaterialCommunityIcons name="backspace-outline" size={22} color="#5C4A41" />
+                    <MaterialCommunityIcons name="backspace-outline" size={24} color="#5C4A41" />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleNumpadPress('C')}
-                    style={[styles.payNumpadBtn, { backgroundColor: '#F3EFEA', flex: 1 }]}
+                    delayPressIn={0}
+                    style={styles.payActionBtnClear}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.payNumpadBtnText, { color: '#EF4444' }]}>C</Text>
+                    <Text style={{ fontSize: 20, fontWeight: '900', color: '#EF4444' }}>C</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={handleCheckout}
                     disabled={paying}
-                    style={[styles.payActionBtnPay, { backgroundColor: GREEN, flex: 2 }]}
+                    style={[
+                      styles.payActionBtnPay,
+                      { backgroundColor: themePrimary, flex: 2 },
+                      btnStyle === 'rounded' && { borderRadius: 999 }
+                    ]}
                     activeOpacity={0.8}
                   >
                     {paying ? (
                       <ActivityIndicator color="#fff" />
                     ) : (
                       <>
-                        <MaterialCommunityIcons name="check" size={28} color="#fff" />
+                        <MaterialCommunityIcons name="check" size={26} color="#fff" />
                         <Text style={{ color: '#fff', fontSize: 13, fontWeight: '900', marginTop: 4 }}>SELESAI</Text>
                       </>
                     )}
@@ -6384,7 +6412,7 @@ export default function CashierScreen() {
                         </Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
                           <Text style={[styles.productPrice, overrideStyles.productPrice, viewMode === 'grid' && { fontSize: priceFontSize, marginTop: 0 }]}>{formatCurrency(prod.sell_price)} / {prod.unit || 'pcs'}</Text>
-                          {prod.wholesale_price && prod.wholesale_min_qty && (
+                          {!!(prod.wholesale_price && prod.wholesale_min_qty) && (
                             <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1, height: 16, justifyContent: 'center' }}>
                               <Text style={{ fontSize: 7, color: '#1890FF', fontWeight: 'bold', lineHeight: 10 }}>Grosir</Text>
                             </View>
@@ -6932,7 +6960,7 @@ export default function CashierScreen() {
                         <Text style={styles.cartItemName}>{item.name}</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                           <Text style={[styles.cartItemPrice, { marginTop: 0 }]}>{formatCurrency(item.unit_price)} / {item.unit || 'pcs'}</Text>
-                          {item.wholesale_price && item.quantity >= item.wholesale_min_qty && (
+                          {!!(item.wholesale_price && item.quantity >= item.wholesale_min_qty) && (
                             <View style={{ backgroundColor: '#E6F7FF', borderColor: '#91D5FF', borderWidth: 1, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 }}>
                               <Text style={{ fontSize: 9, color: '#1890FF', fontWeight: 'bold' }}>Grosir</Text>
                             </View>
