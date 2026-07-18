@@ -54,19 +54,11 @@ const formatRp = (val: number | string) => {
 };
 
 // Injects html2canvas from CDN and auto-captures the poster as base64 PNG on load
-function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: string, tagline: string, promoText: string, forCapture = false) {
+function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: string, tagline: string, promoText: string, storeAddress: string, forCapture = false) {
   const c = theme.colors;
   const now = new Date();
   const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
-  const productRows = products.slice(0, 12).map((p, i) => `
-    <div class="product-card">
-      <div class="prod-num">${String(i + 1).padStart(2, '0')}</div>
-      <div class="prod-info">
-        <div class="prod-name">${p.name || ''}</div>
-        <div class="prod-cat">${p.category?.name || ''}${p.is_bundle ? ' • Paket' : ''}</div>
-      </div>
-      <div class="prod-price">${formatRp(p.sell_price || p.price || 0)}</div>
-    </div>`).join('');
+  const isDefaultTheme = theme.id === 'inkasir_orange';
 
   // html2canvas capture script injected only when exporting
   const captureScript = forCapture ? `
@@ -97,13 +89,92 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
   const orbsStyle = theme.bgImage ? 'display:none;' : '';
   const gridStyle = theme.bgImage ? 'display:none;' : '';
 
+  let contentHtml = '';
+  if (isDefaultTheme) {
+    const tableRows = products.slice(0, 15).map((p, i) => `
+      <tr>
+        <td class="col-no">${i + 1}</td>
+        <td class="col-name">${p.name || ''}${p.is_bundle ? ' <span class="badge-bundle">Paket</span>' : ''}</td>
+        <td class="col-price">${formatRp(p.sell_price || p.price || 0)}</td>
+      </tr>
+    `).join('');
+
+    contentHtml = `
+      <div class="store-info-box">
+        <div class="info-row">
+          <div class="info-icon">🏪</div>
+          <div class="info-label">Nama Toko</div>
+          <div class="info-divider">:</div>
+          <div class="info-value">${storeName || '-'}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-icon">📍</div>
+          <div class="info-label">Alamat Toko</div>
+          <div class="info-divider">:</div>
+          <div class="info-value">${storeAddress || '-'}</div>
+        </div>
+      </div>
+
+      <table class="pricelist-table">
+        <thead>
+          <tr>
+            <th class="col-no">No</th>
+            <th class="col-name">Nama Produk</th>
+            <th class="col-price">Harga</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tableRows}
+        </tbody>
+      </table>
+
+      <div class="thank-you-section">
+        <div class="thank-you-title">Terima Kasih <span style="font-size: 38px; vertical-align: middle;">🧡🧡</span></div>
+        <div class="thank-you-sub">Selamat Berbelanja!</div>
+        <div class="thank-you-line"></div>
+      </div>
+    `;
+  } else {
+    const productRows = products.slice(0, 12).map((p, i) => `
+      <div class="product-card">
+        <div class="prod-num">${String(i + 1).padStart(2, '0')}</div>
+        <div class="prod-info">
+          <div class="prod-name">${p.name || ''}</div>
+          <div class="prod-cat">${p.category?.name || ''}${p.is_bundle ? ' • Paket' : ''}</div>
+        </div>
+        <div class="prod-price">${formatRp(p.sell_price || p.price || 0)}</div>
+      </div>`).join('');
+
+    contentHtml = `
+      <div class="hero">
+        <div class="hero-label">✦ Daftar Harga ✦</div>
+        <div class="hero-title">PRICE LIST</div>
+        <div class="hero-sub">Harga terbaik untuk Anda 🎯</div>
+      </div>
+      ${promoText ? `<div class="promo-banner"><div>🔥</div><div class="promo-text">${promoText}</div><div>🔥</div></div>` : ''}
+      <div class="section-title">✦ Produk Pilihan</div>
+      ${productRows}
+      <div class="footer">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="footer-dot"></div>
+          <div class="footer-info">Harga sewaktu-waktu dapat berubah</div>
+        </div>
+        <div class="footer-brand">
+          <div>⚡</div>
+          <div class="footer-brand-text">Powered by Inkasir</div>
+        </div>
+      </div>
+    `;
+  }
+
   return `<!DOCTYPE html><html><head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=1080"/>
 ${forCapture ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>' : ''}
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Outfit:wght@400;600;700;800;900&display=swap');
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;${backgroundStyle}color:${c.text};position:relative}
+body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-apple-system,sans-serif;${backgroundStyle}color:${c.text};position:relative}
 .orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.35;pointer-events:none;${orbsStyle}}
 .orb-1{width:600px;height:600px;background:${c.accent};top:-100px;left:-150px}
 .orb-2{width:500px;height:500px;background:${c.accent2};bottom:200px;right:-100px}
@@ -135,39 +206,195 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:system-ui,-apple-sys
 .footer-info{font-size:18px;color:${c.subtext};font-weight:500}
 .footer-brand{display:flex;align-items:center;gap:10px;background:${c.card};border:1px solid ${c.accent}30;border-radius:40px;padding:10px 22px}
 .footer-brand-text{font-size:17px;font-weight:700;color:${c.accent2}}
+
+/* Default Theme Custom Header */
+.header-default {
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 24px;
+}
+.pricelist-main-title {
+  font-size: 78px;
+  font-weight: 900;
+  color: #1e293b;
+  letter-spacing: 6px;
+  line-height: 1;
+}
+.pricelist-sub-title {
+  font-size: 64px;
+  font-weight: 900;
+  color: #f06209;
+  letter-spacing: 4px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Store info */
+.store-info-box {
+  background: #ffffff;
+  border: 2.5px solid #f06209;
+  border-radius: 28px;
+  padding: 16px 28px;
+  margin-bottom: 28px;
+  width: 100%;
+}
+.info-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+}
+.info-row:not(:last-child) {
+  border-bottom: 1.5px solid #ffe8db;
+}
+.info-icon {
+  width: 44px;
+  height: 44px;
+  background: #f06209;
+  color: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  margin-right: 20px;
+}
+.info-label {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e293b;
+  width: 160px;
+}
+.info-divider {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-right: 12px;
+}
+.info-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Table Pricelist */
+.pricelist-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border: 2.5px solid #f06209;
+  border-radius: 28px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.pricelist-table th {
+  background: #f06209;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  padding: 16px 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.pricelist-table td {
+  padding: 14px 18px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #2a1c15;
+  border-bottom: 1.5px solid #fce8dd;
+}
+.pricelist-table tr:last-child td {
+  border-bottom: none;
+}
+.col-no {
+  width: 90px;
+  text-align: center;
+  border-right: 2.5px solid #fce8dd;
+}
+.col-name {
+  text-align: left;
+  border-right: 2.5px solid #fce8dd;
+}
+.col-price {
+  width: 280px;
+  text-align: right;
+  padding-right: 28px !important;
+  font-weight: 900;
+  color: #e24c00;
+}
+.badge-bundle {
+  background: rgba(240, 98, 9, 0.1);
+  color: #f06209;
+  font-size: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* Thank you section */
+.thank-you-section {
+  text-align: center;
+  margin-top: auto;
+  padding-bottom: 20px;
+}
+.thank-you-title {
+  font-family: 'Caveat', cursive;
+  font-size: 56px;
+  color: #f06209;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.thank-you-sub {
+  font-size: 22px;
+  font-weight: 800;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+.thank-you-line {
+  width: 160px;
+  height: 4px;
+  background: #f06209;
+  border-radius: 2px;
+  margin: 0 auto;
+}
 </style></head><body>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
 <div class="grid"></div>
 <div class="wrapper">
-  <div class="header">
-    <div class="store-badge">
-      <div class="store-icon">🏪</div>
-      <div>
-        <div class="store-name">${storeName || 'Toko Anda'}</div>
-        <div class="store-tagline">${tagline || 'Belanja Hemat & Berkualitas'}</div>
+  ${isDefaultTheme ? `
+    <div class="header-default">
+      <div class="pricelist-main-title">PRICELIST</div>
+      <div class="pricelist-sub-title">
+        <svg width="30" height="24" viewBox="0 0 30 24" style="vertical-align: middle; margin-right: 12px;">
+          <path d="M10,12 L2,10" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M12,9 L5,3" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M14,7 L11,1" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        PRODUK
+        <svg width="30" height="24" viewBox="0 0 30 24" style="vertical-align: middle; margin-left: 12px;">
+          <path d="M20,12 L28,10" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M18,9 L25,3" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+          <path d="M16,7 L19,1" stroke="#f06209" stroke-width="3" stroke-linecap="round"/>
+        </svg>
       </div>
     </div>
-    <div class="date-badge">📅 ${dateStr}</div>
-  </div>
-  <div class="hero">
-    <div class="hero-label">✦ Daftar Harga ✦</div>
-    <div class="hero-title">PRICE LIST</div>
-    <div class="hero-sub">Harga terbaik untuk Anda 🎯</div>
-  </div>
-  ${promoText ? `<div class="promo-banner"><div>🔥</div><div class="promo-text">${promoText}</div><div>🔥</div></div>` : ''}
-  <div class="section-title">✦ Produk Pilihan</div>
-  ${productRows}
-  <div class="footer">
-    <div style="display:flex;align-items:center;gap:14px">
-      <div class="footer-dot"></div>
-      <div class="footer-info">Harga sewaktu-waktu dapat berubah</div>
+  ` : `
+    <div class="header">
+      <div class="store-badge">
+        <div class="store-icon">🏪</div>
+        <div>
+          <div class="store-name">${storeName || 'Toko Anda'}</div>
+          <div class="store-tagline">${tagline || 'Belanja Hemat & Berkualitas'}</div>
+        </div>
+      </div>
+      <div class="date-badge">📅 ${dateStr}</div>
     </div>
-    <div class="footer-brand">
-      <div>⚡</div>
-      <div class="footer-brand-text">Powered by Inkasir</div>
-    </div>
-  </div>
+  `}
+  ${contentHtml}
 </div>
 ${captureScript}
 </body></html>`;
@@ -181,6 +408,7 @@ export default function PosterGeneratorScreen() {
   const [selectedProducts, setSelectedProducts] = useState<any[]>([]);
   const [selectedTheme, setSelectedTheme] = useState(THEMES[0]);
   const [storeName, setStoreName] = useState('');
+  const [storeAddress, setStoreAddress] = useState('');
   const [tagline, setTagline] = useState('');
   const [promoText, setPromoText] = useState('');
   const [filterCatId, setFilterCatId] = useState<number | null>(null);
@@ -213,6 +441,7 @@ export default function PosterGeneratorScreen() {
       setCategories(catRes.data?.data || catRes.data || []);
       const store = (storeRes as any)?.data?.data || (storeRes as any)?.data;
       if (store?.name) setStoreName(store.name);
+      if (store?.address) setStoreAddress(store.address);
     } catch (e) {
       showSnack('Gagal memuat data produk');
     } finally {
@@ -229,13 +458,14 @@ export default function PosterGeneratorScreen() {
   const toggleProduct = (p: any) => {
     const exists = selectedProducts.find(sp => sp.id === p.id);
     if (exists) { setSelectedProducts(prev => prev.filter(sp => sp.id !== p.id)); return; }
-    if (selectedProducts.length >= 12) { showSnack('Maksimal 12 produk per poster'); return; }
+    const limit = selectedTheme.id === 'inkasir_orange' ? 15 : 12;
+    if (selectedProducts.length >= limit) { showSnack(`Maksimal ${limit} produk untuk tema ini`); return; }
     setSelectedProducts(prev => [...prev, p]);
   };
 
   const buildPreview = () => {
     if (selectedProducts.length === 0) { showSnack('Pilih minimal 1 produk'); return; }
-    setPosterHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText));
+    setPosterHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText, storeAddress));
     setStep('preview');
   };
 
@@ -244,7 +474,7 @@ export default function PosterGeneratorScreen() {
     if (exporting || capturingPng) return;
     showSnack('⏳ Memproses poster... harap tunggu sebentar');
     // Build the capture HTML with html2canvas CDN injected
-    setCaptureHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText, true));
+    setCaptureHTML(buildPosterHTML(selectedProducts, selectedTheme, storeName, tagline, promoText, storeAddress, true));
     setCapturingPng(true);
     setExporting(true);
   };
@@ -277,7 +507,7 @@ export default function PosterGeneratorScreen() {
       setExporting(false);
       showSnack('❌ Error saat ekspor: ' + e.message);
     }
-  }, [selectedTheme, selectedProducts, storeName, tagline, promoText]);
+  }, [selectedTheme, selectedProducts, storeName, tagline, promoText, storeAddress]);
 
   if (step === 'preview') {
     return (
@@ -387,6 +617,7 @@ export default function PosterGeneratorScreen() {
           <View style={styles.sectionBody}>
             {[
               { label: 'Nama Toko', icon: 'store-outline', value: storeName, set: setStoreName, placeholder: 'Nama toko Anda...' },
+              { label: 'Alamat Toko', icon: 'map-marker-outline', value: storeAddress, set: setStoreAddress, placeholder: 'Alamat toko Anda...' },
               { label: 'Tagline / Slogan', icon: 'format-quote-close', value: tagline, set: setTagline, placeholder: 'Belanja hemat & berkualitas...' },
               { label: 'Teks Promo (opsional)', icon: 'fire', value: promoText, set: setPromoText, placeholder: 'Diskon 10% Hari Ini!' },
             ].map((f) => (
@@ -406,7 +637,7 @@ export default function PosterGeneratorScreen() {
           <View style={styles.sectionHeader}>
             <MaterialCommunityIcons name="package-variant-closed" size={18} color="#10b981" />
             <Text style={styles.sectionTitle}>Pilih Produk</Text>
-            <View style={styles.countBadge}><Text style={styles.countBadgeText}>{selectedProducts.length}/12</Text></View>
+            <View style={styles.countBadge}><Text style={styles.countBadgeText}>{selectedProducts.length}/{selectedTheme.id === 'inkasir_orange' ? 15 : 12}</Text></View>
           </View>
           <View style={styles.sectionBody}>
             <View style={styles.inputWrap}>
