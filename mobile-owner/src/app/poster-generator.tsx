@@ -14,6 +14,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import api from '../services/api';
 import { DEFAULT_POSTER_BG } from '../utils/defaultPosterBg';
 import { MODERN_02_BG } from '../utils/modern02Bg';
+import { MODERN_03_BG } from '../utils/modern03Bg';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const BRAND = '#f06209';
@@ -60,6 +61,29 @@ const THEMES = [
       headerTagline: '#d4e3dc',
       dateText: '#ffffff',
       dateBg: 'rgba(15, 90, 71, 0.25)',
+      dateBorder: 'rgba(15, 90, 71, 0.4)'
+    }
+  },
+  {
+    id: 'modern_03',
+    name: 'Modern 03',
+    icon: 'image-outline',
+    gradient: ['#e2ebf0', '#cfd9df'] as [string, string],
+    bgImage: MODERN_03_BG,
+    colors: {
+      bg1: '#e2ebf0',
+      bg2: '#cfd9df',
+      accent: '#08483b', // Deep green
+      accent2: '#f06209',
+      card: 'transparent',
+      text: '#1c2e24',
+      subtext: '#596c61',
+      price: '#08483b',
+      storeName: '#ffffff',
+      headerTagline: '#d4e3dc',
+      dateText: '#ffffff',
+      dateBg: 'rgba(15, 90, 71, 0.25)',
+      dateBorder: 'rgba(15, 90, 71, 0.4)'
     }
   }
 ];
@@ -162,34 +186,31 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
       </div>
     `;
   } else {
-    const productRows = products.slice(0, 12).map((p, i) => `
-      <div class="product-card">
-        <div class="prod-num">${String(i + 1).padStart(2, '0')}</div>
-        <div class="prod-info">
-          <div class="prod-name">${p.name || ''}</div>
-          <div class="prod-cat">${p.category?.name || ''}${p.is_bundle ? ' • Paket' : ''}</div>
-        </div>
-        <div class="prod-price">${formatRp(p.sell_price || p.price || 0)}</div>
-      </div>`).join('');
+    const tableRows = products.slice(0, 15).map((p, i) => `
+      <tr>
+        <td class="col-no-03">${i + 1}</td>
+        <td class="col-name-03">${p.name || ''}${p.is_bundle ? ' <span class="badge-bundle-03">Paket</span>' : ''}</td>
+        <td class="col-price-03">${formatRp(p.sell_price || p.price || 0)}</td>
+      </tr>
+    `).join('');
 
     contentHtml = `
-      <div class="hero">
-        <div class="hero-label">✦ Daftar Harga ✦</div>
-        <div class="hero-title">PRICE LIST</div>
-        <div class="hero-sub">Harga terbaik untuk Anda 🎯</div>
+      <div class="store-info-03">
+        <div class="info-val-03 val-name">${storeName || ''}</div>
+        <div class="info-val-03 val-address">${storeAddress || ''}</div>
+        <div class="info-val-03 val-tagline">${tagline || ''}</div>
       </div>
-      ${promoText ? `<div class="promo-banner"><div>🔥</div><div class="promo-text">${promoText}</div><div>🔥</div></div>` : ''}
-      <div class="section-title">✦ Produk Pilihan</div>
-      ${productRows}
-      <div class="footer">
-        <div style="display:flex;align-items:center;gap:14px">
-          <div class="footer-dot"></div>
-          <div class="footer-info">Harga sewaktu-waktu dapat berubah</div>
-        </div>
-        <div class="footer-brand">
-          <div>⚡</div>
-          <div class="footer-brand-text">Powered by Inkasir</div>
-        </div>
+
+      <table class="pricelist-table-03">
+        <tbody>
+          ${tableRows}
+        </tbody>
+      </table>
+
+      <div class="footer-slogans-03">
+        <div class="slogan-03 slogan-03-1">${promoText || 'Pasti Puas'}</div>
+        <div class="slogan-03 slogan-03-2">Kualitas Terjamin</div>
+        <div class="slogan-03 slogan-03-3">Pelayanan Ramah</div>
       </div>
     `;
   }
@@ -387,11 +408,110 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   border-radius: 2px;
   margin: 0 auto;
 }
+
+/* Modern 03 Layout Overrides */
+.wrapper-absolute {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+}
+.store-info-03 {
+  position: absolute;
+  top: 50px;
+  right: 64px;
+  width: 420px;
+  height: 280px;
+}
+.info-val-03 {
+  position: absolute;
+  left: 98px;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 320px;
+}
+.val-name {
+  top: 22px;
+}
+.val-address {
+  top: 108px;
+}
+.val-tagline {
+  top: 198px;
+  left: 110px;
+  color: #2a1c15;
+  font-weight: 900;
+}
+.pricelist-table-03 {
+  position: absolute;
+  top: 560px;
+  left: 64px;
+  width: 952px;
+  height: 1160px;
+  border-collapse: collapse;
+  background: transparent;
+}
+.pricelist-table-03 td {
+  height: 77.3px;
+  padding: 0 20px;
+  font-size: 24px;
+  font-weight: 800;
+  color: #1c2e24;
+  border: none;
+  vertical-align: middle;
+}
+.col-no-03 {
+  width: 118px;
+  text-align: center;
+}
+.col-name-03 {
+  text-align: left;
+  padding-left: 20px !important;
+}
+.col-price-03 {
+  width: 320px;
+  text-align: right;
+  padding-right: 40px !important;
+  color: ${c.price};
+  font-weight: 900;
+}
+.badge-bundle-03 {
+  background: ${c.accent}18;
+  color: ${c.accent};
+  font-size: 15px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  margin-left: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.footer-slogans-03 {
+  position: absolute;
+  bottom: 84px;
+  left: 0;
+  width: 1080px;
+  height: 60px;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 800;
+}
+.slogan-03 {
+  position: absolute;
+  top: 14px;
+  white-space: nowrap;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+}
+.slogan-03-1 { left: 240px; }
+.slogan-03-2 { left: 510px; }
+.slogan-03-3 { left: 776px; }
 </style></head><body>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
 <div class="grid"></div>
-<div class="wrapper">
+<div class="${isTableLayout ? 'wrapper' : 'wrapper-absolute'}">
   ${isTableLayout ? `
     <div class="header-default">
       <div class="pricelist-main-title">PRICELIST</div>
@@ -409,18 +529,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
         </svg>
       </div>
     </div>
-  ` : `
-    <div class="header">
-      <div class="store-badge">
-        <div class="store-icon">🏪</div>
-        <div>
-          <div class="store-name">${storeName || 'Toko Anda'}</div>
-          <div class="store-tagline">${tagline || 'Belanja Hemat & Berkualitas'}</div>
-        </div>
-      </div>
-      <div class="date-badge">📅 ${dateStr}</div>
-    </div>
-  `}
+  ` : ''}
   ${contentHtml}
 </div>
 ${captureScript}
