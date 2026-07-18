@@ -478,10 +478,10 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   flex-direction: column;
 }
 .row-name-03 {
-  top: 56px;
+  top: 60px;
 }
 .row-address-03 {
-  top: 138px;
+  top: 146px;
 }
 .info-label-03 {
   font-size: 13px;
@@ -501,7 +501,7 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-thanks-container-03 {
   position: absolute;
-  top: 218px;
+  top: 236px;
   left: 176px;
   display: flex;
   flex-direction: column;
@@ -522,18 +522,18 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 
 .pricelist-table-03 {
   position: absolute;
-  top: 560px;
+  top: 430px;
   left: 64px;
   width: 952px;
-  height: 1160px;
+  height: 1250px;
   border-collapse: collapse;
   background: transparent;
 }
 .pricelist-table-03 td {
-  height: 77.3px;
+  height: 83.33px;
   padding: 0 20px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: #1c2e24;
   border: none;
   vertical-align: middle;
@@ -590,12 +590,13 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   color: #ffffff;
   font-size: 15px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 .slogan-sub-03 {
   font-size: 13px;
   font-weight: 500;
-  opacity: 0.9;
+  color: #ffd8c2;
+  opacity: 0.95;
 }
 .slogan-03-1 { left: 218px; }
 .slogan-03-2 { left: 462px; }
