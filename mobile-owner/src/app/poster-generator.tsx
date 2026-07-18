@@ -102,13 +102,23 @@ function buildPosterHTML(products: any[], theme: typeof THEMES[0], storeName: st
     contentHtml = `
       <div class="store-info-box">
         <div class="info-row">
-          <div class="info-icon">🏪</div>
+          <div class="info-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </div>
           <div class="info-label">Nama Toko</div>
           <div class="info-divider">:</div>
           <div class="info-value">${storeName || '-'}</div>
         </div>
         <div class="info-row">
-          <div class="info-icon">📍</div>
+          <div class="info-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
           <div class="info-label">Alamat Toko</div>
           <div class="info-divider">:</div>
           <div class="info-value">${storeAddress || '-'}</div>
