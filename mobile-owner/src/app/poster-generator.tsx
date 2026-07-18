@@ -441,24 +441,25 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .tagline-03 {
   position: absolute;
-  top: 288px;
+  top: 300px;
   left: 64px;
-  font-size: 20px;
+  width: 500px;
+  font-size: 22px;
   font-weight: 800;
   color: #2a1c15;
 }
 .store-info-03 {
   position: absolute;
   top: 40px;
-  right: 64px;
-  width: 420px;
+  left: 580px;
+  width: 500px;
   height: 380px;
 }
 .info-tag-03 {
   position: absolute;
   top: 10px;
-  right: 24px;
-  width: 200px;
+  left: 172px;
+  width: 220px;
   height: 34px;
   background-color: #f59e0b;
   color: #ffffff;
@@ -473,15 +474,15 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-row-03 {
   position: absolute;
-  left: 80px;
+  left: 120px;
   display: flex;
   flex-direction: column;
 }
 .row-name-03 {
-  top: 100px;
+  top: 104px;
 }
 .row-address-03 {
-  top: 200px;
+  top: 194px;
 }
 .info-label-03 {
   font-size: 13px;
@@ -501,8 +502,8 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
 }
 .info-thanks-container-03 {
   position: absolute;
-  top: 290px;
-  left: 176px;
+  top: 282px;
+  left: 200px;
   display: flex;
   flex-direction: column;
 }
@@ -525,7 +526,6 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:'Outfit',system-ui,-
   top: 430px;
   left: 64px;
   width: 952px;
-  height: 1250px;
   border-collapse: collapse;
   background: transparent;
 }
