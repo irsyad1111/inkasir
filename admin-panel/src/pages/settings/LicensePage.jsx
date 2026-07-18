@@ -477,6 +477,7 @@ export default function LicensePage() {
                     { key: 'has_manual_transaction',  label: 'Transaksi Manual' },
                     { key: 'has_kasbon',              label: 'Kasbon & Piutang' },
                     { key: 'has_personal_finance',    label: 'Keuangan Pribadi' },
+                    { key: 'has_product_bundling',    label: 'Bundling Produk' },
                     { key: 'has_report_sales',        label: 'Laporan Penjualan' },
                     { key: 'has_report_po',           label: 'Laporan Stok & PO' },
                     { key: 'has_report_loyalty',      label: 'Laporan Loyalty' },

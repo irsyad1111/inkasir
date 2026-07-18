@@ -49,6 +49,7 @@ export default function PlanManagement() {
         has_manual_transaction: !!plan.has_manual_transaction,
         has_kasbon: !!plan.has_kasbon,
         has_personal_finance: !!plan.has_personal_finance,
+        has_product_bundling: !!plan.has_product_bundling,
         has_wa_watermark: !!plan.has_wa_watermark,
         is_active: !!plan.is_active,
         has_trial: !!plan.has_trial,
@@ -84,6 +85,7 @@ export default function PlanManagement() {
         has_manual_transaction: true,
         has_kasbon: true,
         has_personal_finance: false,
+        has_product_bundling: false,
         is_active: true,
         sort_order: 1,
         has_trial: false,
@@ -176,6 +178,7 @@ export default function PlanManagement() {
           {record.has_manual_transaction && <Tag color="red">Transaksi Manual</Tag>}
           {record.has_kasbon && <Tag color="purple">Kasbon</Tag>}
           {record.has_personal_finance && <Tag color="cyan">Keuangan Pribadi</Tag>}
+          {record.has_product_bundling && <Tag color="purple">Bundling Produk</Tag>}
         </Space>
       ),
     },
@@ -392,6 +395,11 @@ export default function PlanManagement() {
               </Col>
               <Col span={6}>
                 <Form.Item name="has_personal_finance" label="Keuangan Pribadi" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_product_bundling" label="Bundling Produk" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
