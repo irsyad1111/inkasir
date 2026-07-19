@@ -3,7 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, Switch, TouchableOpacity,
-  Image as RNImage, Platform, StatusBar as RNStatusBar, Modal as RNModal, Vibration
+  Image as RNImage, Platform, StatusBar as RNStatusBar, Modal as RNModal, Vibration,
+  Animated, Easing
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {
@@ -24,6 +25,108 @@ import { useAuthStore } from '../store/authStore';
 
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
+
+// ─── Animated AI Scan Button ──────────────────────────────────────────────────
+const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: boolean }) => {
+  const pulse1 = useRef(new Animated.Value(0.85)).current;
+  const pulse2 = useRef(new Animated.Value(0.7)).current;
+  const shimmer = useRef(new Animated.Value(0)).current;
+  const iconRotate = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Outer ring pulse
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse1, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse1, { toValue: 0.85, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    ).start();
+
+    // Inner ring pulse (offset)
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse2, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse2, { toValue: 0.7, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    ).start();
+
+    // Shimmer opacity loop
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(shimmer, { toValue: 1, duration: 1200, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 0.3, duration: 1200, useNativeDriver: true }),
+      ])
+    ).start();
+
+    // Icon gentle rotation
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(iconRotate, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(iconRotate, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
+
+  const spin = iconRotate.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '8deg'] });
+
+  return (
+    <View style={{ paddingHorizontal: 16, marginTop: 14, marginBottom: 4 }}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.82} disabled={scanning}>
+        {/* Outer glow ring */}
+        <Animated.View
+          style={{
+            position: 'absolute', top: -6, left: -6, right: -6, bottom: -6,
+            borderRadius: 20, borderWidth: 1.5, borderColor: '#f06209',
+            opacity: pulse1.interpolate({ inputRange: [0.85, 1], outputRange: [0.12, 0.32] }),
+            transform: [{ scale: pulse1 }],
+          }}
+        />
+        {/* Inner glow ring */}
+        <Animated.View
+          style={{
+            position: 'absolute', top: -2, left: -2, right: -2, bottom: -2,
+            borderRadius: 16, borderWidth: 1, borderColor: '#ff8c42',
+            opacity: pulse2.interpolate({ inputRange: [0.7, 0.9], outputRange: [0.2, 0.45] }),
+            transform: [{ scale: pulse2 }],
+          }}
+        />
+        {/* Main button body */}
+        <View style={{
+          flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+          gap: 10, borderRadius: 14, paddingVertical: 15, paddingHorizontal: 20,
+          backgroundColor: scanning ? '#FFE4CC' : '#FFF3E8',
+          borderWidth: 2, borderColor: '#f06209',
+          shadowColor: '#f06209', shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.25, shadowRadius: 12, elevation: 5,
+          overflow: 'hidden',
+        }}>
+          {/* Shimmer overlay */}
+          <Animated.View style={{
+            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+            backgroundColor: '#ff8c42', opacity: shimmer.interpolate({ inputRange: [0.3, 1], outputRange: [0, 0.07] }),
+            borderRadius: 14,
+          }} />
+          {/* Icon */}
+          <Animated.View style={{ transform: [{ rotate: spin }] }}>
+            <MaterialCommunityIcons
+              name={scanning ? 'loading' : 'robot-excited-outline'}
+              size={22} color="#f06209"
+            />
+          </Animated.View>
+          {/* Labels */}
+          <View>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: '#f06209', letterSpacing: 0.2 }}>
+              {scanning ? 'Sedang Menganalisa...' : 'Analisa Produk dengan AI'}
+            </Text>
+            <Animated.Text style={{ fontSize: 10, fontWeight: '700', color: '#ff8c42', opacity: shimmer }}>
+              ✦ InKasir AI · Powered by Gemini ✦
+            </Animated.Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+};
 
 // Helper: ambil singkatan 2 huruf dari nama produk
 const getProductAbbreviation = (name: string): string => {
@@ -985,33 +1088,7 @@ export default function ProductManagementScreen() {
           </View>
 
           {/* AI Scan Trigger Button */}
-          <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
-            <TouchableOpacity
-              onPress={handleAIScanProduct}
-              activeOpacity={0.8}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                backgroundColor: '#FFF5EB',
-                borderWidth: 1.5,
-                borderColor: BRAND,
-                borderRadius: 12,
-                paddingVertical: 14,
-                shadowColor: BRAND,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.1,
-                shadowRadius: 6,
-                elevation: 2,
-              }}
-            >
-              <MaterialCommunityIcons name="robot-excited-outline" size={20} color={BRAND} />
-              <Text style={{ fontSize: 14, fontWeight: '900', color: BRAND }}>
-                Pindai Detail Produk dengan Gemini AI
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <AIScanButton onPress={handleAIScanProduct} scanning={aiScanning} />
 
           {/* Form Fields */}
           <View style={[styles.formField, { zIndex: 10, position: 'relative' }]}>
