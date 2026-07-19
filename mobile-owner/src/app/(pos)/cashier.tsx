@@ -715,16 +715,26 @@ export default function CashierScreen() {
             subtotal: unitPrice * newQty,
           };
         } else {
-          const unitPrice = Number(product.sell_price) || 0;
+          const sellPrice = Number(product.sell_price) || 0;
+          const wsPrice = product.wholesale_price ? Number(product.wholesale_price) : null;
+          const wsMinQty = product.wholesale_min_qty ? Number(product.wholesale_min_qty) : null;
           const newItem: CartItem = {
             key,
             product_id: product.id,
-            product_name: product.name,
+            name: product.name,
+            unit_price: sellPrice,
+            sell_price: sellPrice,
             quantity: qty,
-            unit_price: unitPrice,
-            subtotal: unitPrice * qty,
-            product: product,
+            subtotal: sellPrice * qty,
+            stock_quantity: product.stock_quantity ?? 9999,
+            wholesale_price: wsPrice,
+            wholesale_min_qty: wsMinQty,
+            unit: product.unit ? (typeof product.unit === 'object' ? product.unit.name : product.unit) : null,
           };
+
+          const activePrice = getActiveUnitPrice(newItem, qty);
+          newItem.unit_price = activePrice;
+          newItem.subtotal = activePrice * qty;
           updatedCart.push(newItem);
         }
       });
