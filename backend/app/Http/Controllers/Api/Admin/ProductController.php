@@ -705,7 +705,7 @@ class ProductController extends Controller
                             'content' => [
                                 [
                                     'type' => 'text',
-                                    'text' => 'Identifikasi produk ini dari foto. Hasilkan JSON dengan properti berikut: name (nama produk), base_price (harga modal sebagai angka), sell_price (saran harga jual sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk seperti pcs, botol, sachet, pack, kg, dll.). Berikan hasil JSON mentah tanpa markdown atau penjelasan lain.'
+                                    'text' => 'Identifikasi produk ini dari foto secara sangat spesifik dan detail. Bacalah tulisan pada kemasan dengan teliti (merek, varian rasa/tipe, berat/volume, dan isi pack jika ada, seperti "Sampoerna Mild 16", "Surya 12", "Teh Botol Sosro 450ml"). Hasilkan JSON dengan properti berikut: name (nama produk yang spesifik beserta varian/ukuran), base_price (perkiraan harga beli/modal rata-rata di Indonesia sebagai angka), sell_price (perkiraan harga jual eceran rata-rata di Indonesia sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk terkecil seperti bungkus, pcs, botol, sachet, pack, kg, dll.). Berikan hasil JSON mentah tanpa markdown atau penjelasan lain.'
                                 ],
                                 [
                                     'type' => 'image_url',
