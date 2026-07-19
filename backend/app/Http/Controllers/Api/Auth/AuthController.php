@@ -134,6 +134,8 @@ class AuthController extends Controller
                     'has_wa_notification' => (bool) $p->has_wa_notification,
                     'has_fnb_features'    => (bool) $p->has_fnb_features,
                     'has_ai_analyst'      => (bool) $p->has_ai_analyst,
+                    'has_ai_product_scan' => (bool) $p->has_ai_product_scan,
+                    'max_ai_scan_monthly' => (int) ($p->max_ai_scan_monthly ?? 0),
                     'has_shared_qris'     => (bool) $p->has_shared_qris,
                     'has_cash_reconciliation' => (bool) $p->has_cash_reconciliation,
                     'has_report_sales'    => (bool) $p->has_report_sales,

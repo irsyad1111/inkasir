@@ -703,10 +703,10 @@ class ProductController extends Controller
 
         $plan = $subscription->plan;
 
-        // has_ai_analyst must be enabled on the plan
-        if (!$plan->has_ai_analyst) {
+        // has_ai_product_scan must be enabled on the plan (separate from has_ai_analyst/report analysis)
+        if (!$plan->has_ai_product_scan) {
             return response()->json([
-                'message' => 'Fitur AI Scan Produk tidak tersedia di paket Anda. Silakan upgrade paket untuk menggunakan fitur ini.'
+                'message' => 'Fitur AI Deteksi Produk tidak tersedia di paket Anda. Silakan upgrade paket untuk menggunakan fitur ini.'
             ], 403);
         }
 

@@ -40,6 +40,7 @@ export default function PlanManagement() {
         has_wa_notification: !!plan.has_wa_notification,
         has_fnb_features: !!plan.has_fnb_features,
         has_ai_analyst: !!plan.has_ai_analyst,
+        has_ai_product_scan: !!plan.has_ai_product_scan,
         max_ai_scan_monthly: plan.max_ai_scan_monthly ?? 0,
         has_shared_qris: !!plan.has_shared_qris,
         has_cash_reconciliation: !!plan.has_cash_reconciliation,
@@ -77,6 +78,7 @@ export default function PlanManagement() {
         has_wa_notification: false,
         has_fnb_features: false,
         has_ai_analyst: false,
+        has_ai_product_scan: false,
         max_ai_scan_monthly: 0,
         has_shared_qris: false,
         has_cash_reconciliation: true,
@@ -174,9 +176,10 @@ export default function PlanManagement() {
           {record.has_multi_branch && <Tag color="orange">Multi Branch</Tag>}
           {record.has_custom_layout && <Tag color="magenta">Tampilan Kasir</Tag>}
           {record.has_fnb_features && <Tag color="volcano">FnB Resto</Tag>}
-          {record.has_ai_analyst && (
-            <Tag color="geekblue">
-              Analisis AI {record.max_ai_scan_monthly === -1 ? '(∞)' : record.max_ai_scan_monthly > 0 ? `(${record.max_ai_scan_monthly}/bln)` : '(0)'}
+          {record.has_ai_analyst && <Tag color="geekblue">Analisis AI (Laporan)</Tag>}
+          {record.has_ai_product_scan && (
+            <Tag color="purple">
+              AI Deteksi Produk {record.max_ai_scan_monthly === -1 ? '(∞)' : record.max_ai_scan_monthly > 0 ? `(${record.max_ai_scan_monthly}/bln)` : '(0)'}
             </Tag>
           )}
           {record.has_shared_qris && <Tag color="green">QRIS Terpusat</Tag>}
@@ -351,15 +354,20 @@ export default function PlanManagement() {
                 </Form.Item>
               </Col>
               <Col span={6}>
-                <Form.Item name="has_ai_analyst" label="Analisis AI" valuePropName="checked">
+                <Form.Item name="has_ai_analyst" label="Analisis AI (Laporan)" valuePropName="checked">
+                  <Switch checkedChildren="ON" unCheckedChildren="OFF" />
+                </Form.Item>
+              </Col>
+              <Col span={6}>
+                <Form.Item name="has_ai_product_scan" label="AI Deteksi Produk" valuePropName="checked">
                   <Switch checkedChildren="ON" unCheckedChildren="OFF" />
                 </Form.Item>
               </Col>
               <Col span={6}>
                 <Form.Item
                   name="max_ai_scan_monthly"
-                  label="Kuota AI Scan/Bulan"
-                  tooltip="0 = tidak ada akses, -1 = unlimited, angka lain = kuota per bulan"
+                  label="Kuota Deteksi AI/Bulan"
+                  tooltip="Khusus fitur AI Deteksi Produk. 0 = tidak ada, -1 = unlimited"
                 >
                   <InputNumber min={-1} style={{ width: '100%' }} placeholder="0" addonAfter="scan" />
                 </Form.Item>
