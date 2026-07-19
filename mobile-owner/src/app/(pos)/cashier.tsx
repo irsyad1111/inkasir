@@ -695,7 +695,7 @@ export default function CashierScreen() {
       playBeepSound();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setAiVoiceModalOpen(false);
-      showToast(`AI Kasir: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
+      showToast(`Kasir Suara: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
     } else {
       showToast('Produk tidak ditemukan di katalog toko.');
     }
@@ -5093,7 +5093,7 @@ export default function CashierScreen() {
                         <MaterialCommunityIcons name="robot-excited-outline" size={22} color="#8B5CF6" />
                       </View>
                       <View>
-                        <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FFF' : '#111827' }}>AI Kasir Suara InKasir</Text>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FFF' : '#111827' }}>Kasir Suara Whisper</Text>
                         <Text style={{ fontSize: 11, color: '#6B7280' }}>Bicara Perintah Untuk Tambah Keranjang</Text>
                       </View>
                     </View>
@@ -5107,8 +5107,8 @@ export default function CashierScreen() {
                     {voiceProcessing ? (
                       <View style={{ alignItems: 'center', gap: 12 }}>
                         <ActivityIndicator size="large" color="#8B5CF6" />
-                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#8B5CF6' }}>AI sedang menganalisis perintah suara kasir...</Text>
-                        <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Mencocokkan produk dengan stok katalog...</Text>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#8B5CF6' }}>Whisper sedang memproses suara kasir...</Text>
+                        <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Mencocokkan produk & kuantitas...</Text>
                       </View>
                     ) : (
                       <View style={{ alignItems: 'center' }}>

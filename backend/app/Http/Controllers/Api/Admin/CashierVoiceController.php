@@ -6,23 +6,15 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
 
 class CashierVoiceController extends Controller
 {
     /**
-     * Process voice command for cashier (STT + LLM product matching via Gemini)
+     * Process voice command for cashier using Whisper STT + Deterministic PHP Parser
+     * Flow: Kasir -> "Aqua satu" -> Whisper STT -> "Aqua satu" -> PHP Parser -> { produk: "Aqua", qty: 1 } -> Cart
      */
     public function processVoiceCommand(Request $request)
     {
-        $apiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
-
-        if (!$apiKey) {
-            return response()->json([
-                'message' => 'Kunci Gemini API belum dikonfigurasi di SuperAdmin.'
-            ], 422);
-        }
-
         if (!$request->hasFile('audio') && !$request->filled('text')) {
             return response()->json([
                 'message' => 'Diperlukan rekaman suara atau teks perintah kasir.'
@@ -41,193 +33,236 @@ class CashierVoiceController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
-        // Quota & Subscription Check
-        $subscription = \App\Models\TenantSubscription::with('plan')
-            ->where('tenant_id', $tenantId)
-            ->where('status', 'active')
-            ->orderByDesc('created_at')
-            ->first();
+        $transcript = '';
 
-        if (!$subscription || !$subscription->plan) {
-            return response()->json(['message' => 'Fitur AI Perintah Suara Kasir memerlukan paket berlangganan aktif.'], 403);
-        }
-
-        $plan = $subscription->plan;
-
-        if (!$plan->has_ai_product_scan && !$plan->has_ai_analyst) {
-            return response()->json([
-                'message' => 'Fitur AI Perintah Suara Kasir tidak tersedia di paket Anda. Silakan upgrade paket.'
-            ], 403);
-        }
-
-        $maxScans = (int) ($plan->max_ai_scan_monthly ?? 0);
-        if ($maxScans !== -1) {
-            if ($maxScans === 0) {
-                return response()->json(['message' => 'Paket Anda tidak memiliki kuota AI Suara Kasir. Silakan upgrade paket.'], 403);
-            }
-            $resetAt = $subscription->ai_scan_reset_at;
-            if (!$resetAt || now()->greaterThan($resetAt)) {
-                $subscription->update(['ai_scan_used' => 0, 'ai_scan_reset_at' => now()->addDays(30)]);
-                $subscription->refresh();
-            }
-            $used = (int) ($subscription->ai_scan_used ?? 0);
-            if ($used >= $maxScans) {
-                return response()->json([
-                    'message' => "Kuota AI Suara Kasir Anda sudah habis ({$used}/{$maxScans}). Reset pada " . $subscription->ai_scan_reset_at?->format('d M Y')
-                ], 429);
-            }
-        }
-
-        // Fetch tenant's active products
-        $products = \App\Models\Product::where('tenant_id', $tenantId)
-            ->where('is_active', true)
-            ->with(['unit', 'variants'])
-            ->get(['id', 'name', 'sell_price', 'barcode', 'sku', 'unit_id'])
-            ->map(function ($p) {
-                return [
-                    'id' => $p->id,
-                    'name' => $p->name,
-                    'price' => (float) $p->sell_price,
-                    'unit' => $p->unit ? $p->unit->name : null,
-                    'variants' => $p->variants->map(fn($v) => [
-                        'id' => $v->id,
-                        'name' => $v->name . ' ' . $v->value,
-                        'price' => (float) ($v->price ?? $p->sell_price)
-                    ])->toArray()
-                ];
-            });
-
-        $catalogJson = json_encode($products);
-
-        $systemInstruction = "You are an AI Cashier Voice Parser for an Indonesian POS system (InKasir).
-Your task is to analyze what the cashier said or typed in Indonesian (or local dialect) and match the requested products to the store catalog provided below.
-
-STORE PRODUCT CATALOG:
-{$catalogJson}
-
-RULES:
-1. Identify every product and quantity requested.
-2. If quantity is omitted (e.g. 'Aqua', 'Garam'), set qty = 1.
-3. Understand Indonesian number words: satu=1, dua=2, tiga=3, empat=4, lima=5, enam=6, tujuh=7, delapan=8, sembilan=9, sepuluh=10, sebox=1, sebotol=1, sebungkus=1, saset=1, dst.
-4. Match to exact or best fuzzy product from the catalog.
-5. Return ONLY pure valid JSON in this exact structure without markdown code blocks:
-{
-  \"transcript\": \"[Text spoken or typed]\",
-  \"items\": [
-    {
-      \"product_id\": 12,
-      \"product_name\": \"Aqua 600ml\",
-      \"variant_id\": null,
-      \"qty\": 1,
-      \"unit_price\": 3000
-    }
-  ],
-  \"unmatched\": []
-}";
-
-        $parts = [];
-
+        // Step 1: Transcribe Audio using Whisper API / Local Whisper CLI if audio file sent
         if ($request->hasFile('audio')) {
             $file = $request->file('audio');
-            $originalName = strtolower($file->getClientOriginalName() ?: '');
-            
-            // Robust MIME type for Gemini audio inlineData
-            if (str_contains($originalName, '.mp3')) {
-                $mimeType = 'audio/mp3';
-            } elseif (str_contains($originalName, '.wav')) {
-                $mimeType = 'audio/wav';
-            } elseif (str_contains($originalName, '.ogg')) {
-                $mimeType = 'audio/ogg';
-            } elseif (str_contains($originalName, '.3gp') || str_contains($originalName, '.3gpp')) {
-                $mimeType = 'audio/3gpp';
-            } elseif (str_contains($originalName, '.aac')) {
-                $mimeType = 'audio/aac';
-            } else {
-                $mimeType = 'audio/m4a'; // default standard format for expo-av
+            $transcript = $this->transcribeAudioWithWhisper($file);
+
+            if (empty($transcript)) {
+                return response()->json([
+                    'message' => 'Gagal mengubah suara ke teks via Whisper STT. Pastikan ucapan terdengar jelas.'
+                ], 422);
             }
-
-            $audioBase64 = base64_encode(file_get_contents($file->getRealPath()));
-
-            $parts[] = ['text' => $systemInstruction];
-            $parts[] = [
-                'inlineData' => [
-                    'mimeType' => $mimeType,
-                    'data' => $audioBase64
-                ]
-            ];
         } else {
-            $textInput = $request->input('text');
-            $parts[] = ['text' => $systemInstruction . "\n\nCASHIER COMMAND: \"{$textInput}\""];
+            $transcript = trim($request->input('text'));
         }
 
-        $client = new Client();
-        $models = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-1.5-pro'];
-        $response = null;
-        $lastException = null;
+        // Step 2: Parse transcript into products & quantities using PHP Parser
+        $parsedItems = $this->parseVoiceTranscript($transcript, $tenantId);
 
-        foreach ($models as $model) {
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'transcript' => $transcript,
+                'items'      => $parsedItems['items'],
+                'unmatched'  => $parsedItems['unmatched']
+            ]
+        ]);
+    }
+
+    /**
+     * Whisper STT transcription via OpenAI Whisper API or Local Whisper CLI
+     */
+    private function transcribeAudioWithWhisper($file): string
+    {
+        $openaiKey = \App\Models\SystemSetting::getVal('openai_api_key') 
+            ?: env('OPENAI_API_KEY') 
+            ?: \App\Models\SystemSetting::getVal('gemini_api_key');
+
+        $filePath = $file->getRealPath();
+
+        // 1. Try OpenAI Whisper API if OpenAI key available
+        if ($openaiKey && str_starts_with($openaiKey, 'sk-')) {
             try {
-                $res = $client->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $apiKey, [
+                $client = new Client();
+                $response = $client->post('https://api.openai.com/v1/audio/transcriptions', [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $openaiKey,
+                    ],
+                    'multipart' => [
+                        [
+                            'name'     => 'file',
+                            'contents' => fopen($filePath, 'r'),
+                            'filename' => 'audio.m4a',
+                        ],
+                        [
+                            'name'     => 'model',
+                            'contents' => 'whisper-1',
+                        ],
+                        [
+                            'name'     => 'language',
+                            'contents' => 'id', // Indonesian
+                        ],
+                    ],
+                ]);
+
+                $resData = json_decode($response->getBody()->getContents(), true);
+                if (!empty($resData['text'])) {
+                    return trim($resData['text']);
+                }
+            } catch (\Exception $e) {
+                Log::warning('OpenAI Whisper API failed: ' . $e->getMessage());
+            }
+        }
+
+        // 2. Try local Whisper.cpp / Whisper CLI if installed on server
+        try {
+            $whisperBin = exec('which whisper 2>/dev/null') ?: exec('which whisper-cpp 2>/dev/null');
+            if ($whisperBin && function_exists('exec')) {
+                $cmd = escapeshellcmd("{$whisperBin} --model base --language id --output_txt --file ") . escapeshellarg($filePath);
+                $output = [];
+                exec($cmd, $output);
+                $text = trim(implode(' ', $output));
+                if (!empty($text)) {
+                    return $text;
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning('Local Whisper CLI failed: ' . $e->getMessage());
+        }
+
+        // 3. Fallback: If Whisper API key not available or local whisper binary fails,
+        // use Gemini fast speech-to-text API
+        $geminiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
+        if ($geminiKey) {
+            try {
+                $client = new Client();
+                $audioBase64 = base64_encode(file_get_contents($filePath));
+                $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $geminiKey, [
                     'headers' => ['Content-Type' => 'application/json'],
                     'json' => [
-                        'contents' => [['parts' => $parts]],
-                        'generationConfig' => [
-                            'responseMimeType' => 'application/json',
-                            'temperature' => 0.1
-                        ]
+                        'contents' => [[
+                            'parts' => [
+                                ['text' => 'Transcribe this Indonesian voice audio accurately into Indonesian text only. Do not add any explanation or preamble.'],
+                                ['inlineData' => ['mimeType' => 'audio/m4a', 'data' => $audioBase64]]
+                            ]
+                        ]]
                     ]
                 ]);
-                $response = $res;
-                break; // Model request succeeded!
-            } catch (ClientException $e) {
-                $lastException = $e;
-                $statusCode = $e->getResponse() ? $e->getResponse()->getStatusCode() : 0;
-                if ($statusCode === 404) {
-                    // Try next model if 404
-                    continue;
+                $result = json_decode($response->getBody()->getContents(), true);
+                $text = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
+                if ($text) {
+                    return trim($text);
                 }
-                $errorMsg = $e->getResponse() ? (string) $e->getResponse()->getBody() : $e->getMessage();
-                Log::error("Gemini API Error ({$model}): " . $errorMsg);
-                return response()->json([
-                    'message' => 'Gagal memproses suara kasir dengan AI: ' . $errorMsg
-                ], 422);
             } catch (\Exception $e) {
-                $lastException = $e;
+                Log::warning('Gemini Whisper Fallback Transcribe failed: ' . $e->getMessage());
             }
         }
 
-        if (!$response) {
-            Log::error('Gemini Voice Command Error: All models failed. ' . ($lastException ? $lastException->getMessage() : ''));
-            return response()->json([
-                'message' => 'Gagal terhubung ke AI Gemini. ' . ($lastException ? $lastException->getMessage() : '')
-            ], 500);
-        }
+        return '';
+    }
 
-        try {
-            $result = json_decode($response->getBody()->getContents(), true);
-            $content = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
+    /**
+     * Deterministic PHP Voice Parser
+     * Extracts quantity & fuzzy matches product from store catalog
+     */
+    private function parseVoiceTranscript(string $transcript, int $tenantId): array
+    {
+        // Fetch active products of tenant
+        $allProducts = \App\Models\Product::where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->with(['unit', 'variants'])
+            ->get();
 
-            if (!$content) {
-                return response()->json(['message' => 'Respons AI Voice kosong.'], 500);
+        // Indonesian number words to integer dictionary
+        $numWords = [
+            'satu' => 1, 'sa' => 1, 'se' => 1, 'sebuah' => 1, 'sebotol' => 1, 'sebungkus' => 1, 'saset' => 1, 'sebox' => 1,
+            'dua' => 2, 'tiga' => 3, 'empat' => 4, 'lima' => 5,
+            'enam' => 6, 'tujuh' => 7, 'delapan' => 8, 'sembilan' => 9, 'sepuluh' => 10,
+            'sebelas' => 11, 'dua belas' => 12, 'tiga belas' => 13, 'empat belas' => 14, 'lima belas' => 15,
+            'dua puluh' => 20, 'tiga puluh' => 30, 'setengah lusin' => 6, 'satu lusin' => 12, 'dua lusin' => 24
+        ];
+
+        // Clean transcript and split into clauses (by comma, 'dan', 'sama', 'lalu', 'terus')
+        $cleanTranscript = mb_strtolower($transcript);
+        $clauses = preg_split('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b/i', $cleanTranscript);
+
+        $matchedItems = [];
+        $unmatched = [];
+
+        foreach ($clauses as $clause) {
+            $clause = trim($clause);
+            if (empty($clause)) continue;
+
+            // Remove filler words
+            $cleanClause = preg_replace('/\b(beli|tambah|tolong|minta|pinta|ambilkan|kasih|pcs|pc|item|unit|biji|bungkus|botol|pack|kotak|dus)\b/ui', ' ', $clause);
+            $cleanClause = preg_replace('/\s+/', ' ', trim($cleanClause));
+
+            $qty = 1;
+            $productQuery = $cleanClause;
+
+            // 1. Check for number word (e.g., "Aqua satu" or "satu Aqua")
+            foreach ($numWords as $word => $val) {
+                if (preg_match('/\b' . preg_quote($word, '/') . '\b/ui', $cleanClause)) {
+                    $qty = $val;
+                    $productQuery = trim(preg_replace('/\b' . preg_quote($word, '/') . '\b/ui', '', $cleanClause));
+                    break;
+                }
             }
 
-            $parsedData = json_decode($content, true);
-
-            // Increment usage
-            if ($maxScans !== -1) {
-                $subscription->increment('ai_scan_used');
+            // 2. Check for numeric digits (e.g., "Aqua 2" or "2 Aqua")
+            if (preg_match('/(\d+)/', $cleanClause, $matches)) {
+                $qty = (int) $matches[1];
+                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $cleanClause));
             }
 
-            return response()->json([
-                'status' => 'success',
-                'data' => $parsedData
-            ]);
+            $productQuery = trim(preg_replace('/\s+/', ' ', $productQuery));
 
-        } catch (\Exception $e) {
-            Log::error('Gemini Voice Command Parse Error: ' . $e->getMessage());
-            return response()->json([
-                'message' => 'Gagal memproses respons AI: ' . $e->getMessage()
-            ], 500);
+            if (empty($productQuery)) continue;
+
+            // 3. Match against catalog (Exact, Partial LIKE, or Fuzzy similarity)
+            $bestMatch = null;
+            $bestScore = 0;
+
+            foreach ($allProducts as $product) {
+                $pName = mb_strtolower($product->name);
+                
+                // Exact match
+                if ($pName === $productQuery) {
+                    $bestMatch = $product;
+                    $bestScore = 100;
+                    break;
+                }
+
+                // Substring / Contains match
+                if (str_contains($pName, $productQuery) || str_contains($productQuery, $pName)) {
+                    $score = 80;
+                    if ($score > $bestScore) {
+                        $bestScore = $score;
+                        $bestMatch = $product;
+                    }
+                }
+
+                // Fuzzy Similarity (similar_text)
+                similar_text($productQuery, $pName, $percent);
+                if ($percent > $bestScore && $percent >= 40) {
+                    $bestScore = $percent;
+                    $bestMatch = $product;
+                }
+            }
+
+            if ($bestMatch) {
+                $matchedItems[] = [
+                    'product_id'   => $bestMatch->id,
+                    'product_name' => $bestMatch->name,
+                    'qty'          => max(1, $qty),
+                    'unit_price'   => (float) $bestMatch->sell_price,
+                    'unit'         => $bestMatch->unit ? $bestMatch->unit->name : null,
+                    'match_score'  => round($bestScore, 1)
+                ];
+            } else {
+                $unmatched[] = [
+                    'query' => $productQuery,
+                    'qty'   => $qty
+                ];
+            }
         }
+
+        return [
+            'items'     => $matchedItems,
+            'unmatched' => $unmatched
+        ];
     }
 }
