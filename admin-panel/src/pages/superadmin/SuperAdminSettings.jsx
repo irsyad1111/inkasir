@@ -428,6 +428,18 @@ export default function SuperAdminSettings() {
                             </Form.Item>
                           </Col>
                         </Row>
+                        <Divider style={{ margin: '16px 0' }} />
+                        <Title level={5}>Integrasi AI (OpenAI)</Title>
+                        <Row gutter={16}>
+                          <Col span={24}>
+                            <Form.Item
+                              name="openai_api_key"
+                              label="OpenAI API Key (Vision Product Scanner)"
+                            >
+                              <Input.Password placeholder="Masukkan OpenAI API Key (sk-...)" size="large" />
+                            </Form.Item>
+                          </Col>
+                        </Row>
                       </Col>
                     </Row>
                   </div>
