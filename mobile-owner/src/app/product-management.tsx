@@ -369,29 +369,68 @@ export default function ProductManagementScreen() {
       if (parsed.base_price) setProdBasePrice(String(parsed.base_price));
       if (parsed.sell_price) setProdSellPrice(String(parsed.sell_price));
 
-      // Match category
-      if (parsed.category && categories.length > 0) {
-        const matchedCat = categories.find(
-          (c: any) => c.name?.toLowerCase().includes(parsed.category.toLowerCase()) || 
-                      parsed.category.toLowerCase().includes(c.name?.toLowerCase())
+      // Match or auto-create category
+      if (parsed.category) {
+        const catName: string = parsed.category;
+        let currentCategories = categories;
+
+        // Try fuzzy match
+        const matchedCat = currentCategories.find(
+          (c: any) => c.name?.toLowerCase().includes(catName.toLowerCase()) || 
+                      catName.toLowerCase().includes(c.name?.toLowerCase())
         );
+
         if (matchedCat) {
           setProdCategoryId(matchedCat.id);
+        } else {
+          // Auto-create the category
+          try {
+            const newCatRes = await api.post('/admin/categories', { name: catName, is_active: true });
+            const newCat = newCatRes.data;
+            if (newCat?.id) {
+              const updatedCategories = [...currentCategories, newCat];
+              setCategories(updatedCategories);
+              setProdCategoryId(newCat.id);
+            }
+          } catch (catErr) {
+            console.warn('Gagal membuat kategori baru:', catErr);
+          }
         }
       }
 
-      // Match unit
-      if (parsed.unit && units.length > 0) {
-        const matchedUnit = units.find(
-          (u: any) => u.name?.toLowerCase() === parsed.unit.toLowerCase() || 
-                      u.short_name?.toLowerCase() === parsed.unit.toLowerCase()
+      // Match or auto-create unit
+      if (parsed.unit) {
+        const unitName: string = parsed.unit;
+        let currentUnits = units;
+
+        // Try exact or abbreviation match
+        const matchedUnit = currentUnits.find(
+          (u: any) => u.name?.toLowerCase() === unitName.toLowerCase() || 
+                      u.abbreviation?.toLowerCase() === unitName.toLowerCase()
         );
+
         if (matchedUnit) {
           setProdUnitId(matchedUnit.id);
+        } else {
+          // Auto-create the unit
+          try {
+            const newUnitRes = await api.post('/admin/units', {
+              name: unitName,
+              abbreviation: unitName.slice(0, 10),
+            });
+            const newUnit = newUnitRes.data;
+            if (newUnit?.id) {
+              const updatedUnits = [...currentUnits, newUnit];
+              setUnits(updatedUnits);
+              setProdUnitId(newUnit.id);
+            }
+          } catch (unitErr) {
+            console.warn('Gagal membuat satuan baru:', unitErr);
+          }
         }
       }
 
-      showToast('AI Berhasil menganalisis produk!');
+      showToast('Gemini AI berhasil menganalisis produk!');
     } catch (err: any) {
       console.error('Scan AI Exception:', err);
       const errMsg = err.response?.data?.message || err.message || 'Terjadi kesalahan saat memproses gambar.';
