@@ -692,7 +692,7 @@ class ProductController extends Controller
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
 
             $client = new \GuzzleHttp\Client();
-            $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $apiKey, [
+            $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" . $apiKey, [
                 'headers' => [
                     'Content-Type' => 'application/json',
                 ],
