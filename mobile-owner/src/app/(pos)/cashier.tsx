@@ -655,78 +655,88 @@ export default function CashierScreen() {
   // Handle AI Voice Response and automatically add items to cart!
   const handleAiVoiceResponse = (parsed: any) => {
     if (!parsed || !parsed.items || parsed.items.length === 0) {
+      showToast('Kasir Suara: Tidak ada produk yang terdeteksi dari ucapan.');
+      return;
+    }
+
+    const { cachedProducts } = useOfflineStore.getState();
+    const itemsToAdd: { product: any; qty: number }[] = [];
+    let totalAdded = 0;
+    const addedSummary: string[] = [];
+
+    // 1. Match products synchronously first
+    parsed.items.forEach((item: any) => {
+      const itemId = String(item.product_id);
+      const itemName = (item.product_name || '').toLowerCase();
+
+      let matchedProduct = products.find((p) => String(p.id) === itemId)
+        || (cachedProducts || []).find((p: any) => String(p.id) === itemId)
+        || products.find((p) => p.name.toLowerCase().includes(itemName))
+        || (cachedProducts || []).find((p: any) => (p.name || '').toLowerCase().includes(itemName));
+
+      // Fallback: construct Product object directly from response item
+      if (!matchedProduct && item.product_id) {
+        matchedProduct = {
+          id: item.product_id,
+          name: item.product_name || `Produk #${item.product_id}`,
+          sell_price: Number(item.unit_price) || 0,
+          stock_quantity: 9999,
+        };
+      }
+
+      if (matchedProduct) {
+        const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);
+        itemsToAdd.push({ product: matchedProduct, qty: qtyToAdd });
+        totalAdded += qtyToAdd;
+        addedSummary.push(`${matchedProduct.name} (${qtyToAdd})`);
+      }
+    });
+
+    if (itemsToAdd.length === 0) {
       showToast('Kasir Suara: Produk tidak ditemukan di katalog toko.');
       return;
     }
 
-    let totalAdded = 0;
-    const addedSummary: string[] = [];
-
+    // 2. Update cart state atomically with pre-calculated items
     setCart((prevCart) => {
       let updatedCart = [...prevCart];
-      const { cachedProducts } = useOfflineStore.getState();
 
-      parsed.items.forEach((item: any) => {
-        let matchedProduct = products.find((p) => p.id === item.product_id)
-          || (cachedProducts || []).find((p: any) => p.id === item.product_id)
-          || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()))
-          || (cachedProducts || []).find((p: any) => (p.name || '').toLowerCase().includes((item.product_name || '').toLowerCase()));
+      itemsToAdd.forEach(({ product, qty }) => {
+        const key = `${product.id}`;
+        const existingIndex = updatedCart.findIndex((ci) => String(ci.key) === key || String(ci.product_id) === key);
 
-        // Fallback: construct Product object directly from response item
-        if (!matchedProduct && item.product_id) {
-          matchedProduct = {
-            id: item.product_id,
-            name: item.product_name || `Produk #${item.product_id}`,
-            sell_price: Number(item.unit_price) || 0,
-            stock_quantity: 9999,
+        if (existingIndex >= 0) {
+          const newQty = updatedCart[existingIndex].quantity + qty;
+          const unitPrice = getActiveUnitPrice(updatedCart[existingIndex], newQty);
+          updatedCart[existingIndex] = {
+            ...updatedCart[existingIndex],
+            quantity: newQty,
+            unit_price: unitPrice,
+            subtotal: unitPrice * newQty,
           };
-        }
-
-        if (matchedProduct) {
-          const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);
-          const key = `${matchedProduct.id}`;
-
-          const existingIndex = updatedCart.findIndex((ci) => ci.key === key);
-
-          if (existingIndex >= 0) {
-            const newQty = updatedCart[existingIndex].quantity + qtyToAdd;
-            const unitPrice = getActiveUnitPrice(updatedCart[existingIndex], newQty);
-            updatedCart[existingIndex] = {
-              ...updatedCart[existingIndex],
-              quantity: newQty,
-              unit_price: unitPrice,
-              subtotal: unitPrice * newQty,
-            };
-          } else {
-            const unitPrice = Number(matchedProduct.sell_price) || 0;
-            const newItem: CartItem = {
-              key,
-              product_id: matchedProduct.id,
-              product_name: matchedProduct.name,
-              quantity: qtyToAdd,
-              unit_price: unitPrice,
-              subtotal: unitPrice * qtyToAdd,
-              product: matchedProduct,
-            };
-            updatedCart.push(newItem);
-          }
-
-          totalAdded += qtyToAdd;
-          addedSummary.push(`${matchedProduct.name} (${qtyToAdd})`);
+        } else {
+          const unitPrice = Number(product.sell_price) || 0;
+          const newItem: CartItem = {
+            key,
+            product_id: product.id,
+            product_name: product.name,
+            quantity: qty,
+            unit_price: unitPrice,
+            subtotal: unitPrice * qty,
+            product: product,
+          };
+          updatedCart.push(newItem);
         }
       });
 
       return updatedCart;
     });
 
-    if (totalAdded > 0) {
-      playBeepSound();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setAiVoiceModalOpen(false);
-      showToast(`Kasir Suara: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
-    } else {
-      showToast('Produk tidak ditemukan di katalog toko.');
-    }
+    // 3. Play sound & show success toast
+    playBeepSound();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setAiVoiceModalOpen(false);
+    showToast(`Kasir Suara: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
   };
 
   useEffect(() => {
