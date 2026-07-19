@@ -27,7 +27,13 @@ const BRAND = '#f06209';
 const BG = '#F7F7F7';
 
 // ─── Animated AI Scan Button (Spinning Border) ───────────────────────────────
-const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: boolean }) => {
+const AIScanButton = ({
+  onPress, scanning, quota
+}: {
+  onPress: () => void;
+  scanning: boolean;
+  quota: { max: number; used: number; remaining: number; reset_at: string | null; unlimited: boolean } | null;
+}) => {
   const rotation = useRef(new Animated.Value(0)).current;
   const iconSpin = useRef(new Animated.Value(0)).current;
 
@@ -58,9 +64,11 @@ const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: bo
   const borderSpin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const iconSpinDeg = iconSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
+  const isExhausted = !!(quota && !quota.unlimited && quota.remaining <= 0);
+
   return (
     <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 14 }}>
-      <TouchableOpacity onPress={onPress} activeOpacity={0.85} disabled={scanning}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.85} disabled={scanning || isExhausted}>
         {/*
           Spinning border trick:
           1. Outer clip container — borderRadius + overflow:'hidden' + padding (= border thickness)
@@ -89,23 +97,23 @@ const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: bo
             marginLeft: -300,
             transform: [{ rotate: borderSpin }],
           }}>
-            {/* Top half — bright orange */}
+            {/* Top half */}
             <View style={{
               position: 'absolute', top: 0, left: 0, right: 0, height: 300,
-              backgroundColor: '#f06209',
+              backgroundColor: isExhausted ? '#BDBDBD' : '#f06209',
             }} />
-            {/* Bottom half — light peach (makes the "inactive" side of the border visible) */}
+            {/* Bottom half */}
             <View style={{
               position: 'absolute', bottom: 0, left: 0, right: 0, height: 300,
-              backgroundColor: '#FFD4B0',
+              backgroundColor: isExhausted ? '#E0E0E0' : '#FFD4B0',
             }} />
           </Animated.View>
 
           {/* Inner button body — sits on top of spinning element */}
           <View style={{
-            backgroundColor: '#FFF8F3',
+            backgroundColor: isExhausted ? '#F5F5F5' : '#FFF8F3',
             borderRadius: 13,
-            paddingVertical: 15,
+            paddingVertical: 14,
             paddingHorizontal: 20,
             flexDirection: 'row',
             alignItems: 'center',
@@ -115,16 +123,30 @@ const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: bo
             {/* Icon — spins when scanning, static when idle */}
             <Animated.View style={scanning ? { transform: [{ rotate: iconSpinDeg }] } : {}}>
               <MaterialCommunityIcons
-                name={scanning ? 'loading' : 'robot-excited-outline'}
+                name={scanning ? 'loading' : isExhausted ? 'robot-off-outline' : 'robot-excited-outline'}
                 size={24}
-                color="#f06209"
+                color={isExhausted ? '#9E9E9E' : '#f06209'}
               />
             </Animated.View>
 
-            {/* Label */}
-            <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#f06209', letterSpacing: 0.3 }}>
-              {scanning ? 'Sedang Menganalisa...' : 'Analisa Produk dengan AI InKasir'}
-            </Text>
+            {/* Labels + quota badge */}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13.5, fontWeight: '900', color: isExhausted ? '#9E9E9E' : '#f06209', letterSpacing: 0.3 }}>
+                {scanning ? 'Sedang Menganalisa...' : isExhausted ? 'Kuota AI Scan Habis' : 'Analisa Produk dengan AI InKasir'}
+              </Text>
+              {/* Quota badge */}
+              {quota && !quota.unlimited && (
+                <Text style={{ fontSize: 10, fontWeight: '700', color: isExhausted ? '#EF4444' : '#ff8c42', marginTop: 1 }}>
+                  {isExhausted
+                    ? `Reset: ${quota.reset_at ?? '-'} · Upgrade untuk tambah kuota`
+                    : `✦ ${quota.remaining} dari ${quota.max} scan tersisa bulan ini`
+                  }
+                </Text>
+              )}
+              {quota?.unlimited && (
+                <Text style={{ fontSize: 10, fontWeight: '700', color: '#ff8c42', marginTop: 1 }}>✦ Kuota Unlimited</Text>
+              )}
+            </View>
           </View>
         </View>
       </TouchableOpacity>
@@ -226,6 +248,7 @@ export default function ProductManagementScreen() {
 
   // AI scanner states
   const [aiScanning, setAiScanning] = useState(false);
+  const [aiScanQuota, setAiScanQuota] = useState<{ max: number; used: number; remaining: number; reset_at: string | null; unlimited: boolean } | null>(null);
 
   // Dynamic Product Variants List
   const [prodVariants, setProdVariants] = useState<any[]>([]);
@@ -541,6 +564,11 @@ export default function ProductManagementScreen() {
         }
       }
 
+      // Update quota badge from response
+      if (response.data?.quota) {
+        setAiScanQuota((prev: any) => prev ? { ...prev, ...response.data.quota } : response.data.quota);
+      }
+
       showToast('Gemini AI berhasil menganalisis produk!');
     } catch (err: any) {
       console.error('Scan AI Exception:', err);
@@ -687,6 +715,10 @@ export default function ProductManagementScreen() {
         const licRes = await api.get('/admin/license');
         const plan = licRes.data?.plan;
         setLicensePlan(plan || null);
+        // Load AI scan quota
+        if (licRes.data?.ai_scan) {
+          setAiScanQuota(licRes.data.ai_scan);
+        }
       } catch (err) {
         console.warn('Gagal memuat info lisensi untuk bundling:', err);
       }
@@ -1092,7 +1124,7 @@ export default function ProductManagementScreen() {
           </View>
 
           {/* AI Scan Trigger Button */}
-          <AIScanButton onPress={handleAIScanProduct} scanning={aiScanning} />
+          <AIScanButton onPress={handleAIScanProduct} scanning={aiScanning} quota={aiScanQuota} />
 
           {/* Divider sebelum form fields */}
           <View style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 4, height: 1, backgroundColor: '#F0EBE6' }} />

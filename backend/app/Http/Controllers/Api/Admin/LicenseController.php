@@ -70,6 +70,17 @@ class LicenseController extends Controller
             ->where('module_key', 'inabsen')
             ->first()?->isActive() ?? false;
 
+        $maxAiScan  = (int) ($plan?->max_ai_scan_monthly ?? 0);
+        $aiScanUsed = (int) ($subscription->ai_scan_used ?? 0);
+
+        // Auto-reset check
+        $resetAt = $subscription->ai_scan_reset_at;
+        if ($resetAt && now()->greaterThan($resetAt)) {
+            $aiScanUsed = 0; // show 0 in response — actual reset happens on next scan
+        }
+
+        $aiScanRemaining = $maxAiScan === -1 ? -1 : max(0, $maxAiScan - $aiScanUsed);
+
         return response()->json([
             'has_subscription'  => true,
             'tenant_status'     => $tenant->status,
@@ -88,6 +99,13 @@ class LicenseController extends Controller
                 'amount'          => (float) $subscription->amount,
                 'final_amount'    => (float) $subscription->final_amount,
                 'checkout_url'    => $subscription->payment_data['url'] ?? null,
+            ],
+            'ai_scan' => [
+                'max'       => $maxAiScan,
+                'used'      => $aiScanUsed,
+                'remaining' => $aiScanRemaining,
+                'reset_at'  => $subscription->ai_scan_reset_at?->format('d M Y'),
+                'unlimited' => $maxAiScan === -1,
             ],
             'plan' => $plan ? [
                 'id'              => $plan->id,

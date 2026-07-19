@@ -687,6 +687,59 @@ class ProductController extends Controller
             ], 422);
         }
 
+        // ── Quota check ───────────────────────────────────────────────────────
+        $tenantId = $request->user()->tenant_id;
+        $subscription = \App\Models\TenantSubscription::with('plan')
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'active')
+            ->orderByDesc('created_at')
+            ->first();
+
+        if (!$subscription || !$subscription->plan) {
+            return response()->json([
+                'message' => 'Fitur AI Scan memerlukan paket berlangganan aktif.'
+            ], 403);
+        }
+
+        $plan = $subscription->plan;
+
+        // has_ai_analyst must be enabled on the plan
+        if (!$plan->has_ai_analyst) {
+            return response()->json([
+                'message' => 'Fitur AI Scan Produk tidak tersedia di paket Anda. Silakan upgrade paket untuk menggunakan fitur ini.'
+            ], 403);
+        }
+
+        $maxScans = (int) ($plan->max_ai_scan_monthly ?? 0);
+
+        // -1 means unlimited — skip quota check
+        if ($maxScans !== -1) {
+            if ($maxScans === 0) {
+                return response()->json([
+                    'message' => 'Paket Anda tidak memiliki kuota AI Scan. Silakan upgrade paket.'
+                ], 403);
+            }
+
+            // Auto-reset quota every 30 days
+            $resetAt = $subscription->ai_scan_reset_at;
+            if (!$resetAt || now()->greaterThan($resetAt)) {
+                $subscription->update([
+                    'ai_scan_used'     => 0,
+                    'ai_scan_reset_at' => now()->addDays(30),
+                ]);
+                $subscription->refresh();
+            }
+
+            $used = (int) ($subscription->ai_scan_used ?? 0);
+            if ($used >= $maxScans) {
+                return response()->json([
+                    'message'   => "Kuota AI Scan Anda sudah habis ({$used}/{$maxScans} scan). Kuota akan direset pada " . $subscription->ai_scan_reset_at?->format('d M Y') . '. Silakan upgrade paket untuk kuota lebih banyak.',
+                    'quota'     => ['used' => $used, 'max' => $maxScans, 'remaining' => 0],
+                ], 429);
+            }
+        }
+        // ── End quota check ───────────────────────────────────────────────────
+
         try {
             $file = $request->file('image');
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
@@ -769,8 +822,24 @@ PROMPT
                 return response()->json(['message' => $reason], 422);
             }
 
+            // Increment usage quota (skip if unlimited)
+            $quotaInfo = null;
+            if (isset($maxScans) && $maxScans !== -1) {
+                $subscription->increment('ai_scan_used');
+                $newUsed = $subscription->ai_scan_used + 1; // after increment
+                $quotaInfo = [
+                    'used'      => $newUsed,
+                    'max'       => $maxScans,
+                    'remaining' => max(0, $maxScans - $newUsed),
+                    'reset_at'  => $subscription->ai_scan_reset_at?->format('d M Y'),
+                ];
+            } elseif (isset($maxScans) && $maxScans === -1) {
+                $quotaInfo = ['used' => null, 'max' => -1, 'remaining' => -1, 'reset_at' => null];
+            }
+
             return response()->json([
-                'data' => $parsedData
+                'data'  => $parsedData,
+                'quota' => $quotaInfo,
             ]);
 
         } catch (\Exception $e) {

@@ -14,14 +14,17 @@ class TenantSubscription extends Model
         'final_amount', 'coupon_code', 'start_date', 'end_date',
         'status', 'payment_status', 'payment_ref', 'payment_channel',
         'payment_data', 'paid_at',
+        'ai_scan_used', 'ai_scan_reset_at',
     ];
 
     protected $casts = [
         'payment_data' => 'array',
-        'start_date' => 'date',
-        'end_date' => 'date',
-        'paid_at' => 'datetime',
-        'amount' => 'decimal:2',
+        'start_date'   => 'date',
+        'end_date'     => 'date',
+        'paid_at'      => 'datetime',
+        'ai_scan_reset_at' => 'datetime',
+        'ai_scan_used' => 'integer',
+        'amount'       => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'final_amount' => 'decimal:2',
     ];
