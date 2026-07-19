@@ -26,101 +26,105 @@ import { useAuthStore } from '../store/authStore';
 const BRAND = '#f06209';
 const BG = '#F7F7F7';
 
-// ─── Animated AI Scan Button ──────────────────────────────────────────────────
+// ─── Animated AI Scan Button (Spinning Border) ───────────────────────────────
 const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: boolean }) => {
-  const pulse1 = useRef(new Animated.Value(0.85)).current;
-  const pulse2 = useRef(new Animated.Value(0.7)).current;
-  const shimmer = useRef(new Animated.Value(0)).current;
-  const iconRotate = useRef(new Animated.Value(0)).current;
+  const rotation = useRef(new Animated.Value(0)).current;
+  const iconSpin = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Outer ring pulse
+    // Continuously spin the border 360°
     Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse1, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse1, { toValue: 0.85, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 2000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
     ).start();
 
-    // Inner ring pulse (offset)
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse2, { toValue: 0.9, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse2, { toValue: 0.7, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    ).start();
+    // Spin icon when scanning
+    if (scanning) {
+      Animated.loop(
+        Animated.timing(iconSpin, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      ).start();
+    }
+  }, [scanning]);
 
-    // Shimmer opacity loop
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmer, { toValue: 1, duration: 1200, useNativeDriver: true }),
-        Animated.timing(shimmer, { toValue: 0.3, duration: 1200, useNativeDriver: true }),
-      ])
-    ).start();
-
-    // Icon gentle rotation
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(iconRotate, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(iconRotate, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    ).start();
-  }, []);
-
-  const spin = iconRotate.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '8deg'] });
+  const borderSpin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const iconSpinDeg = iconSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (
     <View style={{ paddingHorizontal: 16, marginTop: 14, marginBottom: 4 }}>
-      <TouchableOpacity onPress={onPress} activeOpacity={0.82} disabled={scanning}>
-        {/* Outer glow ring */}
-        <Animated.View
-          style={{
-            position: 'absolute', top: -6, left: -6, right: -6, bottom: -6,
-            borderRadius: 20, borderWidth: 1.5, borderColor: '#f06209',
-            opacity: pulse1.interpolate({ inputRange: [0.85, 1], outputRange: [0.12, 0.32] }),
-            transform: [{ scale: pulse1 }],
-          }}
-        />
-        {/* Inner glow ring */}
-        <Animated.View
-          style={{
-            position: 'absolute', top: -2, left: -2, right: -2, bottom: -2,
-            borderRadius: 16, borderWidth: 1, borderColor: '#ff8c42',
-            opacity: pulse2.interpolate({ inputRange: [0.7, 0.9], outputRange: [0.2, 0.45] }),
-            transform: [{ scale: pulse2 }],
-          }}
-        />
-        {/* Main button body */}
+      <TouchableOpacity onPress={onPress} activeOpacity={0.85} disabled={scanning}>
+        {/*
+          Spinning border trick:
+          1. Outer clip container — borderRadius + overflow:'hidden' + padding (= border thickness)
+          2. Spinning large square inside — half orange, half light, rotates forever
+          3. Inner content View — has background color + slightly smaller borderRadius
+        */}
         <View style={{
-          flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-          gap: 10, borderRadius: 14, paddingVertical: 15, paddingHorizontal: 20,
-          backgroundColor: scanning ? '#FFE4CC' : '#FFF3E8',
-          borderWidth: 2, borderColor: '#f06209',
-          shadowColor: '#f06209', shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.25, shadowRadius: 12, elevation: 5,
+          borderRadius: 16,
           overflow: 'hidden',
+          padding: 3,               // ← this is the visible border width
+          shadowColor: '#f06209',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.3,
+          shadowRadius: 12,
+          elevation: 6,
         }}>
-          {/* Shimmer overlay */}
+
+          {/* The rotating square that produces the spinning 2-tone border */}
           <Animated.View style={{
-            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: '#ff8c42', opacity: shimmer.interpolate({ inputRange: [0.3, 1], outputRange: [0, 0.07] }),
-            borderRadius: 14,
-          }} />
-          {/* Icon */}
-          <Animated.View style={{ transform: [{ rotate: spin }] }}>
-            <MaterialCommunityIcons
-              name={scanning ? 'loading' : 'robot-excited-outline'}
-              size={22} color="#f06209"
-            />
+            position: 'absolute',
+            width: 600,
+            height: 600,
+            top: '50%',
+            left: '50%',
+            marginTop: -300,
+            marginLeft: -300,
+            transform: [{ rotate: borderSpin }],
+          }}>
+            {/* Top half — bright orange */}
+            <View style={{
+              position: 'absolute', top: 0, left: 0, right: 0, height: 300,
+              backgroundColor: '#f06209',
+            }} />
+            {/* Bottom half — light peach (makes the "inactive" side of the border visible) */}
+            <View style={{
+              position: 'absolute', bottom: 0, left: 0, right: 0, height: 300,
+              backgroundColor: '#FFD4B0',
+            }} />
           </Animated.View>
-          {/* Labels */}
-          <View>
-            <Text style={{ fontSize: 13, fontWeight: '900', color: '#f06209', letterSpacing: 0.2 }}>
-              {scanning ? 'Sedang Menganalisa...' : 'Analisa Produk dengan AI'}
+
+          {/* Inner button body — sits on top of spinning element */}
+          <View style={{
+            backgroundColor: '#FFF8F3',
+            borderRadius: 13,
+            paddingVertical: 15,
+            paddingHorizontal: 20,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+          }}>
+            {/* Icon — spins when scanning, static when idle */}
+            <Animated.View style={scanning ? { transform: [{ rotate: iconSpinDeg }] } : {}}>
+              <MaterialCommunityIcons
+                name={scanning ? 'loading' : 'robot-excited-outline'}
+                size={24}
+                color="#f06209"
+              />
+            </Animated.View>
+
+            {/* Label */}
+            <Text style={{ fontSize: 13.5, fontWeight: '900', color: '#f06209', letterSpacing: 0.3 }}>
+              {scanning ? 'Sedang Menganalisa...' : 'Analisa Produk dengan AI InKasir'}
             </Text>
-            <Animated.Text style={{ fontSize: 10, fontWeight: '700', color: '#ff8c42', opacity: shimmer }}>
-              ✦ InKasir AI · Powered by Gemini ✦
-            </Animated.Text>
           </View>
         </View>
       </TouchableOpacity>
