@@ -59,7 +59,7 @@ const AIScanButton = ({ onPress, scanning }: { onPress: () => void; scanning: bo
   const iconSpinDeg = iconSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (
-    <View style={{ paddingHorizontal: 16, marginTop: 14, marginBottom: 4 }}>
+    <View style={{ paddingHorizontal: 16, marginTop: 8, marginBottom: 14 }}>
       <TouchableOpacity onPress={onPress} activeOpacity={0.85} disabled={scanning}>
         {/*
           Spinning border trick:
@@ -1093,6 +1093,9 @@ export default function ProductManagementScreen() {
 
           {/* AI Scan Trigger Button */}
           <AIScanButton onPress={handleAIScanProduct} scanning={aiScanning} />
+
+          {/* Divider sebelum form fields */}
+          <View style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 4, height: 1, backgroundColor: '#F0EBE6' }} />
 
           {/* Form Fields */}
           <View style={[styles.formField, { zIndex: 10, position: 'relative' }]}>
@@ -3697,7 +3700,7 @@ const styles = StyleSheet.create({
     paddingTop: 16 },
   photoPickerContainer: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 6,
     marginTop: 8 },
   dashedPhotoBox: {
     width: '100%',
