@@ -233,8 +233,8 @@ class CashierVoiceController extends Controller
                     break;
                 }
 
-                // Substring / Contains match
-                if (str_contains($pName, $productQuery) || str_contains($productQuery, $pName) || ($pSku && str_contains($pSku, $productQuery))) {
+                // Substring / Contains match (only for query length >= 3 to prevent false matches)
+                if (mb_strlen($productQuery) >= 3 && (str_contains($pName, $productQuery) || (mb_strlen($pName) >= 3 && str_contains($productQuery, $pName)) || ($pSku && str_contains($pSku, $productQuery)))) {
                     $score = 80;
                     if ($score > $bestScore) {
                         $bestScore = $score;
@@ -242,9 +242,9 @@ class CashierVoiceController extends Controller
                     }
                 }
 
-                // Fuzzy Similarity (similar_text)
+                // Fuzzy Similarity (similar_text) — requires at least 60% similarity score
                 similar_text($productQuery, $pName, $percent);
-                if ($percent > $bestScore && $percent >= 35) {
+                if ($percent > $bestScore && $percent >= 60.0) {
                     $bestScore = $percent;
                     $bestMatch = $product;
                 }
