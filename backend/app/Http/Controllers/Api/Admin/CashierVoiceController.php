@@ -10,8 +10,8 @@ use GuzzleHttp\Client;
 class CashierVoiceController extends Controller
 {
     /**
-     * Process voice command for cashier using Whisper STT + Deterministic PHP Parser
-     * Flow: Kasir -> "Aqua satu" -> Whisper STT -> "Aqua satu" -> PHP Parser -> { produk: "Aqua", qty: 1 } -> Cart
+     * Process voice command for cashier using Whisper STT + Deterministic Multi-Item PHP Parser
+     * Flow: Kasir -> "Aqua 1 Indomie 2" -> Whisper STT -> "Aqua 1 Indomie 2" -> PHP Parser -> 2 Items Added To Cart!
      */
     public function processVoiceCommand(Request $request)
     {
@@ -49,7 +49,7 @@ class CashierVoiceController extends Controller
             $transcript = trim($request->input('text'));
         }
 
-        // Step 2: Parse transcript into products & quantities using PHP Parser
+        // Step 2: Parse transcript into multiple products & quantities using Multi-Item PHP Parser
         $parsedItems = $this->parseVoiceTranscript($transcript, $tenantId);
 
         return response()->json([
@@ -155,8 +155,8 @@ class CashierVoiceController extends Controller
     }
 
     /**
-     * Deterministic PHP Voice Parser
-     * Extracts quantity & fuzzy matches product from store catalog
+     * Deterministic Multi-Item Voice Parser in PHP
+     * Splits continuous spoken items ("Aqua 1 Indomie 2 Sampoerna 5") and fuzzy matches each to store catalog
      */
     private function parseVoiceTranscript(string $transcript, int $tenantId): array
     {
@@ -166,53 +166,53 @@ class CashierVoiceController extends Controller
             ->with(['unit', 'variants'])
             ->get();
 
-        // Indonesian number words to integer dictionary
-        $numWords = [
-            'satu' => 1, 'sa' => 1, 'se' => 1, 'sebuah' => 1, 'sebotol' => 1, 'sebungkus' => 1, 'saset' => 1, 'sebox' => 1,
-            'dua' => 2, 'tiga' => 3, 'empat' => 4, 'lima' => 5,
-            'enam' => 6, 'tujuh' => 7, 'delapan' => 8, 'sembilan' => 9, 'sepuluh' => 10,
-            'sebelas' => 11, 'dua belas' => 12, 'tiga belas' => 13, 'empat belas' => 14, 'lima belas' => 15,
-            'dua puluh' => 20, 'tiga puluh' => 30, 'setengah lusin' => 6, 'satu lusin' => 12, 'dua lusin' => 24
+        // Indonesian number words to integer digit mapping
+        $numWordsMap = [
+            'sebelas' => '11', 'dua belas' => '12', 'tiga belas' => '13', 'empat belas' => '14', 'lima belas' => '15',
+            'dua puluh' => '20', 'tiga puluh' => '30', 'setengah lusin' => '6', 'satu lusin' => '12', 'dua lusin' => '24',
+            'satu' => '1', 'dua' => '2', 'tiga' => '3', 'empat' => '4', 'lima' => '5',
+            'enam' => '6', 'tujuh' => '7', 'delapan' => '8', 'sembilan' => '9', 'sepuluh' => '10',
+            'sa' => '1', 'se' => '1', 'sebuah' => '1', 'sebotol' => '1', 'sebungkus' => '1', 'saset' => '1', 'sebox' => '1',
         ];
 
-        // Clean transcript and split into clauses (by comma, 'dan', 'sama', 'lalu', 'terus')
-        $cleanTranscript = mb_strtolower($transcript);
-        $clauses = preg_split('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b/i', $cleanTranscript);
+        $clean = mb_strtolower($transcript);
+        
+        // 1. Replace word numbers with digits (e.g. "satu" -> "1", "dua" -> "2")
+        foreach ($numWordsMap as $word => $digit) {
+            $clean = preg_replace('/\b' . preg_quote($word, '/') . '\b/ui', $digit, $clean);
+        }
 
+        // 2. Replace conjunctions & punctuation with commas
+        $clean = preg_replace('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b|\btambah\b/ui', ',', $clean);
+
+        // 3. Remove filler unit words
+        $clean = preg_replace('/\b(beli|tolong|minta|pinta|ambilkan|kasih|pcs|pc|item|unit|biji|bungkus|botol|pack|kotak|dus|bal)\b/ui', ' ', $clean);
+
+        // 4. Auto-insert comma between digit and next product name ("aqua 1 indomie 2" -> "aqua 1, indomie 2")
+        $clean = preg_replace('/(\d+)\s+([a-z])/ui', '$1, $2', $clean);
+
+        $rawClauses = explode(',', $clean);
         $matchedItems = [];
         $unmatched = [];
 
-        foreach ($clauses as $clause) {
+        foreach ($rawClauses as $clause) {
             $clause = trim($clause);
             if (empty($clause)) continue;
 
-            // Remove filler words
-            $cleanClause = preg_replace('/\b(beli|tambah|tolong|minta|pinta|ambilkan|kasih|pcs|pc|item|unit|biji|bungkus|botol|pack|kotak|dus)\b/ui', ' ', $clause);
-            $cleanClause = preg_replace('/\s+/', ' ', trim($cleanClause));
-
             $qty = 1;
-            $productQuery = $cleanClause;
+            $productQuery = $clause;
 
-            // 1. Check for number word (e.g., "Aqua satu" or "satu Aqua")
-            foreach ($numWords as $word => $val) {
-                if (preg_match('/\b' . preg_quote($word, '/') . '\b/ui', $cleanClause)) {
-                    $qty = $val;
-                    $productQuery = trim(preg_replace('/\b' . preg_quote($word, '/') . '\b/ui', '', $cleanClause));
-                    break;
-                }
-            }
-
-            // 2. Check for numeric digits (e.g., "Aqua 2" or "2 Aqua")
-            if (preg_match('/(\d+)/', $cleanClause, $matches)) {
+            // Extract numeric quantity from clause (e.g. "aqua 2" or "2 aqua")
+            if (preg_match('/(\d+)/', $clause, $matches)) {
                 $qty = (int) $matches[1];
-                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $cleanClause));
+                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $clause));
             }
 
             $productQuery = trim(preg_replace('/\s+/', ' ', $productQuery));
 
             if (empty($productQuery)) continue;
 
-            // 3. Match against catalog (Exact, Partial LIKE, or Fuzzy similarity)
+            // Match against store catalog
             $bestMatch = null;
             $bestScore = 0;
 
@@ -237,7 +237,7 @@ class CashierVoiceController extends Controller
 
                 // Fuzzy Similarity (similar_text)
                 similar_text($productQuery, $pName, $percent);
-                if ($percent > $bestScore && $percent >= 40) {
+                if ($percent > $bestScore && $percent >= 35) {
                     $bestScore = $percent;
                     $bestMatch = $product;
                 }
