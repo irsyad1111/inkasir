@@ -23,6 +23,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Audio } from 'expo-av';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuthStore } from '../../store/authStore';
 import { usePosStore } from '../../store/posStore';
@@ -536,6 +537,169 @@ export default function CashierScreen() {
   const [barcodeCameraFacing, setBarcodeCameraFacing] = useState<'back' | 'front'>('back');
   const [barcodeTorchEnabled, setBarcodeTorchEnabled] = useState(false);
   const isScanningRef = useRef(false);
+
+  // ── AI Voice Kasir Assistant States & Handlers ──────────────────────────────
+  const [aiVoiceModalOpen, setAiVoiceModalOpen] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceRecordingObj, setVoiceRecordingObj] = useState<Audio.Recording | null>(null);
+  const [voiceProcessing, setVoiceProcessing] = useState(false);
+  const [voiceTextPrompt, setVoiceTextPrompt] = useState('');
+  const [voiceTimer, setVoiceTimer] = useState(0);
+  const voiceTimerRef = useRef<any>(null);
+  const micPulseAnim = useRef(new Animated.Value(1)).current;
+
+  // Start voice recording
+  const startVoiceRecording = async () => {
+    try {
+      const { status } = await Audio.requestPermissionsAsync();
+      if (status !== 'granted') {
+        showToast('Izin mikrofon diperlukan untuk perintah suara!');
+        return;
+      }
+
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+
+      setVoiceRecordingObj(recording);
+      setIsRecordingVoice(true);
+      setVoiceTimer(0);
+
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(micPulseAnim, { toValue: 1.25, duration: 600, useNativeDriver: true }),
+          Animated.timing(micPulseAnim, { toValue: 1.0, duration: 600, useNativeDriver: true }),
+        ])
+      ).start();
+
+      if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = setInterval(() => {
+        setVoiceTimer((t) => t + 1);
+      }, 1000);
+
+    } catch (err: any) {
+      console.error('Error starting audio recording:', err);
+      showToast('Gagal memulai perekaman suara.');
+    }
+  };
+
+  // Stop voice recording and send to AI backend
+  const stopVoiceRecordingAndSend = async () => {
+    if (!voiceRecordingObj) return;
+
+    if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+    micPulseAnim.stopAnimation();
+    micPulseAnim.setValue(1);
+
+    setIsRecordingVoice(false);
+    setVoiceProcessing(true);
+
+    try {
+      await voiceRecordingObj.stopAndUnloadAsync();
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+      const uri = voiceRecordingObj.getURI();
+      setVoiceRecordingObj(null);
+
+      if (!uri) {
+        throw new Error('File rekaman tidak ditemukan.');
+      }
+
+      const formData = new FormData();
+      const uriParts = uri.split('.');
+      const ext = uriParts[uriParts.length - 1] || 'm4a';
+
+      formData.append('audio', {
+        uri: uri,
+        name: `voice_command.${ext}`,
+        type: Platform.OS === 'ios' ? 'audio/m4a' : 'audio/3gpp',
+      } as any);
+
+      const res = await api.post('/admin/pos/ai-voice-command', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      handleAiVoiceResponse(res.data?.data);
+    } catch (err: any) {
+      console.error('Voice AI Error:', err);
+      const errMsg = err.response?.data?.message || 'Gagal memproses suara kasir.';
+      showToast(errMsg);
+    } finally {
+      setVoiceProcessing(false);
+    }
+  };
+
+  // Handle text prompt send fallback
+  const handleSendVoiceTextPrompt = async () => {
+    if (!voiceTextPrompt.trim()) return;
+
+    setVoiceProcessing(true);
+    try {
+      const res = await api.post('/admin/pos/ai-voice-command', {
+        text: voiceTextPrompt.trim(),
+      });
+      setVoiceTextPrompt('');
+      handleAiVoiceResponse(res.data?.data);
+    } catch (err: any) {
+      console.error('Voice Text AI Error:', err);
+      showToast(err.response?.data?.message || 'Gagal memproses teks perintah.');
+    } finally {
+      setVoiceProcessing(false);
+    }
+  };
+
+  // Handle AI Voice Response and automatically add items to cart!
+  const handleAiVoiceResponse = (parsed: any) => {
+    if (!parsed || !parsed.items || parsed.items.length === 0) {
+      showToast('AI tidak menemukan produk yang cocok dengan ucapan kasir.');
+      return;
+    }
+
+    let totalAdded = 0;
+    const addedSummary: string[] = [];
+
+    parsed.items.forEach((item: any) => {
+      const matchedProduct = products.find((p) => p.id === item.product_id)
+        || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()));
+
+      if (matchedProduct) {
+        const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);
+        
+        if (matchedProduct.has_variants && item.variant_id && matchedProduct.variants) {
+          const variantObj = matchedProduct.variants.find((v: any) => v.id === item.variant_id);
+          if (variantObj) {
+            for (let i = 0; i < qtyToAdd; i++) {
+              addDirectVariantToCart(matchedProduct, variantObj);
+            }
+          } else {
+            for (let i = 0; i < qtyToAdd; i++) {
+              addToCart(matchedProduct);
+            }
+          }
+        } else {
+          for (let i = 0; i < qtyToAdd; i++) {
+            addToCart(matchedProduct);
+          }
+        }
+
+        totalAdded += qtyToAdd;
+        addedSummary.push(`${matchedProduct.name} (${qtyToAdd})`);
+      }
+    });
+
+    if (totalAdded > 0) {
+      playBeepSound();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setAiVoiceModalOpen(false);
+      showToast(`AI Kasir: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
+    } else {
+      showToast('Produk tidak ditemukan di katalog toko.');
+    }
+  };
 
   useEffect(() => {
     loadBeepSound();
@@ -4909,6 +5073,124 @@ export default function CashierScreen() {
               </View>
             </Modal>
 
+            {/* ── MODAL: AI VOICE KASIR ── */}
+            <Modal
+              visible={aiVoiceModalOpen}
+              transparent={true}
+              animationType="fade"
+              onRequestClose={() => {
+                if (isRecordingVoice) stopVoiceRecordingAndSend();
+                else setAiVoiceModalOpen(false);
+              }}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+                <View style={{ width: '100%', maxWidth: 420, backgroundColor: isDark ? '#1F2937' : '#FFFFFF', borderRadius: 24, padding: 24, alignItems: 'center', elevation: 10 }}>
+                  
+                  {/* Header */}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 16 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#F3E8FF', justifyContent: 'center', alignItems: 'center' }}>
+                        <MaterialCommunityIcons name="robot-excited-outline" size={22} color="#8B5CF6" />
+                      </View>
+                      <View>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FFF' : '#111827' }}>AI Kasir Suara InKasir</Text>
+                        <Text style={{ fontSize: 11, color: '#6B7280' }}>Bicara Perintah Untuk Tambah Keranjang</Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity onPress={() => setAiVoiceModalOpen(false)} style={{ padding: 6 }}>
+                      <MaterialCommunityIcons name="close" size={22} color={isDark ? '#9CA3AF' : '#6B7280'} />
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Main Mic Action */}
+                  <View style={{ alignItems: 'center', marginVertical: 20 }}>
+                    {voiceProcessing ? (
+                      <View style={{ alignItems: 'center', gap: 12 }}>
+                        <ActivityIndicator size="large" color="#8B5CF6" />
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#8B5CF6' }}>AI sedang menganalisis perintah suara kasir...</Text>
+                        <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Mencocokkan produk dengan stok katalog...</Text>
+                      </View>
+                    ) : (
+                      <View style={{ alignItems: 'center' }}>
+                        <Animated.View style={{ transform: [{ scale: micPulseAnim }] }}>
+                          <TouchableOpacity
+                            onPress={isRecordingVoice ? stopVoiceRecordingAndSend : startVoiceRecording}
+                            activeOpacity={0.8}
+                            style={{
+                              width: 100,
+                              height: 100,
+                              borderRadius: 50,
+                              backgroundColor: isRecordingVoice ? '#EF4444' : '#8B5CF6',
+                              justifyContent: 'center',
+                              alignItems: 'center',
+                              shadowColor: isRecordingVoice ? '#EF4444' : '#8B5CF6',
+                              shadowOffset: { width: 0, height: 8 },
+                              shadowOpacity: 0.4,
+                              shadowRadius: 16,
+                              elevation: 8,
+                            }}
+                          >
+                            <MaterialCommunityIcons
+                              name={isRecordingVoice ? "stop" : "microphone"}
+                              size={46}
+                              color="#FFFFFF"
+                            />
+                          </TouchableOpacity>
+                        </Animated.View>
+
+                        <Text style={{ fontSize: 14, fontWeight: '800', color: isRecordingVoice ? '#EF4444' : (isDark ? '#FFF' : '#111827'), marginTop: 16 }}>
+                          {isRecordingVoice ? `Mendengarkan... 00:0${voiceTimer}` : 'Tekan Tombol Mic & Bicara'}
+                        </Text>
+                        <Text style={{ fontSize: 12, color: '#6B7280', marginTop: 4, textAlign: 'center', paddingHorizontal: 10 }}>
+                          {isRecordingVoice
+                            ? 'Tekan tombol lagi jika selesai bicara untuk langsung diproses AI'
+                            : 'Contoh ucapan: "Aqua satu", "Teh botol 2, Sampoerna 1"'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Text fallback input */}
+                  <View style={{ width: '100%', marginTop: 12, borderTopWidth: 1, borderTopColor: isDark ? '#374151' : '#E5E7EB', paddingTop: 16 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: '#6B7280', marginBottom: 8 }}>ATAU KETIK PERINTAH (Teks Manual):</Text>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TextInput
+                        style={{
+                          flex: 1,
+                          backgroundColor: isDark ? '#374151' : '#F3F4F6',
+                          borderRadius: 12,
+                          paddingHorizontal: 14,
+                          paddingVertical: 10,
+                          fontSize: 13,
+                          color: isDark ? '#FFF' : '#111827',
+                        }}
+                        placeholder="Contoh: Aqua 2, Sampoerna 1..."
+                        placeholderTextColor="#9CA3AF"
+                        value={voiceTextPrompt}
+                        onChangeText={setVoiceTextPrompt}
+                        onSubmitEditing={handleSendVoiceTextPrompt}
+                      />
+                      <TouchableOpacity
+                        onPress={handleSendVoiceTextPrompt}
+                        disabled={voiceProcessing || !voiceTextPrompt.trim()}
+                        style={{
+                          backgroundColor: '#8B5CF6',
+                          borderRadius: 12,
+                          paddingHorizontal: 16,
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          opacity: (!voiceTextPrompt.trim() || voiceProcessing) ? 0.5 : 1,
+                        }}
+                      >
+                        <MaterialCommunityIcons name="send" size={18} color="#FFF" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                </View>
+              </View>
+            </Modal>
+
             {/* ── MODAL: BARCODE SCANNER ── */}
             <Modal
               visible={barcodeScannerOpen}
@@ -6200,6 +6482,26 @@ export default function CashierScreen() {
                   activeOpacity={0.8}
                 >
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
+                </TouchableOpacity>
+
+                {/* AI Voice Command Button — Microphone with purple gradient/badge */}
+                <TouchableOpacity 
+                  onPress={() => setAiVoiceModalOpen(true)}
+                  style={{ 
+                    width: 50, 
+                    height: 50, 
+                    borderRadius: 10, 
+                    backgroundColor: '#8B5CF6', 
+                    justifyContent: 'center', 
+                    alignItems: 'center',
+                    shadowColor: '#8B5CF6',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 6,
+                    elevation: 4 }}
+                  activeOpacity={0.8}
+                >
+                  <MaterialCommunityIcons name="microphone" size={26} color="#ffffff" />
                 </TouchableOpacity>
 
                 {/* Tablet: show all FnB buttons inline */}

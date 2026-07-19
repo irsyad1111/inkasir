@@ -253,6 +253,7 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::get('products/global-suggestions', [\App\Http\Controllers\Api\Admin\ProductController::class, 'globalSuggestions']);
         Route::post('products/bulk-delete', [\App\Http\Controllers\Api\Admin\ProductController::class, 'bulkDestroy']);
         Route::post('products/ai-scan', [\App\Http\Controllers\Api\Admin\ProductController::class, 'aiScanProduct']);
+        Route::post('pos/ai-voice-command', [\App\Http\Controllers\Api\Admin\CashierVoiceController::class, 'processVoiceCommand']);
         Route::apiResource('products', \App\Http\Controllers\Api\Admin\ProductController::class);
         Route::get('products-search', [\App\Http\Controllers\Api\Admin\ProductController::class, 'search']);
 
