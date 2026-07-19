@@ -616,7 +616,7 @@ export default function CashierScreen() {
       formData.append('audio', {
         uri: uri,
         name: `voice_command.${ext}`,
-        type: Platform.OS === 'ios' ? 'audio/m4a' : 'audio/3gpp',
+        type: `audio/${ext === '3gp' ? '3gpp' : ext}`,
       } as any);
 
       const res = await api.post('/admin/pos/ai-voice-command', formData, {

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 
 class CashierVoiceController extends Controller
 {
@@ -128,18 +129,22 @@ RULES:
 
         if ($request->hasFile('audio')) {
             $file = $request->file('audio');
-            $ext = strtolower($file->getClientOriginalExtension());
+            $originalName = strtolower($file->getClientOriginalName() ?: '');
             
-            $mimeType = match ($ext) {
-                'm4a' => 'audio/m4a',
-                'mp3' => 'audio/mp3',
-                'wav' => 'audio/wav',
-                '3gp', '3gpp' => 'audio/3gpp',
-                'caf' => 'audio/caf',
-                'ogg' => 'audio/ogg',
-                'webm' => 'audio/webm',
-                default => $file->getMimeType() ?: 'audio/m4a',
-            };
+            // Robust MIME type for Gemini audio inlineData
+            if (str_contains($originalName, '.mp3')) {
+                $mimeType = 'audio/mp3';
+            } elseif (str_contains($originalName, '.wav')) {
+                $mimeType = 'audio/wav';
+            } elseif (str_contains($originalName, '.ogg')) {
+                $mimeType = 'audio/ogg';
+            } elseif (str_contains($originalName, '.3gp') || str_contains($originalName, '.3gpp')) {
+                $mimeType = 'audio/3gpp';
+            } elseif (str_contains($originalName, '.aac')) {
+                $mimeType = 'audio/aac';
+            } else {
+                $mimeType = 'audio/m4a'; // default standard format for expo-av
+            }
 
             $audioBase64 = base64_encode(file_get_contents($file->getRealPath()));
 
@@ -155,19 +160,50 @@ RULES:
             $parts[] = ['text' => $systemInstruction . "\n\nCASHIER COMMAND: \"{$textInput}\""];
         }
 
-        try {
-            $client = new Client();
-            $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $apiKey, [
-                'headers' => ['Content-Type' => 'application/json'],
-                'json' => [
-                    'contents' => [['parts' => $parts]],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json',
-                        'temperature' => 0.1
-                    ]
-                ]
-            ]);
+        $client = new Client();
+        $models = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-1.5-pro'];
+        $response = null;
+        $lastException = null;
 
+        foreach ($models as $model) {
+            try {
+                $res = $client->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $apiKey, [
+                    'headers' => ['Content-Type' => 'application/json'],
+                    'json' => [
+                        'contents' => [['parts' => $parts]],
+                        'generationConfig' => [
+                            'responseMimeType' => 'application/json',
+                            'temperature' => 0.1
+                        ]
+                    ]
+                ]);
+                $response = $res;
+                break; // Model request succeeded!
+            } catch (ClientException $e) {
+                $lastException = $e;
+                $statusCode = $e->getResponse() ? $e->getResponse()->getStatusCode() : 0;
+                if ($statusCode === 404) {
+                    // Try next model if 404
+                    continue;
+                }
+                $errorMsg = $e->getResponse() ? (string) $e->getResponse()->getBody() : $e->getMessage();
+                Log::error("Gemini API Error ({$model}): " . $errorMsg);
+                return response()->json([
+                    'message' => 'Gagal memproses suara kasir dengan AI: ' . $errorMsg
+                ], 422);
+            } catch (\Exception $e) {
+                $lastException = $e;
+            }
+        }
+
+        if (!$response) {
+            Log::error('Gemini Voice Command Error: All models failed. ' . ($lastException ? $lastException->getMessage() : ''));
+            return response()->json([
+                'message' => 'Gagal terhubung ke AI Gemini. ' . ($lastException ? $lastException->getMessage() : '')
+            ], 500);
+        }
+
+        try {
             $result = json_decode($response->getBody()->getContents(), true);
             $content = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
 
@@ -188,9 +224,9 @@ RULES:
             ]);
 
         } catch (\Exception $e) {
-            Log::error('Gemini Voice Command Error: ' . $e->getMessage());
+            Log::error('Gemini Voice Command Parse Error: ' . $e->getMessage());
             return response()->json([
-                'message' => 'Gagal memproses suara kasir dengan AI: ' . $e->getMessage()
+                'message' => 'Gagal memproses respons AI: ' . $e->getMessage()
             ], 500);
         }
     }
