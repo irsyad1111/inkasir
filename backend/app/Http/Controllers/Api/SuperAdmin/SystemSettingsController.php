@@ -112,7 +112,7 @@ class SystemSettingsController extends Controller
             'xendit_platform_fee_percent'          => '2',
             'xendit_master_account_id'             => '',
             'api_co_id_key'                        => '',
-            'openai_api_key'                       => env('OPENAI_API_KEY', ''),
+            'gemini_api_key'                       => env('GEMINI_API_KEY', ''),
         ];
     }
 
@@ -241,7 +241,7 @@ class SystemSettingsController extends Controller
             'xendit_platform_fee_percent'          => 'nullable|numeric|min:0|max:100',
             'xendit_master_account_id'             => 'nullable|string|max:255',
             'api_co_id_key'                        => 'nullable|string|max:255',
-            'openai_api_key'                       => 'nullable|string|max:255',
+            'gemini_api_key'                       => 'nullable|string|max:255',
         ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::error('SystemSettingsController update validation failed: ', $e->errors());

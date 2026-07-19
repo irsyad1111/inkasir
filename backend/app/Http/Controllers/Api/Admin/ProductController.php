@@ -673,11 +673,11 @@ class ProductController extends Controller
 
     public function aiScanProduct(Request $request)
     {
-        $apiKey = \App\Models\SystemSetting::getVal('openai_api_key') ?: env('OPENAI_API_KEY');
+        $apiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
 
         if (!$apiKey) {
             return response()->json([
-                'message' => 'Kunci OpenAI API belum dikonfigurasi di SuperAdmin. Silakan hubungi administrator.'
+                'message' => 'Kunci Gemini API belum dikonfigurasi di SuperAdmin. Silakan hubungi administrator.'
             ], 422);
         }
 
@@ -692,40 +692,37 @@ class ProductController extends Controller
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
 
             $client = new \GuzzleHttp\Client();
-            $response = $client->post('https://api.openai.com/v1/chat/completions', [
+            $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $apiKey, [
                 'headers' => [
                     'Content-Type' => 'application/json',
-                    'Authorization' => 'Bearer ' . $apiKey,
                 ],
                 'json' => [
-                    'model' => 'gpt-4o-mini',
-                    'messages' => [
+                    'contents' => [
                         [
-                            'role' => 'user',
-                            'content' => [
+                            'parts' => [
                                 [
-                                    'type' => 'text',
-                                    'text' => 'Identifikasi produk ini dari foto secara sangat spesifik dan detail. Bacalah tulisan pada kemasan dengan teliti (merek, varian rasa/tipe, berat/volume, dan isi pack jika ada, seperti "Sampoerna Mild 16", "Surya 12", "Teh Botol Sosro 450ml"). Hasilkan JSON dengan properti berikut: name (nama produk yang spesifik beserta varian/ukuran), base_price (perkiraan harga beli/modal rata-rata di Indonesia sebagai angka), sell_price (perkiraan harga jual eceran rata-rata di Indonesia sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk terkecil seperti bungkus, pcs, botol, sachet, pack, kg, dll.). Berikan hasil JSON mentah tanpa markdown atau penjelasan lain.'
+                                    'text' => 'Identifikasi produk ini dari foto secara sangat spesifik dan detail. Bacalah tulisan pada kemasan dengan teliti (merek, varian rasa/tipe, berat/volume, dan isi pack jika ada, seperti "Sampoerna Mild 16", "Surya 12", "Teh Botol Sosro 450ml"). Hasilkan JSON dengan properti berikut: name (nama produk yang spesifik beserta varian/ukuran), base_price (perkiraan harga beli/modal rata-rata di Indonesia sebagai angka), sell_price (perkiraan harga jual eceran rata-rata di Indonesia sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk terkecil seperti bungkus, pcs, botol, sachet, pack, kg, dll.).'
                                 ],
                                 [
-                                    'type' => 'image_url',
-                                    'image_url' => [
-                                        'url' => 'data:image/jpeg;base64,' . $base64
+                                    'inlineData' => [
+                                        'mimeType' => $file->getClientMimeType() ?: 'image/jpeg',
+                                        'data' => $base64
                                     ]
                                 ]
                             ]
                         ]
                     ],
-                    'max_tokens' => 300,
-                    'response_format' => ['type' => 'json_object']
+                    'generationConfig' => [
+                        'responseMimeType' => 'application/json'
+                    ]
                 ]
             ]);
 
             $result = json_decode($response->getBody()->getContents(), true);
-            $content = $result['choices'][0]['message']['content'] ?? null;
+            $content = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
 
             if (!$content) {
-                return response()->json(['message' => 'Respons OpenAI kosong.'], 500);
+                return response()->json(['message' => 'Respons Gemini kosong.'], 500);
             }
 
             return response()->json([
@@ -733,9 +730,9 @@ class ProductController extends Controller
             ]);
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('OpenAI Product Scan Error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Gemini Product Scan Error: ' . $e->getMessage());
             return response()->json([
-                'message' => 'Gagal memproses pemindaian gambar dengan AI: ' . $e->getMessage()
+                'message' => 'Gagal memproses pemindaian gambar dengan Gemini AI: ' . $e->getMessage()
             ], 500);
         }
     }

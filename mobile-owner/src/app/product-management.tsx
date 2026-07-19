@@ -965,7 +965,7 @@ export default function ProductManagementScreen() {
             >
               <MaterialCommunityIcons name="robot-excited-outline" size={20} color={BRAND} />
               <Text style={{ fontSize: 14, fontWeight: '900', color: BRAND }}>
-                Pindai Detail Produk dengan AI
+                Pindai Detail Produk dengan Gemini AI
               </Text>
             </TouchableOpacity>
           </View>
@@ -1771,7 +1771,7 @@ export default function ProductManagementScreen() {
             <Dialog.Content style={{ alignItems: 'center', gap: 14 }}>
               <ActivityIndicator size="large" color={BRAND} />
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', textAlign: 'center' }}>
-                AI sedang menganalisis foto produk...
+                Gemini AI sedang menganalisis foto produk...
               </Text>
               <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center' }}>
                 Harap tunggu sebentar

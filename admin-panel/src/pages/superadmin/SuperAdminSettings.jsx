@@ -429,14 +429,14 @@ export default function SuperAdminSettings() {
                           </Col>
                         </Row>
                         <Divider style={{ margin: '16px 0' }} />
-                        <Title level={5}>Integrasi AI (OpenAI)</Title>
+                        <Title level={5}>Integrasi AI (Google Gemini)</Title>
                         <Row gutter={16}>
                           <Col span={24}>
                             <Form.Item
-                              name="openai_api_key"
-                              label="OpenAI API Key (Vision Product Scanner)"
+                              name="gemini_api_key"
+                              label="Google Gemini API Key (Vision Product Scanner)"
                             >
-                              <Input.Password placeholder="Masukkan OpenAI API Key (sk-...)" size="large" />
+                              <Input.Password placeholder="Masukkan Gemini API Key Anda..." size="large" />
                             </Form.Item>
                           </Col>
                         </Row>
