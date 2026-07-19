@@ -11,7 +11,7 @@ class CashierVoiceController extends Controller
 {
     /**
      * Process voice command for cashier using Whisper STT + Deterministic Multi-Item PHP Parser
-     * Flow: Kasir -> "Aqua 1 Indomie 2" -> Whisper STT -> "Aqua 1 Indomie 2" -> PHP Parser -> 2 Items Added To Cart!
+     * Flow: Kasir -> "Aqua 1 Indomie 2 Sampoerna 5" -> Whisper STT -> PHP Parser -> Cart updated atomically!
      */
     public function processVoiceCommand(Request $request)
     {
@@ -100,6 +100,7 @@ class CashierVoiceController extends Controller
 
                 $resData = json_decode($response->getBody()->getContents(), true);
                 if (!empty($resData['text'])) {
+                    Log::info('[WHISPER STT OpenAI] Transcript: ' . $resData['text']);
                     return trim($resData['text']);
                 }
             } catch (\Exception $e) {
@@ -116,6 +117,7 @@ class CashierVoiceController extends Controller
                 exec($cmd, $output);
                 $text = trim(implode(' ', $output));
                 if (!empty($text)) {
+                    Log::info('[WHISPER STT Local] Transcript: ' . $text);
                     return $text;
                 }
             }
@@ -123,8 +125,7 @@ class CashierVoiceController extends Controller
             Log::warning('Local Whisper CLI failed: ' . $e->getMessage());
         }
 
-        // 3. Fallback: If Whisper API key not available or local whisper binary fails,
-        // use Gemini fast speech-to-text API
+        // 3. Fallback: Gemini fast speech-to-text
         $geminiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
         if ($geminiKey) {
             try {
@@ -144,6 +145,7 @@ class CashierVoiceController extends Controller
                 $result = json_decode($response->getBody()->getContents(), true);
                 $text = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
                 if ($text) {
+                    Log::info('[WHISPER STT Gemini Fallback] Transcript: ' . $text);
                     return trim($text);
                 }
             } catch (\Exception $e) {
@@ -166,46 +168,50 @@ class CashierVoiceController extends Controller
             ->with(['unit', 'variants'])
             ->get();
 
-        // Indonesian number words to integer digit mapping
+        Log::info("[VOICE PARSER] Processing transcript: \"{$transcript}\"");
+
+        // Indonesian number words to digits mapping
         $numWordsMap = [
-            'sebelas' => '11', 'dua belas' => '12', 'tiga belas' => '13', 'empat belas' => '14', 'lima belas' => '15',
-            'dua puluh' => '20', 'tiga puluh' => '30', 'setengah lusin' => '6', 'satu lusin' => '12', 'dua lusin' => '24',
-            'satu' => '1', 'dua' => '2', 'tiga' => '3', 'empat' => '4', 'lima' => '5',
-            'enam' => '6', 'tujuh' => '7', 'delapan' => '8', 'sembilan' => '9', 'sepuluh' => '10',
-            'sa' => '1', 'se' => '1', 'sebuah' => '1', 'sebotol' => '1', 'sebungkus' => '1', 'saset' => '1', 'sebox' => '1',
+            'sebelas' => 11, 'dua belas' => 12, 'tiga belas' => 13, 'empat belas' => 14, 'lima belas' => 15,
+            'dua puluh' => 20, 'tiga puluh' => 30, 'setengah lusin' => 6, 'satu lusin' => 12, 'dua lusin' => 24,
+            'satu' => 1, 'dua' => 2, 'tiga' => 3, 'empat' => 4, 'lima' => 5,
+            'enam' => 6, 'tujuh' => 7, 'delapan' => 8, 'sembilan' => 9, 'sepuluh' => 10,
+            'sebotol' => 1, 'sebungkus' => 1, 'saset' => 1, 'sebox' => 1, 'sebuah' => 1,
         ];
 
-        $clean = mb_strtolower($transcript);
-        
+        $clean = mb_strtolower(trim($transcript));
+
         // 1. Replace word numbers with digits (e.g. "satu" -> "1", "dua" -> "2")
         foreach ($numWordsMap as $word => $digit) {
-            $clean = preg_replace('/\b' . preg_quote($word, '/') . '\b/ui', $digit, $clean);
+            $clean = preg_replace('/\b' . preg_quote($word, '/') . '\b/ui', (string)$digit, $clean);
         }
 
-        // 2. Replace conjunctions & punctuation with commas
-        $clean = preg_replace('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b|\btambah\b/ui', ',', $clean);
-
-        // 3. Remove filler unit words
+        // 2. Remove filler unit words
         $clean = preg_replace('/\b(beli|tolong|minta|pinta|ambilkan|kasih|pcs|pc|item|unit|biji|bungkus|botol|pack|kotak|dus|bal)\b/ui', ' ', $clean);
 
-        // 4. Auto-insert comma between digit and next product name ("aqua 1 indomie 2" -> "aqua 1, indomie 2")
-        $clean = preg_replace('/(\d+)\s+([a-z])/ui', '$1, $2', $clean);
+        // 3. Replace conjunctions & punctuation with pipe '|'
+        $clean = preg_replace('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b|\btambah\b/ui', '|', $clean);
 
-        $rawClauses = explode(',', $clean);
+        // 4. Split continuous digits: "aqua 1 indomie 2" -> "aqua 1 | indomie 2"
+        $clean = preg_replace('/(\d+)\s+([a-z])/ui', '$1 | $2', $clean);
+        $clean = preg_replace('/([a-z])\s+(\d+)\s+([a-z])/ui', '$1 | $2 $3', $clean);
+
+        $chunks = array_filter(array_map('trim', explode('|', $clean)));
+        Log::info('[VOICE PARSER] Extracted Chunks:', $chunks);
+
         $matchedItems = [];
         $unmatched = [];
 
-        foreach ($rawClauses as $clause) {
-            $clause = trim($clause);
-            if (empty($clause)) continue;
+        foreach ($chunks as $chunk) {
+            if (empty($chunk)) continue;
 
             $qty = 1;
-            $productQuery = $clause;
+            $productQuery = $chunk;
 
-            // Extract numeric quantity from clause (e.g. "aqua 2" or "2 aqua")
-            if (preg_match('/(\d+)/', $clause, $matches)) {
+            // Extract numeric quantity from chunk
+            if (preg_match('/(\d+)/', $chunk, $matches)) {
                 $qty = (int) $matches[1];
-                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $clause));
+                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $chunk));
             }
 
             $productQuery = trim(preg_replace('/\s+/', ' ', $productQuery));
@@ -244,14 +250,27 @@ class CashierVoiceController extends Controller
             }
 
             if ($bestMatch) {
-                $matchedItems[] = [
-                    'product_id'   => $bestMatch->id,
-                    'product_name' => $bestMatch->name,
-                    'qty'          => max(1, $qty),
-                    'unit_price'   => (float) $bestMatch->sell_price,
-                    'unit'         => $bestMatch->unit ? $bestMatch->unit->name : null,
-                    'match_score'  => round($bestScore, 1)
-                ];
+                // Check if product is already in matchedItems array
+                $existingIdx = -1;
+                foreach ($matchedItems as $idx => $m) {
+                    if ($m['product_id'] === $bestMatch->id) {
+                        $existingIdx = $idx;
+                        break;
+                    }
+                }
+
+                if ($existingIdx >= 0) {
+                    $matchedItems[$existingIdx]['qty'] += max(1, $qty);
+                } else {
+                    $matchedItems[] = [
+                        'product_id'   => $bestMatch->id,
+                        'product_name' => $bestMatch->name,
+                        'qty'          => max(1, $qty),
+                        'unit_price'   => (float) $bestMatch->sell_price,
+                        'unit'         => $bestMatch->unit ? $bestMatch->unit->name : null,
+                        'match_score'  => round($bestScore, 1)
+                    ];
+                }
             } else {
                 $unmatched[] = [
                     'query' => $productQuery,
@@ -259,6 +278,8 @@ class CashierVoiceController extends Controller
                 ];
             }
         }
+
+        Log::info('[VOICE PARSER] Final Matched Items:', $matchedItems);
 
         return [
             'items'     => $matchedItems,

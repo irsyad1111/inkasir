@@ -655,40 +655,55 @@ export default function CashierScreen() {
   // Handle AI Voice Response and automatically add items to cart!
   const handleAiVoiceResponse = (parsed: any) => {
     if (!parsed || !parsed.items || parsed.items.length === 0) {
-      showToast('AI tidak menemukan produk yang cocok dengan ucapan kasir.');
+      showToast('Kasir Suara: Produk tidak ditemukan di katalog toko.');
       return;
     }
 
     let totalAdded = 0;
     const addedSummary: string[] = [];
 
-    parsed.items.forEach((item: any) => {
-      const matchedProduct = products.find((p) => p.id === item.product_id)
-        || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()));
+    setCart((prevCart) => {
+      let updatedCart = [...prevCart];
 
-      if (matchedProduct) {
-        const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);
-        
-        if (matchedProduct.has_variants && item.variant_id && matchedProduct.variants) {
-          const variantObj = matchedProduct.variants.find((v: any) => v.id === item.variant_id);
-          if (variantObj) {
-            for (let i = 0; i < qtyToAdd; i++) {
-              addDirectVariantToCart(matchedProduct, variantObj);
-            }
+      parsed.items.forEach((item: any) => {
+        const matchedProduct = products.find((p) => p.id === item.product_id)
+          || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()));
+
+        if (matchedProduct) {
+          const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);
+          const key = `${matchedProduct.id}`;
+
+          const existingIndex = updatedCart.findIndex((ci) => ci.key === key);
+
+          if (existingIndex >= 0) {
+            const newQty = updatedCart[existingIndex].quantity + qtyToAdd;
+            const unitPrice = getActiveUnitPrice(updatedCart[existingIndex], newQty);
+            updatedCart[existingIndex] = {
+              ...updatedCart[existingIndex],
+              quantity: newQty,
+              unit_price: unitPrice,
+              subtotal: unitPrice * newQty,
+            };
           } else {
-            for (let i = 0; i < qtyToAdd; i++) {
-              addToCart(matchedProduct);
-            }
+            const unitPrice = Number(matchedProduct.sell_price) || 0;
+            const newItem: CartItem = {
+              key,
+              product_id: matchedProduct.id,
+              product_name: matchedProduct.name,
+              quantity: qtyToAdd,
+              unit_price: unitPrice,
+              subtotal: unitPrice * qtyToAdd,
+              product: matchedProduct,
+            };
+            updatedCart.push(newItem);
           }
-        } else {
-          for (let i = 0; i < qtyToAdd; i++) {
-            addToCart(matchedProduct);
-          }
-        }
 
-        totalAdded += qtyToAdd;
-        addedSummary.push(`${matchedProduct.name} (${qtyToAdd})`);
-      }
+          totalAdded += qtyToAdd;
+          addedSummary.push(`${matchedProduct.name} (${qtyToAdd})`);
+        }
+      });
+
+      return updatedCart;
     });
 
     if (totalAdded > 0) {
