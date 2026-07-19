@@ -725,8 +725,11 @@ class ProductController extends Controller
                 return response()->json(['message' => 'Respons Gemini kosong.'], 500);
             }
 
+            $parsedData = json_decode($content, true);
+            \Illuminate\Support\Facades\Log::info('Gemini AI Scan Result:', $parsedData ?? ['raw' => $content]);
+
             return response()->json([
-                'data' => json_decode($content, true)
+                'data' => $parsedData
             ]);
 
         } catch (\Exception $e) {

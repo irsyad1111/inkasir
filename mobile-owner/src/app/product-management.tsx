@@ -369,6 +369,9 @@ export default function ProductManagementScreen() {
       if (parsed.base_price) setProdBasePrice(String(parsed.base_price));
       if (parsed.sell_price) setProdSellPrice(String(parsed.sell_price));
 
+      // Debug: log parsed response to see exact keys returned by Gemini
+      console.log('[AI SCAN] Parsed response from Gemini:', JSON.stringify(parsed));
+
       // Match or auto-create category
       if (parsed.category) {
         const catName: string = parsed.category;
@@ -386,7 +389,8 @@ export default function ProductManagementScreen() {
           // Auto-create the category
           try {
             const newCatRes = await api.post('/admin/categories', { name: catName, is_active: true });
-            const newCat = newCatRes.data;
+            // Backend returns { message: '...', category: {...} }
+            const newCat = newCatRes.data?.category ?? newCatRes.data;
             if (newCat?.id) {
               const updatedCategories = [...currentCategories, newCat];
               setCategories(updatedCategories);
