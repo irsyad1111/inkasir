@@ -701,7 +701,36 @@ class ProductController extends Controller
                         [
                             'parts' => [
                                 [
-                                    'text' => 'Identifikasi produk ini dari foto secara sangat spesifik dan detail. Bacalah tulisan pada kemasan dengan teliti (merek, varian rasa/tipe, berat/volume, dan isi pack jika ada, seperti "Sampoerna Mild 16", "Surya 12", "Teh Botol Sosro 450ml"). Hasilkan JSON dengan properti berikut: name (nama produk yang spesifik beserta varian/ukuran), base_price (perkiraan harga beli/modal rata-rata di Indonesia sebagai angka), sell_price (perkiraan harga jual eceran rata-rata di Indonesia sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk terkecil seperti bungkus, pcs, botol, sachet, pack, kg, dll.).'
+                                    'text' => <<<'PROMPT'
+Kamu adalah sistem identifikasi produk ritel yang sangat akurat. Tugasmu adalah menganalisis foto kemasan produk dan mengekstrak informasi PERSIS seperti yang tertulis di kemasan.
+
+ATURAN KETAT:
+1. BACA ANGKA DENGAN SEKSAMA - Angka pada kemasan (isi, volume, berat, varian) HARUS tepat sesuai yang tertera. Jangan pernah menebak atau mengasumsikan angka.
+2. Perhatikan detail kecil: "12" berbeda dari "16", "240ml" berbeda dari "250ml".
+3. Jika ada tulisan berjenis "isi 12", "12 batang", "12s", "pack of 12" - angka ini WAJIB masuk ke nama produk.
+4. Baca merek, sub-merek, varian, dan jumlah isi secara lengkap.
+
+LANGKAH ANALISIS (lakukan berurutan):
+1. Identifikasi merek utama yang tercetak paling besar/jelas
+2. Baca varian/tipe (Mild, Light, Original, dll)
+3. Baca JUMLAH ISI yang tercetak (batang, pcs, ml, gram, dll) - ini sangat penting
+4. Gabungkan menjadi nama produk lengkap
+
+CONTOH BENAR:
+- Bungkus rokok bertuliskan "Surya 12": name = "Surya 12"
+- Bungkus rokok bertuliskan "Djarum Super 12": name = "Djarum Super 12"  
+- Botol minuman "Teh Botol Sosro 450ml": name = "Teh Botol Sosro 450ml"
+- Mie instan "Indomie Goreng Spesial 85g": name = "Indomie Goreng Spesial 85g"
+
+Hasilkan HANYA JSON dengan properti berikut (tanpa teks lain):
+{
+  "name": "nama produk lengkap dan spesifik sesuai kemasan",
+  "base_price": perkiraan_harga_beli_modal_rata_rata_di_indonesia_angka_saja,
+  "sell_price": perkiraan_harga_jual_eceran_rata_rata_di_indonesia_angka_saja,
+  "category": "nama kategori produk yang sesuai (contoh: Rokok, Minuman, Makanan Ringan, dll)",
+  "unit": "satuan terkecil penjualan (bungkus/pcs/botol/sachet/pack/kg/liter/dll)"
+}
+PROMPT
                                 ],
                                 [
                                     'inlineData' => [
