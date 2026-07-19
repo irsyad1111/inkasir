@@ -726,7 +726,7 @@ export default function CashierScreen() {
   // Handle AI Voice Response and automatically add items to cart!
   const handleAiVoiceResponse = (parsed: any) => {
     if (!parsed || !parsed.items || parsed.items.length === 0) {
-      showToast('Kasir Suara: Tidak ada produk yang terdeteksi dari ucapan.');
+      showToast('Voice Order AI: Tidak ada produk yang terdeteksi dari ucapan.');
       return;
     }
 
@@ -764,7 +764,7 @@ export default function CashierScreen() {
     });
 
     if (itemsToAdd.length === 0) {
-      showToast('Kasir Suara: Produk tidak ditemukan di katalog toko.');
+      showToast('Voice Order AI: Produk tidak ditemukan di katalog toko.');
       return;
     }
 
@@ -817,7 +817,7 @@ export default function CashierScreen() {
     playBeepSound();
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setAiVoiceModalOpen(false);
-    showToast(`Kasir Suara: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
+    showToast(`Voice Order AI: Ditambahkan ${addedSummary.join(', ')} ("${parsed.transcript || ''}")`);
   };
 
   useEffect(() => {
@@ -5212,7 +5212,7 @@ export default function CashierScreen() {
                         <MaterialCommunityIcons name="robot-excited-outline" size={22} color="#8B5CF6" />
                       </View>
                       <View>
-                        <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FFF' : '#111827' }}>Kasir Suara Whisper</Text>
+                        <Text style={{ fontSize: 16, fontWeight: '800', color: isDark ? '#FFF' : '#111827' }}>Voice Order AI</Text>
                         <Text style={{ fontSize: 11, color: '#6B7280' }}>Bicara Perintah Untuk Tambah Keranjang</Text>
                       </View>
                     </View>
@@ -5226,7 +5226,7 @@ export default function CashierScreen() {
                     {voiceProcessing ? (
                       <View style={{ alignItems: 'center', gap: 12 }}>
                         <ActivityIndicator size="large" color="#8B5CF6" />
-                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#8B5CF6' }}>Whisper sedang memproses suara kasir...</Text>
+                        <Text style={{ fontSize: 14, fontWeight: '700', color: '#8B5CF6' }}>Voice Order AI sedang memproses suara...</Text>
                         <Text style={{ fontSize: 11, color: '#9CA3AF' }}>Mencocokkan produk & kuantitas...</Text>
                       </View>
                     ) : (
