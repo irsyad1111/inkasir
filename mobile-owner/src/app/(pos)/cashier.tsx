@@ -664,10 +664,23 @@ export default function CashierScreen() {
 
     setCart((prevCart) => {
       let updatedCart = [...prevCart];
+      const { cachedProducts } = useOfflineStore.getState();
 
       parsed.items.forEach((item: any) => {
-        const matchedProduct = products.find((p) => p.id === item.product_id)
-          || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()));
+        let matchedProduct = products.find((p) => p.id === item.product_id)
+          || (cachedProducts || []).find((p: any) => p.id === item.product_id)
+          || products.find((p) => p.name.toLowerCase().includes((item.product_name || '').toLowerCase()))
+          || (cachedProducts || []).find((p: any) => (p.name || '').toLowerCase().includes((item.product_name || '').toLowerCase()));
+
+        // Fallback: construct Product object directly from response item
+        if (!matchedProduct && item.product_id) {
+          matchedProduct = {
+            id: item.product_id,
+            name: item.product_name || `Produk #${item.product_id}`,
+            sell_price: Number(item.unit_price) || 0,
+            stock_quantity: 9999,
+          };
+        }
 
         if (matchedProduct) {
           const qtyToAdd = Math.max(1, parseInt(item.qty) || 1);

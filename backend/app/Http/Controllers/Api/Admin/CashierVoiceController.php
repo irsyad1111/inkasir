@@ -192,9 +192,8 @@ class CashierVoiceController extends Controller
         // 3. Replace conjunctions & punctuation with pipe '|'
         $clean = preg_replace('/[,;\n]|\bdan\b|\bsama\b|\blalu\b|\bterus\b|\btambah\b/ui', '|', $clean);
 
-        // 4. Split continuous digits: "aqua 1 indomie 2" -> "aqua 1 | indomie 2"
-        $clean = preg_replace('/(\d+)\s+([a-z])/ui', '$1 | $2', $clean);
-        $clean = preg_replace('/([a-z])\s+(\d+)\s+([a-z])/ui', '$1 | $2 $3', $clean);
+        // 4. Split continuous digits: "aqua 1 indomie 2" -> "aqua 1 | indomie 2" (preserve hyphenated codes like T7-2)
+        $clean = preg_replace('/(?<!-)\b(\d+)\s+([a-z])(?!-)/ui', '$1 | $2', $clean);
 
         $chunks = array_filter(array_map('trim', explode('|', $clean)));
         Log::info('[VOICE PARSER] Extracted Chunks:', $chunks);
@@ -209,9 +208,9 @@ class CashierVoiceController extends Controller
             $productQuery = $chunk;
 
             // Extract numeric quantity from chunk
-            if (preg_match('/(\d+)/', $chunk, $matches)) {
+            if (preg_match('/(?<!-)\b(\d+)\b(?!-)/', $chunk, $matches)) {
                 $qty = (int) $matches[1];
-                $productQuery = trim(preg_replace('/\b' . $matches[1] . '\b/', '', $chunk));
+                $productQuery = trim(preg_replace('/(?<!-)\b' . $matches[1] . '\b(?!-)/', '', $chunk));
             }
 
             $productQuery = trim(preg_replace('/\s+/', ' ', $productQuery));
@@ -224,16 +223,18 @@ class CashierVoiceController extends Controller
 
             foreach ($allProducts as $product) {
                 $pName = mb_strtolower($product->name);
+                $pSku  = mb_strtolower($product->sku ?? '');
+                $pBc   = mb_strtolower($product->barcode ?? '');
                 
-                // Exact match
-                if ($pName === $productQuery) {
+                // Exact SKU, Barcode, or Name match
+                if ($pName === $productQuery || ($pSku && $pSku === $productQuery) || ($pBc && $pBc === $productQuery)) {
                     $bestMatch = $product;
                     $bestScore = 100;
                     break;
                 }
 
                 // Substring / Contains match
-                if (str_contains($pName, $productQuery) || str_contains($productQuery, $pName)) {
+                if (str_contains($pName, $productQuery) || str_contains($productQuery, $pName) || ($pSku && str_contains($pSku, $productQuery))) {
                     $score = 80;
                     if ($score > $bestScore) {
                         $bestScore = $score;
