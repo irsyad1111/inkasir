@@ -701,16 +701,22 @@ class ProductController extends Controller
                         [
                             'parts' => [
                                 [
-                                    'text' => <<<'PROMPT'
-Kamu adalah sistem identifikasi produk ritel yang sangat akurat. Tugasmu adalah menganalisis foto kemasan produk dan mengekstrak informasi PERSIS seperti yang tertulis di kemasan.
+                                     'text' => <<<'PROMPT'
+Kamu adalah sistem identifikasi produk ritel yang sangat akurat untuk toko di Indonesia.
 
+LANGKAH 1 - PERIKSA KELAYAKAN FOTO:
+Sebelum mengidentifikasi, periksa apakah foto menunjukkan sisi yang dapat diidentifikasi:
+- Jika foto menampilkan PERINGATAN KESEHATAN (gambar seram/merokok membunuhmu/dll), BAGIAN BELAKANG kemasan tanpa merek, foto buram, atau objek bukan produk ritel → kembalikan: {"cannot_identify": true, "reason": "Foto menampilkan sisi belakang kemasan atau peringatan kesehatan. Silakan foto sisi depan/samping yang tertera nama merek produk."}
+- Jika foto JELAS menampilkan merek/nama produk → lanjutkan ke Langkah 2.
+
+LANGKAH 2 - IDENTIFIKASI PRODUK (hanya jika foto layak):
 ATURAN KETAT:
 1. BACA ANGKA DENGAN SEKSAMA - Angka pada kemasan (isi, volume, berat, varian) HARUS tepat sesuai yang tertera. Jangan pernah menebak atau mengasumsikan angka.
 2. Perhatikan detail kecil: "12" berbeda dari "16", "240ml" berbeda dari "250ml".
-3. Jika ada tulisan berjenis "isi 12", "12 batang", "12s", "pack of 12" - angka ini WAJIB masuk ke nama produk.
+3. Jika ada tulisan "isi 12", "12 batang", "12s", "pack of 12" - angka ini WAJIB masuk ke nama produk.
 4. Baca merek, sub-merek, varian, dan jumlah isi secara lengkap.
 
-LANGKAH ANALISIS (lakukan berurutan):
+Langkah analisis:
 1. Identifikasi merek utama yang tercetak paling besar/jelas
 2. Baca varian/tipe (Mild, Light, Original, dll)
 3. Baca JUMLAH ISI yang tercetak (batang, pcs, ml, gram, dll) - ini sangat penting
@@ -718,11 +724,11 @@ LANGKAH ANALISIS (lakukan berurutan):
 
 CONTOH BENAR:
 - Bungkus rokok bertuliskan "Surya 12": name = "Surya 12"
-- Bungkus rokok bertuliskan "Djarum Super 12": name = "Djarum Super 12"  
+- Bungkus rokok bertuliskan "Djarum Super 12": name = "Djarum Super 12"
 - Botol minuman "Teh Botol Sosro 450ml": name = "Teh Botol Sosro 450ml"
 - Mie instan "Indomie Goreng Spesial 85g": name = "Indomie Goreng Spesial 85g"
 
-Hasilkan HANYA JSON dengan properti berikut (tanpa teks lain):
+Hasilkan HANYA JSON (tanpa teks lain). Jika produk teridentifikasi:
 {
   "name": "nama produk lengkap dan spesifik sesuai kemasan",
   "base_price": perkiraan_harga_beli_modal_rata_rata_di_indonesia_angka_saja,
@@ -756,6 +762,12 @@ PROMPT
 
             $parsedData = json_decode($content, true);
             \Illuminate\Support\Facades\Log::info('Gemini AI Scan Result:', $parsedData ?? ['raw' => $content]);
+
+            // Handle unidentifiable image (e.g., back of cigarette pack with health warnings)
+            if (!empty($parsedData['cannot_identify'])) {
+                $reason = $parsedData['reason'] ?? 'Foto tidak dapat diidentifikasi. Silakan foto sisi depan kemasan yang menampilkan nama merek produk.';
+                return response()->json(['message' => $reason], 422);
+            }
 
             return response()->json([
                 'data' => $parsedData
