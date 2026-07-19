@@ -591,7 +591,7 @@ export default function ProductManagementScreen() {
         setAiScanQuota((prev: any) => prev ? { ...prev, ...response.data.quota } : response.data.quota);
       }
 
-      showToast('Gemini AI berhasil menganalisis produk!');
+      showToast('AI InKasir berhasil menganalisis produk!');
     } catch (err: any) {
       console.error('Scan AI Exception:', err);
       const errMsg = err.response?.data?.message || err.message || 'Terjadi kesalahan saat memproses gambar.';
@@ -1952,7 +1952,7 @@ export default function ProductManagementScreen() {
             <Dialog.Content style={{ alignItems: 'center', gap: 14 }}>
               <ActivityIndicator size="large" color={BRAND} />
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', textAlign: 'center' }}>
-                Gemini AI sedang menganalisis foto produk...
+                AI InKasir sedang menganalisis foto produk...
               </Text>
               <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center' }}>
                 Harap tunggu sebentar
