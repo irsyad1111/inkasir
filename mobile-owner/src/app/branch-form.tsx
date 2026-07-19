@@ -114,9 +114,21 @@ export default function BranchFormScreen() {
   const [fPicId, setFPicId] = useState<number | null>(null);
   const [fPicName, setFPicName] = useState('');
 
+  const fetchEmployees = useCallback(async () => {
+    try {
+      const { data } = await api.get('/admin/employees', { params: { per_page: 1000 } });
+      setEmployees(data?.data || []);
+    } catch {
+      setEmployees([]);
+    }
+  }, []);
+
+  const initializedRef = React.useRef(false);
+
   useEffect(() => {
     fetchEmployees();
-    if (id) {
+    if (id && !initializedRef.current) {
+      initializedRef.current = true;
       // Pre-fill form from route parameters
       setFName((params.name as string) || '');
       setFCode((params.code as string) || '');
@@ -128,16 +140,7 @@ export default function BranchFormScreen() {
       setFPicId(params.pic_id ? Number(params.pic_id) : null);
       setFPicName((params.pic_name as string) || '');
     }
-  }, [id, params]);
-
-  const fetchEmployees = useCallback(async () => {
-    try {
-      const { data } = await api.get('/admin/employees', { params: { per_page: 1000 } });
-      setEmployees(data?.data || []);
-    } catch {
-      setEmployees([]);
-    }
-  }, []);
+  }, [id, params, fetchEmployees]);
 
   const handleSave = async () => {
     if (!fName.trim()) {
@@ -348,10 +351,6 @@ const styles = StyleSheet.create({
     height: 38,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E5E7EB'
   },
   headerTitle: {
     fontSize: 16,

@@ -742,25 +742,25 @@ export default function PosterGeneratorScreen() {
 
   if (step === 'preview') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#0a0a0f' }} edges={['top', 'bottom']}>
-        <StatusBar style="light" />
-        <LinearGradient colors={['#0a0a0f', '#0a0a0f']} style={styles.previewHeader}>
-          <TouchableOpacity onPress={() => setStep('setup')} style={styles.headerBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#F7F7F7' }} edges={['top', 'bottom']}>
+        <StatusBar style="dark" />
+        <View style={styles.whiteHeader}>
+          <TouchableOpacity onPress={() => setStep('setup')} style={styles.headerIconBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
           </TouchableOpacity>
           <Text style={styles.previewHeaderTitle}>Preview Poster</Text>
-          <TouchableOpacity onPress={() => setStep('setup')} style={[styles.headerBtn, { backgroundColor: 'rgba(255,255,255,0.12)' }]}>
-            <MaterialCommunityIcons name="pencil" size={18} color="#fff" />
+          <TouchableOpacity onPress={() => setStep('setup')} style={styles.headerIconBtn}>
+            <MaterialCommunityIcons name="pencil" size={20} color={BRAND} />
           </TouchableOpacity>
-        </LinearGradient>
+        </View>
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 16, paddingBottom: 120 }}>
           <View style={{ width: SCREEN_W - 32, height: (SCREEN_W - 32) * (1920 / 1080), borderRadius: 16, overflow: 'hidden', backgroundColor: '#000', shadowColor: selectedTheme.colors.accent, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.5, shadowRadius: 24, elevation: 16 }}>
             <WebView source={{ html: posterHTML }} style={{ flex: 1 }} scrollEnabled={false} scalesPageToFit originWhitelist={['*']} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 }}>
-            <MaterialCommunityIcons name="information-outline" size={15} color="#64748b" />
-            <Text style={{ color: '#64748b', fontSize: 12 }}>1080 × 1920 px (9:16) • Tema: {selectedTheme.name} • {selectedProducts.length} produk</Text>
+            <MaterialCommunityIcons name="information-outline" size={15} color="#8A7A71" />
+            <Text style={{ color: '#8A7A71', fontSize: 12 }}>1080 × 1920 px (9:16) • Tema: {selectedTheme.name} • {selectedProducts.length} produk</Text>
           </View>
         </ScrollView>
 
@@ -802,22 +802,22 @@ export default function PosterGeneratorScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#0a0a0f' }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#F7F7F7' }} edges={['top', 'bottom']}>
       <Animated.View style={[{ flex: 1 }, { opacity: fadeAnim }]}>
-        <StatusBar style="light" />
-        <LinearGradient colors={['#0f0f1a', '#0a0a0f']} style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-            <MaterialCommunityIcons name="arrow-left" size={22} color="#fff" />
+        <StatusBar style="dark" />
+        <View style={styles.whiteHeader}>
+          <TouchableOpacity onPress={() => router.back()} style={styles.headerIconBtn}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color={BRAND} />
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={styles.headerTitle}>AI Poster Generator</Text>
-            <Text style={styles.headerSub}>Generate poster promosi produk kekinian</Text>
+            <Text style={styles.whiteHeaderTitle}>AI Poster Generator</Text>
+            <Text style={styles.whiteHeaderSub}>Generate poster promosi produk kekinian</Text>
           </View>
           <View style={styles.aiBadge}>
-            <MaterialCommunityIcons name="robot-excited" size={16} color="#a855f7" />
+            <MaterialCommunityIcons name="robot-excited" size={16} color={BRAND} />
             <Text style={styles.aiBadgeText}>AI</Text>
           </View>
-        </LinearGradient>
+        </View>
 
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
 
@@ -856,8 +856,8 @@ export default function PosterGeneratorScreen() {
               <View key={f.label} style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>{f.label}</Text>
                 <View style={styles.inputWrap}>
-                  <MaterialCommunityIcons name={f.icon as any} size={18} color="#64748b" />
-                  <RNTextInput value={f.value} onChangeText={f.set} placeholder={f.placeholder} placeholderTextColor="#475569" style={styles.textInput} />
+                  <MaterialCommunityIcons name={f.icon as any} size={18} color="#8A7A71" />
+                  <RNTextInput value={f.value} onChangeText={f.set} placeholder={f.placeholder} placeholderTextColor="#CBD5E1" style={styles.textInput} />
                 </View>
               </View>
             ))}
@@ -873,9 +873,9 @@ export default function PosterGeneratorScreen() {
           </View>
           <View style={styles.sectionBody}>
             <View style={styles.inputWrap}>
-              <MaterialCommunityIcons name="magnify" size={18} color="#64748b" />
-              <RNTextInput value={searchText} onChangeText={setSearchText} placeholder="Cari produk..." placeholderTextColor="#475569" style={styles.textInput} />
-              {searchText ? <TouchableOpacity onPress={() => setSearchText('')}><MaterialCommunityIcons name="close-circle" size={16} color="#475569" /></TouchableOpacity> : null}
+              <MaterialCommunityIcons name="magnify" size={18} color="#8A7A71" />
+              <RNTextInput value={searchText} onChangeText={setSearchText} placeholder="Cari produk..." placeholderTextColor="#CBD5E1" style={styles.textInput} />
+              {searchText ? <TouchableOpacity onPress={() => setSearchText('')}><MaterialCommunityIcons name="close-circle" size={16} color="#8A7A71" /></TouchableOpacity> : null}
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingBottom: 4 }}>
               <TouchableOpacity onPress={() => setFilterCatId(null)} style={[styles.catChip, filterCatId === null && styles.catChipActive]}>
@@ -935,7 +935,7 @@ export default function PosterGeneratorScreen() {
                 <TouchableOpacity key={p.id} onPress={() => toggleProduct(p)} activeOpacity={0.8} style={[styles.selectedChip, { borderColor: selectedTheme.colors.accent + '60', backgroundColor: selectedTheme.colors.accent + '18' }]}>
                   <Text style={[styles.chipNum, { color: selectedTheme.colors.accent }]}>{i + 1}</Text>
                   <Text style={styles.chipName} numberOfLines={1}>{p.name}</Text>
-                  <MaterialCommunityIcons name="close-circle" size={15} color="#64748b" />
+                  <MaterialCommunityIcons name="close-circle" size={15} color="#8A7A71" />
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -961,48 +961,85 @@ export default function PosterGeneratorScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingTop: 16, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  headerBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: '#fff', letterSpacing: -0.3 },
-  headerSub: { fontSize: 12, color: '#64748b', marginTop: 1, fontWeight: '500' },
-  aiBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(168,85,247,0.15)', borderWidth: 1, borderColor: 'rgba(168,85,247,0.35)', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5 },
-  aiBadgeText: { fontSize: 12, fontWeight: '800', color: '#a855f7', letterSpacing: 0.5 },
+  whiteHeader: {
+    height: 56,
+    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    borderBottomWidth: 1.2,
+    borderBottomColor: '#F4EAE1',
+  },
+  headerIconBtn: {
+    width: 38,
+    height: 38,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  whiteHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: BRAND,
+  },
+  whiteHeaderSub: {
+    fontSize: 11,
+    color: '#8A7A71',
+    fontWeight: '600',
+    marginTop: 1,
+  },
+  aiBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF5EB',
+    borderWidth: 1,
+    borderColor: '#FCDAD0',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5
+  },
+  aiBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: BRAND,
+    letterSpacing: 0.5
+  },
   section: { marginTop: 20 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginBottom: 12 },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#e2e8f0', flex: 1, letterSpacing: -0.2 },
+  sectionTitle: { fontSize: 14, fontWeight: '900', color: '#2A1C15', flex: 1, letterSpacing: -0.2 },
   sectionBody: { paddingHorizontal: 16, gap: 10 },
-  themeCard: { width: 104, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.1)', overflow: 'hidden', position: 'relative' },
+  themeCard: { width: 104, borderRadius: 14, borderWidth: 2, borderColor: '#E5E7EB', overflow: 'hidden', position: 'relative' },
   themeGrad: { padding: 16, alignItems: 'center', gap: 8 },
   themeLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
   themeCheck: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   inputGroup: { gap: 6 },
-  inputLabel: { fontSize: 11, fontWeight: '700', color: '#94a3b8', letterSpacing: 0.3, textTransform: 'uppercase' },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 12, paddingHorizontal: 14, height: 48 },
-  textInput: { flex: 1, color: '#e2e8f0', fontSize: 14, fontWeight: '500' },
-  catChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  inputLabel: { fontSize: 11, fontWeight: '800', color: '#5C4A41', letterSpacing: 0.3, textTransform: 'uppercase' },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1.2, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: 14, height: 48 },
+  textInput: { flex: 1, color: '#2A1C15', fontSize: 14, fontWeight: '700' },
+  catChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' },
   catChipActive: { backgroundColor: BRAND + '25', borderColor: BRAND + '70' },
-  catChipText: { fontSize: 12, fontWeight: '600', color: '#64748b' },
+  catChipText: { fontSize: 12, fontWeight: '600', color: '#8A7A71' },
   catChipTextActive: { color: BRAND },
-  productRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
-  productName: { fontSize: 14, fontWeight: '700', color: '#e2e8f0' },
-  productCat: { fontSize: 11, color: '#64748b', fontWeight: '500' },
+  productRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1.2, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#CBD5E1', justifyContent: 'center', alignItems: 'center' },
+  productName: { fontSize: 14, fontWeight: '800', color: '#2A1C15' },
+  productCat: { fontSize: 11, color: '#8A7A71', fontWeight: '500' },
   productPrice: { fontSize: 14, fontWeight: '900' },
   bundleBadge: { backgroundColor: 'rgba(124,58,237,0.2)', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
   bundleBadgeText: { fontSize: 9, fontWeight: '700', color: '#a855f7' },
   selectedChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6 },
   chipNum: { fontSize: 12, fontWeight: '900' },
-  chipName: { fontSize: 12, fontWeight: '600', color: '#cbd5e1', maxWidth: 100 },
+  chipName: { fontSize: 12, fontWeight: '600', color: '#2A1C15', maxWidth: 100 },
   countBadge: { backgroundColor: 'rgba(16,185,129,0.2)', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
   countBadgeText: { fontSize: 11, fontWeight: '800', color: '#34d399' },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingVertical: 12, paddingBottom: Platform.OS === 'ios' ? 28 : 12, backgroundColor: 'rgba(10,10,15,0.95)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingHorizontal: 16, paddingVertical: 12, paddingBottom: Platform.OS === 'ios' ? 28 : 12, backgroundColor: 'rgba(253, 252, 251, 0.95)', borderTopWidth: 1, borderTopColor: '#E5E7EB' },
   generateBtnGrad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16, borderRadius: 16 },
   generateBtnText: { fontSize: 16, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
   genBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.25)', justifyContent: 'center', alignItems: 'center' },
   genBadgeText: { fontSize: 12, fontWeight: '900', color: '#fff' },
-  previewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 16, paddingBottom: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' },
-  previewHeaderTitle: { fontSize: 16, fontWeight: '900', color: '#fff', flex: 1, textAlign: 'center' },
-  previewFooter: { padding: 16, paddingBottom: Platform.OS === 'ios' ? 28 : 16, backgroundColor: 'rgba(10,10,15,0.97)', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  previewHeaderTitle: { fontSize: 16, fontWeight: '900', color: BRAND, flex: 1, textAlign: 'center' },
+  previewFooter: { padding: 16, paddingBottom: Platform.OS === 'ios' ? 28 : 16, backgroundColor: 'rgba(253, 252, 251, 0.97)', borderTopWidth: 1, borderTopColor: '#E5E7EB' },
   exportBtn: { borderRadius: 16, overflow: 'hidden' },
   exportBtnGrad: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 16, borderRadius: 16 },
   exportBtnText: { fontSize: 16, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },

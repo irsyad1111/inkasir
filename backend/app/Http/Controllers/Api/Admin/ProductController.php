@@ -670,4 +670,73 @@ class ProductController extends Controller
         }
         return true;
     }
+
+    public function aiScanProduct(Request $request)
+    {
+        $apiKey = \App\Models\SystemSetting::getVal('openai_api_key') ?: env('OPENAI_API_KEY');
+
+        if (!$apiKey) {
+            return response()->json([
+                'message' => 'Kunci OpenAI API belum dikonfigurasi di SuperAdmin. Silakan hubungi administrator.'
+            ], 422);
+        }
+
+        if (!$request->hasFile('image')) {
+            return response()->json([
+                'message' => 'Gambar produk diperlukan untuk pemindaian.'
+            ], 422);
+        }
+
+        try {
+            $file = $request->file('image');
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+
+            $client = new \GuzzleHttp\Client();
+            $response = $client->post('https://api.openai.com/v1/chat/completions', [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Authorization' => 'Bearer ' . $apiKey,
+                ],
+                'json' => [
+                    'model' => 'gpt-4o-mini',
+                    'messages' => [
+                        [
+                            'role' => 'user',
+                            'content' => [
+                                [
+                                    'type' => 'text',
+                                    'text' => 'Identifikasi produk ini dari foto. Hasilkan JSON dengan properti berikut: name (nama produk), base_price (harga modal sebagai angka), sell_price (saran harga jual sebagai angka), category (nama kategori produk yang sesuai), unit (satuan produk seperti pcs, botol, sachet, pack, kg, dll.). Berikan hasil JSON mentah tanpa markdown atau penjelasan lain.'
+                                ],
+                                [
+                                    'type' => 'image_url',
+                                    'image_url' => [
+                                        'url' => 'data:image/jpeg;base64,' . $base64
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    'max_tokens' => 300,
+                    'response_format' => ['type' => 'json_object']
+                ]
+            ]);
+
+            $result = json_decode($response->getBody()->getContents(), true);
+            $content = $result['choices'][0]['message']['content'] ?? null;
+
+            if (!$content) {
+                return response()->json(['message' => 'Respons OpenAI kosong.'], 500);
+            }
+
+            return response()->json([
+                'data' => json_decode($content, true)
+            ]);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('OpenAI Product Scan Error: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Gagal memproses pemindaian gambar dengan AI: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

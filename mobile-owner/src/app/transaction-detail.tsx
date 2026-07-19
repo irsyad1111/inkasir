@@ -403,10 +403,6 @@ const styles = StyleSheet.create({
     height: 38,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#F4EAE1',
   },
   whiteHeaderTitle: {
     fontSize: 18,

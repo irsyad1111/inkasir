@@ -387,6 +387,8 @@ export default function StoreSettingsScreen() {
           print_kitchen: businessType === 'fnb' ? printKitchen : false }
       });
 
+
+
       showAlert('Sukses', 'Pengaturan toko berhasil disimpan!');
       router.back();
     } catch (e: any) {

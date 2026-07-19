@@ -17,6 +17,7 @@ import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as FileSystem from 'expo-file-system';
 import { loadBeepSound, playBeepSound, unloadBeepSound } from '../utils/sound-utility';
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
@@ -115,6 +116,9 @@ export default function ProductManagementScreen() {
 
   // Selected Image URI
   const [selectedImageUri, setSelectedImageUri] = useState<string | null>(null);
+
+  // AI scanner states
+  const [aiScanning, setAiScanning] = useState(false);
 
   // Dynamic Product Variants List
   const [prodVariants, setProdVariants] = useState<any[]>([]);
@@ -328,6 +332,72 @@ export default function ProductManagementScreen() {
       quality: 0.8 });
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setSelectedImageUri(result.assets[0].uri);
+    }
+  };
+
+  const handleAIScanProduct = async () => {
+    if (!selectedImageUri) {
+      showAlert('Scan AI', 'Silakan ambil foto produk atau pilih foto dari galeri terlebih dahulu.');
+      return;
+    }
+    
+    setAiScanning(true);
+    try {
+      const formData = new FormData();
+      const uriParts = selectedImageUri.split('.');
+      const fileType = uriParts[uriParts.length - 1] || 'jpg';
+      
+      formData.append('image', {
+        uri: selectedImageUri,
+        name: `photo.${fileType}`,
+        type: `image/${fileType}`,
+      } as any);
+
+      // Send multipart form-data to backend
+      const response = await api.post('/admin/products/ai-scan', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      const parsed = response.data?.data;
+      if (!parsed) {
+        throw new Error('Data analisis kosong.');
+      }
+
+      if (parsed.name) setProdName(parsed.name);
+      if (parsed.base_price) setProdBasePrice(String(parsed.base_price));
+      if (parsed.sell_price) setProdSellPrice(String(parsed.sell_price));
+
+      // Match category
+      if (parsed.category && categories.length > 0) {
+        const matchedCat = categories.find(
+          (c: any) => c.name?.toLowerCase().includes(parsed.category.toLowerCase()) || 
+                      parsed.category.toLowerCase().includes(c.name?.toLowerCase())
+        );
+        if (matchedCat) {
+          setProdCategoryId(matchedCat.id);
+        }
+      }
+
+      // Match unit
+      if (parsed.unit && units.length > 0) {
+        const matchedUnit = units.find(
+          (u: any) => u.name?.toLowerCase() === parsed.unit.toLowerCase() || 
+                      u.short_name?.toLowerCase() === parsed.unit.toLowerCase()
+        );
+        if (matchedUnit) {
+          setProdUnitId(matchedUnit.id);
+        }
+      }
+
+      showToast('AI Berhasil menganalisis produk!');
+    } catch (err: any) {
+      console.error('Scan AI Exception:', err);
+      const errMsg = err.response?.data?.message || err.message || 'Terjadi kesalahan saat memproses gambar.';
+      showAlert('Scan AI Gagal', errMsg);
+    } finally {
+      setAiScanning(false);
     }
   };
 
@@ -869,6 +939,35 @@ export default function ProductManagementScreen() {
                 </View>
               </View>
             )}
+          </View>
+
+          {/* AI Scan Trigger Button */}
+          <View style={{ paddingHorizontal: 16, marginTop: 12 }}>
+            <TouchableOpacity
+              onPress={handleAIScanProduct}
+              activeOpacity={0.8}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                backgroundColor: '#FFF5EB',
+                borderWidth: 1.5,
+                borderColor: BRAND,
+                borderRadius: 12,
+                paddingVertical: 14,
+                shadowColor: BRAND,
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.1,
+                shadowRadius: 6,
+                elevation: 2,
+              }}
+            >
+              <MaterialCommunityIcons name="robot-excited-outline" size={20} color={BRAND} />
+              <Text style={{ fontSize: 14, fontWeight: '900', color: BRAND }}>
+                Pindai Detail Produk dengan AI
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* Form Fields */}
@@ -1663,6 +1762,21 @@ export default function ProductManagementScreen() {
                 </Button>
               </View>
             </View>
+          </Dialog>
+
+
+
+          {/* AI Scanning Modal Overlay */}
+          <Dialog visible={aiScanning} dismissable={false} style={[styles.dialog, { paddingVertical: 20 }]}>
+            <Dialog.Content style={{ alignItems: 'center', gap: 14 }}>
+              <ActivityIndicator size="large" color={BRAND} />
+              <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', textAlign: 'center' }}>
+                AI sedang menganalisis foto produk...
+              </Text>
+              <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center' }}>
+                Harap tunggu sebentar
+              </Text>
+            </Dialog.Content>
           </Dialog>
         </Portal>
 

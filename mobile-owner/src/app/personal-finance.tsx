@@ -3,7 +3,7 @@ import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity,
   Platform, StatusBar as RNStatusBar, FlatList,
-  Dimensions
+  Dimensions, Modal, KeyboardAvoidingView
 } from 'react-native';
 import { Text, ActivityIndicator, Snackbar, Portal, Dialog, Button, Divider } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,6 +26,12 @@ const formatRupiahInput = (val: string) => {
   if (!clean) return '';
   const formatted = clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `Rp ${formatted}`;
+};
+
+const formatRupiahInputOnlyDots = (val: string) => {
+  const clean = val.replace(/[^0-9]/g, '');
+  if (!clean) return '';
+  return clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
 const parseRupiahInput = (val: string) => {
@@ -375,108 +381,181 @@ export default function PersonalFinanceScreen() {
       </ScrollView>
 
       {/* ── MODAL TAMBAH DOMPET ── */}
-      <Portal>
-        <Dialog visible={walletModalVisible} onDismiss={() => setWalletModalVisible(false)} style={styles.dialog}>
-          <Dialog.Title style={styles.dialogTitle}>Tambah Rekening/Dompet</Dialog.Title>
-          <Dialog.Content>
-            <Text style={styles.labelInput}>Nama Dompet / Rekening</Text>
-            <RNTextInput
-              style={styles.modalInput}
-              placeholder="e.g. Kas Tunai, Bank BCA, ShopeePay"
-              placeholderTextColor="#A39081"
-              value={newWalletName}
-              onChangeText={setNewWalletName}
-            />
-            <Text style={[styles.labelInput, { marginTop: 12 }]}>Saldo Awal (Opsional)</Text>
-            <RNTextInput
-              style={styles.modalInput}
-              placeholder="Rp 0"
-              placeholderTextColor="#A39081"
-              keyboardType="numeric"
-              value={newWalletBalance}
-              onChangeText={(text) => setNewWalletBalance(formatRupiahInput(text))}
-            />
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setWalletModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
-            <Button onPress={handleCreateWallet} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Simpan</Button>
-          </Dialog.Actions>
-        </Dialog>
-
-        {/* ── MODAL TAMBAH TRANSAKSI ── */}
-        <Dialog visible={txModalVisible} onDismiss={() => setTxModalVisible(false)} style={styles.dialog}>
-          <Dialog.Title style={styles.dialogTitle}>Catat Transaksi</Dialog.Title>
-          <Dialog.Content>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
-              {/* Income vs Expense Toggle */}
-              <View style={styles.toggleRow}>
-                <TouchableOpacity 
-                  onPress={() => { setTxType('expense'); setTxCategory(''); }} 
-                  style={[styles.toggleBtn, txType === 'expense' && { backgroundColor: '#EF4444', borderColor: '#EF4444' }]}
-                >
-                  <Text style={[styles.toggleBtnText, txType === 'expense' && { color: '#FFF' }]}>Pengeluaran</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  onPress={() => { setTxType('income'); setTxCategory(''); }} 
-                  style={[styles.toggleBtn, txType === 'income' && { backgroundColor: '#10B981', borderColor: '#10B981' }]}
-                >
-                  <Text style={[styles.toggleBtnText, txType === 'income' && { color: '#FFF' }]}>Pemasukan</Text>
-                </TouchableOpacity>
-              </View>
-
-              <Text style={styles.labelInput}>Nominal Transaksi (Rp)</Text>
+      <Modal
+        visible={walletModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setWalletModalVisible(false)}
+      >
+        <View style={sheetStyles.overlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setWalletModalVisible(false)}
+          />
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={sheetStyles.keyboardView}
+          >
+            <View style={sheetStyles.sheet}>
+              <View style={sheetStyles.handle} />
+              <Text style={sheetStyles.title}>Tambah Rekening/Dompet</Text>
+              
+              <Text style={styles.labelInput}>Nama Dompet / Rekening</Text>
               <RNTextInput
                 style={styles.modalInput}
-                placeholder="Rp 0"
+                placeholder="e.g. Kas Tunai, Bank BCA, ShopeePay"
                 placeholderTextColor="#A39081"
-                keyboardType="numeric"
-                value={txAmount}
-                onChangeText={(text) => setTxAmount(formatRupiahInput(text))}
+                value={newWalletName}
+                onChangeText={setNewWalletName}
               />
-
-              <Text style={[styles.labelInput, { marginTop: 12 }]}>Pilih Rekening/Dompet</Text>
-              <View style={styles.accountsRowWrap}>
-                {summary.accounts.map((acc: any) => (
-                  <TouchableOpacity
-                    key={acc.id}
-                    onPress={() => setTxAccountId(acc.id.toString())}
-                    style={[styles.accountOption, txAccountId === acc.id.toString() && { borderColor: BRAND, backgroundColor: BRAND + '10' }]}
-                  >
-                    <Text style={[styles.accountOptionText, txAccountId === acc.id.toString() && { color: BRAND, fontWeight: 'bold' }]}>{acc.name}</Text>
-                  </TouchableOpacity>
-                ))}
+              
+              <Text style={[styles.labelInput, { marginTop: 12 }]}>Saldo Awal (Opsional)</Text>
+              <View style={[styles.modalInput, { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 }]}>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>Rp</Text>
+                <RNTextInput
+                  style={{ flex: 1, height: '100%', fontSize: 13, color: '#2A1C15', fontWeight: '700', padding: 0 }}
+                  placeholder="0"
+                  placeholderTextColor="#A39081"
+                  keyboardType="numeric"
+                  value={newWalletBalance.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+                  onChangeText={(text) => setNewWalletBalance(formatRupiahInputOnlyDots(text))}
+                />
               </View>
 
-              <Text style={[styles.labelInput, { marginTop: 12 }]}>Pilih Kategori</Text>
-              <View style={styles.categoriesWrap}>
-                {CATEGORIES[txType].map((cat) => (
-                  <TouchableOpacity
-                    key={cat.name}
-                    onPress={() => setTxCategory(cat.name)}
-                    style={[styles.catOption, txCategory === cat.name && { borderColor: cat.color, backgroundColor: cat.color + '15' }]}
-                  >
-                    <MaterialCommunityIcons name={cat.icon as any} size={14} color={cat.color} style={{ marginRight: 4 }} />
-                    <Text style={[styles.catOptionText, { color: cat.color }, txCategory === cat.name && { fontWeight: 'bold' }]}>{cat.name}</Text>
-                  </TouchableOpacity>
-                ))}
+              <View style={sheetStyles.actions}>
+                <Button onPress={() => setWalletModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
+                <Button onPress={handleCreateWallet} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Simpan</Button>
               </View>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
 
-              <Text style={[styles.labelInput, { marginTop: 12 }]}>Deskripsi/Catatan (Opsional)</Text>
-              <RNTextInput
-                style={styles.modalInput}
-                placeholder="e.g. Nasi goreng malam"
-                placeholderTextColor="#A39081"
-                value={txDescription}
-                onChangeText={setTxDescription}
-              />
-            </ScrollView>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setTxModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
-            <Button onPress={handleCreateTransaction} loading={savingTx} disabled={savingTx} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Catat</Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      {/* ── MODAL TAMBAH TRANSAKSI ── */}
+      <Modal
+        visible={txModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setTxModalVisible(false)}
+      >
+        <View style={sheetStyles.overlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            onPress={() => setTxModalVisible(false)}
+          />
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={sheetStyles.keyboardView}
+          >
+            <View style={sheetStyles.sheet}>
+              <View style={sheetStyles.handle} />
+              <Text style={sheetStyles.title}>Catat Transaksi</Text>
+              
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
+                {/* Income vs Expense Toggle */}
+                <View style={styles.toggleRow}>
+                  <TouchableOpacity 
+                    onPress={() => { setTxType('expense'); setTxCategory(''); }} 
+                    style={[styles.toggleBtn, txType === 'expense' && { backgroundColor: '#EF4444', borderColor: '#EF4444' }]}
+                  >
+                    <Text style={[styles.toggleBtnText, txType === 'expense' && { color: '#FFF' }]}>Pengeluaran</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity 
+                    onPress={() => { setTxType('income'); setTxCategory(''); }} 
+                    style={[styles.toggleBtn, txType === 'income' && { backgroundColor: '#10B981', borderColor: '#10B981' }]}
+                  >
+                    <Text style={[styles.toggleBtnText, txType === 'income' && { color: '#FFF' }]}>Pemasukan</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.labelInput}>Nominal Transaksi</Text>
+                <View style={[styles.modalInput, { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12 }]}>
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>Rp</Text>
+                  <RNTextInput
+                    style={{ flex: 1, height: '100%', fontSize: 13, color: '#2A1C15', fontWeight: '700', padding: 0 }}
+                    placeholder="0"
+                    placeholderTextColor="#A39081"
+                    keyboardType="numeric"
+                    value={txAmount.replace(/[^0-9]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+                    onChangeText={(text) => setTxAmount(formatRupiahInputOnlyDots(text))}
+                  />
+                </View>
+
+                <Text style={[styles.labelInput, { marginTop: 12 }]}>Pilih Rekening/Dompet</Text>
+                {summary.accounts.length === 0 ? (
+                  <TouchableOpacity
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      backgroundColor: '#FFF5EB',
+                      borderWidth: 1.2,
+                      borderColor: BRAND,
+                      borderRadius: 10,
+                      paddingVertical: 12,
+                      paddingHorizontal: 12,
+                      justifyContent: 'center',
+                      marginTop: 4
+                    }}
+                    onPress={() => {
+                      setTxModalVisible(false);
+                      setWalletModalVisible(true);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <MaterialCommunityIcons name="wallet-plus-outline" size={16} color={BRAND} />
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: BRAND }}>
+                      Belum ada dompet. Tambah Dompet Baru
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.accountsRowWrap}>
+                    {summary.accounts.map((acc: any) => (
+                      <TouchableOpacity
+                        key={acc.id}
+                        onPress={() => setTxAccountId(acc.id.toString())}
+                        style={[styles.accountOption, txAccountId === acc.id.toString() && { borderColor: BRAND, backgroundColor: BRAND + '10' }]}
+                      >
+                        <Text style={[styles.accountOptionText, txAccountId === acc.id.toString() && { color: BRAND, fontWeight: 'bold' }]}>{acc.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+
+                <Text style={[styles.labelInput, { marginTop: 12 }]}>Pilih Kategori</Text>
+                <View style={styles.categoriesWrap}>
+                  {CATEGORIES[txType].map((cat) => (
+                    <TouchableOpacity
+                      key={cat.name}
+                      onPress={() => setTxCategory(cat.name)}
+                      style={[styles.catOption, txCategory === cat.name && { borderColor: cat.color, backgroundColor: cat.color + '15' }]}
+                    >
+                      <MaterialCommunityIcons name={cat.icon as any} size={14} color={cat.color} style={{ marginRight: 4 }} />
+                      <Text style={[styles.catOptionText, { color: cat.color }, txCategory === cat.name && { fontWeight: 'bold' }]}>{cat.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={[styles.labelInput, { marginTop: 12 }]}>Deskripsi/Catatan (Opsional)</Text>
+                <RNTextInput
+                  style={styles.modalInput}
+                  placeholder="e.g. Nasi goreng malam"
+                  placeholderTextColor="#A39081"
+                  value={txDescription}
+                  onChangeText={setTxDescription}
+                />
+              </ScrollView>
+
+              <View style={sheetStyles.actions}>
+                <Button onPress={() => setTxModalVisible(false)} textColor="#8A7A71" style={{ borderRadius: 8 }}>Batal</Button>
+                <Button onPress={handleCreateTransaction} loading={savingTx} disabled={savingTx} mode="contained" buttonColor={BRAND} textColor="#FFF" style={{ borderRadius: 8 }}>Catat</Button>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
 
       <Snackbar
         visible={snackbarVisible}
@@ -820,4 +899,44 @@ const styles = StyleSheet.create({
   snackbar: {
     backgroundColor: '#2A1C15',
   },
+});
+
+const sheetStyles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  keyboardView: {
+    width: '100%',
+  },
+  sheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    maxHeight: Dimensions.get('window').height * 0.9,
+  },
+  handle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 2.5,
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2A1C15',
+    marginBottom: 16,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 16,
+  }
 });

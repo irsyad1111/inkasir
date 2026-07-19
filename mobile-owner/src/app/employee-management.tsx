@@ -3,7 +3,7 @@ import {
   View, StyleSheet, ScrollView, RefreshControl,
   TextInput as RNTextInput, TouchableOpacity, Platform,
   StatusBar as RNStatusBar, Switch, LayoutAnimation, UIManager, Animated,
-  Image as RNImage, Modal
+  Image as RNImage, Modal, useWindowDimensions
 } from 'react-native';
 import {
   Text, Card, Button, ActivityIndicator,
@@ -23,6 +23,13 @@ const fmt = (v: number | string) => {
   const num = Math.round(Number(v || 0));
   const formatted = String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `Rp ${formatted}`;
+};
+const formatRupiah = (value: string | number) => {
+  if (value === undefined || value === null || value === '') return '';
+  const numString = String(value).replace(/[^0-9]/g, '');
+  if (!numString) return '';
+  const parsed = parseInt(numString, 10);
+  return 'Rp ' + parsed.toLocaleString('id-ID');
 };
 const PERMISSION_GROUPS = [
   {
@@ -119,6 +126,8 @@ const PERMISSION_GROUPS = [
   } */
 ];
 export default function EmployeeManagementScreen() {
+  const { width: windowWidth } = useWindowDimensions();
+  const isTablet = windowWidth > 600;
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -245,6 +254,7 @@ export default function EmployeeManagementScreen() {
   const [address, setAddress] = useState('');
   const [gender, setGender] = useState<'male' | 'female'>('male');
   const [position, setPosition] = useState('');
+  const [isManualPosition, setIsManualPosition] = useState(false);
   const [department, setDepartment] = useState('');
   const [joinDate, setJoinDate] = useState(() => new Date().toISOString().substring(0, 10));
   const [showJoinDatePicker, setShowJoinDatePicker] = useState(false);
@@ -544,6 +554,7 @@ export default function EmployeeManagementScreen() {
     setAddress('');
     setGender('male');
     setPosition('');
+    setIsManualPosition(false);
     setDepartment('');
     setJoinDate(new Date().toISOString().substring(0, 10));
     setEmploymentType('permanent');
@@ -580,6 +591,8 @@ export default function EmployeeManagementScreen() {
     setAddress(emp.address ?? '');
     setGender(emp.gender === 'female' ? 'female' : 'male');
     setPosition(emp.position ?? '');
+    const isManual = emp.position ? !jobPositions.some(p => p.name === emp.position) : false;
+    setIsManualPosition(isManual);
     setDepartment(emp.department ?? '');
     setJoinDate(emp.join_date ?? new Date().toISOString().substring(0, 10));
     setEmploymentType(emp.employment_type ?? 'permanent');
@@ -628,7 +641,8 @@ export default function EmployeeManagementScreen() {
       showToast('Nama karyawan wajib diisi!');
       return;
     }
-    if (!baseSalary.trim()) {
+    const cleanBaseSalary = baseSalary.replace(/[^0-9]/g, '');
+    if (!cleanBaseSalary) {
       showToast('Gaji pokok wajib diisi!');
       return;
     }
@@ -660,10 +674,10 @@ export default function EmployeeManagementScreen() {
         is_active: isActive ? 1 : 0,
         require_attendance: requireAttendance ? 1 : 0,
         salary_type: salaryType,
-        base_salary: Number(baseSalary),
-        daily_allowance: Number(dailyAllowance || 0),
-        transport_allowance: Number(transportAllowance || 0),
-        meal_allowance: Number(mealAllowance || 0),
+        base_salary: Number(cleanBaseSalary),
+        daily_allowance: Number(dailyAllowance.replace(/[^0-9]/g, '') || 0),
+        transport_allowance: Number(transportAllowance.replace(/[^0-9]/g, '') || 0),
+        meal_allowance: Number(mealAllowance.replace(/[^0-9]/g, '') || 0),
         bank_name: bankName || null,
         bank_account: bankAccount || null,
         bank_holder: bankHolder || null
@@ -683,6 +697,22 @@ export default function EmployeeManagementScreen() {
       } else {
         await api.put(`/admin/employees/${empId}`, payload);
         showToast('Data karyawan berhasil diperbarui.');
+      }
+
+      // Auto-save manual position to standard position list if it does not exist yet
+      if (position.trim()) {
+        const exists = jobPositions.some(p => p.name?.toLowerCase() === position.trim().toLowerCase());
+        if (!exists) {
+          try {
+            await api.post('/admin/job-positions', {
+              name: position.trim(),
+              description: 'Ditambahkan otomatis saat tambah/edit karyawan'
+            });
+            fetchJobPositions();
+          } catch (posErr) {
+            console.log('Failed to auto-save position:', posErr);
+          }
+        }
       }
 
       setViewMode('list');
@@ -1297,8 +1327,8 @@ export default function EmployeeManagementScreen() {
             />
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 12 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>No. Handphone</Text>
               <RNTextInput
                 style={styles.fieldInput}
@@ -1309,7 +1339,7 @@ export default function EmployeeManagementScreen() {
                 keyboardType="phone-pad"
               />
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Email Karyawan</Text>
               <RNTextInput
                 style={styles.fieldInput}
@@ -1361,27 +1391,54 @@ export default function EmployeeManagementScreen() {
           {/* SECTION 2: JOB DETAILS */}
           <Text style={styles.dialogSectionTitle}>Pekerjaan & Jabatan</Text>
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 12 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={styles.fieldLabel}>Jabatan</Text>
                 {position !== '' && (
-                  <TouchableOpacity onPress={() => setPosition('')}>
+                  <TouchableOpacity onPress={() => { setPosition(''); setIsManualPosition(false); }}>
                     <Text style={{ fontSize: 10, color: '#EF4444', fontWeight: '700' }}>Hapus</Text>
                   </TouchableOpacity>
                 )}
               </View>
-              <TouchableOpacity
-                style={[styles.fieldInput, { justifyContent: 'center' }]}
-                onPress={() => setPositionPickerVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Text style={{ color: position ? '#1E293B' : '#CBD5E1', fontWeight: position ? '700' : '400', fontSize: 13 }}>
-                  {position || 'Pilih atau ketik jabatan...'}
-                </Text>
-              </TouchableOpacity>
+              {isManualPosition ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <RNTextInput
+                    style={[styles.fieldInput, { flex: 1 }]}
+                    value={position}
+                    onChangeText={setPosition}
+                    placeholder="Ketik jabatan..."
+                    placeholderTextColor="#CBD5E1"
+                  />
+                  <TouchableOpacity
+                    style={{
+                      height: 44,
+                      width: 44,
+                      backgroundColor: '#FFFFFF',
+                      borderWidth: 1.2,
+                      borderColor: '#E6D8CE',
+                      borderRadius: 12,
+                      justifyContent: 'center',
+                      alignItems: 'center'
+                    }}
+                    onPress={() => setIsManualPosition(false)}
+                  >
+                    <MaterialCommunityIcons name="format-list-bulleted" size={18} color="#8A7A71" />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.fieldInput, { justifyContent: 'center' }]}
+                  onPress={() => setPositionPickerVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ color: position ? '#1E293B' : '#CBD5E1', fontWeight: position ? '700' : '400', fontSize: 13 }}>
+                    {position || 'Pilih atau ketik jabatan...'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Departemen</Text>
               <RNTextInput
                 style={styles.fieldInput}
@@ -1393,8 +1450,8 @@ export default function EmployeeManagementScreen() {
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={[styles.fieldBlock, { flex: 1.2 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 12 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1.2 : undefined }]}>
               <Text style={styles.fieldLabel}>Tanggal Mulai Masuk</Text>
               <TouchableOpacity onPress={() => setShowJoinDatePicker(true)} activeOpacity={0.8}>
                 <View pointerEvents="none">
@@ -1425,7 +1482,7 @@ export default function EmployeeManagementScreen() {
                 />
               )}
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Cabang/Outlet</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 46 }}>
                 <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -1476,8 +1533,8 @@ export default function EmployeeManagementScreen() {
           {/* SECTION 3: SALARY & BANK ACCOUNT */}
           <Text style={styles.dialogSectionTitle}>Gaji & Rekening Bank</Text>
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 12 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Siklus Gaji</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {[
@@ -1499,51 +1556,57 @@ export default function EmployeeManagementScreen() {
                 ))}
               </View>
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Gaji Pokok (Nominal) *</Text>
               <RNTextInput
                 style={styles.fieldInput}
                 value={baseSalary}
-                onChangeText={setBaseSalary}
-                placeholder="Contoh: 3500000"
+                onChangeText={(text) => setBaseSalary(formatRupiah(text))}
+                placeholder="Contoh: Rp 3.500.000"
                 placeholderTextColor="#CBD5E1"
                 keyboardType="numeric"
               />
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 8 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Tunjangan Makan</Text>
               <RNTextInput
                 style={styles.fieldInput}
                 value={mealAllowance}
-                onChangeText={setMealAllowance}
+                onChangeText={(text) => setMealAllowance(formatRupiah(text))}
+                placeholder="Rp 0"
+                placeholderTextColor="#CBD5E1"
                 keyboardType="numeric"
               />
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Tunj. Transport</Text>
               <RNTextInput
                 style={styles.fieldInput}
                 value={transportAllowance}
-                onChangeText={setTransportAllowance}
+                onChangeText={(text) => setTransportAllowance(formatRupiah(text))}
+                placeholder="Rp 0"
+                placeholderTextColor="#CBD5E1"
                 keyboardType="numeric"
               />
             </View>
-            <View style={[styles.fieldBlock, { flex: 1 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1 : undefined }]}>
               <Text style={styles.fieldLabel}>Tunj. Harian</Text>
               <RNTextInput
                 style={styles.fieldInput}
                 value={dailyAllowance}
-                onChangeText={setDailyAllowance}
+                onChangeText={(text) => setDailyAllowance(formatRupiah(text))}
+                placeholder="Rp 0"
+                placeholderTextColor="#CBD5E1"
                 keyboardType="numeric"
               />
             </View>
           </View>
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={[styles.fieldBlock, { flex: 1.2 }]}>
+          <View style={{ flexDirection: isTablet ? 'row' : 'column', gap: 10 }}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1.2 : undefined }]}>
               <Text style={styles.fieldLabel}>Nama Bank</Text>
               <RNTextInput
                 style={styles.fieldInput}
@@ -1553,7 +1616,7 @@ export default function EmployeeManagementScreen() {
                 placeholderTextColor="#CBD5E1"
               />
             </View>
-            <View style={[styles.fieldBlock, { flex: 1.5 }]}>
+            <View style={[styles.fieldBlock, { flex: isTablet ? 1.5 : undefined }]}>
               <Text style={styles.fieldLabel}>Nomor Rekening</Text>
               <RNTextInput
                 style={styles.fieldInput}
@@ -1850,7 +1913,7 @@ export default function EmployeeManagementScreen() {
                 onPress={() => {
                   setPosSearchQuery('');
                   setPositionPickerVisible(false);
-                  // keep position text already typed
+                  setIsManualPosition(true);
                 }}
               >
                 <MaterialCommunityIcons name="pencil-outline" size={18} color="#94A3B8" />
