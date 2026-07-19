@@ -19,6 +19,7 @@ import {
   Switch,
   Vibration,
   Animated,
+  Easing,
   BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -155,6 +156,76 @@ const getProviderDisplayName = (provider: string): string => {
     case 'smartfren': return 'Smartfren';
     default: return provider;
   }
+};
+
+// ─── Animated Voice Command Button (Spinning Border) ─────────────────────────
+const AnimatedVoiceButton = ({ onPress }: { onPress: () => void }) => {
+  const rotation = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 2200,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, []);
+
+  const borderSpin = rotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85}>
+      <View
+        style={{
+          width: 50,
+          height: 50,
+          borderRadius: 12,
+          overflow: 'hidden',
+          padding: 2.5,
+          shadowColor: '#8B5CF6',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.35,
+          shadowRadius: 8,
+          elevation: 5,
+        }}
+      >
+        {/* Rotating square for spinning 2-tone border effect */}
+        <Animated.View
+          style={{
+            position: 'absolute',
+            width: 200,
+            height: 200,
+            top: '50%',
+            left: '50%',
+            marginTop: -100,
+            marginLeft: -100,
+            transform: [{ rotate: borderSpin }],
+          }}
+        >
+          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 100, backgroundColor: '#8B5CF6' }} />
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 100, backgroundColor: '#DDD6FE' }} />
+        </Animated.View>
+
+        {/* Inner button body */}
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: '#8B5CF6',
+            borderRadius: 10,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          <MaterialCommunityIcons name="microphone" size={24} color="#FFFFFF" />
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
 };
 
 interface CartItem {
@@ -6532,25 +6603,8 @@ export default function CashierScreen() {
                   <MaterialCommunityIcons name="barcode-scan" size={26} color="#ffffff" />
                 </TouchableOpacity>
 
-                {/* AI Voice Command Button — Microphone with purple gradient/badge */}
-                <TouchableOpacity 
-                  onPress={() => setAiVoiceModalOpen(true)}
-                  style={{ 
-                    width: 50, 
-                    height: 50, 
-                    borderRadius: 10, 
-                    backgroundColor: '#8B5CF6', 
-                    justifyContent: 'center', 
-                    alignItems: 'center',
-                    shadowColor: '#8B5CF6',
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.3,
-                    shadowRadius: 6,
-                    elevation: 4 }}
-                  activeOpacity={0.8}
-                >
-                  <MaterialCommunityIcons name="microphone" size={26} color="#ffffff" />
-                </TouchableOpacity>
+                {/* AI Voice Command Button — Spinning Conic Border Animation */}
+                <AnimatedVoiceButton onPress={() => setAiVoiceModalOpen(true)} />
 
                 {/* Tablet: show all FnB buttons inline */}
                 {isTablet && storeSettings?.settings?.business_type === 'fnb' && (<>
