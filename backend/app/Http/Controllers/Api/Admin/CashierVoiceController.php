@@ -81,14 +81,14 @@ class CashierVoiceController extends Controller
         // Fetch tenant's active products
         $products = \App\Models\Product::where('tenant_id', $tenantId)
             ->where('is_active', true)
-            ->with('variants')
-            ->get(['id', 'name', 'sell_price', 'barcode', 'sku', 'unit'])
+            ->with(['unit', 'variants'])
+            ->get(['id', 'name', 'sell_price', 'barcode', 'sku', 'unit_id'])
             ->map(function ($p) {
                 return [
                     'id' => $p->id,
                     'name' => $p->name,
                     'price' => (float) $p->sell_price,
-                    'unit' => $p->unit,
+                    'unit' => $p->unit ? $p->unit->name : null,
                     'variants' => $p->variants->map(fn($v) => [
                         'id' => $v->id,
                         'name' => $v->name . ' ' . $v->value,
