@@ -19,6 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as FileSystem from 'expo-file-system';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { loadBeepSound, playBeepSound, unloadBeepSound } from '../utils/sound-utility';
 import api from '../services/api';
 import { useAuthStore } from '../store/authStore';
@@ -433,6 +434,22 @@ export default function ProductManagementScreen() {
     return `${baseUrl}/storage/${imagePath}`;
   };
 
+  // ── Image Compression Helper ────────────────────────────────────────────────
+  // Resize to max 800×800px and quality 0.5 → target ~50-80KB
+  const compressImage = async (uri: string, maxSize = 800, quality = 0.5): Promise<string> => {
+    try {
+      const result = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: maxSize } }],
+        { compress: quality, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      return result.uri;
+    } catch (e) {
+      console.warn('Compression failed, using original:', e);
+      return uri; // fallback to original if compression fails
+    }
+  };
+
   const takePhoto = async () => {
     const camPerm = await ImagePicker.requestCameraPermissionsAsync();
     if (!camPerm.granted) {
@@ -443,9 +460,10 @@ export default function ProductManagementScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8 });
+      quality: 1.0 }); // compress manually below
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setSelectedImageUri(result.assets[0].uri);
+      const compressed = await compressImage(result.assets[0].uri);
+      setSelectedImageUri(compressed);
     }
   };
 
@@ -459,9 +477,10 @@ export default function ProductManagementScreen() {
       mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.8 });
+      quality: 1.0 }); // compress manually below
     if (!result.canceled && result.assets && result.assets.length > 0) {
-      setSelectedImageUri(result.assets[0].uri);
+      const compressed = await compressImage(result.assets[0].uri);
+      setSelectedImageUri(compressed);
     }
   };
 
@@ -474,13 +493,16 @@ export default function ProductManagementScreen() {
     setAiScanning(true);
     try {
       const formData = new FormData();
-      const uriParts = selectedImageUri.split('.');
-      const fileType = uriParts[uriParts.length - 1] || 'jpg';
-      
+
+      // Compress further before sending to AI (max 600px, quality 0.45 → ~30-50KB)
+      const compressedUri = await compressImage(selectedImageUri, 600, 0.45);
+      const uriParts = compressedUri.split('.');
+      const fileType = 'jpg'; // always JPEG after compression
+
       formData.append('image', {
-        uri: selectedImageUri,
+        uri: compressedUri,
         name: `photo.${fileType}`,
-        type: `image/${fileType}`,
+        type: `image/jpeg`,
       } as any);
 
       // Send multipart form-data to backend
