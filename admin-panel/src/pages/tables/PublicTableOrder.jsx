@@ -149,7 +149,7 @@ export default function PublicTableOrder() {
   `;
 
   /* ── Welcome Screen ── */
-  const WelcomeScreen = () => (
+  const renderWelcomeScreen = () => (
     <div style={{
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
       minHeight: '100vh', padding: '24px 20px', background: 'linear-gradient(to bottom, #FFF, #FFF8F5)',
@@ -232,7 +232,7 @@ export default function PublicTableOrder() {
   );
 
   /* ── Menu Screen ── */
-  const MenuScreen = () => {
+  const renderMenuScreen = () => {
     return (
       <div style={{ background: '#FFFDFB', minHeight: '100vh', paddingBottom: 100 }}>
         {/* Sticky Header Top */}
@@ -326,8 +326,6 @@ export default function PublicTableOrder() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             {filtered.map(p => {
               const q = getItemQty(p.id);
-              // consistent mockup rating based on ID
-              const rating = ((p.id % 4) * 0.1 + 4.6).toFixed(1);
 
               return (
                 <div key={p.id} style={{
@@ -349,15 +347,10 @@ export default function PublicTableOrder() {
                   </div>
                   {/* Name */}
                   <p className="pp" style={{
-                    margin: '0 0 2px', fontSize: 13, fontWeight: 800,
+                    margin: '0 0 8px', fontSize: 13, fontWeight: 800,
                     color: '#2A1C15', lineHeight: 1.3, display: '-webkit-box',
                     WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden'
                   }}>{p.name}</p>
-                  {/* Rating */}
-                  <p style={{ margin: '0 0 8px', fontSize: 10, color: '#A39081', fontWeight: '700', display: 'flex', alignItems: 'center', gap: 3 }}>
-                    <span style={{ color: '#FFC700' }}><i className="fa-solid fa-star"></i></span>
-                    <span>{rating}</span>
-                  </p>
                   {/* Bottom Price & Button */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
                     <span className="pp" style={{ fontSize: 13, fontWeight: 900, color: pc }}>{fmt(p.sell_price)}</span>
@@ -421,7 +414,7 @@ export default function PublicTableOrder() {
   };
 
   /* ── Checkout Screen ── */
-  const CheckoutScreen = () => (
+  const renderCheckoutScreen = () => (
     <div style={{padding:20,minHeight:'100vh',background:'#f8fafc',fontFamily:'Inter, sans-serif'}}>
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:24}}>
         <button onClick={()=>setScreen('menu')} style={{width:40,height:40,borderRadius:12,background:'#fff',border:'1.5px solid #e2e8f0',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,color:'#64748b'}}>←</button>
@@ -467,7 +460,7 @@ export default function PublicTableOrder() {
   );
 
   /* ── Success Screen ── */
-  const SuccessScreen = () => (
+  const renderSuccessScreen = () => (
     <div style={{padding:24,minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',background:'#f8fafc'}}>
       <div className="fi" style={{width:'100%',maxWidth:380,display:'flex',flexDirection:'column',alignItems:'center',gap:16}}>
         <div style={{width:80,height:80,borderRadius:'50%',background:'#ecfdf5',border:'3px solid #a7f3d0',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
@@ -542,11 +535,11 @@ export default function PublicTableOrder() {
   );
 
   /* ── Variant Modal ── */
-  const Modal = () => {
+  const renderModal = () => {
     if (!activeProduct) return null;
     return (
       <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.65)',zIndex:50,display:'flex',alignItems:'flex-end',justifyContent:'center'}} onClick={e=>{ if(e.target===e.currentTarget) closeProductModal(); }}>
-        <div className="up" style={{background:'#fff',maxWidth:480,width:'100%',borderRadius:'24px 24px 0 0',padding:'20px 20px 32px',maxHeight:'90vh',overflowY:'auto'}}>
+        <div style={{background:'#fff',maxWidth:480,width:'100%',borderRadius:'24px 24px 0 0',padding:'20px 20px 32px',maxHeight:'90vh',overflowY:'auto'}}>
           {activeProduct.image && <div style={{width:'100%',height:170,borderRadius:16,overflow:'hidden',marginBottom:16,background:'#f1f5f9'}}><img src={imgUrl(activeProduct.image)} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/></div>}
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
             <div>
@@ -600,13 +593,13 @@ export default function PublicTableOrder() {
       )}
       {!loading&&(
         <>
-          {screen==='menu' && showWelcome && <WelcomeScreen/>}
-          {screen==='menu' && !showWelcome && <MenuScreen/>}
-          {screen==='checkout'&&<CheckoutScreen/>}
-          {screen==='success'&&<SuccessScreen/>}
+          {screen==='menu' && showWelcome && renderWelcomeScreen()}
+          {screen==='menu' && !showWelcome && renderMenuScreen()}
+          {screen==='checkout'&& renderCheckoutScreen()}
+          {screen==='success'&& renderSuccessScreen()}
         </>
       )}
-      <Modal/>
+      {renderModal()}
     </div>
   );
 }

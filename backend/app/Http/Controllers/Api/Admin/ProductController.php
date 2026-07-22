@@ -123,33 +123,7 @@ class ProductController extends Controller
         return DB::transaction(function () use ($data, $tenantId, $request) {
             // Handle image upload
             if ($request->hasFile('image')) {
-                try {
-                    $file = $request->file('image');
-                    $filename = uniqid() . '.webp';
-                    $path = 'products/' . $tenantId . '/' . $filename;
-                    
-                    // Ensure directory exists
-                    \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('products/' . $tenantId);
-                    
-                    // Read and compress
-                    $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
-                    $image = $manager->read($file->getRealPath());
-                    
-                    // Resize if too large
-                    if ($image->width() > 800) {
-                        $image->scale(width: 800);
-                    }
-                    
-                    // Convert to WebP and compress
-                    $webp = $image->toWebp(75);
-                    
-                    // Save to public storage
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
-                    $data['image'] = $path;
-                } catch (\Exception $e) {
-                    \Log::warning('Intervention image compression failed on product creation, falling back to raw upload: ' . $e->getMessage());
-                    $data['image'] = $request->file('image')->store('products/' . $tenantId, 'public');
-                }
+                $data['image'] = $this->compressAndStoreProductImage($request->file('image'), 'products/' . $tenantId);
             }
 
             // Extract bundle items from data to avoid mass assignment issue on Product model
@@ -315,33 +289,7 @@ class ProductController extends Controller
         ]);
 
         if ($request->hasFile('image')) {
-            try {
-                $file = $request->file('image');
-                $filename = uniqid() . '.webp';
-                $path = 'products/' . $product->tenant_id . '/' . $filename;
-                
-                // Ensure directory exists
-                \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory('products/' . $product->tenant_id);
-                
-                // Read and compress
-                $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
-                $image = $manager->read($file->getRealPath());
-                
-                // Resize if too large
-                if ($image->width() > 800) {
-                    $image->scale(width: 800);
-                }
-                
-                // Convert to WebP and compress
-                $webp = $image->toWebp(75);
-                
-                // Save to public storage
-                \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
-                $data['image'] = $path;
-            } catch (\Exception $e) {
-                \Log::warning('Intervention image compression failed on product update, falling back to raw upload: ' . $e->getMessage());
-                $data['image'] = $request->file('image')->store('products/' . $product->tenant_id, 'public');
-            }
+            $data['image'] = $this->compressAndStoreProductImage($request->file('image'), 'products/' . $product->tenant_id);
         }
 
         // Simpan branch_id untuk inisialisasi stok varian baru jika dibutuhkan
@@ -847,6 +795,61 @@ PROMPT
             return response()->json([
                 'message' => 'Gagal memproses pemindaian gambar dengan Gemini AI: ' . $e->getMessage()
             ], 500);
+        }
+    }
+
+    /**
+     * Kompres dan simpan gambar produk secara aman.
+     * Mengakomodasi Intervention Image v2, v3/v4, serta fallback ke Storage::store().
+     */
+    private function compressAndStoreProductImage($file, $folder)
+    {
+        try {
+            \Illuminate\Support\Facades\Storage::disk('public')->makeDirectory($folder);
+            $filename = uniqid() . '.webp';
+            $path = $folder . '/' . $filename;
+            $realPath = $file->getRealPath();
+
+            // 1. Coba Intervention Image v3/v4
+            if (class_exists('\Intervention\Image\ImageManager') && class_exists('\Intervention\Image\Drivers\Gd\Driver')) {
+                $manager = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
+                if (method_exists($manager, 'read')) {
+                    $image = $manager->read($realPath);
+                    if (method_exists($image, 'width') && $image->width() > 800) {
+                        if (method_exists($image, 'scale')) {
+                            $image->scale(width: 800);
+                        }
+                    }
+                    if (method_exists($image, 'toWebp')) {
+                        $webp = $image->toWebp(75);
+                        \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
+                        return $path;
+                    }
+                }
+            }
+
+            // 2. Coba Intervention Image v2
+            if (class_exists('\Intervention\Image\ImageManager')) {
+                $manager = new \Intervention\Image\ImageManager(['driver' => 'gd']);
+                if (method_exists($manager, 'make')) {
+                    $image = $manager->make($realPath);
+                    if ($image->width() > 800) {
+                        $image->resize(800, null, function ($constraint) {
+                            $constraint->aspectRatio();
+                            $constraint->upsize();
+                        });
+                    }
+                    $webp = $image->encode('webp', 75);
+                    \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string)$webp);
+                    return $path;
+                }
+            }
+
+            // Fallback default
+            return $file->store($folder, 'public');
+        } catch (\Throwable $e) {
+            \Log::warning('Intervention image compression failed, falling back to raw upload: ' . $e->getMessage());
+            return $file->store($folder, 'public');
         }
     }
 }

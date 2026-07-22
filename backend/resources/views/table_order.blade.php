@@ -175,11 +175,7 @@
                                 <img v-if="p.image" :src="imgUrl(p.image)" class="w-full h-full object-cover" />
                                 <span v-else>🍽️</span>
                             </div>
-                            <p class="text-xs font-bold text-[#2A1C15] line-clamp-1 mb-0.5 heading-font">@{{ p.name }}</p>
-                            <p class="text-[10px] text-[#A39081] font-bold flex items-center gap-1 mb-2">
-                                <span class="text-[#FFC700]"><i class="fa-solid fa-star text-[9px]"></i></span>
-                                <span>@{{ ((p.id % 4) * 0.1 + 4.6).toFixed(1) }}</span>
-                            </p>
+                            <p class="text-xs font-bold text-[#2A1C15] line-clamp-1 mb-2 heading-font">@{{ p.name }}</p>
                             <div class="flex justify-between items-center">
                                 <span class="heading-font text-xs font-black text-[var(--pc)]">@{{ formatCurrency(p.sell_price) }}</span>
                                 <button @click.stop="openProductModal(p)" class="w-7 h-7 rounded-full bg-[#FFC700] border-none text-[#5C4000] font-black flex items-center justify-center text-sm">+</button>
