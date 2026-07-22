@@ -659,15 +659,37 @@ export default function ProductManagementScreen() {
         type: `image/jpeg`,
       } as any);
 
-      // Send multipart form-data to backend
+      // Send multipart form-data to backend with 60s timeout for Gemini AI analysis
       const response = await api.post('/admin/products/ai-scan', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        timeout: 60000, // Memberikan jendela waktu 60 detik agar analisis Gemini AI dapat selesai sempurna
       });
 
-      const parsed = response.data?.data;
-      if (!parsed) {
+      let parsed = response.data?.data || response.data;
+      if (parsed?.raw && typeof parsed.raw === 'string') {
+        try {
+          let str = parsed.raw.trim();
+          const first = str.indexOf('{');
+          const last = str.lastIndexOf('}');
+          if (first !== -1 && last !== -1 && last > first) {
+            str = str.substring(first, last + 1);
+          }
+          parsed = JSON.parse(str);
+        } catch (e) {
+          console.warn('[AI SCAN] Raw string fallback parsing error:', e);
+        }
+      }
+      if (typeof parsed === 'string') {
+        try {
+          parsed = JSON.parse(parsed);
+        } catch (e) {
+          console.warn('[AI SCAN] String parsing warning:', e);
+        }
+      }
+
+      if (!parsed || (typeof parsed === 'object' && !parsed.name && !parsed.base_price && !parsed.cannot_identify)) {
         throw new Error('Data analisis kosong.');
       }
 

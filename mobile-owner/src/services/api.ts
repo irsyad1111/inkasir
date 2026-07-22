@@ -161,7 +161,7 @@ api.interceptors.response.use(
         await new Promise(resolve => setTimeout(resolve, delay));
 
         // Reset timeout agar request baru mendapat jendela waktu yang segar
-        cfg.timeout = 10000;
+        cfg.timeout = cfg.timeout || 10000;
 
         // Paksa tutup koneksi lama dan buka TCP socket segar di level OkHttp/NSURLSession pada request retry
         cfg.headers = cfg.headers || {};

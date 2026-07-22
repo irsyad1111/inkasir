@@ -761,8 +761,15 @@ PROMPT
                 return response()->json(['message' => 'Respons Gemini kosong.'], 500);
             }
 
-            $parsedData = json_decode($content, true);
+            $parsedData = $this->parseGeminiJson($content);
             \Illuminate\Support\Facades\Log::info('Gemini AI Scan Result:', $parsedData ?? ['raw' => $content]);
+
+            if (!$parsedData) {
+                return response()->json([
+                    'message' => 'Gagal membaca format JSON hasil AI Scan.',
+                    'raw'     => $content
+                ], 422);
+            }
 
             // Handle unidentifiable image (e.g., back of cigarette pack with health warnings)
             if (!empty($parsedData['cannot_identify'])) {
@@ -799,6 +806,46 @@ PROMPT
     }
 
     /**
+     * Parse and sanitize JSON string returned by Gemini AI, handling markdown backticks or trailing braces.
+     */
+    private function parseGeminiJson(?string $content): ?array
+    {
+        if (!$content) {
+            return null;
+        }
+
+        // 1. Direct json_decode
+        $data = json_decode($content, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 2. Strip markdown code fences (```json ... ```)
+        $clean = preg_replace('/```(?:json)?\s*(.*?)\s*```/s', '$1', trim($content));
+        $data = json_decode($clean, true);
+        if (is_array($data)) {
+            return $data;
+        }
+
+        // 3. Extract JSON object between first '{' and matching '}' by trimming extra trailing characters
+        $firstBrace = strpos($content, '{');
+        if ($firstBrace !== false) {
+            $sub = substr($content, $firstBrace);
+            for ($i = strlen($sub); $i > 0; $i--) {
+                if ($sub[$i - 1] === '}') {
+                    $candidate = substr($sub, 0, $i);
+                    $data = json_decode($candidate, true);
+                    if (is_array($data)) {
+                        return $data;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Kompres dan simpan gambar produk secara aman.
      * Mengakomodasi Intervention Image v2, v3/v4, serta fallback ke Storage::store().
      */
@@ -830,8 +877,16 @@ PROMPT
 
             // 2. Coba Intervention Image v2
             if (class_exists('\Intervention\Image\ImageManager')) {
-                $manager = new \Intervention\Image\ImageManager(['driver' => 'gd']);
-                if (method_exists($manager, 'make')) {
+                $manager = null;
+                try {
+                    $manager = new \Intervention\Image\ImageManager(['driver' => 'gd']);
+                } catch (\Throwable $t1) {
+                    try {
+                        $manager = new \Intervention\Image\ImageManager('gd');
+                    } catch (\Throwable $t2) {}
+                }
+
+                if ($manager && method_exists($manager, 'make')) {
                     $image = $manager->make($realPath);
                     if ($image->width() > 800) {
                         $image->resize(800, null, function ($constraint) {
