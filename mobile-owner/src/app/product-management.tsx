@@ -1887,8 +1887,9 @@ export default function ProductManagementScreen() {
         </RNModal>
 
         {/* dialog for Add Category (when in Add Product view mode) */}
+        {/* Duplicate portal removed to fix focus loss on text inputs */}
         <Portal>
-          <Dialog visible={catDialogVisible} onDismiss={() => setCatDialogVisible(false)} style={styles.dialog}>
+          <Dialog visible={false} onDismiss={() => setCatDialogVisible(false)} style={styles.dialog}>
             <View style={{ paddingVertical: 10 }}>
               <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
                 <Text style={styles.dialogTitle}>{editingCategory ? 'Edit Kategori' : 'Tambah Kategori Baru'}</Text>
