@@ -187,6 +187,160 @@ const getProductPlaceholderColors = (name: string): { bg: string; text: string }
   return presets[Math.abs(hash) % presets.length];
 };
 
+const StableTextInput = React.forwardRef(({ value, onChangeText, style, ...props }: any, ref: any) => {
+  const localRef = useRef<any>(null);
+  const inputRef = ref || localRef;
+
+  useEffect(() => {
+    if (inputRef.current) {
+      inputRef.current.setNativeProps({ text: value ?? '' });
+    }
+  }, [value]);
+
+  return (
+    <RNTextInput
+      ref={inputRef}
+      defaultValue={value ?? ''}
+      onChangeText={onChangeText}
+      style={style}
+      {...props}
+    />
+  );
+});
+
+interface CategoryFormModalProps {
+  visible: boolean;
+  editingCategory: any;
+  onClose: () => void;
+  onSaveSuccess: (newCatId?: number | null) => void;
+  showToast: (msg: string) => void;
+}
+
+const CategoryFormModal = ({
+  visible,
+  editingCategory,
+  onClose,
+  onSaveSuccess,
+  showToast,
+}: CategoryFormModalProps) => {
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [sortOrder, setSortOrder] = useState('0');
+  const [isActive, setIsActive] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      if (editingCategory) {
+        setName(editingCategory.name || '');
+        setSlug(editingCategory.slug || '');
+        setSortOrder(String(editingCategory.sort_order ?? '0'));
+        setIsActive(editingCategory.is_active !== false);
+      } else {
+        setName('');
+        setSlug('');
+        setSortOrder('0');
+        setIsActive(true);
+      }
+    }
+  }, [visible, editingCategory]);
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      showToast('Nama kategori wajib diisi!');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        name,
+        slug: slug || null,
+        sort_order: Number(sortOrder),
+        is_active: isActive,
+      };
+
+      let newCatId = null;
+      if (editingCategory?.id) {
+        await api.put(`/admin/categories/${editingCategory.id}`, payload);
+        showToast('Kategori berhasil diperbarui!');
+      } else {
+        const res = await api.post('/admin/categories', payload);
+        newCatId = res.data?.category?.id;
+        showToast('Kategori berhasil ditambahkan!');
+      }
+      onSaveSuccess(newCatId);
+      onClose();
+    } catch (e: any) {
+      console.log('Failed saving category:', e);
+      showToast(e.response?.data?.message || 'Gagal menyimpan kategori ke server.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Portal>
+      <Dialog visible={visible} onDismiss={onClose} style={styles.dialog}>
+        <View style={{ paddingVertical: 10 }}>
+          <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
+            <Text style={styles.dialogTitle}>{editingCategory ? 'Edit Kategori' : 'Tambah Kategori Baru'}</Text>
+          </View>
+          
+          <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
+            <View>
+              <Text style={styles.inputLabel}>Nama Kategori *</Text>
+              <StableTextInput
+                value={name}
+                onChangeText={setName}
+                style={styles.textInput}
+                placeholder="Snack Ringan..."
+                placeholderTextColor="#CBD5E1"
+              />
+
+              <Text style={styles.inputLabel}>Slug / Kode Kategori (Opsional)</Text>
+              <StableTextInput
+                value={slug}
+                onChangeText={setSlug}
+                style={styles.textInput}
+                placeholder="snack-ringan..."
+                placeholderTextColor="#CBD5E1"
+              />
+
+              <Text style={styles.inputLabel}>Urutan Tampilan</Text>
+              <StableTextInput
+                value={sortOrder}
+                onChangeText={setSortOrder}
+                style={styles.textInput}
+                placeholder="0"
+                placeholderTextColor="#CBD5E1"
+                keyboardType="numeric"
+              />
+
+              <View style={styles.switchRow}>
+                <Text style={styles.switchLabel}>Kategori Aktif</Text>
+                <Switch
+                  value={isActive}
+                  onValueChange={setIsActive}
+                  trackColor={{ false: '#E2D8D0', true: '#FCDAD0' }}
+                  thumbColor={isActive ? BRAND : '#C4B4A9'}
+                />
+              </View>
+            </View>
+          </View>
+          
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
+            <Button textColor="#64748B" onPress={onClose}>Batal</Button>
+            <Button loading={saving} disabled={saving} textColor="#10B981" onPress={handleSave}>
+              Simpan Kategori
+            </Button>
+          </View>
+        </View>
+      </Dialog>
+    </Portal>
+  );
+};
+
 export default function ProductManagementScreen() {
   const { user } = useAuthStore();
   
@@ -1887,80 +2041,34 @@ export default function ProductManagementScreen() {
         </RNModal>
 
         {/* dialog for Add Category (when in Add Product view mode) */}
-        {/* Duplicate portal removed to fix focus loss on text inputs */}
-        <Portal>
-          <Dialog visible={false} onDismiss={() => setCatDialogVisible(false)} style={styles.dialog}>
-            <View style={{ paddingVertical: 10 }}>
-              <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-                <Text style={styles.dialogTitle}>{editingCategory ? 'Edit Kategori' : 'Tambah Kategori Baru'}</Text>
-              </View>
-              
-              <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
-                <View>
-                  <Text style={styles.inputLabel}>Nama Kategori *</Text>
-                  <RNTextInput
-                    value={catName}
-                    onChangeText={setCatName}
-                    style={styles.textInput}
-                    placeholder="Snack Ringan..."
-                    placeholderTextColor="#CBD5E1"
-                  />
-
-                  <Text style={styles.inputLabel}>Slug / Kode Kategori (Opsional)</Text>
-                  <RNTextInput
-                    value={catSlug}
-                    onChangeText={setCatSlug}
-                    style={styles.textInput}
-                    placeholder="snack-ringan..."
-                    placeholderTextColor="#CBD5E1"
-                  />
-
-                  <Text style={styles.inputLabel}>Urutan Tampilan</Text>
-                  <RNTextInput
-                    value={catSortOrder}
-                    onChangeText={setCatSortOrder}
-                    style={styles.textInput}
-                    placeholder="0"
-                    placeholderTextColor="#CBD5E1"
-                    keyboardType="numeric"
-                  />
-
-                  <View style={styles.switchRow}>
-                    <Text style={styles.switchLabel}>Kategori Aktif</Text>
-                    <Switch
-                      value={catIsActive}
-                      onValueChange={setCatIsActive}
-                      trackColor={{ false: '#E2D8D0', true: '#FCDAD0' }}
-                      thumbColor={catIsActive ? BRAND : '#C4B4A9'}
-                    />
-                  </View>
-                </View>
-              </View>
-              
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
-                <Button textColor="#64748B" onPress={() => setCatDialogVisible(false)}>Batal</Button>
-                <Button loading={savingCategory} disabled={savingCategory} textColor="#10B981" onPress={handleCreateCategory}>
-                  Simpan Kategori
-                </Button>
-              </View>
-            </View>
-          </Dialog>
-
-
+        <CategoryFormModal
+          visible={catDialogVisible}
+          editingCategory={editingCategory}
+          onClose={() => setCatDialogVisible(false)}
+          onSaveSuccess={(newCatId) => {
+            if (newCatId && openedCategoryFromProductForm) {
+              setProdCategoryId(newCatId);
+              setOpenedCategoryFromProductForm(false);
+            }
+            loadData();
+          }}
+          showToast={showToast}
+        />
 
           {/* AI Scanning Modal Overlay */}
-          <Dialog visible={aiScanning} dismissable={false} style={[styles.dialog, { paddingVertical: 20 }]}>
-            <Dialog.Content style={{ alignItems: 'center', gap: 14 }}>
-              <ActivityIndicator size="large" color={BRAND} />
-              <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', textAlign: 'center' }}>
-                AI InKasir sedang menganalisis foto produk...
-              </Text>
-              <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center' }}>
-                Harap tunggu sebentar
-              </Text>
-            </Dialog.Content>
-          </Dialog>
-        </Portal>
+          <Portal>
+            <Dialog visible={aiScanning} dismissable={false} style={[styles.dialog, { paddingVertical: 20 }]}>
+              <Dialog.Content style={{ alignItems: 'center', gap: 14 }}>
+                <ActivityIndicator size="large" color={BRAND} />
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#2A1C15', textAlign: 'center' }}>
+                  AI InKasir sedang menganalisis foto produk...
+                </Text>
+                <Text style={{ fontSize: 12, color: '#8A7A71', textAlign: 'center' }}>
+                  Harap tunggu sebentar
+                </Text>
+              </Dialog.Content>
+            </Dialog>
+          </Portal>
 
         {/* ── UNIT DIALOG ── */}
         <Portal>
@@ -2217,7 +2325,7 @@ export default function ProductManagementScreen() {
                   height: 40
                 }}>
                   <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
-                  <RNTextInput
+                  <StableTextInput
                     placeholder="Cari kategori..."
                     value={categorySearchQuery}
                     onChangeText={setCategorySearchQuery}
@@ -2874,7 +2982,7 @@ export default function ProductManagementScreen() {
                 height: 40
               }}>
                 <MaterialCommunityIcons name="magnify" size={20} color="#8A7A71" />
-                <RNTextInput
+                <StableTextInput
                   placeholder="Cari kategori..."
                   value={categorySearchQuery}
                   onChangeText={setCategorySearchQuery}
@@ -3104,64 +3212,19 @@ export default function ProductManagementScreen() {
       </RNModal>
 
       {/* dialog for Add Category */}
-      <Portal>
-        <Dialog visible={catDialogVisible} onDismiss={() => setCatDialogVisible(false)} style={styles.dialog}>
-          <View style={{ paddingVertical: 10 }}>
-            <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-              <Text style={styles.dialogTitle}>{editingCategory ? 'Edit Kategori' : 'Tambah Kategori Baru'}</Text>
-            </View>
-            
-            <View style={{ paddingHorizontal: 20, paddingBottom: 10 }}>
-              <View>
-                <Text style={styles.inputLabel}>Nama Kategori *</Text>
-                <RNTextInput
-                  value={catName}
-                  onChangeText={setCatName}
-                  style={styles.textInput}
-                  placeholder="Snack Ringan..."
-                  placeholderTextColor="#CBD5E1"
-                />
-
-                <Text style={styles.inputLabel}>Slug / Kode Kategori (Opsional)</Text>
-                <RNTextInput
-                  value={catSlug}
-                  onChangeText={setCatSlug}
-                  style={styles.textInput}
-                  placeholder="snack-ringan..."
-                  placeholderTextColor="#CBD5E1"
-                />
-
-                <Text style={styles.inputLabel}>Urutan Tampilan</Text>
-                <RNTextInput
-                  value={catSortOrder}
-                  onChangeText={setCatSortOrder}
-                  style={styles.textInput}
-                  placeholder="0"
-                  placeholderTextColor="#CBD5E1"
-                  keyboardType="numeric"
-                />
-
-                <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>Kategori Aktif</Text>
-                  <Switch
-                    value={catIsActive}
-                    onValueChange={setCatIsActive}
-                    trackColor={{ false: '#E2D8D0', true: '#FCDAD0' }}
-                    thumbColor={catIsActive ? BRAND : '#C4B4A9'}
-                  />
-                </View>
-              </View>
-            </View>
-            
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 4 }}>
-              <Button textColor="#64748B" onPress={() => setCatDialogVisible(false)}>Batal</Button>
-              <Button loading={savingCategory} disabled={savingCategory} textColor="#10B981" onPress={handleCreateCategory}>
-                Simpan Kategori
-              </Button>
-            </View>
-          </View>
-        </Dialog>
-      </Portal>
+      <CategoryFormModal
+        visible={catDialogVisible}
+        editingCategory={editingCategory}
+        onClose={() => setCatDialogVisible(false)}
+        onSaveSuccess={(newCatId) => {
+          if (newCatId && openedCategoryFromProductForm) {
+            setProdCategoryId(newCatId);
+            setOpenedCategoryFromProductForm(false);
+          }
+          loadData();
+        }}
+        showToast={showToast}
+      />
 
       {/* Toast Notification */}
       <Snackbar
