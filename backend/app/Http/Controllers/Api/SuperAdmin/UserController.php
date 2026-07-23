@@ -28,6 +28,17 @@ class UserController extends Controller
             ->latest()
             ->paginate($request->per_page ?? 15);
 
+        $users->getCollection()->transform(function ($user) {
+            if ($user->roles->isEmpty()) {
+                $targetRole = $user->tenant_id ? 'admin' : 'super_admin';
+                try {
+                    $user->assignRole($targetRole);
+                    $user->load('roles');
+                } catch (\Exception $e) {}
+            }
+            return $user;
+        });
+
         return response()->json($users);
     }
 

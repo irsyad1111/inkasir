@@ -146,7 +146,10 @@ export default function UserManagement() {
       title: 'Peran / Role',
       key: 'roles',
       render: (_, r) => {
-        const roleNames = r.roles?.map(role => role.name) || [];
+        let roleNames = r.roles?.map(role => role.name) || [];
+        if (roleNames.length === 0) {
+          roleNames = r.tenant_id ? ['admin'] : ['super_admin'];
+        }
         return (
           <Space size={[0, 4]} wrap>
             {roleNames.map(name => {
