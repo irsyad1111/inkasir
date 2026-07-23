@@ -49,23 +49,13 @@ class SuperAdminQrisController extends Controller
         
         $tenant = Tenant::findOrFail($qrisRequest->tenant_id);
         
-        // Create sub-account on Xendit platform
-        $xendit = app(\App\Services\XenditPlatformService::class);
-        $subAccount = $xendit->createSubAccount($tenant);
+        $settings = $tenant->settings ?? [];
+        $settings['payment_qris_shared_active'] = true;
 
-        if ($subAccount && !empty($subAccount['id'])) {
-            $tenant->update([
-                'qris_status' => 'approved',
-                'xendit_sub_account_id' => $subAccount['id'],
-                'xendit_sub_account_status' => 'active',
-            ]);
-        } else {
-            $tenant->update([
-                'qris_status' => 'approved',
-                'xendit_sub_account_status' => 'failed_registration',
-            ]);
-            \Log::warning("Xendit sub-account registration failed during approval for Tenant ID: {$tenant->id}");
-        }
+        $tenant->update([
+            'qris_status' => 'approved',
+            'settings'    => $settings,
+        ]);
 
         $appName = \App\Models\SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
 

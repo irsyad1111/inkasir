@@ -138,6 +138,11 @@ class StoreSettingsController extends Controller
             'has_cash_reconciliation'=> true,
         ];
 
+        $mergedSettings = array_merge($this->getDefaults(), $settings);
+        if (($tenant->qris_status ?? '') === 'approved' && !isset($settings['payment_qris_shared_active'])) {
+            $mergedSettings['payment_qris_shared_active'] = true;
+        }
+
         return response()->json([
             'tenant_id' => (int) $tenantId,
             'name'     => $tenant->name,
@@ -151,7 +156,7 @@ class StoreSettingsController extends Controller
             'has_shared_qris' => $hasSharedQris,
             'plan_features' => $planFeatures,
             // Merge defaults + data tersimpan (tersimpan menang)
-            'settings' => array_merge($this->getDefaults(), $settings),
+            'settings' => $mergedSettings,
         ]);
     }
 

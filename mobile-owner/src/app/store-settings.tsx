@@ -201,9 +201,9 @@ export default function StoreSettingsScreen() {
       setPaymentDuitkuMerchantCode(s.payment_duitku_merchant_code || s.payment_ipaymu_va || '');
       setPaymentDuitkuApiKey(s.payment_duitku_api_key || s.payment_ipaymu_api_key || '');
       setPaymentDuitkuSandbox(s.payment_duitku_sandbox !== false);
-      setPaymentQrisSharedActive(s.payment_qris_shared_active === true);
       setQrisStatus(data.qris_status || 'unverified');
       setHasSharedQris(!!data.has_shared_qris);
+      setPaymentQrisSharedActive(s.payment_qris_shared_active !== false && data.qris_status === 'approved');
 
       // WhatsApp & Poin Settings
       setFonnteToken(s.fonnte_token || '');
