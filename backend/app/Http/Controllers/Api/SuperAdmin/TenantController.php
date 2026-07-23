@@ -163,18 +163,94 @@ class TenantController extends Controller
 
     public function stats()
     {
+        $totalTenants = Tenant::count();
+        $activeTenants = Tenant::where('status', 'active')->count();
+        $trialTenants = Tenant::where('status', 'trial')->count();
+        $suspendedTenants = Tenant::where('status', 'suspended')->count();
+        $expiredTenants = Tenant::where('status', 'expired')->count();
+
+        $mrr = (float) TenantSubscription::where('status', 'active')
+            ->where('billing_cycle', 'monthly')->sum('final_amount');
+        $arr = (float) TenantSubscription::where('status', 'active')
+            ->where('billing_cycle', 'yearly')->sum('final_amount');
+
+        $expiringSoon = TenantSubscription::where('status', 'active')
+            ->whereBetween('end_date', [now(), now()->addDays(7)])->count();
+
+        // 1. Monthly Registration Trend (Last 6 Months)
+        $registrationTrend = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $count = Tenant::whereYear('created_at', $month->year)
+                ->whereMonth('created_at', $month->month)
+                ->count();
+            $registrationTrend[] = [
+                'month' => $month->format('M Y'),
+                'count' => $count,
+            ];
+        }
+
+        // 2. Subscription Revenue Trend (Last 6 Months)
+        $revenueTrend = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $sum = (float) TenantSubscription::where('payment_status', 'paid')
+                ->whereYear('paid_at', $month->year)
+                ->whereMonth('paid_at', $month->month)
+                ->sum('final_amount');
+            $revenueTrend[] = [
+                'month' => $month->format('M Y'),
+                'revenue' => $sum,
+            ];
+        }
+
+        // 3. Plan Distribution
+        $planDistribution = \App\Models\SubscriptionPlan::withCount(['subscriptions' => function($q) {
+            $q->where('status', 'active');
+        }])->get()->map(function($plan) {
+            return [
+                'name' => $plan->name,
+                'count' => $plan->subscriptions_count,
+            ];
+        });
+
+        // 4. Platform GMV Total (All completed sales)
+        $platformGmv = (float) \App\Models\Transaction::where('type', 'sale')
+            ->where('status', 'completed')
+            ->sum('total');
+
+        // 5. Total Transactions Count
+        $totalTransactionsCount = \App\Models\Transaction::where('type', 'sale')
+            ->where('status', 'completed')
+            ->count();
+
+        // 6. Top 5 Merchants by GMV
+        $topMerchants = Tenant::select('tenants.id', 'tenants.name', 'tenants.email')
+            ->withCount(['transactions as total_sales' => function($q) {
+                $q->where('type', 'sale')->where('status', 'completed');
+            }])
+            ->withSum(['transactions as total_gmv' => function($q) {
+                $q->where('type', 'sale')->where('status', 'completed');
+            }], 'total')
+            ->orderByDesc('total_gmv')
+            ->limit(5)
+            ->get();
+
         return response()->json([
-            'total_tenants'  => Tenant::count(),
-            'active'         => Tenant::where('status', 'active')->count(),
-            'trial'          => Tenant::where('status', 'trial')->count(),
-            'suspended'      => Tenant::where('status', 'suspended')->count(),
-            'expired'        => Tenant::where('status', 'expired')->count(),
-            'mrr'            => TenantSubscription::where('status', 'active')
-                                    ->where('billing_cycle', 'monthly')->sum('final_amount'),
-            'arr'            => TenantSubscription::where('status', 'active')
-                                    ->where('billing_cycle', 'yearly')->sum('final_amount'),
-            'expiring_soon'  => TenantSubscription::where('status', 'active')
-                                    ->whereBetween('end_date', [now(), now()->addDays(7)])->count(),
+            'total_tenants' => $totalTenants,
+            'active' => $activeTenants,
+            'trial' => $trialTenants,
+            'suspended' => $suspendedTenants,
+            'expired' => $expiredTenants,
+            'mrr' => $mrr,
+            'arr' => $arr,
+            'expiring_soon' => $expiringSoon,
+            'platform_gmv' => $platformGmv,
+            'total_transactions_count' => $totalTransactionsCount,
+            'registration_trend' => $registrationTrend,
+            'revenue_trend' => $revenueTrend,
+            'plan_distribution' => $planDistribution,
+            'top_merchants' => $topMerchants,
         ]);
     }
 

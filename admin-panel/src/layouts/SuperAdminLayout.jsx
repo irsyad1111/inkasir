@@ -187,6 +187,7 @@ export default function SuperAdminLayout() {
     // ─── Bisnis & Monetisasi ─────────────────────────────
     { type: 'group', label: 'Bisnis & Monetisasi', children: [
       { key: '/superadmin/plans',   icon: <WalletOutlined />,     label: 'Paket Langganan' },
+      { key: '/superadmin/analytics', icon: <LineChartOutlined />, label: 'Laporan & Analitik' },
       { key: '/superadmin/coupons', icon: <PercentageOutlined />, label: 'Kupon Diskon' },
       { key: '/superadmin/qris-transactions', icon: <QrcodeOutlined />, label: 'Transaksi QRIS Terpusat' },
       // { key: '/superadmin/ppob',    icon: <GlobalOutlined />,     label: 'Master PPOB' },

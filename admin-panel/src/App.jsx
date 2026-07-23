@@ -57,6 +57,7 @@ import PublicTableOrder from './pages/tables/PublicTableOrder';
 
 // SuperAdmin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
+import SuperAdminAnalytics from './pages/superadmin/SuperAdminAnalytics';
 import TenantManagement from './pages/superadmin/TenantManagement';
 import ProductManagement from './pages/superadmin/ProductManagement';
 import TenantDetail from './pages/superadmin/TenantDetail';
@@ -238,6 +239,7 @@ function App() {
             </SuperAdminRoute>
           }>
             <Route path="dashboard" element={<SuperAdminDashboard />} />
+            <Route path="analytics" element={<SuperAdminAnalytics />} />
             <Route path="tenants" element={<TenantManagement />} />
             <Route path="tenants/:id" element={<TenantDetail />} />
             <Route path="products" element={<ProductManagement />} />
