@@ -709,7 +709,7 @@ const FEATURES_GUIDE_DATA = [
     icon: 'desktop',
     location: 'ai-analyst.tsx (44KB) · /api/ai-analyst · /api/ai-analyst/recommendations · Gemini / OpenAI API',
     description: 'Fitur premium AI yang menganalisis data penjualan toko secara otomatis dan memberikan insight bisnis + rekomendasi aksi. Menggunakan LLM (Gemini/OpenAI) untuk memproses data transaksi dan menghasilkan narasi analisis dalam Bahasa Indonesia yang mudah dipahami owner.',
-    workflow: 'Tap "Analisis AI" → ai-analyst.tsx → Pilih periode analisis (minggu ini/bulan ini/custom) → POST /api/ai-analyst (kirim data: total_sales, top_products, slow_moving, revenue_trend) → Backend kirim ke Gemini API → Gemini return narrative insights + recommendations JSON → Mobile render: 📊 Summary, 💡 Insights (temuan), ✅ Recommendations (aksi yang disarankan), 📈 Mini bar chart produk → Scroll untuk baca narasi AI.',
+    workflow: 'Tap "Analisis AI" → ai-analyst.tsx → Pilih periode analisis (minggu ini/bulan ini/custom) → POST /api/ai-analyst (kirim data: total_sales, top_products, slow_moving, revenue_trend) → Backend kirim ke Gemini API → Gemini return narrative insights + recommendations JSON → Mobile render: Summary, Insights (temuan), Recommendations (aksi yang disarankan), Mini bar chart produk → Scroll untuk baca narasi AI.',
     benefit: 'Owner yang tidak punya background analitik mendapat panduan aksi konkret berbasis data, bukan sekadar angka mentah.',
     sub_features: [
       'Analisis tren penjualan harian/mingguan/bulanan',
@@ -1023,7 +1023,7 @@ export default function FeatureGuide() {
       {/* Header */}
       <div style={{ marginBottom: 16 }}>
         <Title level={3} style={{ margin: 0, fontWeight: 800, color: '#1e293b' }}>
-          📚 Dokumentasi & Panduan Fitur Sistem
+          Dokumentasi & Panduan Fitur Sistem
         </Title>
         <Paragraph style={{ color: '#64748b', margin: 0, fontSize: 13, marginTop: 4 }}>
           Alur kerja teknis, lokasi source code, dan manfaat bisnis setiap fitur <strong>InKasir POS · Mobile App · SuperAdmin</strong>.
@@ -1047,7 +1047,7 @@ export default function FeatureGuide() {
         }}>
           <div style={{ color: '#e0e7ff', minWidth: 0 }}>
             <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, color: '#a5b4fc', marginBottom: 2 }}>
-              🏪 InKasir POS Terminal
+              InKasir POS Terminal
             </div>
             <div style={{ fontSize: 16, fontWeight: 800, color: '#ffffff', marginBottom: 2 }}>Analisis Lengkap Fitur Kasir</div>
             <div style={{ fontSize: 11, color: '#c7d2fe', lineHeight: 1.4, maxWidth: 380 }}>
@@ -1119,7 +1119,7 @@ export default function FeatureGuide() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <BulbOutlined style={{ color: '#8b5cf6', fontSize: 18 }} />
             <span style={{ fontWeight: 800, fontSize: 15, color: '#4c1d95' }}>
-              🎨 AI Prompt Studio — Kit Pemasaran & Promosi InKasir
+              AI Prompt Studio — Kit Pemasaran & Promosi InKasir
             </span>
           </div>
         }
@@ -1145,7 +1145,7 @@ export default function FeatureGuide() {
               {/* Kolom 1: Menarik Toko untuk Berlangganan */}
               <Col xs={24} md={12} lg={8}>
                 <Card
-                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>📢 Poster Kemitraan (Menarik Toko Berlangganan)</span>}
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>Poster Kemitraan (Menarik Toko Berlangganan)</span>}
                   bordered={false}
                   style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
                   size="small"
@@ -1175,7 +1175,7 @@ export default function FeatureGuide() {
               {/* Kolom 2: Produk Unggulan & Paket Bundling */}
               <Col xs={24} md={12} lg={8}>
                 <Card
-                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>🔥 Poster Produk Unggulan & Bundling</span>}
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>Poster Produk Unggulan & Bundling</span>}
                   bordered={false}
                   style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
                   size="small"
@@ -1205,7 +1205,7 @@ export default function FeatureGuide() {
               {/* Kolom 3: Prompt Video Promosi 10 Detik */}
               <Col xs={24} md={24} lg={8}>
                 <Card
-                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>🎥 Prompt Video Promosi 10s (Seedance 2.0 / Luma)</span>}
+                  title={<span style={{ fontSize: 12, fontWeight: 700, color: '#1e1b4b' }}>Prompt Video Promosi 10s (Seedance 2.0 / Luma)</span>}
                   bordered={false}
                   style={{ background: '#ffffff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.02)', border: '1px solid #e5e7eb', height: '100%' }}
                   size="small"
@@ -1221,7 +1221,7 @@ export default function FeatureGuide() {
                   </div>
                   
                   <div style={{ background: '#e0f2fe', borderRadius: 8, padding: 8, border: '1px solid #bae6fd' }}>
-                    <div style={{ fontSize: 11, color: '#0369a1', fontWeight: 600 }}>💡 Tips Video Generatif</div>
+                    <div style={{ fontSize: 11, color: '#0369a1', fontWeight: 600 }}>Tips Video Generatif</div>
                     <div style={{ fontSize: 10, color: '#0284c7', marginTop: 2, lineHeight: 1.4 }}>
                       Copy prompt video di atas dan tempelkan ke tool video generator seperti Seedance 2.0, Kling AI, atau Luma Dream Machine untuk merender video promosi 10 detik yang sangat memikat.
                     </div>
@@ -1262,7 +1262,7 @@ export default function FeatureGuide() {
           {categories.map(cat => {
             const catFeatures = filteredData.filter(item => cat === 'Semua' || item.category === cat);
             const isKasir = isKasirCat(cat);
-            const tabLabel = cat === 'Fitur Kasir InKasir (Analisis Lengkap)' ? '🏪 Kasir' : cat === 'Mobile Owner App (InKasir Mobile)' ? '📱 Mobile' : cat === 'Landing Page & Onboarding' ? 'Landing' : cat === 'Tenant Admin / Owner Panel' ? 'Tenant Admin' : cat === 'Super Admin Panel' ? 'Super Admin' : cat === 'Offline Mode & Sync' ? 'Offline Sync' : cat === 'InWhatsApp Gateway' ? 'WhatsApp' : cat === 'F&B Self-Order QR (QR Order)' ? '🍽️ QR Order' : cat;
+            const tabLabel = cat === 'Fitur Kasir InKasir (Analisis Lengkap)' ? 'Kasir' : cat === 'Mobile Owner App (InKasir Mobile)' ? 'Mobile' : cat === 'Landing Page & Onboarding' ? 'Landing' : cat === 'Tenant Admin / Owner Panel' ? 'Tenant Admin' : cat === 'Super Admin Panel' ? 'Super Admin' : cat === 'Offline Mode & Sync' ? 'Offline Sync' : cat === 'InWhatsApp Gateway' ? 'WhatsApp' : cat === 'F&B Self-Order QR (QR Order)' ? 'QR Order' : cat;
             return (
               <TabPane
                 tab={

@@ -309,7 +309,7 @@ export default function BlastEmail() {
                         name="subject"
                         rules={[{ required: true, message: 'Subjek email wajib diisi.' }]}
                       >
-                        <Input placeholder="Contoh: Pemeliharaan Server Rutin InKasir 🛠️" style={{ borderRadius: 8 }} />
+                        <Input placeholder="Contoh: Pemeliharaan Server Rutin InKasir" style={{ borderRadius: 8 }} />
                       </Form.Item>
 
                       <Form.Item

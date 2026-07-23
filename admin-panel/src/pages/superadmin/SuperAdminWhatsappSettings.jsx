@@ -121,7 +121,7 @@ export default function SuperAdminWhatsappSettings() {
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
         <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#1F2937' }}>
-          💬 WhatsApp & Notifikasi
+          <MessageOutlined style={{ marginRight: 8, color: '#FF4D4F' }} /> WhatsApp & Notifikasi
         </Title>
         <Paragraph type="secondary" style={{ fontSize: 14 }}>
           Konfigurasi WhatsApp Gateway, API resmi Meta, dan templat pengiriman pesan/email sistem.
@@ -296,7 +296,7 @@ export default function SuperAdminWhatsappSettings() {
                           </Row>
                         </Card>
 
-                        <Card title="🔗 Konfigurasi Webhook Meta (WABA)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                        <Card title="Konfigurasi Webhook Meta (WABA)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                           <Paragraph type="secondary" style={{ marginBottom: 16 }}>
                             Meta membutuhkan verifikasi Webhook agar sistem dapat menerima notifikasi status pengiriman pesan (delivery reports) dan pesan masuk. Salin data berikut ke panel aplikasi Meta Developer Anda.
                           </Paragraph>
@@ -346,7 +346,7 @@ export default function SuperAdminWhatsappSettings() {
                             </div>
                             
                             <div style={{ marginTop: 16, fontSize: '12px', color: '#0F766E', background: '#F0FDFA', border: '1px solid #CCFBF1', padding: '10px 14px', borderRadius: 6 }}>
-                              💡 <strong>Tips Langganan:</strong> Setelah verifikasi sukses, klik <strong>Manage</strong> di samping webhook fields dan pilih <strong>subscribe</strong> pada field <code>messages</code> agar sistem dapat menangkap callback pesan masuk.
+                              <strong>Tips Langganan:</strong> Setelah verifikasi sukses, klik <strong>Manage</strong> di samping webhook fields dan pilih <strong>subscribe</strong> pada field <code>messages</code> agar sistem dapat menangkap callback pesan masuk.
                             </div>
                           </div>
                         </Card>
@@ -363,7 +363,7 @@ export default function SuperAdminWhatsappSettings() {
                       </>
                     )}
 
-                    <Card title="⚡ Uji Coba Kirim Pesan WhatsApp (Sistem)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
+                    <Card title="Uji Coba Kirim Pesan WhatsApp (Sistem)" style={{ borderRadius: 10, borderColor: '#F4EAE1', marginBottom: 24 }}>
                       <Paragraph type="secondary" style={{ marginBottom: 16 }}>
                         Masukkan nomor tujuan untuk menguji pengiriman pesan WhatsApp menggunakan gateway yang aktif saat ini. Simpan pengaturan terlebih dahulu sebelum melakukan pengujian agar kredensial terbaru dapat digunakan.
                       </Paragraph>
@@ -376,14 +376,14 @@ export default function SuperAdminWhatsappSettings() {
                               value={testWhatsappMode}
                               onChange={(val) => setTestWhatsappMode(val)}
                             >
-                              <Select.Option value="template">Template Resmi Meta ("hello_world") - Pasti Masuk ⚡</Select.Option>
-                              <Select.Option value="text">Pesan Teks Bebas - Membutuhkan Chat Masuk 24 Jam Pertama 💬</Select.Option>
+                              <Select.Option value="template">Template Resmi Meta ("hello_world") - Pasti Masuk</Select.Option>
+                              <Select.Option value="text">Pesan Teks Bebas - Membutuhkan Chat Masuk 24 Jam Pertama</Select.Option>
                             </Select>
                             <div style={{ marginTop: 6, fontSize: 12, color: '#8c8c8c' }}>
                               {testWhatsappMode === 'template' ? (
-                                <span>💡 Metode ini mengirim template <b>hello_world</b> bawaan Meta. Sangat direkomendasikan untuk uji coba pertama karena pesan langsung masuk tanpa syarat jendela chat 24 jam.</span>
+                                <span>Metode ini mengirim template <b>hello_world</b> bawaan Meta. Sangat direkomendasikan untuk uji coba pertama karena pesan langsung masuk tanpa syarat jendela chat 24 jam.</span>
                               ) : (
-                                <span>⚠️ Pengiriman teks bebas ke nomor tujuan hanya akan masuk jika nomor tersebut <b>sudah pernah mengirimkan chat/pesan</b> ke nomor sandbox Anda dalam 24 jam terakhir. Jika belum, Meta akan memblokirnya dengan error <b>131047 (Re-engagement message)</b>.</span>
+                                <span>Pengiriman teks bebas ke nomor tujuan hanya akan masuk jika nomor tersebut <b>sudah pernah mengirimkan chat/pesan</b> ke nomor sandbox Anda dalam 24 jam terakhir. Jika belum, Meta akan memblokirnya dengan error <b>131047 (Re-engagement message)</b>.</span>
                               )}
                             </div>
                           </Form.Item>
@@ -425,7 +425,7 @@ export default function SuperAdminWhatsappSettings() {
                           color: testWhatsappResult.success ? '#389e0d' : '#cf1322',
                           fontSize: 13, fontWeight: 600,
                         }}>
-                          {testWhatsappResult.success ? '✅ ' : '❌ '}{testWhatsappResult.message}
+                          {testWhatsappResult.message}
                         </div>
                       )}
                     </Card>

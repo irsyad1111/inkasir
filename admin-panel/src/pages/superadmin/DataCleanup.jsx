@@ -30,35 +30,35 @@ export default function DataCleanup() {
   const categoriesList = [
     {
       key: 'tenants-users',
-      title: '🧹 Reset Semua Toko + User',
+      title: 'Reset Semua Toko & User',
       description: 'Menghapus seluruh toko (tenants/stores), akun user (owner/kasir/staf), cabang, data karyawan, absensi, slip gaji, dan data member. Akun Superadmin Anda tetap aman.',
       color: '#fff2f0',
       borderColor: '#ffccc7'
     },
     {
       key: 'products',
-      title: '📦 Reset Katalog Produk & Stok',
+      title: 'Reset Katalog Produk & Stok',
       description: 'Menghapus kategori produk, satuan unit, data produk, varian produk, stok produk di cabang, riwayat mutasi stok, serta data supplier.',
       color: '#fffbe6',
       borderColor: '#ffd591'
     },
     {
       key: 'transactions',
-      title: '💰 Reset Log Transaksi & Kasir',
+      title: 'Reset Log Transaksi & Kasir',
       description: 'Menghapus semua riwayat transaksi penjualan POS, struk pembayaran, log sesi laci kasir (cash register), catatan utang-piutang toko, serta purchase order supplier.',
       color: '#f9f0ff',
       borderColor: '#d3adf7'
     },
     {
       key: 'licenses',
-      title: '💳 Reset Transaksi Lisensi & QRIS (Keuangan Superadmin)',
+      title: 'Reset Transaksi Lisensi & QRIS (Keuangan Superadmin)',
       description: 'Menghapus data tagihan/pembayaran lisensi toko, riwayat withdraw QRIS tenant, data bagi hasil sales komisi, serta membersihkan total laporan keuangan di Dashboard Superadmin.',
       color: '#e6f7ff',
       borderColor: '#91d5ff'
     },
     {
       key: 'ppob',
-      title: '📱 Reset Transaksi & Mutasi PPOB',
+      title: 'Reset Transaksi & Mutasi PPOB',
       description: 'Menghapus log transaksi PPOB pulsa/tagihan, riwayat topup saldo PPOB tenant, serta log mutasi saldo PPOB toko.',
       color: '#f6ffed',
       borderColor: '#b7eb8f'
@@ -428,7 +428,7 @@ export default function DataCleanup() {
       >
         <div style={{ padding: '8px 0' }}>
           <Alert
-            message="⚠️ PERINGATAN KERAS"
+            message="PERINGATAN KERAS"
             description={`Anda akan mengosongkan seluruh tabel kategori: ${selectedCategories.map(k => categoriesList.find(c => c.key === k)?.title.split(' ').slice(2).join(' ') || k).join(', ')}. Tindakan ini tidak dapat dibatalkan.`}
             type="error"
             showIcon
@@ -464,7 +464,7 @@ export default function DataCleanup() {
       >
         <div style={{ padding: '8px 0' }}>
           <Alert
-            message="⚠️ PERINGATAN PENGHAPUSAN"
+            message="PERINGATAN PENGHAPUSAN"
             description={`Anda memilih untuk menghapus secara permanen ${selectedRowKeys.length} item dari tabel "${selectiveTab === 'tenants' ? 'Toko/Tenant' : selectiveTab === 'products' ? 'Produk' : 'Lisensi/Tagihan'}". Tindakan ini bersifat irreversible.`}
             type="error"
             showIcon

@@ -82,7 +82,7 @@ export default function SuperAdminMobileApp() {
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
         <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#1F2937' }}>
-          📱 Manajemen Mobile App
+          <MobileOutlined style={{ marginRight: 8, color: '#FF4D4F' }} /> Manajemen Mobile App
         </Title>
         <Paragraph type="secondary" style={{ fontSize: 14 }}>
           Kelola konten dinamis, popup iklan, dan versi rilis aplikasi mobile Kasir & Owner.

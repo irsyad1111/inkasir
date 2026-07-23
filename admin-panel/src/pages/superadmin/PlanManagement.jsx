@@ -158,9 +158,9 @@ export default function PlanManagement() {
       key: 'limits',
       render: (_, record) => (
         <Space direction="vertical" size={0} style={{ fontSize: 12 }}>
-          <span>🏢 Max Cabang: {record.max_branches}</span>
-          <span>👥 Max Staff: {record.max_users}</span>
-          <span>📦 Max Produk: {record.max_products}</span>
+          <span>Max Cabang: {record.max_branches}</span>
+          <span>Max Staff: {record.max_users}</span>
+          <span>Max Produk: {record.max_products}</span>
         </Space>
       ),
     },
@@ -196,7 +196,7 @@ export default function PlanManagement() {
       key: 'trial',
       render: (_, record) => (
         record.has_trial ? (
-          <Tag color="cyan">🎁 Aktif ({record.trial_days} Hari)</Tag>
+          <Tag color="cyan">Aktif ({record.trial_days} Hari)</Tag>
         ) : (
           <Tag color="default">Tidak Ada</Tag>
         )
@@ -284,7 +284,7 @@ export default function PlanManagement() {
           </Row>
 
           <div style={{ background: '#fafafa', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #f0f0f0' }}>
-            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>⚙️ Limitasi Kuota Fitur</div>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>Limitasi Kuota Fitur</div>
             <Row gutter={16}>
               <Col span={8}>
                 <Form.Item name="max_branches" label="Max Cabang/Outlet" rules={[{ required: true }]}>
@@ -329,7 +329,7 @@ export default function PlanManagement() {
           </div>
 
           <div style={{ background: '#f6ffed', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #d9f7be' }}>
-            <div style={{ fontWeight: 600, marginBottom: 12, color: '#52c41a' }}>🔌 Modul & Integrasi Aktif</div>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#52c41a' }}>Modul & Integrasi Aktif</div>
             <Row gutter={16}>
               <Col span={6}>
                 <Form.Item name="has_member" label="Member & Loyalty" valuePropName="checked">
@@ -430,7 +430,7 @@ export default function PlanManagement() {
           </div>
 
           <div style={{ background: '#e6f7ff', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #91d5ff' }}>
-            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>📊 Hak Akses Laporan</div>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#1890ff' }}>Hak Akses Laporan</div>
             <Row gutter={16}>
               <Col span={6}>
                 <Form.Item name="has_report_sales" label="Laporan Penjualan" valuePropName="checked">
@@ -456,7 +456,7 @@ export default function PlanManagement() {
           </div>
 
           <div style={{ background: '#fffbe6', padding: '16px', borderRadius: '8px', marginBottom: '16px', border: '1px solid #ffe58f' }}>
-            <div style={{ fontWeight: 600, marginBottom: 12, color: '#d46b08' }}>🎁 Konfigurasi Masa Trial (Khusus Pengguna Baru)</div>
+            <div style={{ fontWeight: 600, marginBottom: 12, color: '#d46b08' }}>Konfigurasi Masa Trial (Khusus Pengguna Baru)</div>
             <Row gutter={16} align="middle">
               <Col span={12}>
                 <Form.Item name="has_trial" label="Berikan Masa Trial Gratis untuk Pendaftaran Baru?" valuePropName="checked" style={{ marginBottom: 0 }}>

@@ -176,7 +176,7 @@ export default function MarketingMaterial() {
             label: (
               <span>
                 <BulbOutlined />
-                💡 Analisa Fitur Utama
+                Analisa Fitur Utama
               </span>
             ),
             children: (
@@ -252,7 +252,7 @@ export default function MarketingMaterial() {
             label: (
               <span>
                 <VideoCameraOutlined />
-                🎬 Script Video Generator
+                Script Video Generator
               </span>
             ),
             children: (
@@ -344,7 +344,7 @@ export default function MarketingMaterial() {
             label: (
               <span>
                 <FileImageOutlined />
-                🖼️ Ide Desain Poster
+                Ide Desain Poster
               </span>
             ),
             children: (
@@ -353,7 +353,7 @@ export default function MarketingMaterial() {
                 
                 <Row gutter={[24, 24]}>
                   <Col xs={24} md={12}>
-                    <Card title="🎨 Identitas Visual Brand" style={{ backgroundColor: '#FAF9F6', borderRadius: 8 }}>
+                    <Card title="Identitas Visual Brand" style={{ backgroundColor: '#FAF9F6', borderRadius: 8 }}>
                       <List
                         size="medium"
                         dataSource={[
@@ -375,7 +375,7 @@ export default function MarketingMaterial() {
                   </Col>
 
                   <Col xs={24} md={12}>
-                    <Card title="📝 Kumpulan Tagline & Subheading Poster" style={{ backgroundColor: '#FFF5EB', borderRadius: 8 }}>
+                    <Card title="Kumpulan Tagline & Subheading Poster" style={{ backgroundColor: '#FFF5EB', borderRadius: 8 }}>
                       <List
                         size="small"
                         dataSource={[
@@ -407,7 +407,7 @@ export default function MarketingMaterial() {
             label: (
               <span>
                 <SmileOutlined />
-                🚀 Strategi Launching
+                Strategi Launching
               </span>
             ),
             children: (

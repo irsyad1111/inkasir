@@ -699,7 +699,7 @@ export default function SuperAdminSettings() {
                                 size="large"
                                 style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
                               >
-                                {testingMidtrans ? 'Menguji Koneksi...' : '⚡ Test Koneksi Midtrans'}
+                                {testingMidtrans ? 'Menguji Koneksi...' : 'Test Koneksi Midtrans'}
                               </Button>
                               {midtransTestResult && (
                                 <div style={{
@@ -709,10 +709,10 @@ export default function SuperAdminSettings() {
                                   color: midtransTestResult.success ? '#389e0d' : '#cf1322',
                                   fontSize: 13, fontWeight: 600,
                                 }}>
-                                  {midtransTestResult.success ? '✅ ' : '❌ '}{midtransTestResult.message}
+                                  {midtransTestResult.message}
                                   {midtransTestResult.hint && (
                                     <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
-                                      💡 {midtransTestResult.hint}
+                                      {midtransTestResult.hint}
                                     </div>
                                   )}
                                 </div>
@@ -788,7 +788,7 @@ export default function SuperAdminSettings() {
                                 size="large"
                                 style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
                               >
-                                {testingTripay ? 'Menguji Koneksi...' : '⚡ Test Koneksi Tripay'}
+                                {testingTripay ? 'Menguji Koneksi...' : 'Test Koneksi Tripay'}
                               </Button>
                               {tripayTestResult && (
                                 <div style={{
@@ -798,10 +798,10 @@ export default function SuperAdminSettings() {
                                   color: tripayTestResult.success ? '#389e0d' : '#cf1322',
                                   fontSize: 13, fontWeight: 600,
                                 }}>
-                                  {tripayTestResult.success ? '✅ ' : '❌ '}{tripayTestResult.message}
+                                  {tripayTestResult.message}
                                   {tripayTestResult.hint && (
                                     <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
-                                      💡 {tripayTestResult.hint}
+                                      {tripayTestResult.hint}
                                     </div>
                                   )}
                                 </div>
@@ -1069,14 +1069,14 @@ export default function SuperAdminSettings() {
                     {/* Previews */}
                     <Row gutter={24} style={{ marginTop: 8 }}>
                       <Col xs={24} lg={12}>
-                        <Card title="📱 Live Preview Bantuan (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                        <Card title="Live Preview Bantuan (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {helpVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>
                         </Card>
                       </Col>
                       <Col xs={24} lg={12}>
-                        <Card title="📱 Live Preview Privasi (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                        <Card title="Live Preview Privasi (Tampilan Aplikasi)" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {privacyVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>
@@ -1086,14 +1086,14 @@ export default function SuperAdminSettings() {
 
                     <Row gutter={24}>
                       <Col xs={24} lg={12}>
-                        <Card title="💻 Live Preview Tentang Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                        <Card title="Live Preview Tentang Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {aboutUsVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>
                         </Card>
                       </Col>
                       <Col xs={24} lg={12}>
-                        <Card title="💻 Live Preview Hubungi Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
+                        <Card title="Live Preview Hubungi Kami" style={{ borderRadius: 10, backgroundColor: '#FAF8F5', borderColor: '#E6D8CE', marginBottom: 24 }}>
                           <div style={{ maxHeight: 200, overflowY: 'auto', padding: 8, whiteSpace: 'pre-wrap', fontSize: 12, color: '#5C4A41', lineHeight: '20px' }}>
                             {contactUsVal || <Text type="secondary">Belum ada konten...</Text>}
                           </div>

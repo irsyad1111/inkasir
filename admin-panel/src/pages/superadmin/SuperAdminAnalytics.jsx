@@ -298,7 +298,7 @@ export default function SuperAdminAnalytics() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div>
           <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#0f172a' }}>
-            📊 Laporan & Analitik Platform SuperAdmin
+            Laporan & Analitik Platform SuperAdmin
           </Title>
           <Paragraph type="secondary" style={{ margin: 0, fontSize: 14 }}>
             Monitoring omset bisnis, pendapatan langganan, dan laporan penggunaan fitur AI seluruh pengguna.
@@ -321,10 +321,10 @@ export default function SuperAdminAnalytics() {
           size="large"
         >
           <Radio.Button value="business">
-            <RiseOutlined /> 📈 Ikhtisar Bisnis & Finansial
+            <RiseOutlined /> Ikhtisar Bisnis & Finansial
           </Radio.Button>
           <Radio.Button value="ai_analytics">
-            <RobotOutlined /> 🤖 Laporan Penggunaan AI
+            <RobotOutlined /> Laporan Penggunaan AI
           </Radio.Button>
         </Radio.Group>
       </div>
@@ -739,11 +739,11 @@ export default function SuperAdminAnalytics() {
                         fetchAiAnalytics(1, aiSearchText, val || '');
                       }}
                     >
-                      <Option value="ai_scan">📸 Pemindai Produk AI (AI Scan)</Option>
-                      <Option value="cashier_voice">🎙️ Perintah Suara Kasir AI (Voice)</Option>
-                      <Option value="ai_analyst">📊 Smart Business AI Analyst</Option>
-                      <Option value="ai_marketing">📧 Smart AI Marketing Blaster</Option>
-                      <Option value="ai_poster">🖼️ Pembuat Poster Promo AI</Option>
+                      <Option value="ai_scan">Pemindai Produk AI (AI Scan)</Option>
+                      <Option value="cashier_voice">Perintah Suara Kasir AI (Voice)</Option>
+                      <Option value="ai_analyst">Smart Business AI Analyst</Option>
+                      <Option value="ai_marketing">Smart AI Marketing Blaster</Option>
+                      <Option value="ai_poster">Pembuat Poster Promo AI</Option>
                     </Select>
                   </Col>
                 </Row>

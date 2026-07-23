@@ -344,7 +344,7 @@ export default function TenantDetail() {
                           rel="noopener noreferrer"
                           style={{ color: '#FF750F', fontWeight: 'bold', textDecoration: 'underline' }}
                         >
-                          📍 Buka di Google Maps ({tenant.latitude}, {tenant.longitude})
+                          <EnvironmentOutlined style={{ marginRight: 4 }} /> Buka di Google Maps ({tenant.latitude}, {tenant.longitude})
                         </a>
                       ) : (
                         <span style={{ color: '#888' }}>Belum ada koordinat GPS</span>

@@ -45,7 +45,7 @@ export default function SuperAdminModules() {
     <div style={{ maxWidth: 1000, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
         <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#1F2937' }}>
-          📦 Modul Add-on
+          <AppstoreOutlined style={{ marginRight: 8, color: '#FF4D4F' }} /> Modul Add-on
         </Title>
         <Paragraph type="secondary" style={{ fontSize: 14 }}>
           Kelola harga dan server untuk modul tambahan (Add-on) sistem.

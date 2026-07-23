@@ -527,7 +527,7 @@ export default function SuperAdminPoster() {
     <div style={{ maxWidth: 1200, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
         <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#1F2937' }}>
-          🖼️ Pembuat Poster Promo
+          <FileImageOutlined style={{ marginRight: 8, color: '#FF4D4F' }} /> Pembuat Poster Promo
         </Title>
         <Paragraph type="secondary" style={{ fontSize: 14 }}>
           Buat poster promosi Instagram/Facebook berkualitas tinggi secara instan dengan mockup aplikasi InKasir.
@@ -718,7 +718,7 @@ export default function SuperAdminPoster() {
             </div>
             <div style={{ marginTop: 12 }}>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                💡 Hasil unduhan poster berukuran resolusi tinggi 1080x1080 piksel, sangat pas untuk postingan Instagram Grid, Feed, atau Ads.
+                Hasil unduhan poster berukuran resolusi tinggi 1080x1080 piksel, sangat pas untuk postingan Instagram Grid, Feed, atau Ads.
               </Text>
             </div>
           </Card>
