@@ -595,9 +595,8 @@ export default function SuperAdminSettings() {
                           rules={[{ required: true, message: 'Harap pilih payment gateway!' }]}
                         >
                           <Select size="large" style={{ width: '100%' }}>
-                            <Select.Option value="duitku">Duitku (Otomatis)</Select.Option>
-                            <Select.Option value="midtrans">Midtrans (Otomatis)</Select.Option>
                             <Select.Option value="tripay">Tripay (Otomatis)</Select.Option>
+                            <Select.Option value="midtrans">Midtrans (Otomatis)</Select.Option>
                             <Select.Option value="manual">Manual Transfer Bank (Manual)</Select.Option>
                           </Select>
                         </Form.Item>
@@ -633,96 +632,7 @@ export default function SuperAdminSettings() {
                       </Col>
                     </Row>
 
-                    <Divider style={{ margin: '16px 0' }} />
 
-                    <Form.Item noStyle dependencies={['payment_gateway_duitku_enabled']}>
-                      {({ getFieldValue }) => {
-                        const enabled = getFieldValue('payment_gateway_duitku_enabled');
-                        if (enabled !== '1') return null;
-
-                        return (
-                          <div style={{ background: '#f8fafc', padding: '24px', borderRadius: 12, border: '1px solid #e2e8f0', marginBottom: 24 }}>
-                            <Title level={5} style={{ marginBottom: 16, color: '#1e293b', display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#22c55e' }}></span>
-                              Konfigurasi Duitku Gateway
-                            </Title>
-                            <Row gutter={16}>
-                              <Col span={24}>
-                                <Form.Item
-                                  name="duitku_merchant_code"
-                                  label="Duitku Merchant Code"
-                                  rules={[{ required: false }]}
-                                >
-                                  <Input placeholder="Contoh: D12345" size="large" />
-                                </Form.Item>
-                              </Col>
-                            </Row>
-                            <Row gutter={16}>
-                              <Col span={24}>
-                                <Form.Item
-                                  name="tutorial_duitku_url"
-                                  label="Link Tutorial Duitku"
-                                  rules={[{ type: 'url', message: 'Format URL tidak valid!' }]}
-                                >
-                                  <Input placeholder="Contoh: https://www.duitku.com/docs/" size="large" />
-                                </Form.Item>
-                              </Col>
-                            </Row>
-                            <Row gutter={16}>
-                              <Col xs={24} md={16}>
-                                <Form.Item
-                                  name="duitku_api_key"
-                                  label="Duitku API Key"
-                                  rules={[{ required: false }]}
-                                >
-                                  <Input.Password placeholder="Duitku API Key / Merchant Key" size="large" />
-                                </Form.Item>
-                              </Col>
-                              <Col xs={24} md={8}>
-                                <Form.Item
-                                  name="duitku_sandbox"
-                                  label="Mode Sandbox"
-                                  rules={[{ required: false }]}
-                                >
-                                  <Select size="large">
-                                    <Select.Option value="1">Sandbox (Testing)</Select.Option>
-                                    <Select.Option value="0">Production (Live)</Select.Option>
-                                  </Select>
-                                </Form.Item>
-                              </Col>
-                            </Row>
-                            
-                            <div style={{ marginTop: 8 }}>
-                              <Button
-                                icon={<ApiOutlined />}
-                                loading={testingDuitku}
-                                onClick={handleTestDuitku}
-                                size="large"
-                                style={{ borderRadius: 8, fontWeight: 700, background: '#1677ff', color: '#fff', border: 'none' }}
-                              >
-                                {testingDuitku ? 'Menguji Koneksi...' : '⚡ Test Koneksi Duitku'}
-                              </Button>
-                              {duitkuTestResult && (
-                                <div style={{
-                                  marginTop: 12, padding: '10px 16px', borderRadius: 8,
-                                  background: duitkuTestResult.success ? '#f6ffed' : '#fff2f0',
-                                  border: `1px solid ${duitkuTestResult.success ? '#b7eb8f' : '#ffa39e'}`,
-                                  color: duitkuTestResult.success ? '#389e0d' : '#cf1322',
-                                  fontSize: 13, fontWeight: 600,
-                                }}>
-                                  {duitkuTestResult.success ? '✅ ' : '❌ '}{duitkuTestResult.message}
-                                  {duitkuTestResult.hint && (
-                                    <div style={{ marginTop: 4, fontWeight: 400, color: '#8c8c8c', fontSize: 12 }}>
-                                      💡 {duitkuTestResult.hint}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      }}
-                    </Form.Item>
 
                     <Form.Item noStyle dependencies={['payment_gateway_midtrans_enabled']}>
                       {({ getFieldValue }) => {

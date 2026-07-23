@@ -3332,8 +3332,6 @@ export default function CashierScreen() {
                       {[
                         { key: 'cash', label: 'Tunai', icon: 'cash', active: true },
                         { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
-                        { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
-                        { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
                         { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.settings?.payment_qris_shared_active !== false },
                         { key: 'kasbon', label: 'Kasbon', icon: 'account-clock', active: true },
                       ].filter(m => m.active || m.key === 'cash').map((m) => {
@@ -6086,7 +6084,6 @@ export default function CashierScreen() {
               { key: 'cash', label: 'Tunai', icon: 'cash', active: true },
               { key: 'qris', label: 'QRIS', icon: 'qrcode', active: storeSettings?.settings?.payment_qris_manual_active },
               { key: 'bank_transfer', label: 'Transfer', icon: 'bank', active: storeSettings?.settings?.payment_bank_active },
-              { key: 'qris_ipaymu', label: 'QRIS Duitku', icon: 'qrcode-scan', active: storeSettings?.settings?.payment_ipaymu_active },
               { key: 'qris_shared', label: 'QRIS Terpusat', icon: 'qrcode-scan', active: storeSettings?.qris_status === 'approved' && storeSettings?.settings?.payment_qris_shared_active !== false },
               { key: 'kasbon', label: 'Kasbon', icon: 'account-clock', active: true },
             ].filter(m => m.active || m.key === 'cash').map((m) => {

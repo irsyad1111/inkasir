@@ -68,14 +68,6 @@ class RegistrationController extends Controller
     {
         $channels = [];
 
-        if (\App\Models\SystemSetting::getVal('payment_gateway_duitku_enabled', '1') === '1') {
-            $channels[] = [
-                'code'  => 'duitku',
-                'name'  => 'Duitku Gateway (Otomatis)',
-                'image' => 'https://www.duitku.com/wp-content/uploads/2019/08/logo-duitku-1.png'
-            ];
-        }
-
         if (\App\Models\SystemSetting::getVal('payment_gateway_midtrans_enabled', '0') === '1') {
             $channels[] = [
                 'code'  => 'midtrans',

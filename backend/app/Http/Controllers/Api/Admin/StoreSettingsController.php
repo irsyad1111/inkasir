@@ -75,10 +75,6 @@ class StoreSettingsController extends Controller
             'payment_ipaymu_active'        => false,
             'payment_ipaymu_va'            => '',
             'payment_ipaymu_api_key'       => '',
-            'payment_ipaymu_sandbox'       => true,
-            'payment_duitku_merchant_code' => '',
-            'payment_duitku_api_key'       => '',
-            'payment_duitku_sandbox'       => true,
             'payment_qris_shared_active'   => false,
             // ── WA & Integrasi Baru ──────────────────────
             'fonnte_token'                 => '',

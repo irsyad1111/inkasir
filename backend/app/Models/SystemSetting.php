@@ -46,9 +46,6 @@ class SystemSetting extends Model
         if ($gw === 'manual') {
             return true;
         }
-        if ($gw === 'duitku') {
-            return !empty(self::getVal('duitku_merchant_code')) && !empty(self::getVal('duitku_api_key'));
-        }
         if ($gw === 'midtrans') {
             return !empty(self::getVal('midtrans_server_key')) && !empty(self::getVal('midtrans_client_key')) && !empty(self::getVal('midtrans_merchant_id'));
         }
@@ -60,18 +57,17 @@ class SystemSetting extends Model
 
     public static function resolveActiveGateway($requestedGateway = null): string
     {
-        $gateways = ['duitku', 'midtrans', 'tripay', 'manual'];
+        $gateways = ['tripay', 'midtrans', 'manual'];
         
         if ($requestedGateway && str_starts_with($requestedGateway, 'tripay_')) {
             $requestedGateway = 'tripay';
         }
         
         $defaults = [
-            'payment_gateway_duitku_enabled'   => '1',
             'payment_gateway_midtrans_enabled' => '0',
-            'payment_gateway_tripay_enabled'   => '0',
+            'payment_gateway_tripay_enabled'   => '1',
             'payment_gateway_manual_enabled'   => '1',
-            'active_payment_gateway'           => 'duitku',
+            'active_payment_gateway'           => 'tripay',
         ];
 
         if ($requestedGateway && in_array($requestedGateway, $gateways)) {
@@ -94,7 +90,7 @@ class SystemSetting extends Model
             }
         }
 
-        return 'manual';
+        return 'tripay';
     }
 }
 

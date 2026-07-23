@@ -1300,77 +1300,7 @@ export default function StoreSettings() {
             </Row>
           </Card>
 
-          {/* ── Duitku Payment Gateway ── */}
-          <Card
-            size="small"
-            style={{ marginBottom: 24, borderRadius: 10, border: '1px solid #fbbf24', background: '#fffbeb' }}
-            styles={{ body: { padding: '16px 20px' } }}
-          >
-            <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
-              <Space>
-                <GlobalOutlined style={{ fontSize: 20, color: '#d97706' }} />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 14 }}>QRIS / Online via Duitku <Tag color="gold" style={{ fontSize: 10, marginLeft: 4 }}>Gateway</Tag></div>
-                  <div style={{ fontSize: 12, color: '#92400e' }}>Pembayaran online otomatis — pelanggan scan QR, sistem verifikasi otomatis via Duitku</div>
-                </div>
-              </Space>
-              <Form.Item name="payment_ipaymu_active" valuePropName="checked" style={{ margin: 0 }}>
-                <Switch checkedChildren="Aktif" unCheckedChildren="Nonaktif" />
-              </Form.Item>
-            </Row>
-            <Alert
-              type="warning"
-              showIcon
-              message="Daftar ke Duitku.com untuk mendapatkan Merchant Code dan API Key/Merchant Key Anda."
-              description={
-                publicSettings?.tutorial_duitku_url ? (
-                  <span>
-                    Butuh bantuan? Silakan pelajari{' '}
-                    <a
-                      href={publicSettings.tutorial_duitku_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontWeight: 700, textDecoration: 'underline', color: '#b45309' }}
-                    >
-                      Tutorial Cara Pemakaian & Integrasi Duitku
-                    </a>.
-                  </span>
-                ) : null
-              }
-              style={{ marginBottom: 16, fontSize: 12 }}
-            />
-            <Row gutter={16}>
-              <Col xs={24} sm={12}>
-                <Form.Item
-                  name="payment_duitku_merchant_code"
-                  label={<span><LockOutlined /> Duitku Merchant Code</span>}
-                >
-                  <Input placeholder="Duitku Merchant Code Anda" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item
-                  name="payment_duitku_api_key"
-                  label={<span><LockOutlined /> Duitku API Key (Merchant Key)</span>}
-                >
-                  <Input.Password placeholder="API Key / Merchant Key dari dashboard Duitku" />
-                </Form.Item>
-              </Col>
-              <Col xs={24}>
-                <Form.Item
-                  name="payment_duitku_sandbox"
-                  label="Mode Sandbox (Testing)"
-                  valuePropName="checked"
-                  tooltip="Aktifkan untuk testing tanpa uang sungguhan. Matikan ketika siap produksi."
-                >
-                  <Switch
-                    checkedChildren="Sandbox (Testing)"
-                    unCheckedChildren="Produksi (Live)"
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-          </Card>
+
 
           <Form.Item>
             <Button

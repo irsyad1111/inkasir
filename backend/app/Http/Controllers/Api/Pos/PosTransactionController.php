@@ -202,10 +202,10 @@ class PosTransactionController extends Controller
         }
 
         try {
-            // ─── Duitku / QRIS Terpusat: buat link pembayaran online ───
+            // ─── QRIS Terpusat / TriPay: buat link pembayaran online ───
             $isSharedQris = (($data['payments'][0]['method'] ?? '') === 'qris_shared');
 
-            if (in_array($data['payments'][0]['method'] ?? '', ['duitku', 'qris_duitku', 'ipaymu', 'qris_ipaymu']) || $isSharedQris) {
+            if (in_array($data['payments'][0]['method'] ?? '', ['tripay', 'qris_tripay']) || $isSharedQris) {
                 if (!$tenant) {
                     return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
                 }
@@ -224,13 +224,7 @@ class PosTransactionController extends Controller
                     // Use TriPay for shared QRIS using Super Admin API Key
                     $gateway = 'tripay';
                 } else {
-                    $settings = $tenant->settings ?? [];
-                    // Validasi setting Duitku milik Tenant
-                    $creds = $this->duitku->getCredentials($settings);
-                    if (empty($creds['merchant_code']) || empty($creds['api_key'])) {
-                        return response()->json(['message' => 'Metode pembayaran Duitku belum dikonfigurasi di Pengaturan Toko.'], 422);
-                    }
-                    $gateway = 'duitku';
+                    $gateway = 'tripay';
                 }
 
                 // STEP 1: Panggil gateway untuk mendapatkan payment link / QRIS
@@ -310,43 +304,6 @@ class PosTransactionController extends Controller
                     $reference = $tripayRes['reference'] ?? null;
                     $rawResult = $tripayRes['raw_result'] ?? null;
                     $qrString = $rawResult['qr_url'] ?? $rawResult['qr_data'] ?? null;
-                } else {
-                    // Duitku
-                    if ($isSharedQris) {
-                        $duitkuSettings = [
-                            'duitku_merchant_code' => \App\Models\SystemSetting::getVal('duitku_merchant_code'),
-                            'duitku_api_key'       => \App\Models\SystemSetting::getVal('duitku_api_key'),
-                            'duitku_sandbox'       => \App\Models\SystemSetting::getVal('duitku_sandbox'),
-                        ];
-                    } else {
-                        $duitkuSettings = $settings;
-                    }
-
-                    $duitkuPayload = [
-                        'merchantOrderId' => $tempCode,
-                        'paymentAmount'   => (int) round($grandTotal),
-                        'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
-                        'email'           => $buyerEmail,
-                        'phoneNumber'     => $buyerPhone,
-                        'paymentMethod'   => $isSharedQris ? 'SP' : '', // SP is QRIS
-                        'callbackUrl'     => $appUrl . '/api/payment/duitku/callback',
-                        'returnUrl'       => $appUrl . '/pos/payment-return',
-                    ];
-
-                    $selectedMethod = $data['payments'][0]['method'] ?? '';
-                    if (in_array($selectedMethod, ['qris_duitku', 'qris_ipaymu'])) {
-                        $duitkuPayload['paymentMethod'] = 'SP'; // SP is QRIS
-                    }
-
-                    $duitkuResult = $this->duitku->createInvoice($duitkuPayload, $duitkuSettings);
-                    $checkoutUrl = $duitkuResult['url'] ?? null;
-                    $reference = $duitkuResult['reference'] ?? null;
-                    $rawResult = $duitkuResult['raw_result'] ?? null;
-                    $qrString = $rawResult['qrString']
-                        ?? $rawResult['qrstring']
-                        ?? $rawResult['qrCode']
-                        ?? $rawResult['qrcode']
-                        ?? null;
                 }
 
                 if (empty($checkoutUrl) && empty($qrString)) {
