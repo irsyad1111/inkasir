@@ -70,7 +70,11 @@ class PublicTableOrderController extends Controller
         $tenantId = $table->tenant_id;
         $branchId = $table->branch_id;
 
-        $categories = Category::where('tenant_id', $tenantId)->get();
+        $categories = Category::where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('name', 'asc')
+            ->get();
         $products = Product::where('tenant_id', $tenantId)
             ->where('is_active', true)
             ->with(['variants' => function($q) {

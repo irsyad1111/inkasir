@@ -107,34 +107,35 @@ async function registerForPushNotificationsAsync() {
     return null;
   }
 
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#FF231F7C' });
-  }
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#FF231F7C'
+      });
+    }
 
-  if (Device.isDevice) {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-    if (finalStatus !== 'granted') {
-      console.log('Failed to get notification permission for FCM!');
-      return null;
-    }
-    try {
+    if (Device.isDevice) {
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+      if (finalStatus !== 'granted') {
+        console.log('Failed to get notification permission for FCM!');
+        return null;
+      }
       const tokenData = await Notifications.getDevicePushTokenAsync();
       return tokenData.data;
-    } catch (e) {
-      console.warn('Failed to get FCM native token. Ensure google-services.json / GoogleService-Info.plist is configured correctly:', e);
+    } else {
+      console.log('Must use physical device for Push Notifications');
       return null;
     }
-  } else {
-    console.log('Must use physical device for Push Notifications');
+  } catch (e) {
+    console.warn('Failed to register push notifications (Google Play Services might be unavailable/outdated):', e);
     return null;
   }
 }

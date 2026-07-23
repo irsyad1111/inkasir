@@ -126,7 +126,29 @@ export default function PublicTableOrder() {
   const cartTotal = cart.reduce((s, i) => s + i.unit_price * i.quantity, 0);
   const modalPrice = activeProduct ? (Number(activeProduct.sell_price) + (selectedVariant ? Number(selectedVariant.additional_price) : 0)) * modalQty : 0;
 
-  const filtered = products.filter(p => {
+  const sortedCategories = [...categories].sort((a, b) => {
+    const orderA = Number(a.sort_order ?? 0);
+    const orderB = Number(b.sort_order ?? 0);
+    if (orderA !== orderB) return orderA - orderB;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  const categoryOrderMap = React.useMemo(() => {
+    const map = {};
+    sortedCategories.forEach((cat, idx) => {
+      map[cat.id] = cat.sort_order ?? idx;
+    });
+    return map;
+  }, [categories]);
+
+  const sortedProducts = [...products].sort((a, b) => {
+    const catOrderA = categoryOrderMap[a.category_id] ?? 9999;
+    const catOrderB = categoryOrderMap[b.category_id] ?? 9999;
+    if (catOrderA !== catOrderB) return catOrderA - catOrderB;
+    return (a.name || '').localeCompare(b.name || '');
+  });
+
+  const filtered = sortedProducts.filter(p => {
     const mc = activeCategory === null || p.category_id === activeCategory;
     const ms = p.name.toLowerCase().includes(searchQuery.toLowerCase());
     return mc && ms;
@@ -274,7 +296,7 @@ export default function PublicTableOrder() {
 
         {/* Category Chips horizontal row */}
         <div style={{ padding: '12px 16px', overflowX: 'auto', display: 'flex', gap: 10, scrollbarWidth: 'none' }}>
-          {[{ id: null, name: 'Semua' }, ...categories].map(cat => {
+          {[{ id: null, name: 'Semua' }, ...sortedCategories].map(cat => {
             const active = activeCategory === cat.id;
             return (
               <button key={cat.id || 'all'} onClick={() => setActiveCategory(cat.id)} className="pp"
