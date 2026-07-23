@@ -137,7 +137,7 @@
                             class="px-4.5 py-2.5 rounded-full border-none font-bold text-xs text-[#2A1C15] whitespace-nowrap">
                         Semua
                     </button>
-                    <button v-for="cat in categories"
+                    <button v-for="cat in sortedCategories"
                             :key="cat.id"
                             @click="activeCategory = cat.id"
                             :class="activeCategory === cat.id ? 'bg-[#FFC700]' : 'bg-[#F5ECE5]'"
@@ -318,8 +318,30 @@
                     return [...products.value].sort((a,b) => (b.image ? 1 : 0) - (a.image ? 1 : 0)).slice(0, 6);
                 });
 
+                const sortedCategories = computed(() => {
+                    return [...categories.value].sort((a, b) => {
+                        const orderA = Number(a.sort_order ?? 0);
+                        const orderB = Number(b.sort_order ?? 0);
+                        if (orderA !== orderB) return orderA - orderB;
+                        return (a.name || '').localeCompare(b.name || '');
+                    });
+                });
+
+                const categoryOrderMap = computed(() => {
+                    const map = {};
+                    sortedCategories.value.forEach((cat, idx) => {
+                        map[cat.id] = cat.sort_order ?? idx;
+                    });
+                    return map;
+                });
+
                 const filteredProducts = computed(() => {
-                    let temp = [...products.value];
+                    let temp = [...products.value].sort((a, b) => {
+                        const catOrderA = categoryOrderMap.value[a.category_id] ?? 9999;
+                        const catOrderB = categoryOrderMap.value[b.category_id] ?? 9999;
+                        if (catOrderA !== catOrderB) return catOrderA - catOrderB;
+                        return (a.name || '').localeCompare(b.name || '');
+                    });
                     if (activeCategory.value !== null) {
                         temp = temp.filter(p => p.category_id === activeCategory.value);
                     }
@@ -467,7 +489,7 @@
                 `);
 
                 return {
-                    token, screen, loading, submitting, tableInfo, categories, products, cart,
+                    token, screen, loading, submitting, tableInfo, categories, sortedCategories, products, cart,
                     customerName, orderResult, activeProduct, selectedVariant, modalQty, modalNotes,
                     searchQuery, activeCategory, promoDismissed, getCategoryIcon, showWelcome,
                     pc, hc, template, promoOn, promoTxt,

@@ -582,6 +582,49 @@ export default function ProductManagementScreen() {
     setSnackbarVisible(true);
   };
 
+  const handleDeleteCategory = (cat: any) => {
+    showAlert(
+      'Hapus Kategori',
+      `Apakah Anda yakin ingin menghapus kategori "${cat.name}"?`,
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Hapus',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/admin/categories/${cat.id}`);
+              showToast('Kategori berhasil dihapus!');
+              loadData();
+            } catch (err: any) {
+              showToast(err.response?.data?.message || 'Gagal menghapus kategori.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleUpdateCategoryOrder = async (cat: any, newOrder: number) => {
+    try {
+      await api.put(`/admin/categories/${cat.id}`, {
+        name: cat.name,
+        slug: cat.slug || null,
+        sort_order: Math.max(0, newOrder),
+        is_active: cat.is_active !== false,
+      });
+      showToast(`Urutan "${cat.name}" diubah ke #${Math.max(0, newOrder)}`);
+      loadData();
+    } catch (err: any) {
+      showToast('Gagal mengubah urutan kategori');
+    }
+  };
+
+  const handleOpenEditCategory = (cat: any) => {
+    setEditingCategory(cat);
+    setCatDialogVisible(true);
+  };
+
   const getImageUrl = (imagePath: string) => {
     if (!imagePath) return '';
     if (imagePath.startsWith('http') || imagePath.startsWith('file://')) return imagePath;
@@ -2495,88 +2538,157 @@ export default function ProductManagementScreen() {
       </View>
 
 
-      <View style={styles.listSubHeader}>
-        {/* Customized Search Input & Filter Button */}
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-          <View style={[styles.customSearchContainer, { flex: 1 }]}>
-            <MaterialCommunityIcons name="magnify" size={22} color="#8A7A71" />
-            <RNTextInput
-              placeholder="Cari nama produk atau SKU..."
-              value={searchText}
-              onChangeText={setSearchText}
-              style={styles.customSearchInput}
-              placeholderTextColor="#A78B7A"
-            />
-            {searchText ? (
-              <TouchableOpacity onPress={() => setSearchText('')}>
-                <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
-              </TouchableOpacity>
-            ) : null}
+      {/* Top Segmented Tab Switcher: Produk vs Kategori */}
+      <View style={{
+        flexDirection: 'row',
+        backgroundColor: '#FFF',
+        paddingHorizontal: 16,
+        paddingVertical: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: '#F4EAE1',
+        gap: 10,
+      }}>
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: activeTab === 'products' ? BRAND : '#F7F7F7',
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+          onPress={() => setActiveTab('products')}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons
+            name="package-variant-closed"
+            size={18}
+            color={activeTab === 'products' ? '#FFF' : '#64748B'}
+          />
+          <Text style={{
+            fontSize: 13,
+            fontWeight: '800',
+            color: activeTab === 'products' ? '#FFF' : '#64748B',
+          }}>
+            Daftar Produk ({products.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={{
+            flex: 1,
+            paddingVertical: 10,
+            borderRadius: 12,
+            backgroundColor: activeTab === 'categories' ? BRAND : '#F7F7F7',
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+          onPress={() => setActiveTab('categories')}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons
+            name="shape-outline"
+            size={18}
+            color={activeTab === 'categories' ? '#FFF' : '#64748B'}
+          />
+          <Text style={{
+            fontSize: 13,
+            fontWeight: '800',
+            color: activeTab === 'categories' ? '#FFF' : '#64748B',
+          }}>
+            Kategori ({categories.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {activeTab === 'products' && (
+        <View style={styles.listSubHeader}>
+          {/* Customized Search Input & Filter Button */}
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: 8 }}>
+            <View style={[styles.customSearchContainer, { flex: 1 }]}>
+              <MaterialCommunityIcons name="magnify" size={22} color="#8A7A71" />
+              <RNTextInput
+                placeholder="Cari nama produk atau SKU..."
+                value={searchText}
+                onChangeText={setSearchText}
+                style={styles.customSearchInput}
+                placeholderTextColor="#A78B7A"
+              />
+              {searchText ? (
+                <TouchableOpacity onPress={() => setSearchText('')}>
+                  <MaterialCommunityIcons name="close-circle" size={18} color="#8A7A71" />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              onPress={() => setFilterModalVisible(true)}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 10,
+                backgroundColor: '#FFF',
+                borderWidth: 1.2,
+                borderColor: '#F4EAE1',
+                justifyContent: 'center',
+                alignItems: 'center' }}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons
+                name="tune"
+                size={20}
+                color={
+                  filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc'
+                    ? BRAND
+                    : '#8A7A71'
+                }
+              />
+              {(filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc') && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 2,
+                    right: 2,
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: BRAND }}
+                />
+              )}
+            </TouchableOpacity>
           </View>
+
+          {/* Kategori Selector - Select Dropdown Style */}
           <TouchableOpacity
-            onPress={() => setFilterModalVisible(true)}
+            onPress={() => setCategorySelectVisible(true)}
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
               backgroundColor: '#FFF',
               borderWidth: 1.2,
               borderColor: '#F4EAE1',
-              justifyContent: 'center',
-              alignItems: 'center' }}
+              borderRadius: 10,
+              paddingHorizontal: 14,
+              paddingVertical: 10,
+              marginBottom: 4 }}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons
-              name="tune"
-              size={20}
-              color={
-                filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc'
-                  ? BRAND
-                  : '#8A7A71'
-              }
-            />
-            {(filterStatus !== 'all' || filterStock !== 'all' || filterSort !== 'name_asc') && (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 2,
-                  right: 2,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: BRAND }}
-              />
-            )}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="folder-outline" size={18} color={BRAND} />
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>
+                Kategori: {selectedListCategoryId === null
+                  ? 'Semua Kategori'
+                  : categories.find(c => c.id === selectedListCategoryId)?.name || 'Kategori'}
+              </Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
           </TouchableOpacity>
         </View>
-
-        {/* Kategori Selector - Select Dropdown Style */}
-        <TouchableOpacity
-          onPress={() => setCategorySelectVisible(true)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#FFF',
-            borderWidth: 1.2,
-            borderColor: '#F4EAE1',
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            marginBottom: 4 }}
-          activeOpacity={0.8}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <MaterialCommunityIcons name="folder-outline" size={18} color={BRAND} />
-            <Text style={{ fontSize: 13, fontWeight: '700', color: '#2A1C15' }}>
-              Kategori: {selectedListCategoryId === null
-                ? 'Semua Kategori'
-                : categories.find(c => c.id === selectedListCategoryId)?.name || 'Kategori'}
-            </Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-down" size={18} color="#8A7A71" />
-        </TouchableOpacity>
-      </View>
+      )}
 
       <ScrollView
         style={{ flex: 1 }}
@@ -2755,60 +2867,242 @@ export default function ProductManagementScreen() {
               ))}
           </View>
         ) : (
-          <View style={{ paddingTop: 8, paddingBottom: 100 }}>
-            {/* Category Screen (Optional fallback but fully styled) */}
-            <View style={styles.actionHeader}>
-              <Title style={styles.sectionTitle}>Daftar Kategori</Title>
+          <View style={{ paddingTop: 12, paddingBottom: 100 }}>
+            {/* Header info card */}
+            <View style={{
+              backgroundColor: '#FFF',
+              borderRadius: 16,
+              padding: 16,
+              marginBottom: 14,
+              borderWidth: 1.2,
+              borderColor: '#F4EAE1',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              shadowColor: '#2A1C15',
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+              elevation: 2,
+            }}>
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={{ fontSize: 15, fontWeight: '900', color: '#2A1C15' }}>
+                  Kelola & Urutkan Kategori
+                </Text>
+                <Text style={{ fontSize: 12, color: '#8A7A71', marginTop: 2, lineHeight: 16 }}>
+                  Atur urutan tampilan kategori untuk Kasir & QR Order Pelanggan
+                </Text>
+              </View>
+
               {canManageCategory && (
                 <TouchableOpacity
-                  style={[styles.addButton, { backgroundColor: '#10B981' }]}
+                  style={{
+                    backgroundColor: BRAND,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    borderRadius: 12,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
                   onPress={() => {
                     setEditingCategory(null);
-                    setCatName(''); setCatSlug(''); setCatSortOrder('0'); setCatIsActive(true);
                     setCatDialogVisible(true);
                   }}
-                  activeOpacity={0.85}
+                  activeOpacity={0.8}
                 >
-                  <MaterialCommunityIcons name="plus" size={16} color="#fff" />
-                  <Text style={styles.addButtonText}>Kategori Baru</Text>
+                  <MaterialCommunityIcons name="plus" size={18} color="#FFF" />
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: '#FFF' }}>
+                    Tambah
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            {categories.map((cat) => (
-              <View key={cat.id} style={styles.itemCard}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={styles.categoryLeft}>
-                    <Avatar.Icon size={36} icon="folder" style={{ backgroundColor: '#ECFDF5' }} color="#10B981" />
-                    <View style={{ marginLeft: 12 }}>
-                      <Text style={styles.categoryName}>{cat.name}</Text>
-                      <Text style={styles.categorySlug}>Slug: {cat.slug || cat.name.toLowerCase().replace(/ /g, '-')}</Text>
-                    </View>
-                  </View>
-                  {canManageCategory && (
-                    <View style={{ flexDirection: 'row', gap: 6 }}>
-                      <TouchableOpacity
-                        onPress={() => handleOpenEditCategory(cat)}
-                        style={{ padding: 6, backgroundColor: '#EFF6FF', borderRadius: 6 }}
-                      >
-                        <MaterialCommunityIcons name="pencil-outline" size={16} color="#3B82F6" />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => handleDeleteCategory(cat)}
-                        style={{ padding: 6, backgroundColor: '#FEF2F2', borderRadius: 6 }}
-                      >
-                        <MaterialCommunityIcons name="trash-can-outline" size={16} color="#EF4444" />
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
+            {/* List of Categories */}
+            {categories.length === 0 ? (
+              <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 40 }}>
+                <MaterialCommunityIcons name="shape-outline" size={48} color="#CBD5E1" />
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#64748B', marginTop: 12 }}>
+                  Belum Ada Kategori
+                </Text>
+                <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 4 }}>
+                  Tekan "+ Tambah" untuk membuat kategori produk pertama Anda
+                </Text>
               </View>
-            ))}
+            ) : (
+              [...categories]
+                .sort((a, b) => {
+                  const orderA = Number(a.sort_order ?? 0);
+                  const orderB = Number(b.sort_order ?? 0);
+                  if (orderA !== orderB) return orderA - orderB;
+                  return (a.name || '').localeCompare(b.name || '');
+                })
+                .map((c: any) => {
+                  const productCount = products.filter((p: any) => p.category_id === c.id).length;
+                  const currentSort = Number(c.sort_order ?? 0);
+
+                  return (
+                    <View
+                      key={c.id}
+                      style={{
+                        backgroundColor: '#FFF',
+                        borderRadius: 16,
+                        padding: 14,
+                        marginBottom: 10,
+                        borderWidth: 1.2,
+                        borderColor: '#F4EAE1',
+                        shadowColor: '#2A1C15',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.04,
+                        shadowRadius: 6,
+                        elevation: 2,
+                      }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                          {/* Color Badge / Icon */}
+                          <View style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: 10,
+                            backgroundColor: c.color || '#FFF3EB',
+                            borderWidth: 1,
+                            borderColor: c.color ? c.color : '#FCDAD0',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}>
+                            <MaterialCommunityIcons name="folder" size={20} color={c.color ? '#FFF' : BRAND} />
+                          </View>
+
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                              <Text style={{ fontSize: 14, fontWeight: '800', color: '#2A1C15' }}>
+                                {c.name}
+                              </Text>
+                              {c.is_active === false && (
+                                <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#EF4444' }}>Non-aktif</Text>
+                                </View>
+                              )}
+                            </View>
+                            <Text style={{ fontSize: 11, color: '#8A7A71', marginTop: 2 }}>
+                              {productCount} Produk • Slug: {c.slug || '-'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        {/* Urutan Badge */}
+                        <View style={{
+                          backgroundColor: '#FFF5EB',
+                          borderWidth: 1,
+                          borderColor: '#FCDAD0',
+                          borderRadius: 8,
+                          paddingHorizontal: 10,
+                          paddingVertical: 4,
+                          alignItems: 'center',
+                        }}>
+                          <Text style={{ fontSize: 10, fontWeight: '800', color: '#8A7A71', textTransform: 'uppercase' }}>
+                            Urutan
+                          </Text>
+                          <Text style={{ fontSize: 14, fontWeight: '900', color: BRAND }}>
+                            #{currentSort}
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Action buttons bar for each category */}
+                      <View style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        marginTop: 12,
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: '#F8FAFC',
+                      }}>
+                        {/* Quick Order adjustment buttons */}
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: '#94A3B8' }}>Ubah Urutan:</Text>
+                          <TouchableOpacity
+                            style={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: 6,
+                              backgroundColor: '#F1F5F9',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => handleUpdateCategoryOrder(c, currentSort - 1)}
+                            activeOpacity={0.7}
+                          >
+                            <MaterialCommunityIcons name="arrow-up" size={16} color="#475569" />
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={{
+                              width: 28,
+                              height: 28,
+                              borderRadius: 6,
+                              backgroundColor: '#F1F5F9',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                            onPress={() => handleUpdateCategoryOrder(c, currentSort + 1)}
+                            activeOpacity={0.7}
+                          >
+                            <MaterialCommunityIcons name="arrow-down" size={16} color="#475569" />
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Edit & Delete Buttons */}
+                        {canManageCategory && (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <TouchableOpacity
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                                backgroundColor: '#FFF5EB',
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 8,
+                              }}
+                              onPress={() => handleOpenEditCategory(c)}
+                              activeOpacity={0.7}
+                            >
+                              <MaterialCommunityIcons name="pencil-outline" size={14} color={BRAND} />
+                              <Text style={{ fontSize: 12, fontWeight: '800', color: BRAND }}>Edit</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4,
+                                backgroundColor: '#FEF2F2',
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 8,
+                              }}
+                              onPress={() => handleDeleteCategory(c)}
+                              activeOpacity={0.7}
+                            >
+                              <MaterialCommunityIcons name="trash-can-outline" size={14} color="#EF4444" />
+                              <Text style={{ fontSize: 12, fontWeight: '800', color: '#EF4444' }}>Hapus</Text>
+                            </TouchableOpacity>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  );
+                })
+            )}
           </View>
         )}
       </ScrollView>
 
-      {/* FAB Floating Plus Button for Add Product */}
+      {/* FAB Floating Plus Button for Add Product / Add Category */}
       {activeTab === 'products' && canCreateProduct && (
         <TouchableOpacity
           style={styles.mockupFAB}
@@ -2830,6 +3124,20 @@ export default function ProductManagementScreen() {
         >
           <MaterialCommunityIcons name="plus" size={32} color="#FFF" />
         </TouchableOpacity>
+      )}
+
+      {activeTab === 'categories' && canManageCategory && (
+        <TouchableOpacity
+          style={styles.mockupFAB}
+          onPress={() => {
+            setEditingCategory(null);
+            setCatDialogVisible(true);
+          }}
+          activeOpacity={0.9}
+        >
+          <MaterialCommunityIcons name="plus" size={32} color="#FFF" />
+        </TouchableOpacity>
+      )}
       )}
 
       {/* Product Detail Modal */}
@@ -3075,7 +3383,20 @@ export default function ProductManagementScreen() {
                   })}
               </ScrollView>
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 12 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 12 }}>
+              {canManageCategory && (
+                <Button
+                  textColor={BRAND}
+                  icon="cog-outline"
+                  onPress={() => {
+                    setCategorySelectVisible(false);
+                    setCategorySearchQuery('');
+                    setActiveTab('categories');
+                  }}
+                >
+                  Kelola Kategori
+                </Button>
+              )}
               <Button
                 textColor={BRAND}
                 onPress={() => {
