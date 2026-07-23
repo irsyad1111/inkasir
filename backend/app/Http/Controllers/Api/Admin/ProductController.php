@@ -792,6 +792,10 @@ PROMPT
                 $quotaInfo = ['used' => null, 'max' => -1, 'remaining' => -1, 'reset_at' => null];
             }
 
+            // Log AI Usage for analytics
+            $productName = $parsedData['name'] ?? 'Foto Produk';
+            \App\Models\AiUsageLog::logUsage('ai_scan', 'Pemindai Produk AI', $user, "Scan Produk: {$productName}");
+
             return response()->json([
                 'data'  => $parsedData,
                 'quota' => $quotaInfo,

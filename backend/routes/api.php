@@ -192,6 +192,8 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
             Route::get('/', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'moduleIndex']);
             Route::post('{id}/approve', [\App\Http\Controllers\Api\SuperAdmin\SubscriptionController::class, 'approveModule']);
         });
+
+        Route::get('ai-analytics', [\App\Http\Controllers\Api\SuperAdmin\AiAnalyticsController::class, 'index']);
     });
 
     Route::post('user/fcm-token', [\App\Http\Controllers\Api\UserFcmTokenController::class, 'updateFcmToken']);

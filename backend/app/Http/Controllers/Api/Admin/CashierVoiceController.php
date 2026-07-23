@@ -52,6 +52,9 @@ class CashierVoiceController extends Controller
         // Step 2: Parse transcript into multiple products & quantities using Multi-Item PHP Parser
         $parsedItems = $this->parseVoiceTranscript($transcript, $tenantId);
 
+        // Log AI Usage for analytics
+        \App\Models\AiUsageLog::logUsage('cashier_voice', 'Perintah Suara Kasir AI', $user, "Perintah Kasir: {$transcript}");
+
         return response()->json([
             'status' => 'success',
             'data' => [

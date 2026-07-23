@@ -104,6 +104,9 @@ class EmailBlastController extends Controller
             'status'          => ($failCount === 0) ? 'completed' : (($successCount === 0) ? 'failed' : 'completed'),
         ]);
 
+        // Log AI Usage for analytics
+        \App\Models\AiUsageLog::logUsage('ai_marketing', 'Smart AI Marketing Blaster', $request->user(), "Email Blast ke {$target}: {$subject}");
+
         return response()->json([
             'message' => "Proses pengiriman blast selesai. Berhasil: {$successCount}, Gagal: {$failCount}",
             'data'    => $blast

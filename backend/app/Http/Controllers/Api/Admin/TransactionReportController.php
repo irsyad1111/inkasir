@@ -1077,6 +1077,9 @@ class TransactionReportController extends Controller
             ];
         }
 
+        // Log AI Usage for analytics
+        \App\Models\AiUsageLog::logUsage('ai_analyst', 'Smart Business AI Analyst', $request->user(), 'Analisis Performa Bisnis & Insight Risiko AI');
+
         return response()->json([
             'status' => 'success',
             'data' => [
