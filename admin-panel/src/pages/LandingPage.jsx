@@ -380,11 +380,11 @@ const getFeaturesList = (appName) => [
     iconBg: 'rgba(16, 185, 129, 0.06)'
   },
   {
-    title: 'QRIS Terpusat (Xendit)',
+    title: 'QRIS Terpusat (TriPay)',
     category: 'PEMBAYARAN DIGITAL',
     badgeColor: '#FF4F18',
     badgeBg: 'rgba(255, 79, 24, 0.08)',
-    description: 'Terima pembayaran digital nontunai (GoPay, OVO, Dana, ShopeePay) dengan QRIS Terpusat yang didukung oleh Xendit.',
+    description: 'Terima pembayaran digital nontunai (GoPay, OVO, Dana, ShopeePay, BCA, Mandiri) dengan QRIS Terpusat yang didukung oleh TriPay.',
     icon: <IconShield size={24} color="#FF4F18" />,
     iconBg: 'rgba(255, 79, 24, 0.06)'
   },

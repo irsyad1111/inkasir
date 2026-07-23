@@ -220,12 +220,9 @@ class PosTransactionController extends Controller
                     if ($tenant->qris_status !== 'approved') {
                         return response()->json(['message' => 'Aktivasi QRIS Terpusat belum disetujui oleh Super Admin.'], 403);
                     }
-                    if (empty($tenant->xendit_sub_account_id)) {
-                        return response()->json(['message' => 'Akun QRIS Terpusat Xendit Anda belum terdaftar. Silakan hubungi admin.'], 422);
-                    }
 
-                    // Use Xendit for shared QRIS
-                    $gateway = 'xendit';
+                    // Use TriPay for shared QRIS using Super Admin API Key
+                    $gateway = 'tripay';
                 } else {
                     $settings = $tenant->settings ?? [];
                     // Validasi setting Duitku milik Tenant

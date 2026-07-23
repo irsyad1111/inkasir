@@ -353,14 +353,14 @@ export default function QrisActivationPage() {
                       <span style={{ 
                         fontSize: 9, 
                         fontWeight: 'bold', 
-                        color: '#096dd9', 
-                        background: '#e6f7ff', 
+                        color: '#d46b08', 
+                        background: '#fff2e8', 
                         padding: '1px 8px', 
                         borderRadius: 10,
                         textTransform: 'lowercase',
                         letterSpacing: '0.3px'
                       }}>
-                        powered by xendit
+                        powered by tripay
                       </span>
                     </div>
                   }
@@ -389,7 +389,7 @@ export default function QrisActivationPage() {
                   valueStyle={{ color: '#1d39c4', fontWeight: 800, fontSize: 20 }}
                 />
                 <div style={{ marginTop: 8, fontSize: 10, color: '#595959', lineHeight: '14px' }}>
-                  Kliring otomatis ke saldo utama oleh Xendit.
+                  Kliring otomatis ke saldo utama oleh TriPay Gateway.
                 </div>
               </Card>
             </Col>

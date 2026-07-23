@@ -43,25 +43,9 @@ class TenantQrisRequestController extends Controller
         $pendingBalance = 0.0;
         $syncFailed = false;
 
-        if ($tenant->qris_status === 'approved' && !empty($tenant->xendit_sub_account_id)) {
-            $xendit = app(\App\Services\XenditPlatformService::class);
-            $cashBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'CASH');
-            $holdingBalance = $xendit->getBalance($tenant->xendit_sub_account_id, 'HOLDING');
-            
-            if ($cashBalance !== null) {
-                // Sync database
-                $tenant->update(['qris_balance' => $cashBalance]);
-                $qrisBalance = $cashBalance;
-            } else {
-                $syncFailed = true;
-            }
-
-            if ($holdingBalance !== null) {
-                $pendingBalance = $holdingBalance;
-            } else {
-                $syncFailed = true;
-            }
-        }
+        $qrisBalance = (float) $tenant->qris_balance;
+        $pendingBalance = 0.0;
+        $syncFailed = false;
 
         return response()->json([
             'qris_status' => $tenant->qris_status,
@@ -147,43 +131,45 @@ class TenantQrisRequestController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
-        $tenant = Tenant::findOrFail($tenantId);
-        if (empty($tenant->xendit_sub_account_id)) {
-            return response()->json([]);
-        }
+        // Fetch completed QRIS shared transactions for this tenant
+        $qrisTx = \App\Models\Transaction::where('tenant_id', $tenantId)
+            ->where('status', 'completed')
+            ->whereHas('payments', function ($q) {
+                $q->where('method', 'qris_shared')
+                  ->orWhere(function($subQ) {
+                      $subQ->whereJsonContains('payment_data->is_shared', true);
+                  });
+            })
+            ->latest()
+            ->take(50)
+            ->get()
+            ->map(function($tx) {
+                return [
+                    'id' => 'TX-' . $tx->id,
+                    'type' => 'PAYMENT_IN',
+                    'amount' => (float) $tx->total,
+                    'created' => $tx->created_at->format('Y-m-d\TH:i:s.000\Z'),
+                    'description' => "Pembayaran QRIS Terpusat (Kasir / QR Order) - #{$tx->transaction_code}",
+                ];
+            });
 
-        $xendit = app(\App\Services\XenditPlatformService::class);
-        
-        $filters = [];
-        if ($request->limit) {
-            $filters['limit'] = (int) $request->limit;
-        } else {
-            $filters['limit'] = 20; // Default limit
-        }
+        // Fetch withdrawals
+        $withdrawals = \App\Models\TenantQrisWithdrawal::where('tenant_id', $tenantId)
+            ->latest()
+            ->take(50)
+            ->get()
+            ->map(function($wd) {
+                return [
+                    'id' => 'WD-' . $wd->id,
+                    'type' => 'WITHDRAWAL',
+                    'amount' => - (float) $wd->amount,
+                    'created' => $wd->created_at->format('Y-m-d\TH:i:s.000\Z'),
+                    'description' => "Penarikan Dana QRIS ke Bank {$wd->bank_name} ({$wd->bank_account_number}) - Status: " . strtoupper($wd->status),
+                ];
+            });
 
-        $transactionsData = $xendit->getTransactions($tenant->xendit_sub_account_id, $filters);
-        
-        if ($transactionsData === null) {
-            return response()->json([
-                'message' => 'Gagal mengambil riwayat transaksi dari Xendit. Periksa izin API Key Anda.'
-            ], 500);
-        }
-        
-        // Return only the data list from the transaction response
-        $list = $transactionsData['data'] ?? [];
+        $combined = $qrisTx->concat($withdrawals)->sortByDesc('created')->values();
 
-        if ($request->account_type === 'CASH') {
-            $list = array_values(array_filter($list, function ($item) {
-                $type = $item['type'] ?? '';
-                return in_array($type, ['TRANSFER', 'DISBURSEMENT', 'TRANSFER_IN', 'TRANSFER_OUT', 'WITHDRAWAL']);
-            }));
-        } elseif ($request->account_type === 'HOLDING') {
-            $list = array_values(array_filter($list, function ($item) {
-                $type = $item['type'] ?? '';
-                return in_array($type, ['PAYMENT']);
-            }));
-        }
-
-        return response()->json($list);
+        return response()->json($combined);
     }
 }

@@ -676,6 +676,114 @@ export default function SuperAdminQrisVerification() {
               </Row>
             </div>
           )
+        },
+        {
+          key: '5',
+          label: <strong style={{ fontSize: 15 }}><BookOutlined /> Alur & Keterangan QRIS Terpusat (TriPay)</strong>,
+          children: (
+            <div style={{ marginTop: 12 }}>
+              <Card style={{ borderRadius: 16, marginBottom: 24, border: '1px solid #FFE7D9', background: '#FFFDFB' }}>
+                <Row align="middle" justify="space-between">
+                  <Col span={18}>
+                    <Space size={12} align="start">
+                      <div style={{ background: '#FFF0E6', padding: 12, borderRadius: 12 }}>
+                        <DollarOutlined style={{ fontSize: 28, color: '#FF750F' }} />
+                      </div>
+                      <div>
+                        <h2 style={{ margin: 0, fontWeight: 900, color: '#2A1C15' }}>Skema Alur Kerja QRIS Terpusat Full TriPay</h2>
+                        <p style={{ color: '#8A7A71', margin: '4px 0 0 0', fontSize: 13, lineHeight: '20px' }}>
+                          Sistem ini memungkinkan seluruh toko/tenant menerima pembayaran QRIS tanpa memerlukan akun gateway masing-masing. Seluruh dana ditampung pada akun TriPay SuperAdmin dan dicatat ke dalam Saldo Internal (<em>Ledger Wallet</em>) toko secara otomatis.
+                        </p>
+                      </div>
+                    </Space>
+                  </Col>
+                  <Col span={6} style={{ textAlign: 'right' }}>
+                    <Tag color="orange" style={{ padding: '6px 14px', fontSize: 13, fontWeight: 800, borderRadius: 8 }}>
+                      POWERED BY TRIPAY
+                    </Tag>
+                  </Col>
+                </Row>
+              </Card>
+
+              {/* Step-by-Step Flow Cards */}
+              <Row gutter={[16, 16]}>
+                <Col span={8}>
+                  <Card 
+                    title={<span style={{ fontWeight: 800, color: '#1890ff' }}>1. Pendaftaran & Verifikasi</span>}
+                    style={{ borderRadius: 16, height: '100%', border: '1px solid #e6f7ff' }}
+                  >
+                    <Timeline
+                      items={[
+                        { color: 'blue', children: <span>Toko mengajukan pendaftaran QRIS Terpusat dengan upload KTP & Foto Toko.</span> },
+                        { color: 'blue', children: <span>SuperAdmin meninjau berkas pada Tab 1 (Verifikasi).</span> },
+                        { color: 'green', children: <span>Jika disetujui, fitur QRIS Terpusat aktif untuk toko tersebut.</span> },
+                      ]}
+                    />
+                  </Card>
+                </Col>
+
+                <Col span={8}>
+                  <Card 
+                    title={<span style={{ fontWeight: 800, color: '#fa8c16' }}>2. Pembayaran Kasir / QR Order</span>}
+                    style={{ borderRadius: 16, height: '100%', border: '1px solid #ffe7ba' }}
+                  >
+                    <Timeline
+                      items={[
+                        { color: 'orange', children: <span>Kasir/Pelanggan memilih metode pembayaran <strong>QRIS Terpusat</strong>.</span> },
+                        { color: 'orange', children: <span>Backend menerbitkan Dynamic QR Code dari API TriPay SuperAdmin.</span> },
+                        { color: 'green', children: <span>Pelanggan melakukan scan & bayar via e-Wallet atau M-Banking.</span> },
+                      ]}
+                    />
+                  </Card>
+                </Col>
+
+                <Col span={8}>
+                  <Card 
+                    title={<span style={{ fontWeight: 800, color: '#52c41a' }}>3. Webhook & Auto Saldo</span>}
+                    style={{ borderRadius: 16, height: '100%', border: '1px solid #d9f7be' }}
+                  >
+                    <Timeline
+                      items={[
+                        { color: 'green', children: <span>TriPay mengirim Webhook Callback <strong>PAID</strong> ke server.</span> },
+                        { color: 'green', children: <span>Sistem memverifikasi HMAC Signature private key SuperAdmin.</span> },
+                        { color: 'green', children: <span>Status transaksi jadi <strong>Completed</strong> & <strong>Saldo QRIS Toko bertambah</strong>.</span> },
+                      ]}
+                    />
+                  </Card>
+                </Col>
+              </Row>
+
+              <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+                <Col span={12}>
+                  <Card 
+                    title={<span style={{ fontWeight: 800, color: '#722ed1' }}>4. Pengajuan Penarikan Saldo (Withdrawal)</span>}
+                    style={{ borderRadius: 16, height: '100%', border: '1px solid #efdbff' }}
+                  >
+                    <ul style={{ paddingLeft: 18, color: '#595959', fontSize: 13, lineHeight: '22px' }}>
+                      <li>Owner toko dapat melihat akumulasi Saldo QRIS di Admin Panel / Mobile Owner.</li>
+                      <li>Owner mengisi form penarikan dana ke rekening bank toko.</li>
+                      <li>Memerlukan verifikasi <strong>OTP Email</strong> & validasi nomor rekening otomatis.</li>
+                      <li>Pengajuan dana masuk ke Tab 2 (Permohonan Tarik Saldo QRIS) SuperAdmin.</li>
+                    </ul>
+                  </Card>
+                </Col>
+
+                <Col span={12}>
+                  <Card 
+                    title={<span style={{ fontWeight: 800, color: '#eb2f96' }}>5. Pencairan Dana oleh SuperAdmin</span>}
+                    style={{ borderRadius: 16, height: '100%', border: '1px solid #ffd6e7' }}
+                  >
+                    <ul style={{ paddingLeft: 18, color: '#595959', fontSize: 13, lineHeight: '22px' }}>
+                      <li>SuperAdmin me-transfer dana bersih ke rekening bank toko yang tertera.</li>
+                      <li>SuperAdmin menekan tombol <strong>Cairkan</strong> dan melampirkan bukti transfer.</li>
+                      <li>Sistem otomatis mengirim <strong>Pesan WA, Email (beserta lampiran bukti transfer), dan FCM Push Notification</strong> ke owner toko.</li>
+                      <li>Jika ditolak, saldo otomatis dikembalikan utuh ke toko.</li>
+                    </ul>
+                  </Card>
+                </Col>
+              </Row>
+            </div>
+          )
         }
       ]} />
 

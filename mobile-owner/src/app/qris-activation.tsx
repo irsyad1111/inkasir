@@ -420,9 +420,9 @@ export default function QrisActivationScreen() {
           <View style={styles.balanceCard}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: 4 }}>
               <Text style={styles.balanceTitle}>Saldo QRIS Utama</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#e6f7ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 }}>
-                <Text style={{ fontSize: 8, fontWeight: '700', color: '#1890ff', marginRight: 4 }}>powered by</Text>
-                <Text style={{ fontSize: 9, fontWeight: '900', color: '#096dd9', letterSpacing: 0.5 }}>xendit</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff2e8', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 }}>
+                <Text style={{ fontSize: 8, fontWeight: '700', color: '#f06209', marginRight: 4 }}>powered by</Text>
+                <Text style={{ fontSize: 9, fontWeight: '900', color: '#d46b08', letterSpacing: 0.5 }}>tripay</Text>
               </View>
             </View>
 

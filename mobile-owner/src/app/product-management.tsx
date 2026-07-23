@@ -582,29 +582,6 @@ export default function ProductManagementScreen() {
     setSnackbarVisible(true);
   };
 
-  const handleDeleteCategory = (cat: any) => {
-    showAlert(
-      'Hapus Kategori',
-      `Apakah Anda yakin ingin menghapus kategori "${cat.name}"?`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.delete(`/admin/categories/${cat.id}`);
-              showToast('Kategori berhasil dihapus!');
-              loadData();
-            } catch (err: any) {
-              showToast(err.response?.data?.message || 'Gagal menghapus kategori.');
-            }
-          }
-        }
-      ]
-    );
-  };
-
   const handleUpdateCategoryOrder = async (cat: any, newOrder: number) => {
     try {
       await api.put(`/admin/categories/${cat.id}`, {
@@ -618,11 +595,6 @@ export default function ProductManagementScreen() {
     } catch (err: any) {
       showToast('Gagal mengubah urutan kategori');
     }
-  };
-
-  const handleOpenEditCategory = (cat: any) => {
-    setEditingCategory(cat);
-    setCatDialogVisible(true);
   };
 
   const getImageUrl = (imagePath: string) => {
@@ -3137,7 +3109,6 @@ export default function ProductManagementScreen() {
         >
           <MaterialCommunityIcons name="plus" size={32} color="#FFF" />
         </TouchableOpacity>
-      )}
       )}
 
       {/* Product Detail Modal */}
