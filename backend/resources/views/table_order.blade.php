@@ -320,8 +320,8 @@
 
                 const sortedCategories = computed(() => {
                     return [...categories.value].sort((a, b) => {
-                        const orderA = Number(a.sort_order ?? 0);
-                        const orderB = Number(b.sort_order ?? 0);
+                        const orderA = (!a.sort_order || Number(a.sort_order) === 0) ? 999999 : Number(a.sort_order);
+                        const orderB = (!b.sort_order || Number(b.sort_order) === 0) ? 999999 : Number(b.sort_order);
                         if (orderA !== orderB) return orderA - orderB;
                         return (a.name || '').localeCompare(b.name || '');
                     });
@@ -329,16 +329,16 @@
 
                 const categoryOrderMap = computed(() => {
                     const map = {};
-                    sortedCategories.value.forEach((cat, idx) => {
-                        map[cat.id] = cat.sort_order ?? idx;
+                    sortedCategories.value.forEach((cat) => {
+                        map[cat.id] = (!cat.sort_order || Number(cat.sort_order) === 0) ? 999999 : Number(cat.sort_order);
                     });
                     return map;
                 });
 
                 const filteredProducts = computed(() => {
                     let temp = [...products.value].sort((a, b) => {
-                        const catOrderA = categoryOrderMap.value[a.category_id] ?? 9999;
-                        const catOrderB = categoryOrderMap.value[b.category_id] ?? 9999;
+                        const catOrderA = categoryOrderMap.value[a.category_id] ?? 999999;
+                        const catOrderB = categoryOrderMap.value[b.category_id] ?? 999999;
                         if (catOrderA !== catOrderB) return catOrderA - catOrderB;
                         return (a.name || '').localeCompare(b.name || '');
                     });

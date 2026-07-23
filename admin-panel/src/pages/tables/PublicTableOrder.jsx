@@ -127,23 +127,23 @@ export default function PublicTableOrder() {
   const modalPrice = activeProduct ? (Number(activeProduct.sell_price) + (selectedVariant ? Number(selectedVariant.additional_price) : 0)) * modalQty : 0;
 
   const sortedCategories = [...categories].sort((a, b) => {
-    const orderA = Number(a.sort_order ?? 0);
-    const orderB = Number(b.sort_order ?? 0);
+    const orderA = (!a.sort_order || Number(a.sort_order) === 0) ? 999999 : Number(a.sort_order);
+    const orderB = (!b.sort_order || Number(b.sort_order) === 0) ? 999999 : Number(b.sort_order);
     if (orderA !== orderB) return orderA - orderB;
     return (a.name || '').localeCompare(b.name || '');
   });
 
   const categoryOrderMap = React.useMemo(() => {
     const map = {};
-    sortedCategories.forEach((cat, idx) => {
-      map[cat.id] = cat.sort_order ?? idx;
+    sortedCategories.forEach((cat) => {
+      map[cat.id] = (!cat.sort_order || Number(cat.sort_order) === 0) ? 999999 : Number(cat.sort_order);
     });
     return map;
   }, [categories]);
 
   const sortedProducts = [...products].sort((a, b) => {
-    const catOrderA = categoryOrderMap[a.category_id] ?? 9999;
-    const catOrderB = categoryOrderMap[b.category_id] ?? 9999;
+    const catOrderA = categoryOrderMap[a.category_id] ?? 999999;
+    const catOrderB = categoryOrderMap[b.category_id] ?? 999999;
     if (catOrderA !== catOrderB) return catOrderA - catOrderB;
     return (a.name || '').localeCompare(b.name || '');
   });

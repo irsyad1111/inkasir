@@ -20,7 +20,7 @@ class CategoryController extends Controller
         $tenantId = $request->user()->tenant_id;
         $categories = Category::where('tenant_id', $tenantId)
             ->when($request->search, fn($q) => $q->where('name', 'like', "%{$request->search}%"))
-            ->orderBy('sort_order', 'asc')
+            ->orderByRaw('CASE WHEN sort_order = 0 OR sort_order IS NULL THEN 999999 ELSE sort_order END ASC')
             ->orderBy('name', 'asc')
             ->paginate($request->per_page ?? 20);
 
@@ -125,7 +125,7 @@ class CategoryController extends Controller
         return response()->json(
             Category::where('tenant_id', $tenantId)
                 ->where('is_active', true)
-                ->orderBy('sort_order', 'asc')
+                ->orderByRaw('CASE WHEN sort_order = 0 OR sort_order IS NULL THEN 999999 ELSE sort_order END ASC')
                 ->orderBy('name', 'asc')
                 ->get(['id', 'name'])
         );

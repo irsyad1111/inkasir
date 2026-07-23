@@ -2933,8 +2933,8 @@ export default function ProductManagementScreen() {
             ) : (
               [...categories]
                 .sort((a, b) => {
-                  const orderA = Number(a.sort_order ?? 0);
-                  const orderB = Number(b.sort_order ?? 0);
+                  const orderA = (!a.sort_order || Number(a.sort_order) === 0) ? 999999 : Number(a.sort_order);
+                  const orderB = (!b.sort_order || Number(b.sort_order) === 0) ? 999999 : Number(b.sort_order);
                   if (orderA !== orderB) return orderA - orderB;
                   return (a.name || '').localeCompare(b.name || '');
                 })

@@ -72,7 +72,7 @@ class PublicTableOrderController extends Controller
 
         $categories = Category::where('tenant_id', $tenantId)
             ->where('is_active', true)
-            ->orderBy('sort_order', 'asc')
+            ->orderByRaw('CASE WHEN sort_order = 0 OR sort_order IS NULL THEN 999999 ELSE sort_order END ASC')
             ->orderBy('name', 'asc')
             ->get();
         $products = Product::where('tenant_id', $tenantId)
