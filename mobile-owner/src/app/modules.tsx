@@ -680,8 +680,8 @@ export default function ModulesScreen() {
                       </View>
                       <View style={[styles.pricingRow, { marginBottom: 0 }]}>
                         <Text style={styles.pricingLabel}>Biaya</Text>
-                        <Text style={styles.pricingCost}>
-                          Rp {module.price_monthly ? module.price_monthly.toLocaleString('id-ID') : '0'} / bln
+                        <Text style={[styles.pricingCost, module.price_monthly <= 0 ? { color: '#10B981', fontWeight: '800' } : {}]}>
+                          {module.price_monthly <= 0 ? 'GRATIS' : `Rp ${module.price_monthly.toLocaleString('id-ID')} / bln`}
                         </Text>
                       </View>
                     </View>
@@ -799,8 +799,8 @@ export default function ModulesScreen() {
                   <Text style={styles.cycleTitleText}>Bulanan (Monthly)</Text>
                   <Text style={styles.cycleSubText}>Ditagih setiap 30 hari</Text>
                 </View>
-                <Text style={styles.cyclePriceText}>
-                  Rp {selectedModule?.price_monthly ? selectedModule.price_monthly.toLocaleString('id-ID') : '0'}
+                <Text style={[styles.cyclePriceText, (selectedModule?.price_monthly || 0) <= 0 ? { color: '#10B981', fontWeight: '800' } : {}]}>
+                  {(selectedModule?.price_monthly || 0) <= 0 ? 'GRATIS' : `Rp ${selectedModule?.price_monthly ? selectedModule.price_monthly.toLocaleString('id-ID') : '0'}`}
                 </Text>
               </View>
             </TouchableOpacity>
@@ -836,61 +836,65 @@ export default function ModulesScreen() {
                   <Text style={styles.cycleTitleText}>Tahunan (Yearly)</Text>
                   <Text style={styles.cycleDiscountText}>DISKON 15% - Lebih hemat</Text>
                 </View>
-                <Text style={styles.cyclePriceText}>
-                  Rp {selectedModule?.price_yearly ? selectedModule.price_yearly.toLocaleString('id-ID') : '0'}
+                <Text style={[styles.cyclePriceText, (selectedModule?.price_yearly || 0) <= 0 ? { color: '#10B981', fontWeight: '800' } : {}]}>
+                  {(selectedModule?.price_yearly || 0) <= 0 ? 'GRATIS' : `Rp ${selectedModule?.price_yearly ? selectedModule.price_yearly.toLocaleString('id-ID') : '0'}`}
                 </Text>
               </View>
             </TouchableOpacity>
 
-            <Text style={{ marginTop: 16, marginBottom: 8, fontSize: 12, fontWeight: '800', color: '#2A1C15' }}>
-              Metode Pembayaran
-            </Text>
-            {loadingChannels ? (
-              <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 10 }} />
-            ) : (
-              <View style={{ maxHeight: 180, marginBottom: 12 }}>
-                <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', paddingRight: 4 }}>
-                    {paymentChannels.map((ch: any) => {
-                      const isSelected = selectedChannel === ch.code;
-                      const imageUrl = ch.image || ch.icon_url || `https://tripay.co.id/assets/images/logo.png`;
-                      return (
-                        <TouchableOpacity
-                          key={ch.code}
-                          onPress={() => setSelectedChannel(ch.code)}
-                          style={{
-                            width: '48%',
-                            paddingVertical: 10,
-                            paddingHorizontal: 8,
-                            borderRadius: 8,
-                            borderWidth: 1.5,
-                            borderColor: isSelected ? BRAND : '#E5E7EB',
-                            backgroundColor: isSelected ? '#FFFAF8' : '#FFFFFF',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            marginBottom: 4
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Image
-                            source={{ uri: imageUrl }}
-                            style={{ width: 60, height: 20, marginBottom: 6 }}
-                            resizeMode="contain"
-                          />
-                          <Text style={{
-                            fontSize: 10,
-                            fontWeight: '700',
-                            color: isSelected ? BRAND : '#475569',
-                            textAlign: 'center'
-                          }}>
-                            {ch.name.replace(' Virtual Account', ' VA')}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+            {(selectedCycle === 'yearly' ? selectedModule?.price_yearly : selectedModule?.price_monthly) > 0 && (
+              <>
+                <Text style={{ marginTop: 16, marginBottom: 8, fontSize: 12, fontWeight: '800', color: '#2A1C15' }}>
+                  Metode Pembayaran
+                </Text>
+                {loadingChannels ? (
+                  <ActivityIndicator size="small" color={BRAND} style={{ marginVertical: 10 }} />
+                ) : (
+                  <View style={{ maxHeight: 180, marginBottom: 12 }}>
+                    <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={true}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', paddingRight: 4 }}>
+                        {paymentChannels.map((ch: any) => {
+                          const isSelected = selectedChannel === ch.code;
+                          const imageUrl = ch.image || ch.icon_url || `https://tripay.co.id/assets/images/logo.png`;
+                          return (
+                            <TouchableOpacity
+                              key={ch.code}
+                              onPress={() => setSelectedChannel(ch.code)}
+                              style={{
+                                width: '48%',
+                                paddingVertical: 10,
+                                paddingHorizontal: 8,
+                                borderRadius: 8,
+                                borderWidth: 1.5,
+                                borderColor: isSelected ? BRAND : '#E5E7EB',
+                                backgroundColor: isSelected ? '#FFFAF8' : '#FFFFFF',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                marginBottom: 4
+                              }}
+                              activeOpacity={0.8}
+                            >
+                              <Image
+                                source={{ uri: imageUrl }}
+                                style={{ width: 60, height: 20, marginBottom: 6 }}
+                                resizeMode="contain"
+                              />
+                              <Text style={{
+                                fontSize: 10,
+                                fontWeight: '700',
+                                color: isSelected ? BRAND : '#475569',
+                                textAlign: 'center'
+                              }}>
+                                {ch.name.replace(' Virtual Account', ' VA')}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </ScrollView>
                   </View>
-                </ScrollView>
-              </View>
+                )}
+              </>
             )}
 
             <View style={styles.modalActions}>
@@ -910,7 +914,11 @@ export default function ModulesScreen() {
                 {activating ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.modalBtnConfirmText}>Konfirmasi & Bayar</Text>
+                  <Text style={styles.modalBtnConfirmText}>
+                    {(selectedCycle === 'yearly' ? selectedModule?.price_yearly : selectedModule?.price_monthly) > 0 
+                      ? "Konfirmasi & Bayar" 
+                      : "Konfirmasi & Aktifkan Gratis"}
+                  </Text>
                 )}
               </TouchableOpacity>
             </View>

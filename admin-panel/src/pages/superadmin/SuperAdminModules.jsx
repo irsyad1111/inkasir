@@ -64,7 +64,7 @@ export default function SuperAdminModules() {
         >
           <Title level={4} style={{ marginBottom: 8 }}>Pengaturan Harga Modul Add-on</Title>
           <Paragraph type="secondary" style={{ marginBottom: 24 }}>
-            Atur harga berlangganan bulanan dan tahunan untuk modul tambahan WhatsApp Gateway (InWhatsApp) toko.
+            Atur harga berlangganan bulanan dan tahunan untuk modul tambahan toko. <strong>Isi angka 0 jika modul ingin diberikan secara GRATIS (Rp 0).</strong>
           </Paragraph>
           
           <Divider orientation="left">InWhatsApp Gateway</Divider>
@@ -73,6 +73,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inwhatsapp_price_monthly"
                 label="Harga Bulanan InWhatsApp (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga bulanan wajib diisi!' }]}
               >
                 <InputNumber
@@ -81,7 +82,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 35000"
+                  placeholder="Contoh: 35000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>
@@ -89,6 +90,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inwhatsapp_price_yearly"
                 label="Harga Tahunan InWhatsApp (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga tahunan wajib diisi!' }]}
               >
                 <InputNumber
@@ -97,7 +99,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 350000"
+                  placeholder="Contoh: 350000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>
@@ -109,6 +111,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inabsen_price_monthly"
                 label="Harga Bulanan InAbsen (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga bulanan wajib diisi!' }]}
               >
                 <InputNumber
@@ -117,7 +120,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 20000"
+                  placeholder="Contoh: 20000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>
@@ -125,6 +128,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inabsen_price_yearly"
                 label="Harga Tahunan InAbsen (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga tahunan wajib diisi!' }]}
               >
                 <InputNumber
@@ -133,7 +137,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 200000"
+                  placeholder="Contoh: 200000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>
@@ -145,6 +149,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inmarketplace_price_monthly"
                 label="Harga Bulanan InMarketplace (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga bulanan wajib diisi!' }]}
               >
                 <InputNumber
@@ -153,7 +158,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 50000"
+                  placeholder="Contoh: 50000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>
@@ -161,6 +166,7 @@ export default function SuperAdminModules() {
               <Form.Item
                 name="inmarketplace_price_yearly"
                 label="Harga Tahunan InMarketplace (Rp)"
+                extra="Isi 0 untuk modul Gratis"
                 rules={[{ required: true, message: 'Harga tahunan wajib diisi!' }]}
               >
                 <InputNumber
@@ -169,7 +175,7 @@ export default function SuperAdminModules() {
                   style={{ width: '100%' }}
                   min={0}
                   size="large"
-                  placeholder="Contoh: 500000"
+                  placeholder="Contoh: 500000 (Isi 0 untuk GRATIS)"
                 />
               </Form.Item>
             </Col>

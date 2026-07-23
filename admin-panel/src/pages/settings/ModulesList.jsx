@@ -302,9 +302,8 @@ export default function ModulesList() {
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Biaya</span>
-                      <strong style={{ color: '#c23a00' }}>
-                        Rp {module.price_monthly ? module.price_monthly.toLocaleString('id-ID') : '0'}{' '}
-                        <span style={{ fontWeight: 'normal', fontSize: '11px', color: '#94a3b8' }}>/ bln</span>
+                      <strong style={{ color: module.price_monthly <= 0 ? '#10B981' : '#c23a00' }}>
+                        {module.price_monthly <= 0 ? 'GRATIS' : `Rp ${module.price_monthly.toLocaleString('id-ID')} / bln`}
                       </strong>
                     </div>
                   </div>
@@ -472,13 +471,13 @@ export default function ModulesList() {
         onCancel={() => setIsActivateModalOpen(false)}
         onOk={handleActivateModule}
         confirmLoading={activating}
-        okText="Konfirmasi & Bayar"
+        okText={(selectedCycle === 'yearly' ? selectedModule?.price_yearly : selectedModule?.price_monthly) <= 0 ? "Konfirmasi & Aktifkan Gratis" : "Konfirmasi & Bayar"}
         cancelText="Batal"
         width={480}
       >
         <div style={{ padding: '8px 0' }}>
           <p style={{ color: '#4B5563', fontSize: '14px', marginBottom: '20px' }}>
-            Silakan pilih siklus penagihan untuk modul {selectedModule?.name || ''} toko Anda. Biaya akan ditambahkan ke tagihan langganan InKasir Anda.
+            Silakan pilih siklus penagihan untuk modul {selectedModule?.name || ''} toko Anda.
           </p>
 
           <div style={{ marginBottom: '20px' }}>
@@ -508,8 +507,8 @@ export default function ModulesList() {
                     <span style={{ fontWeight: '700', fontSize: '14px', display: 'block', color: '#111827' }}>Siklus Bulanan (Monthly)</span>
                     <span style={{ color: '#6B7280', fontSize: '12px' }}>Ditagih setiap 30 hari</span>
                   </div>
-                  <span style={{ fontWeight: '800', color: '#C23A00', fontSize: '15px' }}>
-                    Rp {selectedModule?.price_monthly ? selectedModule.price_monthly.toLocaleString('id-ID') : '0'} / bln
+                  <span style={{ fontWeight: '800', color: (selectedModule?.price_monthly || 0) <= 0 ? '#10B981' : '#C23A00', fontSize: '15px' }}>
+                    {(selectedModule?.price_monthly || 0) <= 0 ? 'GRATIS' : `Rp ${selectedModule.price_monthly.toLocaleString('id-ID')} / bln`}
                   </span>
                 </div>
               </div>
@@ -534,8 +533,8 @@ export default function ModulesList() {
                     <span style={{ fontWeight: '700', fontSize: '14px', display: 'block', color: '#111827' }}>Siklus Tahunan (Yearly)</span>
                     <span style={{ color: '#10B981', fontSize: '11px', fontWeight: '700' }}>DISKON 15% - Lebih hemat</span>
                   </div>
-                  <span style={{ fontWeight: '800', color: '#C23A00', fontSize: '15px' }}>
-                    Rp {selectedModule?.price_yearly ? selectedModule.price_yearly.toLocaleString('id-ID') : '0'} / thn
+                  <span style={{ fontWeight: '800', color: (selectedModule?.price_yearly || 0) <= 0 ? '#10B981' : '#C23A00', fontSize: '15px' }}>
+                    {(selectedModule?.price_yearly || 0) <= 0 ? 'GRATIS' : `Rp ${selectedModule.price_yearly.toLocaleString('id-ID')} / thn`}
                   </span>
                 </div>
               </div>
