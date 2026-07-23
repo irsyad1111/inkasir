@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Input, Space, Tag, Modal, Form, Select, Row, Col, Drawer, Divider, message, Card, Radio } from 'antd';
-import { PlusOutlined, EditOutlined, SearchOutlined, EyeOutlined, CreditCardOutlined, StopOutlined, CheckCircleOutlined, KeyOutlined, LoginOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, SearchOutlined, EyeOutlined, CreditCardOutlined, StopOutlined, CheckCircleOutlined, KeyOutlined, LoginOutlined, ShopOutlined, TeamOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { useAuthStore } from '../../store/authStore';
@@ -51,42 +51,38 @@ export default function TenantManagement() {
       setTotal(data.total);
       setCurrentPage(data.current_page);
     } catch (error) {
-      message.error('Gagal mengambil data tenant');
+      message.error('Gagal mengambil data toko');
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchPlans = async () => {
-    try {
-      const { data } = await axios.get('/super-admin/subscriptions/plans');
-      setPlans(data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  useEffect(() => {
+    const fetchPlans = async () => {
+      try {
+        const { data } = await axios.get('/super-admin/plans');
+        setPlans(data);
+      } catch (e) {}
+    };
+    fetchPlans();
 
-  const fetchTenantProducts = async (tenantId, page = 1, search = '') => {
-    if (!tenantId) return;
-    setProductsLoading(true);
-    try {
-      const { data } = await axios.get(`/super-admin/tenants/${tenantId}/products`, {
-        params: { page, search }
-      });
-      setTenantProducts(data.data || []);
-      setProductsTotal(data.total || 0);
-      setProductsPage(data.current_page || 1);
-    } catch (error) {
-      message.error('Gagal mengambil daftar produk toko');
-    } finally {
-      setProductsLoading(false);
+    const searchParam = searchParams.get('search') || '';
+    if (searchParam) {
+      setSearchText(searchParam);
+      fetchTenants(1, searchParam);
+    } else {
+      fetchTenants();
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchTenants();
-    fetchPlans();
-  }, []);
+    if (openTenantId && tenants.length > 0) {
+      const t = tenants.find(item => item.id == openTenantId);
+      if (t) {
+        handleOpenDrawer(t);
+      }
+    }
+  }, [openTenantId, tenants]);
 
   useEffect(() => {
     if (selectedTenant && drawerTab === 'products') {
@@ -110,9 +106,9 @@ export default function TenantManagement() {
     if (tenant) {
       form.setFieldsValue({
         name: tenant.name,
+        slug: tenant.slug,
         email: tenant.email,
         phone: tenant.phone,
-        address: tenant.address,
         status: tenant.status,
       });
     } else {
@@ -121,79 +117,90 @@ export default function TenantManagement() {
     setIsModalOpen(true);
   };
 
-  const handleSave = async (values) => {
+  const handleSaveTenant = async (values) => {
     try {
       if (selectedTenant) {
         // Edit Tenant
         await axios.put(`/super-admin/tenants/${selectedTenant.id}`, values);
-        message.success('Tenant berhasil diperbarui');
+        message.success('Data toko berhasil diperbarui');
       } else {
         // Register Tenant Baru
         await axios.post('/super-admin/tenants', values);
-        message.success('Tenant baru berhasil didaftarkan');
+        message.success('Toko baru berhasil dibuat');
       }
       setIsModalOpen(false);
       fetchTenants(currentPage, searchText, statusFilter);
     } catch (error) {
-      message.error(error.response?.data?.message || 'Gagal menyimpan data');
+      message.error(error.response?.data?.message || 'Gagal menyimpan data toko');
     }
   };
 
   // Suspend / Activate directly
   const handleToggleStatus = async (tenant) => {
-    const newStatus = tenant.status === 'suspended' ? 'active' : 'suspended';
     try {
-      await axios.put(`/super-admin/tenants/${tenant.id}`, { status: newStatus });
-      message.success(`Tenant ${tenant.name} berhasil ${newStatus === 'active' ? 'diaktifkan' : 'ditangguhkan'}`);
+      const { data } = await axios.post(`/super-admin/tenants/${tenant.id}/toggle-status`);
+      message.success(data.message);
       fetchTenants(currentPage, searchText, statusFilter);
     } catch (error) {
-      message.error('Gagal memperbarui status');
+      message.error('Gagal mengubah status toko');
     }
   };
-
-  useEffect(() => {
-    if (openTenantId) {
-      navigate(`/superadmin/tenants/${openTenantId}`, { replace: true });
-    }
-  }, [openTenantId]);
 
   // Create Bill
   const handleOpenBillModal = (tenant) => {
     setSelectedTenant(tenant);
-    billForm.resetFields();
+    const sub = tenant.active_subscription;
+    billForm.setFieldsValue({
+      subscription_plan_id: sub?.subscription_plan_id,
+      billing_cycle: sub?.billing_cycle || 'monthly',
+    });
     setIsBillModalOpen(true);
   };
 
-  const handleCreateBill = async (values) => {
+  const handleSaveBilling = async (values) => {
     try {
-      const { data } = await axios.post(`/super-admin/subscriptions/tenant/${selectedTenant.id}/payment-link`, values);
-      const payData = data.payment;
-      
-      Modal.success({
-        title: 'Billing Link Berhasil Dibuat',
-        width: 600,
-        content: (
-          <div style={{ marginTop: 16 }}>
-            <p><strong>Merchant Ref:</strong> {data.subscription.payment_ref}</p>
-            <p><strong>Metode Pembayaran:</strong> {values.payment_method}</p>
-            <p><strong>Total Bayar:</strong> Rp {Number(data.subscription.final_amount).toLocaleString('id-ID')}</p>
-            {payData?.checkout_url ? (
-              <div style={{ marginTop: 16 }}>
-                <p>Silakan buka atau berikan link pembayaran berikut ke pelanggan:</p>
-                <a href={payData.checkout_url} target="_blank" rel="noopener noreferrer" style={{ display: 'block', wordBreak: 'break-all', fontWeight: 600, color: '#1890ff' }}>
-                  {payData.checkout_url}
-                </a>
-              </div>
-            ) : (
-              <p style={{ color: '#ff4d4f' }}>Catatan: Gagal membuat link eksternal Duitku. Transaksi pending tercatat di database.</p>
-            )}
-          </div>
-        )
-      });
+      await axios.post(`/super-admin/tenants/${selectedTenant.id}/update-subscription`, values);
+      message.success('Paket berlangganan toko berhasil diperbarui');
       setIsBillModalOpen(false);
       fetchTenants(currentPage, searchText, statusFilter);
     } catch (error) {
-      message.error(error.response?.data?.message || 'Gagal membuat tagihan pembayaran');
+      message.error(error.response?.data?.message || 'Gagal memperbarui paket.');
+    }
+  };
+
+  const handleOpenDrawer = async (tenant) => {
+    setSelectedTenant(tenant);
+    setIsDrawerOpen(true);
+    setDrawerTab('license');
+    setHistoryLoading(true);
+    setProductsPage(1);
+    setProductsSearch('');
+
+    try {
+      const { data } = await axios.get(`/super-admin/tenants/${tenant.id}/subscription-history`);
+      setSubscriptionHistory(data);
+    } catch (e) {
+      setSubscriptionHistory([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+
+    fetchTenantProducts(tenant.id, 1, '');
+  };
+
+  const fetchTenantProducts = async (tenantId, page = 1, search = '') => {
+    setProductsLoading(true);
+    try {
+      const { data } = await axios.get(`/super-admin/tenants/${tenantId}/products`, {
+        params: { page, search, per_page: 10 }
+      });
+      setTenantProducts(data.data || []);
+      setProductsTotal(data.total || 0);
+      setProductsPage(data.current_page || 1);
+    } catch (e) {
+      setTenantProducts([]);
+    } finally {
+      setProductsLoading(false);
     }
   };
 
@@ -282,24 +289,23 @@ export default function TenantManagement() {
       dataIndex: 'status',
       key: 'status',
       render: (status) => {
-        let color = 'default';
-        if (status === 'active') color = 'green';
-        if (status === 'trial') color = 'orange';
+        let color = 'green';
         if (status === 'suspended') color = 'red';
-        if (status === 'expired') color = 'volcano';
-        return <Tag color={color}>{status.toUpperCase()}</Tag>;
+        if (status === 'trial') color = 'orange';
+        if (status === 'expired') color = 'default';
+        return <Tag color={color} style={{ textTransform: 'uppercase', fontWeight: 600 }}>{status}</Tag>;
       }
     },
     {
       title: 'Aksi',
       key: 'action',
       render: (_, record) => (
-        <Space>
-          <Button type="text" icon={<EyeOutlined />} onClick={() => navigate(`/superadmin/tenants/${record.id}`)} title="Detail & Riwayat" />
+        <Space size="small">
+          <Button type="text" icon={<EyeOutlined />} onClick={() => handleOpenDrawer(record)} title="Lihat Detail & Produk" />
           <Button type="text" icon={<EditOutlined />} onClick={() => handleOpenModal(record)} title="Edit Profil" />
-          <Button type="text" icon={<KeyOutlined style={{ color: '#faad14' }} />} onClick={() => handleOpenResetModal(record)} title="Reset Password Admin Toko" />
-          <Button type="text" icon={<LoginOutlined style={{ color: '#1890ff' }} />} onClick={() => handleImpersonate(record)} title="Masuk Sebagai Admin Toko" />
-          <Button type="text" icon={<CreditCardOutlined style={{ color: '#52c41a' }} />} onClick={() => handleOpenBillModal(record)} title="Buat Tagihan Manual" />
+          <Button type="text" icon={<CreditCardOutlined style={{ color: '#1890ff' }} />} onClick={() => handleOpenBillModal(record)} title="Kelola Paket Langganan" />
+          <Button type="text" icon={<KeyOutlined style={{ color: '#faad14' }} />} onClick={() => handleOpenResetModal(record)} title="Reset Password Admin" />
+          <Button type="text" icon={<LoginOutlined style={{ color: '#52c41a' }} />} onClick={() => handleImpersonate(record)} title="Masuk ke Akun Toko" />
           <Button 
             type="text" 
             danger={record.status !== 'suspended'} 
@@ -314,6 +320,23 @@ export default function TenantManagement() {
 
   return (
     <div style={{ padding: '4px' }}>
+      <div style={{ marginBottom: 16 }}>
+        <Radio.Group
+          value="/superadmin/tenants"
+          onChange={(e) => navigate(e.target.value)}
+          optionType="button"
+          buttonStyle="solid"
+          size="large"
+        >
+          <Radio.Button value="/superadmin/tenants">
+            <ShopOutlined /> Manajemen Toko
+          </Radio.Button>
+          <Radio.Button value="/superadmin/users">
+            <TeamOutlined /> Manajemen Users
+          </Radio.Button>
+        </Radio.Group>
+      </div>
+
       <div className="page-toolbar">
         <div>
           <h2 style={{ margin: 0 }}>Daftar Toko / Outlet SaaS</h2>

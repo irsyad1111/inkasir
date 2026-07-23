@@ -151,8 +151,15 @@ export default function SuperAdminLayout() {
 
     // ─── Merchant & Pengguna ─────────────────────────────
     { type: 'group', label: 'Merchant & Pengguna', children: [
-      { key: '/superadmin/tenants',   icon: <ShopOutlined />,       label: 'Manajemen Toko' },
-      { key: '/superadmin/users',     icon: <TeamOutlined />,       label: 'Manajemen Users' },
+      {
+        key: 'sub_merchant_users',
+        icon: <ShopOutlined />,
+        label: 'Manajemen Toko & Users',
+        children: [
+          { key: '/superadmin/tenants', icon: <ShopOutlined />, label: 'Manajemen Toko' },
+          { key: '/superadmin/users',   icon: <TeamOutlined />, label: 'Manajemen Users' },
+        ]
+      },
       { key: '/superadmin/owner-map', icon: <EnvironmentOutlined />, label: 'Peta Lokasi Owner' },
       { key: '/superadmin/products',  icon: <ShoppingOutlined />,   label: 'Produk Global' },
       {
@@ -289,6 +296,7 @@ export default function SuperAdminLayout() {
       <Menu
         mode="inline"
         selectedKeys={[location.pathname]}
+        defaultOpenKeys={['sub_merchant_users']}
         onClick={({ key }) => {
           if (key.startsWith('/')) navigate(key);
         }}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Input, Space, Tag, Modal, Form, Select, Row, Col, Card, Statistic, message } from 'antd';
+import { Table, Button, Input, Space, Tag, Modal, Form, Select, Row, Col, Card, Statistic, message, Radio } from 'antd';
 import { 
   UserOutlined, 
   SearchOutlined, 
@@ -7,14 +7,17 @@ import {
   StopOutlined, 
   CheckCircleOutlined, 
   TeamOutlined,
+  ShopOutlined,
   SafetyCertificateOutlined
 } from '@ant-design/icons';
 import axios from 'axios';
 import dayjs from 'dayjs';
+import { useNavigate } from 'react-router-dom';
 
 const { Option } = Select;
 
 export default function UserManagement() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
@@ -218,6 +221,24 @@ export default function UserManagement() {
 
   return (
     <div style={{ padding: '4px' }}>
+      {/* Top Navigation Tabs */}
+      <div style={{ marginBottom: 16 }}>
+        <Radio.Group
+          value="/superadmin/users"
+          onChange={(e) => navigate(e.target.value)}
+          optionType="button"
+          buttonStyle="solid"
+          size="large"
+        >
+          <Radio.Button value="/superadmin/tenants">
+            <ShopOutlined /> Manajemen Toko
+          </Radio.Button>
+          <Radio.Button value="/superadmin/users">
+            <TeamOutlined /> Manajemen Users
+          </Radio.Button>
+        </Radio.Group>
+      </div>
+
       {/* Page Toolbar */}
       <div className="page-toolbar" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <div>
