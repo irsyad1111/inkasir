@@ -166,7 +166,7 @@ export default function PpobScreen() {
       return;
     }
     if (paymentMethod === 'duitku' && (selectedChannel === null || selectedChannel === undefined)) {
-      showAlert('Error', 'Pilih metode pembayaran Duitku terlebih dahulu.');
+      showAlert('Error', 'Pilih metode pembayaran terlebih dahulu.');
       return;
     }
     setSubmittingTopup(true);
@@ -182,7 +182,7 @@ export default function PpobScreen() {
           setPaymentUrlToLoad(data.payment_url);
           setShowWebPaymentModal(true);
         } else {
-          showAlert('Gagal', 'Link pembayaran Duitku tidak berhasil dibuat.');
+          showAlert('Gagal', 'Link pembayaran online tidak berhasil dibuat.');
         }
       } else {
         showAlert(
@@ -731,7 +731,7 @@ export default function PpobScreen() {
                   color: paymentMethod === 'duitku' ? BRAND : '#5C4A41',
                   marginTop: 4
                 }}>
-                  Duitku (Otomatis)
+                  TriPay (Otomatis)
                 </Text>
                 <Text style={{ fontSize: 9, color: '#A39081', textAlign: 'center', marginTop: 2 }}>
                   QRIS / Virtual Account

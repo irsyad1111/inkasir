@@ -346,7 +346,7 @@ export default function RegisterScreen() {
                 <View style={styles.paymentInfoBox}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#B45309" />
-                    <Text style={[styles.paymentInfoText, { flex: 1, marginTop: 0 }]}>Silakan klik tombol di bawah untuk menyelesaikan pembayaran di halaman Duitku.</Text>
+                    <Text style={[styles.paymentInfoText, { flex: 1, marginTop: 0 }]}>Silakan klik tombol di bawah untuk menyelesaikan pembayaran via TriPay Gateway.</Text>
                   </View>
                 </View>                 <Button
                   mode="contained"

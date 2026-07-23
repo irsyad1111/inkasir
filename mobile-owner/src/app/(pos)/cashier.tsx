@@ -3096,13 +3096,13 @@ export default function CashierScreen() {
               </View>
             </Modal>
       
-            {/* ── MODAL PEMBAYARAN ONLINE (DUITKU) ── */}
+            {/* ── MODAL PEMBAYARAN ONLINE (TRIPAY / QRIS) ── */}
             <Modal visible={ipaymuModalVisible} animationType="slide" transparent>
               <View style={styles.modalOverlay}>
                 <View style={[styles.modalSheet, { maxHeight: '90%', paddingBottom: 24 }]}>
                   <View style={styles.modalHandle} />
                   <Text style={[styles.modalTitle, { textAlign: 'center', marginBottom: 16 }]}>
-                    {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
+                    {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online Pembayaran'}
                   </Text>
       
                   {ipaymuStatus === 'paid' ? (
@@ -3112,7 +3112,7 @@ export default function CashierScreen() {
                         Pembayaran Berhasil!
                       </Text>
                       <Text style={{ fontSize: 13, color: '#6B7280', marginTop: 6, textAlign: 'center' }}>
-                        {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
+                        Transaksi telah sukses terverifikasi
                       </Text>
                     </View>
                   ) : (
@@ -3141,7 +3141,7 @@ export default function CashierScreen() {
                       {ipaymuData?.ipaymu_id && (
                         <View style={{ marginBottom: 16, alignItems: 'center', backgroundColor: '#F3F4F6', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: '#E5E7EB' }}>
                           <Text style={{ fontSize: 11, color: '#4B5563', fontWeight: '600' }}>
-                            {ipaymuData.is_shared ? 'No. Referensi TriPay:' : 'No. Referensi TriPay/Duitku:'}
+                            No. Referensi Pembayaran:
                           </Text>
                           <Text style={{ fontSize: 14, color: '#111827', fontWeight: '800', fontFamily: 'monospace', marginTop: 2 }}>{ipaymuData.ipaymu_id}</Text>
                         </View>

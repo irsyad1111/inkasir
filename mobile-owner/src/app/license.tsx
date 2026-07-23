@@ -476,7 +476,7 @@ export default function LicenseScreen() {
             )}
 
             <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1C15', marginBottom: 8 }}>
-              Pilih Channel Pembayaran Duitku
+              Pilih Metode / Channel Pembayaran
             </Text>
 
             {loadingChannels ? (
@@ -487,7 +487,7 @@ export default function LicenseScreen() {
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', paddingRight: 4 }}>
                     {paymentChannels.map((ch: any) => {
                       const isSelected = selectedChannel === ch.code;
-                      const imageUrl = ch.image || ch.icon_url || `https://images.duitku.com/ggw/${ch.code}.png`;
+                      const imageUrl = ch.image || ch.icon_url || `https://tripay.co.id/assets/images/logo.png`;
                       return (
                         <TouchableOpacity
                           key={ch.code}
@@ -517,7 +517,7 @@ export default function LicenseScreen() {
                             color: isSelected ? BRAND : '#475569',
                             textAlign: 'center'
                           }}>
-                            {ch.name.replace(' Virtual Account', ' VA').replace(' (Duitku)', '')}
+                            {ch.name.replace(' Virtual Account', ' VA')}
                           </Text>
                         </TouchableOpacity>
                       );

@@ -43,11 +43,8 @@ const getActivePaymentMethods = (settings) => {
   if (s.payment_bank_active) {
     methods.push({ key: 'bank_transfer', label: 'Transfer Bank', icon: <BankOutlined style={{ fontSize: 20 }} />, color: '#0891b2' });
   }
-  if (s.payment_ipaymu_active) {
-    methods.push({ key: 'ipaymu', label: 'QRIS / Online (Duitku)', icon: <MobileOutlined style={{ fontSize: 20 }} />, color: '#d97706' });
-  }
-  if (settings?.qris_status === 'approved' && settings?.has_shared_qris && s.payment_qris_shared_active) {
-    methods.push({ key: 'qris_shared', label: 'QRIS Terpusat (InKasir)', icon: <MobileOutlined style={{ fontSize: 20 }} />, color: '#f97316' });
+  if (settings?.qris_status === 'approved' && s.payment_qris_shared_active !== false) {
+    methods.push({ key: 'qris_shared', label: 'QRIS Terpusat', icon: <MobileOutlined style={{ fontSize: 20 }} />, color: '#f97316' });
   }
   return methods;
 };
@@ -3691,7 +3688,7 @@ export default function PosCashier() {
           }}>
             <MobileOutlined style={{ color: '#d97706', fontSize: 14 }} />
             <span style={{ color: '#d97706', fontWeight: 700, fontSize: 12 }}>
-              {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS / Online via Duitku'}
+              {ipaymuData?.is_shared ? 'QRIS Terpusat (InKasir)' : 'QRIS Pembayaran Online'}
             </span>
           </div>
 
@@ -3703,7 +3700,7 @@ export default function PosCashier() {
                 Pembayaran Berhasil!
               </div>
               <div style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
-                {ipaymuData?.is_shared ? 'Transaksi telah sukses terverifikasi' : 'Transaksi telah dikonfirmasi oleh Duitku'}
+                Transaksi telah sukses terverifikasi
               </div>
             </div>
           ) : (
@@ -3848,7 +3845,7 @@ export default function PosCashier() {
                   background: '#fbbf24',
                 }} />
                 <span style={{ fontSize: 12, color: '#92400e', fontWeight: 500 }}>
-                  {ipaymuData?.is_shared ? 'Menunggu konfirmasi pembayaran QRIS...' : 'Menunggu konfirmasi pembayaran dari Duitku...'}
+                  Menunggu konfirmasi pembayaran QRIS...
                 </span>
               </div>
 
