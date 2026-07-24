@@ -500,6 +500,7 @@ class ProductController extends Controller
         $products = Product::with(['unit', 'variants', 'stocks' => fn($q) => $q->where('branch_id', $branchId)])
             ->where('tenant_id', $tenantId)
             ->where('is_active', true)
+            ->when($request->category_id, fn($q) => $q->where('category_id', $request->category_id))
             ->search($query)
             ->limit(40)->get()
             ->map(function ($p) use ($branchId) {
@@ -509,6 +510,7 @@ class ProductController extends Controller
                     'barcode'        => $p->barcode,
                     'sku'            => $p->sku,
                     'name'           => $p->name,
+                    'category_id'    => $p->category_id,
                     'sell_price'     => $p->sell_price,
                     'base_price'     => $p->base_price,
                     'wholesale_price'=> $p->wholesale_price,

@@ -216,4 +216,45 @@ class ProductControllerTest extends TestCase
             'is_bundle' => true,
         ]);
     }
+
+    public function test_can_search_products_filtered_by_category(): void
+    {
+        $cat1 = \App\Models\Category::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Minuman',
+            'slug' => 'minuman',
+        ]);
+        $cat2 = \App\Models\Category::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Makanan',
+            'slug' => 'makanan',
+        ]);
+
+        $p1 = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'category_id' => $cat1->id,
+            'name' => 'Es Teh Manis',
+            'base_price' => 1000,
+            'sell_price' => 5000,
+            'is_active' => true,
+        ]);
+
+        $p2 = Product::create([
+            'tenant_id' => $this->tenant->id,
+            'category_id' => $cat2->id,
+            'name' => 'Nasi Goreng',
+            'base_price' => 5000,
+            'sell_price' => 15000,
+            'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->getJson("/api/pos/products/search?category_id={$cat1->id}");
+
+        $response->assertStatus(200);
+        $data = $response->json();
+        $this->assertCount(1, $data);
+        $this->assertEquals($p1->id, $data[0]['id']);
+        $this->assertEquals($cat1->id, $data[0]['category_id']);
+    }
 }
