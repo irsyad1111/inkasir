@@ -25,7 +25,11 @@ class BlastMail extends Mailable
     {
         $this->subjectStr = $subject;
         $this->titleStr   = $title;
-        $this->bodyHtml   = $body;
+        if (!str_contains($body, '<p>') && !str_contains($body, '<br>') && !str_contains($body, '<div>')) {
+            $this->bodyHtml = nl2br($body);
+        } else {
+            $this->bodyHtml = $body;
+        }
         $this->appName    = SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
     }
 

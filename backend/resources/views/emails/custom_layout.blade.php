@@ -11,7 +11,7 @@
         .header { background: {{ $headerBg ?? 'linear-gradient(135deg, #FF4F18 0%, #FF8A5B 100%)' }}; padding: 36px 40px; text-align: center; }
         .header h1 { color: #fff; font-size: 22px; font-weight: 700; }
         .header p { color: rgba(255,255,255,0.8); font-size: 14px; margin-top: 6px; }
-        .body { padding: 40px; }
+        .body { padding: 40px; white-space: pre-wrap; word-break: break-word; }
         .body p { font-size: 15px; line-height: 1.7; color: #475569; margin-bottom: 16px; }
         .footer { background: #f8fafc; padding: 24px 40px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
     </style>

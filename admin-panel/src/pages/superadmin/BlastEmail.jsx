@@ -411,6 +411,8 @@ export default function BlastEmail() {
                             fontSize: 14,
                             lineHeight: 1.6,
                             color: '#475569',
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
                           }}
                           dangerouslySetInnerHTML={{
                             __html: previewBody || '<p style="color:#A39081; font-style:italic;">Belum ada konten email ditulis...</p>'
@@ -570,7 +572,7 @@ export default function BlastEmail() {
                 border: '1px solid #E8E8E8', borderRadius: 10,
                 padding: 16, marginTop: 6, backgroundColor: '#FAFAFA'
               }}>
-                <div dangerouslySetInnerHTML={{ __html: selectedBlast.body }} style={{ fontSize: 13, color: '#475569', lineHeight: 1.6 }} />
+                <div dangerouslySetInnerHTML={{ __html: selectedBlast.body }} style={{ fontSize: 13, color: '#475569', lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }} />
               </div>
             </div>
           </div>
