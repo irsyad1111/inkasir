@@ -1,12 +1,25 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, Button, Typography, Space } from 'antd';
-import { CheckCircleFilled } from '@ant-design/icons';
+import { CheckCircleFilled, MobileOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 
 const { Title, Text, Paragraph } = Typography;
 
 export default function PaymentSuccessPage() {
   const navigate = useNavigate();
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const ua = navigator.userAgent || navigator.vendor || window.opera;
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isSmallScreen = window.innerWidth <= 768;
+      setIsMobileDevice(isMobileUA || isSmallScreen);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   return (
     <div style={{ 
@@ -49,29 +62,51 @@ export default function PaymentSuccessPage() {
             border: '1px solid #e2e8f0' 
           }}>
             <Paragraph style={{ margin: 0, fontSize: 14, color: '#0f172a', lineHeight: '24px' }}>
-              • **Status Lisensi**: <span style={{ color: '#10b981', fontWeight: 700 }}>AKTIF (Premium)</span><br />
-              • **Masa Aktif**: Langsung diperbarui secara otomatis<br />
-              • **Detail Akun**: Silakan login menggunakan email & password yang telah didaftarkan.
+              • <strong>Status Lisensi</strong>: <span style={{ color: '#10b981', fontWeight: 700 }}>AKTIF (Premium)</span><br />
+              • <strong>Masa Aktif</strong>: Langsung diperbarui secara otomatis<br />
+              • <strong>Detail Akun</strong>: Silakan login menggunakan email & password yang telah didaftarkan.
             </Paragraph>
           </div>
 
           <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {isMobileDevice && (
+              <Button
+                type="primary"
+                size="large"
+                block
+                icon={<MobileOutlined />}
+                onClick={() => { window.location.href = 'inkasir://login'; }}
+                style={{
+                  height: 48,
+                  borderRadius: 12,
+                  background: '#ff5e00',
+                  borderColor: '#ff5e00',
+                  fontWeight: 700,
+                  fontSize: 15,
+                  boxShadow: '0 10px 15px -3px rgba(255, 94, 0, 0.25)'
+                }}
+              >
+                Buka Aplikasi Mobile InKasir
+              </Button>
+            )}
+
             <Button
-              type="primary"
+              type={isMobileDevice ? "default" : "primary"}
               size="large"
               block
               onClick={() => navigate('/login')}
               style={{
                 height: 48,
                 borderRadius: 12,
-                background: '#ff4f18',
-                borderColor: '#ff4f18',
+                background: isMobileDevice ? '#ffffff' : '#ff4f18',
+                borderColor: isMobileDevice ? '#cbd5e1' : '#ff4f18',
+                color: isMobileDevice ? '#334155' : '#ffffff',
                 fontWeight: 700,
                 fontSize: 15,
-                boxShadow: '0 10px 15px -3px rgba(255, 79, 24, 0.25)'
+                boxShadow: isMobileDevice ? 'none' : '0 10px 15px -3px rgba(255, 79, 24, 0.25)'
               }}
             >
-              Masuk ke Dashboard Toko
+              {isMobileDevice ? "Lanjut Login via Web Browser →" : "Masuk ke Dashboard Toko"}
             </Button>
             
             <Button

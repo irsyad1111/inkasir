@@ -257,4 +257,12 @@ class ProductControllerTest extends TestCase
         $this->assertEquals($p1->id, $data[0]['id']);
         $this->assertEquals($cat1->id, $data[0]['category_id']);
     }
+
+    public function test_ai_scan_product_requires_image(): void
+    {
+        $response = $this->actingAs($this->adminUser, 'sanctum')
+            ->postJson('/api/admin/products/ai-scan', []);
+
+        $response->assertStatus(422);
+    }
 }

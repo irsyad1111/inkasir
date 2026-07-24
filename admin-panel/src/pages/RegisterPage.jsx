@@ -168,6 +168,20 @@ export default function RegisterPage() {
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
 
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => {
+      const ua = navigator.userAgent || navigator.vendor || window.opera;
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isSmallScreen = window.innerWidth <= 768;
+      setIsMobileDevice(isMobileUA || isSmallScreen);
+    };
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   useEffect(() => {
     axios.get('/public/system-settings').then(r => {
       setAppName(r.data.app_name || 'InKasir');
@@ -458,6 +472,16 @@ export default function RegisterPage() {
                   </button>
                 </>
               )}
+
+              {isMobileDevice && (
+                <button
+                  onClick={() => { window.location.href = 'inkasir://login'; }}
+                  style={{ ...btnOutline, width: '100%', padding: '12px', fontSize: 14, marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                >
+                  <span>📱</span> Buka Aplikasi Mobile InKasir
+                </button>
+              )}
+
               <div style={{ marginTop: 12 }}>
                 <a onClick={() => navigate('/login')} style={{ color: '#64748B', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
                   Kembali ke Login
@@ -481,12 +505,33 @@ export default function RegisterPage() {
                 Masa Trial aktif hingga {success.trial_until}
               </div>
             )}
-            <button
-              onClick={() => navigate('/login')}
-              style={{ ...btnPrimary, width: '100%', padding: '14px', fontSize: 16, marginTop: 8 }}
-            >
-              Login Sekarang →
-            </button>
+
+            {isMobileDevice ? (
+              <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <button
+                  onClick={() => { window.location.href = 'inkasir://login'; }}
+                  style={{ ...btnPrimary, width: '100%', padding: '14px', fontSize: 16, background: '#FF5E00', borderColor: '#D15805', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 8px 20px rgba(255, 94, 0, 0.25)' }}
+                >
+                  <span style={{ fontSize: 18 }}>📱</span> Buka Aplikasi Mobile
+                </button>
+                <div style={{ fontSize: 12, color: '#94A3B8' }}>
+                  Pastikan aplikasi InKasir sudah terinstall di ponsel Anda
+                </div>
+                <button
+                  onClick={() => navigate('/login')}
+                  style={{ ...btnOutline, width: '100%', padding: '12px', fontSize: 14, marginTop: 4 }}
+                >
+                  Lanjut Login via Web Browser →
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => navigate('/login')}
+                style={{ ...btnPrimary, width: '100%', padding: '14px', fontSize: 16, marginTop: 8 }}
+              >
+                Login Sekarang →
+              </button>
+            )}
           </div>
         </div>
       </div>

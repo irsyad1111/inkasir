@@ -623,6 +623,7 @@ class ProductController extends Controller
 
     public function aiScanProduct(Request $request)
     {
+        $user = $request->user();
         $apiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
 
         if (!$apiKey) {
@@ -638,7 +639,11 @@ class ProductController extends Controller
         }
 
         // ── Quota check ───────────────────────────────────────────────────────
-        $tenantId = $request->user()->tenant_id;
+        $tenantId = $user?->tenant_id;
+        if (!$tenantId && $user) {
+            $employee = \App\Models\Employee::where('user_id', $user->id)->first();
+            $tenantId = $employee?->tenant_id;
+        }
         $subscription = \App\Models\TenantSubscription::with('plan')
             ->where('tenant_id', $tenantId)
             ->where('status', 'active')
