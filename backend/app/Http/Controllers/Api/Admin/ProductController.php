@@ -699,7 +699,7 @@ class ProductController extends Controller
             $file = $request->file('image');
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
 
-            $models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+            $models = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
             $client = new \GuzzleHttp\Client();
             $response = null;
             $lastException = null;
