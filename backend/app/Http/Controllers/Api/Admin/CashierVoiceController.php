@@ -131,28 +131,32 @@ class CashierVoiceController extends Controller
         // 3. Fallback: Gemini fast speech-to-text
         $geminiKey = \App\Models\SystemSetting::getVal('gemini_api_key') ?: env('GEMINI_API_KEY');
         if ($geminiKey) {
-            try {
-                $client = new Client();
-                $audioBase64 = base64_encode(file_get_contents($filePath));
-                $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . $geminiKey, [
-                    'headers' => ['Content-Type' => 'application/json'],
-                    'json' => [
-                        'contents' => [[
-                            'parts' => [
-                                ['text' => 'Transcribe this Indonesian voice audio accurately into Indonesian text only. Do not add any explanation or preamble.'],
-                                ['inlineData' => ['mimeType' => 'audio/m4a', 'data' => $audioBase64]]
-                            ]
-                        ]]
-                    ]
-                ]);
-                $result = json_decode($response->getBody()->getContents(), true);
-                $text = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
-                if ($text) {
-                    Log::info('[WHISPER STT Gemini Fallback] Transcript: ' . $text);
-                    return trim($text);
+            $sttModels = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+            $client = new Client();
+            $audioBase64 = base64_encode(file_get_contents($filePath));
+
+            foreach ($sttModels as $sttModel) {
+                try {
+                    $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/{$sttModel}:generateContent?key=" . $geminiKey, [
+                        'headers' => ['Content-Type' => 'application/json'],
+                        'json' => [
+                            'contents' => [[
+                                'parts' => [
+                                    ['text' => 'Transcribe this Indonesian voice audio accurately into Indonesian text only. Do not add any explanation or preamble.'],
+                                    ['inlineData' => ['mimeType' => 'audio/m4a', 'data' => $audioBase64]]
+                                ]
+                            ]]
+                        ]
+                    ]);
+                    $result = json_decode($response->getBody()->getContents(), true);
+                    $text = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
+                    if ($text) {
+                        Log::info("[WHISPER STT Gemini Fallback {$sttModel}] Transcript: " . $text);
+                        return trim($text);
+                    }
+                } catch (\Exception $e) {
+                    Log::warning("Gemini Whisper Fallback Transcribe with {$sttModel} failed: " . $e->getMessage());
                 }
-            } catch (\Exception $e) {
-                Log::warning('Gemini Whisper Fallback Transcribe failed: ' . $e->getMessage());
             }
         }
 

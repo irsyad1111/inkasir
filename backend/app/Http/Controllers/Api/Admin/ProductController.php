@@ -699,17 +699,12 @@ class ProductController extends Controller
             $file = $request->file('image');
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
 
+            $models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
             $client = new \GuzzleHttp\Client();
-            $response = $client->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=" . $apiKey, [
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                ],
-                'json' => [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                [
-                                     'text' => <<<'PROMPT'
+            $response = null;
+            $lastException = null;
+
+            $promptText = <<<'PROMPT'
 Kamu adalah sistem identifikasi produk ritel yang sangat akurat untuk toko di Indonesia.
 
 LANGKAH 1 - PERIKSA KELAYAKAN FOTO:
@@ -744,22 +739,58 @@ Hasilkan HANYA JSON (tanpa teks lain). Jika produk teridentifikasi:
   "category": "nama kategori produk yang sesuai (contoh: Rokok, Minuman, Makanan Ringan, dll)",
   "unit": "satuan terkecil penjualan (bungkus/pcs/botol/sachet/pack/kg/liter/dll)"
 }
-PROMPT
-                                ],
-                                [
-                                    'inlineData' => [
-                                        'mimeType' => $file->getClientMimeType() ?: 'image/jpeg',
-                                        'data' => $base64
+PROMPT;
+
+            foreach ($models as $model) {
+                // Retry up to 2 times for each model if experiencing 503 / high demand / 429
+                for ($attempt = 1; $attempt <= 2; $attempt++) {
+                    try {
+                        $res = $client->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . $apiKey, [
+                            'headers' => [
+                                'Content-Type' => 'application/json',
+                            ],
+                            'json' => [
+                                'contents' => [
+                                    [
+                                        'parts' => [
+                                            ['text' => $promptText],
+                                            [
+                                                'inlineData' => [
+                                                    'mimeType' => $file->getClientMimeType() ?: 'image/jpeg',
+                                                    'data' => $base64
+                                                ]
+                                            ]
+                                        ]
                                     ]
+                                ],
+                                'generationConfig' => [
+                                    'responseMimeType' => 'application/json'
                                 ]
-                            ]
-                        ]
-                    ],
-                    'generationConfig' => [
-                        'responseMimeType' => 'application/json'
-                    ]
-                ]
-            ]);
+                            ],
+                            'timeout' => 30,
+                        ]);
+
+                        if ($res && $res->getStatusCode() === 200) {
+                            $response = $res;
+                            break 2; // Success! Break model and retry loop
+                        }
+                    } catch (\Exception $e) {
+                        $lastException = $e;
+                        $errMessage = $e->getMessage();
+                        \Illuminate\Support\Facades\Log::warning("Gemini AI Scan model {$model} attempt {$attempt} failed: " . $errMessage);
+
+                        if (str_contains($errMessage, '503') || str_contains($errMessage, '429') || str_contains(strtolower($errMessage), 'demand') || str_contains(strtolower($errMessage), 'busy')) {
+                            usleep(800000); // 800ms wait
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!$response) {
+                throw $lastException ?? new \Exception('Gagal menghubungi layanan Gemini AI.');
+            }
 
             $result = json_decode($response->getBody()->getContents(), true);
             $content = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
@@ -809,17 +840,22 @@ PROMPT
             ]);
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Gemini Product Scan Error: ' . $e->getMessage());
+            $errMsg = $e->getMessage();
+            \Illuminate\Support\Facades\Log::error('Gemini Product Scan Error: ' . $errMsg);
+
+            if (str_contains($errMsg, '503') || str_contains(strtolower($errMsg), 'demand') || str_contains(strtolower($errMsg), 'unavailable') || str_contains(strtolower($errMsg), 'busy')) {
+                return response()->json([
+                    'message' => 'Layanan Google Gemini sedang mengalami lonjakan trafik (503 Service Unavailable). Silakan coba lagi dalam beberapa saat.'
+                ], 503);
+            }
+
             return response()->json([
-                'message' => 'Gagal memproses pemindaian gambar dengan Gemini AI: ' . $e->getMessage()
+                'message' => 'Gagal memproses pemindaian gambar dengan Gemini AI: ' . $errMsg
             ], 500);
         }
     }
 
-    /**
-     * Parse and sanitize JSON string returned by Gemini AI, handling markdown backticks or trailing braces.
-     */
-    private function parseGeminiJson(?string $content): ?array
+        private function parseGeminiJson(?string $content): ?array
     {
         if (!$content) {
             return null;
