@@ -315,19 +315,27 @@ export default function QrisActivationScreen() {
           <Text style={{ color: '#888', fontStyle: 'italic', paddingVertical: 10 }}>{emptyText}</Text>
         ) : (
           list.map((w: any) => {
-            const isCredit = w.type === 'PAYMENT' || (w.type === 'TRANSFER' && w.amount > 0);
-            const sign = isCredit ? '+' : '';
+            const rawAmount = Number(w.amount || 0);
+            const isCredit = w.type === 'PAYMENT' || w.type === 'PAYMENT_IN' || (w.type === 'TRANSFER' && rawAmount > 0) || rawAmount > 0;
+            const sign = isCredit ? '+' : '-';
             const color = isCredit ? '#16a34a' : '#ef4444';
             
+            const rawStatus = String(w.status || 'SUCCESS').toUpperCase();
+            const isSuccess = rawStatus === 'SUCCESS' || rawStatus === 'SUCCESSFUL' || rawStatus === 'COMPLETED' || rawStatus === 'APPROVED' || rawStatus === 'SELESAI';
+            const isPending = rawStatus === 'PENDING' || rawStatus === 'PROCESSING' || rawStatus === 'DIPROSES';
+
+            const badgeBg = isSuccess ? '#e6ffed' : (isPending ? '#fffbe6' : '#ffeef0');
+            const badgeTextColor = isSuccess ? '#237804' : (isPending ? '#d46b08' : '#b91c1c');
+
             return (
-              <View key={w.id} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
+              <View key={w.id || Math.random().toString()} style={{ borderBottomWidth: 1, borderBottomColor: '#f4eae1', paddingVertical: 10 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <View style={{ flex: 1, paddingRight: 8 }}>
                     <Text style={{ fontWeight: '700', color: '#2A1C15', fontSize: 12 }}>
-                      {w.type}
+                      {w.type || 'MUTASI'}
                     </Text>
                     <Text style={{ fontSize: 11, color: '#8C7A6B', marginTop: 2 }}>
-                      Channel: {w.channel_category || '-'}
+                      Channel: {w.channel_category || 'QRIS'}
                     </Text>
                     {(() => {
                       const feeNum = Number(w.fee);
@@ -341,22 +349,22 @@ export default function QrisActivationScreen() {
                       return null;
                     })()}
                     <Text style={{ fontSize: 10, color: '#8C7A6B' }}>
-                      Ref: {w.reference_id || w.id}
+                      Ref: {w.reference_id || w.id || '-'}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontSize: 13, color, fontWeight: 'bold' }}>
-                      {sign}Rp {Number(w.amount).toLocaleString('id-ID')}
+                      {sign}Rp {Math.abs(rawAmount).toLocaleString('id-ID')}
                     </Text>
-                    <View style={{ backgroundColor: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#e6ffed' : '#fffbe6', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
-                      <Text style={{ color: w.status === 'SUCCESS' || w.status === 'SUCCESSFUL' ? '#237804' : '#d46b08', fontSize: 9, fontWeight: '700' }}>
-                        {w.status}
+                    <View style={{ backgroundColor: badgeBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, marginTop: 4 }}>
+                      <Text style={{ color: badgeTextColor, fontSize: 9, fontWeight: '700' }}>
+                        {rawStatus}
                       </Text>
                     </View>
                   </View>
                 </View>
                 <Text style={{ fontSize: 10, color: '#8C7A6B', marginTop: 4 }}>
-                  {new Date(w.created).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {w.created ? new Date(w.created).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
                 </Text>
               </View>
             );

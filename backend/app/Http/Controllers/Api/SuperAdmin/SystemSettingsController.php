@@ -91,10 +91,11 @@ class SystemSettingsController extends Controller
             'ppob_enabled'                         => '0',
 
             // Active Payment Gateway Settings
-            'active_payment_gateway'               => 'duitku',
+            'active_payment_gateway'               => 'tripay',
             'payment_gateway_duitku_enabled'       => '1',
+            'payment_gateway_xendit_enabled'       => '1',
             'payment_gateway_midtrans_enabled'     => '0',
-            'payment_gateway_tripay_enabled'       => '0',
+            'payment_gateway_tripay_enabled'       => '1',
             'payment_gateway_manual_enabled'       => '1',
             'midtrans_merchant_id'                 => '',
             'midtrans_client_key'                  => '',
@@ -219,7 +220,9 @@ class SystemSettingsController extends Controller
             'ppob_enabled'                         => 'nullable|string|in:0,1',
 
             // Active Payment Gateway Settings
-            'active_payment_gateway'               => 'sometimes|required|string|in:midtrans,tripay,manual',
+            'active_payment_gateway'               => 'sometimes|required|string|in:duitku,xendit,midtrans,tripay,manual',
+            'payment_gateway_duitku_enabled'       => 'nullable|string|in:0,1',
+            'payment_gateway_xendit_enabled'       => 'nullable|string|in:0,1',
             'payment_gateway_midtrans_enabled'     => 'nullable|string|in:0,1',
             'payment_gateway_tripay_enabled'       => 'nullable|string|in:0,1',
             'payment_gateway_manual_enabled'       => 'nullable|string|in:0,1',
@@ -556,6 +559,8 @@ class SystemSettingsController extends Controller
             'ppob_enabled'           => '0',
 
             // Gateway Enabled Statuses
+            'payment_gateway_duitku_enabled'   => SystemSetting::getVal('payment_gateway_duitku_enabled') ?? '1',
+            'payment_gateway_xendit_enabled'   => SystemSetting::getVal('payment_gateway_xendit_enabled') ?? '1',
             'payment_gateway_midtrans_enabled' => SystemSetting::getVal('payment_gateway_midtrans_enabled') ?? '0',
             'payment_gateway_tripay_enabled'   => SystemSetting::getVal('payment_gateway_tripay_enabled') ?? '1',
             'payment_gateway_manual_enabled'   => SystemSetting::getVal('payment_gateway_manual_enabled') ?? '1',

@@ -43,9 +43,24 @@ class TenantQrisRequestController extends Controller
         $pendingBalance = 0.0;
         $syncFailed = false;
 
-        $qrisBalance = (float) $tenant->qris_balance;
-        $pendingBalance = 0.0;
-        $syncFailed = false;
+        if ($tenant->xendit_sub_account_id && \App\Models\SystemSetting::getVal('xendit_api_key')) {
+            $xendit = app(\App\Services\XenditPlatformService::class);
+            $cashBal = $xendit->getBalance($tenant->xendit_sub_account_id, 'CASH');
+            $holdingBal = $xendit->getBalance($tenant->xendit_sub_account_id, 'HOLDING');
+
+            if ($cashBal !== null) {
+                $qrisBalance = (float) $cashBal;
+                $tenant->update(['qris_balance' => $qrisBalance]);
+            } else {
+                $syncFailed = true;
+            }
+
+            if ($holdingBal !== null) {
+                $pendingBalance = (float) $holdingBal;
+            } else {
+                $syncFailed = true;
+            }
+        }
 
         return response()->json([
             'qris_status' => $tenant->qris_status,
@@ -131,6 +146,15 @@ class TenantQrisRequestController extends Controller
             return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
         }
 
+        $tenant = Tenant::find($tenantId);
+        if ($tenant && $tenant->xendit_sub_account_id && \App\Models\SystemSetting::getVal('xendit_api_key')) {
+            $xendit = app(\App\Services\XenditPlatformService::class);
+            $res = $xendit->getTransactions($tenant->xendit_sub_account_id, ['limit' => 20]);
+            if ($res && isset($res['data'])) {
+                return response()->json($res['data']);
+            }
+        }
+
         // Fetch completed QRIS shared transactions for this tenant
         $qrisTx = \App\Models\Transaction::where('tenant_id', $tenantId)
             ->where('status', 'completed')
@@ -147,6 +171,9 @@ class TenantQrisRequestController extends Controller
                 return [
                     'id' => 'TX-' . $tx->id,
                     'type' => 'PAYMENT_IN',
+                    'status' => 'SUCCESS',
+                    'channel_category' => 'QRIS',
+                    'reference_id' => $tx->transaction_code,
                     'amount' => (float) $tx->total,
                     'created' => $tx->created_at->format('Y-m-d\TH:i:s.000\Z'),
                     'description' => "Pembayaran QRIS Terpusat (Kasir / QR Order) - #{$tx->transaction_code}",
@@ -159,9 +186,20 @@ class TenantQrisRequestController extends Controller
             ->take(50)
             ->get()
             ->map(function($wd) {
+                $statusMap = [
+                    'approved'   => 'SUCCESS',
+                    'completed'  => 'SUCCESS',
+                    'rejected'   => 'FAILED',
+                    'processing' => 'PENDING',
+                    'pending'    => 'PENDING',
+                ];
+                $mappedStatus = $statusMap[strtolower($wd->status)] ?? strtoupper($wd->status ?? 'SUCCESS');
                 return [
                     'id' => 'WD-' . $wd->id,
                     'type' => 'WITHDRAWAL',
+                    'status' => $mappedStatus,
+                    'channel_category' => 'BANK_TRANSFER',
+                    'reference_id' => 'WD-' . $wd->id,
                     'amount' => - (float) $wd->amount,
                     'created' => $wd->created_at->format('Y-m-d\TH:i:s.000\Z'),
                     'description' => "Penarikan Dana QRIS ke Bank {$wd->bank_name} ({$wd->bank_account_number}) - Status: " . strtoupper($wd->status),

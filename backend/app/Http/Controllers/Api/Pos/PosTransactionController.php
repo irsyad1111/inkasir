@@ -205,7 +205,7 @@ class PosTransactionController extends Controller
             // ─── QRIS Terpusat / TriPay: buat link pembayaran online ───
             $isSharedQris = (($data['payments'][0]['method'] ?? '') === 'qris_shared');
 
-            if (in_array($data['payments'][0]['method'] ?? '', ['tripay', 'qris_tripay']) || $isSharedQris) {
+            if (in_array($data['payments'][0]['method'] ?? '', ['tripay', 'qris_tripay', 'duitku', 'qris_duitku']) || $isSharedQris) {
                 if (!$tenant) {
                     return response()->json(['message' => 'Tenant tidak ditemukan.'], 404);
                 }
@@ -221,10 +221,14 @@ class PosTransactionController extends Controller
                         return response()->json(['message' => 'Aktivasi QRIS Terpusat belum disetujui oleh Super Admin.'], 403);
                     }
 
-                    // Use TriPay for shared QRIS using Super Admin API Key
-                    $gateway = 'tripay';
+                    if (\App\Models\SystemSetting::getVal('xendit_api_key')) {
+                        $gateway = 'xendit';
+                    } else {
+                        $gateway = 'tripay';
+                    }
                 } else {
-                    $gateway = 'tripay';
+                    $method = $data['payments'][0]['method'] ?? '';
+                    $gateway = str_contains($method, 'duitku') ? 'duitku' : 'tripay';
                 }
 
                 // STEP 1: Panggil gateway untuk mendapatkan payment link / QRIS
@@ -287,6 +291,23 @@ class PosTransactionController extends Controller
                     $checkoutUrl = $midtransRes['url'] ?? null;
                     $reference = $midtransRes['token'] ?? null;
                     $rawResult = $midtransRes;
+                } elseif ($gateway === 'duitku') {
+                    $duitku = app(\App\Services\DuitkuService::class);
+                    $duitkuRes = $duitku->createInvoice([
+                        'merchantOrderId' => $tempCode,
+                        'paymentAmount'   => (int) round($grandTotal),
+                        'productDetails'  => 'Transaksi POS - Toko: ' . $tenant->name,
+                        'email'           => $buyerEmail,
+                        'phoneNumber'     => $buyerPhone,
+                        'customerName'    => $buyerName,
+                        'paymentMethod'   => 'SP',
+                        'callbackUrl'     => url('/api/payment/duitku/callback'),
+                        'returnUrl'       => $appUrl . '/pos/payment-return',
+                    ]);
+                    $checkoutUrl = $duitkuRes['url'] ?? null;
+                    $reference = $duitkuRes['reference'] ?? null;
+                    $rawResult = $duitkuRes['raw_result'] ?? null;
+                    $qrString = $rawResult['qrString'] ?? $rawResult['qrCode'] ?? $checkoutUrl;
                 } elseif ($gateway === 'tripay') {
                     $tripay = app(\App\Services\TripayService::class);
                     $tripayRes = $tripay->createInvoice([

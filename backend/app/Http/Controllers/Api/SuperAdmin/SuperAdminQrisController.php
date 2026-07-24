@@ -57,6 +57,19 @@ class SuperAdminQrisController extends Controller
             'settings'    => $settings,
         ]);
 
+        // Create Xendit Sub-account if Xendit is configured
+        try {
+            $xData = app(\App\Services\XenditPlatformService::class)->createSubAccount($tenant);
+            if ($xData && !empty($xData['id'])) {
+                $tenant->update([
+                    'xendit_sub_account_id' => $xData['id'],
+                    'xendit_sub_account_status' => 'active',
+                ]);
+            }
+        } catch (\Exception $e) {
+            \Log::error("Xendit sub-account creation failed: " . $e->getMessage());
+        }
+
         $appName = \App\Models\SystemSetting::getVal('app_name') ?? env('APP_NAME', 'InKasir');
 
         // 1. Send Email Notification
