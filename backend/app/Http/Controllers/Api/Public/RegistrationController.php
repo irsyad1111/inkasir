@@ -260,6 +260,7 @@ class RegistrationController extends Controller
             $user = User::create([
                 'name'      => $data['owner_name'],
                 'email'     => $data['email'],
+                'phone'     => $data['store_phone'] ?? null,
                 'password'  => Hash::make($data['password']),
                 'tenant_id' => $tenant->id,
                 'branch_id' => $branch->id,

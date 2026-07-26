@@ -397,7 +397,7 @@ export default function TenantManagement() {
         onOk={() => form.submit()}
         width={650}
       >
-        <Form form={form} layout="vertical" onFinish={handleSave}>
+        <Form form={form} layout="vertical" onFinish={handleSaveTenant}>
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="name" label="Nama Outlet / Bisnis" rules={[{ required: true, message: 'Wajib diisi!' }]}>
@@ -468,7 +468,7 @@ export default function TenantManagement() {
         onOk={() => billForm.submit()}
         width={500}
       >
-        <Form form={billForm} layout="vertical" onFinish={handleCreateBill}>
+        <Form form={billForm} layout="vertical" onFinish={handleSaveBilling}>
           <Form.Item name="plan_id" label="Pilih Paket Langganan" rules={[{ required: true }]}>
             <Select placeholder="Pilih paket">
               {plans.map(p => <Option key={p.id} value={p.id}>{p.name} (Max {p.max_branches} cabang)</Option>)}
@@ -499,8 +499,6 @@ export default function TenantManagement() {
         </Form>
       </Modal>
 
-
-
       {/* Modal Reset Password */}
       <Modal
         title={`Reset Password Admin Toko: ${selectedTenant?.name}`}
@@ -522,6 +520,109 @@ export default function TenantManagement() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* Drawer Detail Toko & Produk */}
+      <Drawer
+        title={
+          <Space>
+            <ShopOutlined />
+            <span>Detail Toko: {selectedTenant?.name}</span>
+          </Space>
+        }
+        open={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        width={650}
+        extra={
+          selectedTenant && (
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => {
+                setIsDrawerOpen(false);
+                navigate(`/superadmin/tenants/${selectedTenant.id}`);
+              }}
+            >
+              Halaman Detail Penuh
+            </Button>
+          )
+        }
+      >
+        {selectedTenant && (
+          <div>
+            <Radio.Group
+              value={drawerTab}
+              onChange={(e) => setDrawerTab(e.target.value)}
+              style={{ marginBottom: 16 }}
+              buttonStyle="solid"
+            >
+              <Radio.Button value="license">Lisensi & Riwayat</Radio.Button>
+              <Radio.Button value="products">Daftar Produk ({productsTotal})</Radio.Button>
+            </Radio.Group>
+
+            {drawerTab === 'license' ? (
+              <div>
+                <Card size="small" style={{ marginBottom: 16 }}>
+                  <p><strong>Nama:</strong> {selectedTenant.name}</p>
+                  <p><strong>Slug:</strong> {selectedTenant.slug}</p>
+                  <p><strong>Email Owner:</strong> {selectedTenant.email}</p>
+                  <p><strong>Telepon:</strong> {selectedTenant.phone || '-'}</p>
+                  <p>
+                    <strong>Status:</strong>{' '}
+                    <Tag color={selectedTenant.status === 'active' ? 'green' : 'orange'}>
+                      {selectedTenant.status?.toUpperCase()}
+                    </Tag>
+                  </p>
+                </Card>
+
+                <h4>Riwayat Langganan</h4>
+                <Table
+                  dataSource={subscriptionHistory}
+                  rowKey="id"
+                  loading={historyLoading}
+                  pagination={false}
+                  size="small"
+                  columns={[
+                    { title: 'Paket', dataIndex: ['plan', 'name'], key: 'plan', render: (val, r) => val || r.plan_name || 'Paket SaaS' },
+                    { title: 'Siklus', dataIndex: 'billing_cycle', key: 'billing_cycle' },
+                    { title: 'Status', dataIndex: 'status', key: 'status', render: (s) => <Tag color={s === 'active' ? 'green' : 'default'}>{s}</Tag> },
+                    { title: 'Berakhir', dataIndex: 'end_date', key: 'end_date', render: (d) => d ? dayjs(d).format('DD MMM YYYY') : '-' },
+                  ]}
+                />
+              </div>
+            ) : (
+              <div>
+                <Input.Search
+                  placeholder="Cari produk toko ini..."
+                  allowClear
+                  onSearch={(val) => {
+                    setProductsSearch(val);
+                    fetchTenantProducts(selectedTenant.id, 1, val);
+                  }}
+                  style={{ marginBottom: 16 }}
+                />
+                <Table
+                  dataSource={tenantProducts}
+                  rowKey="id"
+                  loading={productsLoading}
+                  size="small"
+                  pagination={{
+                    current: productsPage,
+                    total: productsTotal,
+                    pageSize: 10,
+                    onChange: (page) => fetchTenantProducts(selectedTenant.id, page, productsSearch),
+                  }}
+                  columns={[
+                    { title: 'Nama Produk', dataIndex: 'name', key: 'name' },
+                    { title: 'SKU', dataIndex: 'sku', key: 'sku', render: (s) => s || '-' },
+                    { title: 'Harga (Rp)', dataIndex: 'price', key: 'price', render: (p) => Number(p || 0).toLocaleString('id-ID') },
+                    { title: 'Stok', dataIndex: 'stock', key: 'stock', render: (s) => s ?? '-' },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
     </div>
   );
 }

@@ -11,6 +11,45 @@ class OtpController extends Controller
     public function __construct(private OtpService $otpService) {}
 
     /**
+     * Cari user berdasarkan identifier (email atau nomor WhatsApp)
+     */
+    private function findUserByIdentifier(string $identifier, string $channel): ?\App\Models\User
+    {
+        $identifier = trim($identifier);
+
+        if ($channel === 'email' || str_contains($identifier, '@')) {
+            $email = strtolower($identifier);
+            // Search in users table by email, or via tenant email
+            $user = \App\Models\User::whereRaw('LOWER(email) = ?', [$email])->first();
+            if (!$user) {
+                $user = \App\Models\User::whereHas('tenant', function ($q) use ($email) {
+                    $q->whereRaw('LOWER(email) = ?', [$email]);
+                })->first();
+            }
+            return $user;
+        }
+
+        // WhatsApp / Phone channel
+        $normalized = preg_replace('/\D/', '', $identifier);
+        $phones = array_filter(array_unique([
+            $identifier,
+            $normalized,
+            str_starts_with($normalized, '0') ? '62' . substr($normalized, 1) : null,
+            str_starts_with($normalized, '62') ? '0' . substr($normalized, 2) : null,
+            '+' . $normalized,
+        ]));
+
+        $user = \App\Models\User::whereIn('phone', $phones)->first();
+        if (!$user) {
+            $user = \App\Models\User::whereHas('tenant', function ($q) use ($phones) {
+                $q->whereIn('phone', $phones);
+            })->first();
+        }
+
+        return $user;
+    }
+
+    /**
      * POST /api/public/otp/send
      * Kirim kode OTP ke email atau WhatsApp.
      */
@@ -35,10 +74,22 @@ class OtpController extends Controller
             ]);
         }
 
+        $purpose = $data['purpose'] ?? 'registration';
+
+        // Untuk reset_password, pastikan user terdaftar terlebih dahulu
+        if ($purpose === 'reset_password') {
+            $user = $this->findUserByIdentifier($data['identifier'], $data['channel']);
+            if (!$user) {
+                return response()->json([
+                    'message' => 'Email atau nomor WhatsApp tidak terdaftar di sistem.'
+                ], 404);
+            }
+        }
+
         $result = $this->otpService->send(
             $data['identifier'],
             $data['channel'],
-            $data['purpose'] ?? 'registration'
+            $purpose
         );
 
         if (!$result['success']) {
@@ -103,10 +154,8 @@ class OtpController extends Controller
             return response()->json(['message' => $result['message']], 422);
         }
 
-        // Cari user berdasarkan email atau nomor telepon
-        $user = \App\Models\User::where('email', $data['identifier'])
-            ->orWhere('phone', $data['identifier'])
-            ->first();
+        // Cari user berdasarkan email atau nomor telepon (termasuk tenant relationship)
+        $user = $this->findUserByIdentifier($data['identifier'], $data['channel']);
 
         if (!$user) {
             return response()->json(['message' => 'Pengguna dengan email atau nomor WhatsApp tersebut tidak ditemukan.'], 404);
