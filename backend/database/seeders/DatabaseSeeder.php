@@ -43,12 +43,41 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Super Administrator',
                 'password' => bcrypt('password123'),
+                'pin' => '999999',
                 'status' => 'active',
                 'tenant_id' => $tenant->id,
                 'branch_id' => $branch->id,
             ]
         );
-        $superAdmin->assignRole('super_admin');
+        $superAdmin->syncRoles(['super_admin']);
+
+        // Buat Owner Toko
+        $owner = User::firstOrCreate(
+            ['email' => 'owner@pos-system.id'],
+            [
+                'name' => 'Owner Toko Demo',
+                'password' => bcrypt('password123'),
+                'pin' => '123456',
+                'status' => 'active',
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+            ]
+        );
+        $owner->syncRoles(['admin']);
+
+        // Buat Kasir Toko
+        $kasir = User::firstOrCreate(
+            ['email' => 'kasir@pos-system.id'],
+            [
+                'name' => 'Kasir Utama Demo',
+                'password' => bcrypt('password123'),
+                'pin' => '112233',
+                'status' => 'active',
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+            ]
+        );
+        $kasir->syncRoles(['admin']);
 
         // Seed Subscription Plans
         // 1. Starter (InKasir Free)

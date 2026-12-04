@@ -17,8 +17,11 @@ class Transaction extends Model
         'tax_amount', 'service_charge', 'total', 'paid_amount', 'change_amount',
         'point_earned', 'point_redeemed', 'point_value',
         'status', 'sync_status', 'return_of_id', 'notes', 'receipt_number',
-        // FnB fields
+        // FnB & Delivery fields
         'order_type', 'table_number', 'queue_number',
+        'delivery_order_number', 'delivery_customer_name', 'delivery_customer_phone',
+        'delivery_customer_address', 'delivery_driver_name', 'delivery_driver_phone',
+        'delivery_fee', 'delivery_commission_amount', 'delivery_net_amount', 'delivery_status',
     ];
 
     protected $casts = [

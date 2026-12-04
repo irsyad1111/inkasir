@@ -33,6 +33,7 @@ import {
   FileImageOutlined,
   QrcodeOutlined,
   DeleteOutlined,
+  CarOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, getStorageURL } from '../store/authStore';
@@ -234,6 +235,7 @@ export default function SuperAdminLayout() {
     { type: 'group', label: 'Internal Tools', children: [
       { key: '/superadmin/competitor-analysis', icon: <LineChartOutlined />, label: 'Analisis & Rencana Lisensi' },
       { key: '/superadmin/app-review',        icon: <CheckSquareOutlined />, label: 'Review Aplikasi' },
+      { key: '/superadmin/delivery-integration', icon: <CarOutlined style={{ color: '#10B981' }} />, label: <span style={{ color: '#10B981', fontWeight: 600 }}>Integrasi Delivery Online</span> },
       { key: '/superadmin/feature-guide',     icon: <BookOutlined />,        label: 'Panduan Fitur' },
       { key: '/superadmin/marketing-material',icon: <RocketOutlined />,      label: 'Bahan Marketing' },
       { key: '/superadmin/poster',            icon: <FileImageOutlined />,    label: 'Pembuat Poster Promo' },

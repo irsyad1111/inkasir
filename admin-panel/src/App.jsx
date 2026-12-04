@@ -86,6 +86,7 @@ import GitGuide from './pages/superadmin/GitGuide';
 import DiagnosticLogs from './pages/superadmin/DiagnosticLogs';
 import BlastEmail from './pages/superadmin/BlastEmail';
 import CompetitorAnalysis from './pages/superadmin/CompetitorAnalysis';
+import DeliveryIntegrationGuide from './pages/superadmin/DeliveryIntegrationGuide';
 
 // Sales Pages
 import SalesDashboard from './pages/sales/SalesDashboard';
@@ -254,6 +255,7 @@ function App() {
             <Route path="app-review" element={<AppReview />} />
             <Route path="competitor-analysis" element={<CompetitorAnalysis />} />
             <Route path="feature-guide" element={<FeatureGuide />} />
+            <Route path="delivery-integration" element={<DeliveryIntegrationGuide />} />
             <Route path="marketing-material" element={<MarketingMaterial />} />
             <Route path="poster" element={<SuperAdminPoster />} />
             <Route path="notifications" element={<NotificationManagement />} />

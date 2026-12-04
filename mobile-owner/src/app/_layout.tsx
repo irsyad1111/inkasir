@@ -10,6 +10,7 @@ import api from '../services/api';
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
 import CustomAlert from '../components/CustomAlert';
+import DeliveryOrderAlertModal from '../components/DeliveryOrderAlertModal';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -472,6 +473,7 @@ function MainAppWrapper() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }} />
       <CustomAlert />
+      <DeliveryOrderAlertModal />
     </View>
   );
 }

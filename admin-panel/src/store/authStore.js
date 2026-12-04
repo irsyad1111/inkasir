@@ -3,6 +3,12 @@ import { persist } from 'zustand/middleware';
 import axios from 'axios';
 
 export const getApiBaseURL = () => {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return 'http://127.0.0.1:8001/api';
+  }
   return 'https://backend.inkasir.com/api';
 };
 
@@ -23,6 +29,9 @@ export const getDefaultRoute = (user) => {
 export const getStorageURL = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return `http://127.0.0.1:8001/storage/${path}`;
+  }
   return `https://backend.inkasir.com/storage/${path}`;
 };
 

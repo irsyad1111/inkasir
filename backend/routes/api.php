@@ -59,6 +59,15 @@ Route::prefix('public')->group(function () {
     Route::post('table-order/checkout', [\App\Http\Controllers\Api\Public\PublicTableOrderController::class, 'checkout']);
 });
 
+// ═══ Delivery Online Partner API Gateway ═══
+Route::prefix('v1/delivery')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'index']);
+    Route::get('merchants', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'listMerchants']);
+    Route::get('merchants/{id}/menu', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'getMerchantMenu']);
+    Route::post('orders', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'createOrder']);
+    Route::get('orders/{orderNumber}/status', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'checkOrderStatus']);
+});
+
 Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
 
     Route::post('logout', [\App\Http\Controllers\Api\Auth\AuthController::class, 'logout']);
@@ -236,6 +245,10 @@ Route::middleware(['auth:sanctum', 'log.diagnostic'])->group(function () {
         Route::post('table-orders/{id}/confirm', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'confirmOrder']);
         Route::apiResource('restaurant-tables', \App\Http\Controllers\Api\Admin\RestaurantTableController::class);
         Route::patch('restaurant-tables/{id}/status', [\App\Http\Controllers\Api\Admin\RestaurantTableController::class, 'updateStatus']);
+        
+        // Delivery Online Orders Status Management
+        Route::get('delivery/orders/pending', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'getPendingOrders']);
+        Route::post('delivery/orders/{id}/status', [\App\Http\Controllers\Api\Delivery\DeliveryPartnerApiController::class, 'updateDeliveryStatus']);
         
         Route::get('job-positions/all', [\App\Http\Controllers\Api\Admin\JobPositionController::class, 'listAll']);
         Route::apiResource('job-positions', \App\Http\Controllers\Api\Admin\JobPositionController::class);

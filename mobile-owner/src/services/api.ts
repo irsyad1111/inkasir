@@ -5,21 +5,20 @@ import { useOfflineStore } from '../store/offlineStore';
 import * as SecureStore from 'expo-secure-store';
 import * as Device from 'expo-device';
 
-export const DEFAULT_API_URL = 'https://backend.inkasir.com/api';
+export const DEFAULT_API_URL = 'http://10.34.39.204:8001/api';
 
 const api = axios.create({
   baseURL: DEFAULT_API_URL,
-  timeout: 10000, // 10 detik timeout — optimal untuk koneksi mobile agar tidak menggantung lama
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-    'Connection': 'keep-alive',   // Minta server jaga koneksi TCP tetap hidup
-    'Keep-Alive': 'timeout=60',   // Server hold koneksi 60 detik
+    'Connection': 'close',
   },
 });
 
 // Always clear custom_api_url on startup to ensure we use default API URL
-SecureStore.deleteItemAsync('custom_api_url').catch(() => {});
+SecureStore.deleteItemAsync('custom_api_url').catch(() => { });
 
 export const setCustomApiUrl = async (_url: string) => { /* disabled */ };
 export const clearCustomApiUrl = async () => { /* disabled */ };
